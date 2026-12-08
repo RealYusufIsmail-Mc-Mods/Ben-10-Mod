@@ -1133,8 +1133,7 @@ public final class GameTestChecks {
         helper.assertTrue(zombie.hurt(player.damageSources().playerAttack(player), 4.0F),
                 "a punch did not hurt the zombie");
         // zombies have 2 armour, so a 4 damage punch lands a little under 4
-        helper.assertTrue(health - zombie.getHealth() > 3.0F
-                && health - zombie.getHealth() <= 4.0F,
+        helper.assertTrue(health - zombie.getHealth() > 3.0F && health - zombie.getHealth() <= 4.0F,
                 "the first punch dealt " + (health - zombie.getHealth()) + " damage");
         helper.assertTrue(FourArmsMoves.comboStep(player) == 1,
                 "the loader's damage hook did not advance the combo");
