@@ -84,6 +84,14 @@ def json_files(path: Path) -> dict[str, dict]:
     return {file.stem: read_json(file) for file in sorted(path.glob("*.json"))}
 
 
+NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven",
+                "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"]
+
+
+def number_word(value: int) -> str:
+    return NUMBER_WORDS[value] if 0 <= value < len(NUMBER_WORDS) else str(value)
+
+
 def escaped(value) -> str:
     return html.escape(str(value), quote=True)
 
@@ -768,7 +776,7 @@ class WikiBuilder:
         cards = [
             ("getting-started.html", "Getting started", "Find or build the watch, bind it, and open the dial."),
             ("omnitrix.html", "The Omnitrix", "Transformation time, recharge, Master Control and creative mode."),
-            ("aliens.html", "Ten aliens", "Browse forms, passive abilities, powers and DNA sources."),
+            ("aliens.html", f"{number_word(len(self.aliens)).capitalize()} aliens", "Browse forms, passive abilities, powers and DNA sources."),
             ("items.html", "Items & blocks", "Search the mod's item and block registry with source recipes and drops."),
             ("recipes.html", "Recipes", "Browse all current Crafter, crafting-table, smelting and blasting recipes."),
             ("ores-and-armour.html", "Ores & armour", "See ore placement data and the current armour set bonuses."),
@@ -785,7 +793,7 @@ class WikiBuilder:
   <div class="hero-copy">
     <span class="eyebrow">Player field guide</span>
     <h1 id="home-title">The Omnitrix is in your hands.</h1>
-    <p>Find the crashed watch or build one in the Omnitrix Crafter. Unlock ten classic aliens, then follow the trail from a Kraab hunter to the Null Void.</p>
+    <p>Find the crashed watch or build one in the Omnitrix Crafter. Unlock {number_word(len(self.aliens))} aliens, then follow the trail from a Kraab hunter to the Null Void.</p>
     <p class="release-line">Minecraft 1.20.1 · Ben 10 Mod {escaped(version)} · Forge, NeoForge and Fabric</p>
     <div class="hero-actions">
       <a class="button-link" href="getting-started.html">Start playing</a>
@@ -801,7 +809,7 @@ class WikiBuilder:
   <div class="start-steps">
     <article class="step-card"><h3>Find or craft the watch</h3><p>Look for a crash-site pod or make the Omnitrix Core and watch in the Crafter.</p><a href="getting-started.html">How to get it</a></article>
     <article class="step-card"><h3>Bind it to your wrist</h3><p>Right-click the watch once. It stays equipped to your player.</p><a href="omnitrix.html">How the watch works</a></article>
-    <article class="step-card"><h3>Choose a form</h3><p>Press G or right-click the air with an empty hand to open the dial.</p><a href="aliens.html">Browse all ten aliens</a></article>
+    <article class="step-card"><h3>Choose a form</h3><p>Press G or right-click the air with an empty hand to open the dial.</p><a href="aliens.html">Browse all {number_word(len(self.aliens))} aliens</a></article>
   </div>
 </section>
 
@@ -899,34 +907,99 @@ class WikiBuilder:
         return self.page("The Omnitrix", "Transformation, the dial, timer, recharge, Master Control, creative mode and death behavior.", "omnitrix", content)
 
     def alien_render_path(self, slug: str) -> str | None:
-        source = ROOT / "tools" / "alien-gen" / "out" / f"{slug}.png"
-        if not source.exists():
-            return None
-        target = OUTPUT / "assets" / "aliens" / f"{slug}.png"
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(source, target)
-        return target.relative_to(OUTPUT).as_posix()
+        """The still shown on cards: the animation poster when it exists, else the studio render."""
+        for name in (f"anim/{slug}_poster.png", f"{slug}.png"):
+            source = ROOT / "tools" / "alien-gen" / "out" / name
+            if source.exists():
+                target = OUTPUT / "assets" / "aliens" / f"{slug}.png"
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(source, target)
+                return target.relative_to(OUTPUT).as_posix()
+        return None
+
+    def alien_clips(self, slug: str) -> list[dict]:
+        """Clips from tools/alien-gen/animate.py, copied into the output. Empty when it hasn't been run."""
+        anim = ROOT / "tools" / "alien-gen" / "out" / "anim"
+        manifest = anim / "manifest.json"
+        if not manifest.exists():
+            return []
+        entry = json.loads(manifest.read_text(encoding="utf-8")).get(slug)
+        if not entry:
+            return []
+        target = OUTPUT / "assets" / "aliens"
+        target.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(anim / entry["poster"], target / entry["poster"])
+        clips = []
+        for clip in entry["clips"]:
+            still = f"{slug}_{clip['key']}_still.png"
+            for name in (clip["file"], still):
+                shutil.copy2(anim / name, target / name)
+            clips.append({**clip, "still": still})
+        return clips
+
+    @staticmethod
+    def clip_alt(name: str, clip: dict) -> str:
+        verbs = {"turntable": "turning on a turntable", "idle": "in its idle animation", "walk": "in its walk cycle"}
+        return f"{name} {verbs.get(clip['key'], 'playing its ' + clip['label'].lower() + ' animation')}"
+
+    def clip_viewer(self, slug: str, name: str, clips: list[dict]) -> str:
+        """Poster plus Turntable / Idle / Walk / special tabs. Links work without JavaScript; site.js swaps the image.
+
+        The <picture> shows the poster under prefers-reduced-motion and the animated turntable otherwise.
+        """
+        base = "../assets/aliens/"
+        first = clips[0]
+        tabs = []
+        for clip in clips:
+            current = ' aria-current="true"' if clip is first else ""
+            tabs.append(
+                f'<a class="clip-tab" href="{base}{escaped(clip["file"])}" data-src="{base}{escaped(clip["file"])}" '
+                f'data-still="{base}{escaped(clip["still"])}" data-alt="{escaped(self.clip_alt(name, clip))}"{current}>{escaped(clip["label"])}</a>'
+            )
+        return f"""<figure class="clip-viewer" data-clip-viewer>
+  <div class="clip-stage">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="{base}{escaped(slug)}_poster.png">
+      <img class="clip-image" src="{base}{escaped(first['file'])}" width="360" height="360" loading="lazy" decoding="async" alt="{escaped(self.clip_alt(name, first))}">
+    </picture>
+  </div>
+  <div class="clip-tabs" role="group" aria-label="Animation for {escaped(name)}">{"".join(tabs)}</div>
+  <figcaption class="image-caption">Posed from the same keyframes the mod plays in game, rendered by the repository's alien generator.</figcaption>
+</figure>"""
 
     def alien_card(self, slug: str, data: dict) -> str:
         name = self.lang.get(f"alien.bentenmod.{slug}", readable_id(slug))
         render = self.alien_render_path(slug)
-        image = f'<img class="alien-render" src="{escaped(render)}" alt="">' if render else '<span class="missing-icon" aria-label="No alien render found"><img src="hourglass.svg" alt=""></span>'
+        image = (f'<img class="alien-render" src="{escaped(render)}" width="360" height="360" loading="lazy" decoding="async" alt="{escaped(name)}, 3D render">'
+                 if render else '<span class="missing-icon" aria-label="No alien render found"><img src="hourglass.svg" alt=""></span>')
         starter = data.get("unlocked_by_default", False)
         status = '<span class="status-tag">Starter form</span>' if starter else '<span class="status-tag locked">Scan DNA</span>'
         dna = self.dna_text(data)
-        return f'<article class="alien-card" data-alien-id="bentenmod:{escaped(slug)}"><a href="aliens/{escaped(slug)}.html">{image}<h3>{escaped(name)}</h3><p>{"Starter form" if starter else "DNA: " + dna}</p>{status}</a></article>'
+        return (f'<article class="alien-card" data-alien-id="bentenmod:{escaped(slug)}"><a href="aliens/{escaped(slug)}.html">{image}'
+                f'<div class="alien-card-body"><h3>{escaped(name)}</h3><p>{"Ready at the start" if starter else "DNA: " + dna}</p>{status}</div></a></article>')
 
     def render_aliens(self) -> str:
         cards = "".join(self.alien_card(slug, data) for slug, data in sorted(self.aliens.items(), key=lambda item: self.lang.get(f"alien.bentenmod.{item[0]}", item[0]).casefold()))
-        content = self.page_heading("Alien index", "Ten forms. Ten powers.", "Three forms are ready at the start. Scan the listed DNA sources to unlock the other seven.")
-        content += self.image_panel("aliens.png", "All ten Ben 10 Mod aliens arranged in two rows", "The current release includes ten alien definitions.")
+        total = len(self.aliens)
+        starters = sum(1 for data in self.aliens.values() if data.get("unlocked_by_default", False))
+        count = number_word(total).capitalize()
+        intro = (f"{number_word(starters).capitalize()} forms are ready at the start. Scan the listed DNA sources to unlock the other "
+                 f"{number_word(total - starters)}. Open an alien to watch it turn, idle, walk and use its special move.")
+        content = self.page_heading("Alien index", f"{count} forms. {count} powers.", intro)
         content += f'<section class="content-section"><div class="alien-grid">{cards}</div></section>'
-        return self.page("Aliens", "All ten aliens, their renders and DNA unlock sources.", "aliens", content)
+        content += self.image_panel("aliens.png", f"All {number_word(total)} Ben 10 Mod aliens arranged in a grid", f"The current release includes {number_word(total)} alien definitions.")
+        return self.page("Aliens", f"All {number_word(total)} aliens, their animated 3D previews and DNA unlock sources.", "aliens", content)
 
     def render_alien(self, slug: str, data: dict) -> str:
         name = self.lang.get(f"alien.bentenmod.{slug}", readable_id(slug))
         render = self.alien_render_path(slug)
-        image = f'<img class="alien-render" src="{escaped("../" + render)}" alt="{escaped(name)} render">' if render else '<div class="missing-icon"><img src="../hourglass.svg" alt=""></div>'
+        clips = self.alien_clips(slug)
+        if clips:
+            figure = self.clip_viewer(slug, name, clips)
+        elif render:
+            figure = f'<figure class="clip-viewer"><div class="clip-stage"><img class="clip-image" src="{escaped("../" + render)}" width="360" height="360" alt="{escaped(name)} render"></div></figure>'
+        else:
+            figure = '<figure class="clip-viewer"><div class="clip-stage missing-icon"><img src="../hourglass.svg" alt=""></div></figure>'
         duration = self.ticks(data.get("duration_ticks", 6000))
         power = data.get("power", {})
         power_type = power.get("type", "").rsplit(":", 1)[-1]
@@ -937,7 +1010,7 @@ class WikiBuilder:
         status = "Starter form" if starter else f"Scan {self.dna_text(data)} to unlock"
         content = self.page_heading("Alien file", name, status)
         content += f"""<div class="alien-detail">
-  <figure class="alien-detail-figure casing">{image}<figcaption class="image-caption">{escaped(name)} render from the repository's alien art output.</figcaption></figure>
+  {figure}
   <div class="article-copy">
     <dl class="stat-list"><div><dt>Hitbox width</dt><dd>{escaped(data.get('width'))} blocks</dd></div><div><dt>Hitbox height</dt><dd>{escaped(data.get('height'))} blocks</dd></div><div><dt>Form duration</dt><dd>{escaped(duration)}</dd></div><div><dt>Unlock</dt><dd>{escaped(status)}</dd></div></dl>
     <section class="content-section"><h2 class="section-heading">Passive abilities</h2><ul class="ability-list">{self.ability_list(data.get('abilities', []))}</ul></section>
@@ -946,7 +1019,7 @@ class WikiBuilder:
     <p><a href="../aliens.html">Back to all aliens</a></p>
   </div>
 </div>"""
-        return self.page(name, f"Size, passive abilities, active power and DNA source for {name}.", "aliens", content, depth=1)
+        return self.page(name, f"Size, passive abilities, active power and DNA source for {name}, with animated 3D previews.", "aliens", content, depth=1)
 
     def render_items(self) -> str:
         self.load_loot()
