@@ -44,6 +44,7 @@ Every listed piece must be worn. A set can list fewer slots (the jacket lists on
   "duration_ticks": 6000,
   "recharge_ticks": 1200,
   "power": { "type": "bentenmod:fireball", "cooldown_ticks": 5 },
+  "secondary_power": { "type": "bentenmod:thunder_clap", "cooldown_ticks": 160 },
   "dna_sources": {
     "entities": ["minecraft:wolf"],
     "blocks": ["minecraft:budding_amethyst"]
