@@ -59,6 +59,7 @@ import java.util.UUID;
 /** Runs active alien powers and their server-side cooldowns. */
 public final class OmnitrixPowerService {
     private static final Map<UUID, Long> COOLDOWNS = new HashMap<>();
+    private static final Map<UUID, Long> SECONDARY_COOLDOWNS = new HashMap<>();
     private static final Map<UUID, Long> LAST_READY_MESSAGE = new HashMap<>();
     private static final Map<UUID, Long> FALL_PROTECTION = new HashMap<>();
     private static final Map<UUID, Long> PHASE_UNTIL = new HashMap<>();
@@ -77,13 +78,26 @@ public final class OmnitrixPowerService {
     private OmnitrixPowerService() {}
 
     public static boolean use(ServerPlayer player) {
-        AlienDefinition definition = OmnitrixService.activeDefinition(player).orElse(null);
-        if (definition == null || definition.power().isEmpty()) {
+        return use(player, false);
+    }
+
+    /** Uses the primary power, or the second power when {@code secondary} is true. */
+    public static boolean use(ServerPlayer player, boolean secondary) {
+        if (!player.isAlive() || player.isSpectator()) {
             return false;
         }
-        AlienPower power = definition.power().orElseThrow();
+        AlienDefinition definition = OmnitrixService.activeDefinition(player).orElse(null);
+        if (definition == null) {
+            return false;
+        }
+        var chosen = secondary ? definition.secondaryPower() : definition.power();
+        if (chosen.isEmpty()) {
+            return false;
+        }
+        Map<UUID, Long> cooldowns = secondary ? SECONDARY_COOLDOWNS : COOLDOWNS;
+        AlienPower power = chosen.orElseThrow();
         long now = player.serverLevel().getServer().overworld().getGameTime();
-        long cooldownUntil = COOLDOWNS.getOrDefault(player.getUUID(), 0L);
+        long cooldownUntil = cooldowns.getOrDefault(player.getUUID(), 0L);
         if (cooldownUntil > now) {
             long remaining = cooldownUntil - now;
             if (remaining > 20
@@ -103,9 +117,13 @@ public final class OmnitrixPowerService {
         if (!activate(player, player.serverLevel(), power, now)) {
             return false;
         }
-        COOLDOWNS.put(player.getUUID(), now + power.cooldownTicks());
+        cooldowns.put(player.getUUID(), now + power.cooldownTicks());
         LAST_READY_MESSAGE.remove(player.getUUID());
         return true;
+    }
+
+    public static long secondaryCooldownUntil(ServerPlayer player) {
+        return SECONDARY_COOLDOWNS.getOrDefault(player.getUUID(), 0L);
     }
 
     public static long cooldownUntil(ServerPlayer player) {
@@ -144,11 +162,16 @@ public final class OmnitrixPowerService {
         if (cooldownUntil != null && now >= cooldownUntil) {
             COOLDOWNS.remove(playerId);
         }
+        Long secondaryUntil = SECONDARY_COOLDOWNS.get(playerId);
+        if (secondaryUntil != null && now >= secondaryUntil) {
+            SECONDARY_COOLDOWNS.remove(playerId);
+        }
     }
 
     public static void forget(ServerPlayer player) {
         UUID playerId = player.getUUID();
         COOLDOWNS.remove(playerId);
+        SECONDARY_COOLDOWNS.remove(playerId);
         LAST_READY_MESSAGE.remove(playerId);
         FALL_PROTECTION.remove(playerId);
         PHASE_UNTIL.remove(playerId);
@@ -199,6 +222,8 @@ public final class OmnitrixPowerService {
             return dittoSplit(player, level);
         } else if (power.type().equals(PowerTypes.EYE_BEAM.id())) {
             eyeBeam(player, level);
+        } else if (power.type().equals(PowerTypes.THUNDER_CLAP.id())) {
+            FourArmsMoves.thunderClap(player, level);
         } else {
             return false;
         }
@@ -228,7 +253,8 @@ public final class OmnitrixPowerService {
         AABB bounds = player.getBoundingBox().inflate(4.5);
         for (var target : level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,
                 bounds, entity -> entity.isAlive() && !protects(player, entity))) {
-            target.hurt(player.damageSources().playerAttack(player), 24.0F);
+            FourArmsMoves.hurtWithoutCombo(target, player.damageSources().playerAttack(player),
+                    24.0F);
             double pushX = player.getX() - target.getX();
             double pushZ = player.getZ() - target.getZ();
             if (pushX * pushX + pushZ * pushZ < 1.0e-4) {
@@ -557,7 +583,7 @@ public final class OmnitrixPowerService {
         }
     }
 
-    private static boolean protects(ServerPlayer player, Entity entity) {
+    static boolean protects(ServerPlayer player, Entity entity) {
         if (entity == player || entity.isAlliedTo(player)) {
             return true;
         }

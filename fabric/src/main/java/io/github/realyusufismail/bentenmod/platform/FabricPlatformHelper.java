@@ -97,6 +97,20 @@ public class FabricPlatformHelper implements IPlatformHelper {
     }
 
     @Override
+    public boolean canBreak(ServerPlayer player, net.minecraft.core.BlockPos pos,
+            net.minecraft.world.level.block.state.BlockState state) {
+        return net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.invoker()
+            .beforeBlockBreak(player.level(), player, pos, state, null);
+    }
+
+    @Override
+    public void sendFourArmsAction(ServerPlayer player, int action) {
+        if (player.connection != null) {
+            OmnitrixNetwork.sendFourArmsAction(player, action);
+        }
+    }
+
+    @Override
     public void sendPortalTravelEffect(ServerPlayer player) {
         if (player.connection != null) {
             OmnitrixNetwork.sendPortalTravelEffect(player);

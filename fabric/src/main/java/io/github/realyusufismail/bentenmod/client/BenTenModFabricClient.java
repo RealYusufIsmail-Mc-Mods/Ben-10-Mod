@@ -28,7 +28,9 @@ import io.github.realyusufismail.bentenmod.client.renderer.ZsSkayrRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.PlumberBoltRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.NullVoidPortalRenderer;
 import io.github.realyusufismail.bentenmod.client.alien.AlienPlayerReplacementRenderer;
+import io.github.realyusufismail.bentenmod.client.alien.FourArmsActions;
 import io.github.realyusufismail.bentenmod.client.alien.OmnitrixTransformationEffect;
+import io.github.realyusufismail.bentenmod.client.alien.ScreenShake;
 import io.github.realyusufismail.bentenmod.client.OmnitrixWristLayer;
 import io.github.realyusufismail.bentenmod.OmnitrixNetwork;
 import io.github.realyusufismail.bentenmod.client.omnitrix.OmnitrixDialScreen;
@@ -69,11 +71,15 @@ import org.lwjgl.glfw.GLFW;
 public class BenTenModFabricClient implements ClientModInitializer {
     private static boolean useWasDown;
     private static final PowerKeyRepeat POWER_REPEAT = new PowerKeyRepeat();
+    private static final PowerKeyRepeat SECONDARY_POWER_REPEAT = new PowerKeyRepeat();
     private static final KeyMapping OPEN_OMNITRIX = KeyBindingHelper.registerKeyBinding(
             new KeyMapping("key.bentenmod.omnitrix", GLFW.GLFW_KEY_G, "key.categories.bentenmod"));
     private static final KeyMapping USE_ALIEN_POWER =
             KeyBindingHelper.registerKeyBinding(new KeyMapping("key.bentenmod.use_alien_power",
                     GLFW.GLFW_KEY_V, "key.categories.bentenmod"));
+    private static final KeyMapping USE_ALIEN_SECONDARY_POWER = KeyBindingHelper
+        .registerKeyBinding(new KeyMapping("key.bentenmod.use_alien_secondary_power",
+                GLFW.GLFW_KEY_B, "key.categories.bentenmod"));
     private static final KeyMapping REVERT_TO_HUMAN =
             KeyBindingHelper.registerKeyBinding(new KeyMapping("key.bentenmod.revert_to_human",
                     GLFW.GLFW_KEY_H, "key.categories.bentenmod"));
@@ -103,6 +109,13 @@ public class BenTenModFabricClient implements ClientModInitializer {
         OmnitrixClientHooks
             .installGuide(() -> Minecraft.getInstance().setScreen(new OmnitrixGuideScreen()));
         OmnitrixClientHooks.installPortalTravel(PortalTravelEffect::trigger);
+        OmnitrixClientHooks.installFourArmsAction(FourArmsActions::accept);
+        ClientPlayNetworking.registerGlobalReceiver(OmnitrixNetwork.FOUR_ARMS_ACTION,
+                (client, handler, buffer, responseSender) -> {
+                    int entityId = buffer.readVarInt();
+                    int action = buffer.readByte();
+                    client.execute(() -> OmnitrixClientHooks.playFourArmsAction(entityId, action));
+                });
         ClientPlayNetworking.registerGlobalReceiver(OmnitrixNetwork.STATE_UPDATE,
                 (client, handler, buffer, responseSender) -> {
                     var snapshot = OmnitrixNetwork.decode(buffer);
@@ -116,7 +129,12 @@ public class BenTenModFabricClient implements ClientModInitializer {
             }
             if (USE_ALIEN_POWER.isDown() && isTransformed(client) && client.player != null
                     && client.screen == null && POWER_REPEAT.tryFire(client.level.getGameTime())) {
-                ClientPlayNetworking.send(OmnitrixNetwork.POWER_REQUEST, PacketByteBufs.empty());
+                sendPowerRequest(false);
+            }
+            if (USE_ALIEN_SECONDARY_POWER.isDown() && isTransformed(client) && client.player != null
+                    && client.screen == null
+                    && SECONDARY_POWER_REPEAT.tryFire(client.level.getGameTime())) {
+                sendPowerRequest(true);
             }
             if (REVERT_TO_HUMAN.consumeClick() && isTransformed(client)) {
                 requestTransform(null);
@@ -145,6 +163,9 @@ public class BenTenModFabricClient implements ClientModInitializer {
             PortalTravelEffect.reset();
             useWasDown = false;
             POWER_REPEAT.reset();
+            SECONDARY_POWER_REPEAT.reset();
+            FourArmsActions.clear();
+            ScreenShake.reset();
         });
         HudRenderCallback.EVENT.register((graphics, tickDelta) -> {
             float alpha = OmnitrixFlash.alpha(tickDelta);
@@ -201,6 +222,12 @@ public class BenTenModFabricClient implements ClientModInitializer {
         for (ModSpawnEggItem egg : ModSpawnEggItem.modEggs()) {
             ColorProviderRegistry.ITEM.register((stack, tintIndex) -> egg.getColor(tintIndex), egg);
         }
+    }
+
+    private static void sendPowerRequest(boolean secondary) {
+        FriendlyByteBuf buffer = PacketByteBufs.create();
+        buffer.writeBoolean(secondary);
+        ClientPlayNetworking.send(OmnitrixNetwork.POWER_REQUEST, buffer);
     }
 
     private static void requestTransform(net.minecraft.resources.ResourceLocation alien) {

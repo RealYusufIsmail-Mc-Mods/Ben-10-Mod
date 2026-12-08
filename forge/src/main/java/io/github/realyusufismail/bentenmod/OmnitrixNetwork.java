@@ -33,7 +33,7 @@ import java.util.function.Supplier;
 
 /** Forge's small state and dial channel. All transformation decisions stay on the server. */
 public final class OmnitrixNetwork {
-    private static final String PROTOCOL = "5";
+    private static final String PROTOCOL = "6";
     private static final SimpleChannel CHANNEL =
             NetworkRegistry.newSimpleChannel(BenTenMod.getModIdAndName("omnitrix"), () -> PROTOCOL,
                     PROTOCOL::equals, PROTOCOL::equals);
@@ -49,6 +49,9 @@ public final class OmnitrixNetwork {
                 PowerRequest::handle);
         CHANNEL.registerMessage(3, PortalTravelEffect.class, PortalTravelEffect::encode,
                 PortalTravelEffect::decode, PortalTravelEffect::handle);
+        CHANNEL.registerMessage(4, FourArmsAction.class, FourArmsAction::encode,
+                FourArmsAction::decode, FourArmsAction::handle,
+                java.util.Optional.of(net.minecraftforge.network.NetworkDirection.PLAY_TO_CLIENT));
     }
 
     public static void sendToPlayer(ServerPlayer player, OmnitrixSnapshot snapshot) {
@@ -66,7 +69,16 @@ public final class OmnitrixNetwork {
     }
 
     public static void requestPower() {
-        CHANNEL.sendToServer(new PowerRequest());
+        CHANNEL.sendToServer(new PowerRequest(false));
+    }
+
+    public static void requestSecondaryPower() {
+        CHANNEL.sendToServer(new PowerRequest(true));
+    }
+
+    public static void sendFourArmsAction(ServerPlayer player, int action) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player),
+                new FourArmsAction(player.getId(), action));
     }
 
     public static void sendPortalTravelEffect(ServerPlayer player) {
@@ -119,11 +131,32 @@ public final class OmnitrixNetwork {
         }
     }
 
-    private record PowerRequest() {
-        private static void encode(PowerRequest message, FriendlyByteBuf buffer) {}
+    private record FourArmsAction(int entityId, int action) {
+        private static void encode(FourArmsAction message, FriendlyByteBuf buffer) {
+            buffer.writeVarInt(message.entityId);
+            buffer.writeByte(message.action);
+        }
+
+        private static FourArmsAction decode(FriendlyByteBuf buffer) {
+            return new FourArmsAction(buffer.readVarInt(), buffer.readByte());
+        }
+
+        private static void handle(FourArmsAction message,
+                Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
+            context.enqueueWork(
+                    () -> OmnitrixClientHooks.playFourArmsAction(message.entityId, message.action));
+            context.setPacketHandled(true);
+        }
+    }
+
+    private record PowerRequest(boolean secondary) {
+        private static void encode(PowerRequest message, FriendlyByteBuf buffer) {
+            buffer.writeBoolean(message.secondary);
+        }
 
         private static PowerRequest decode(FriendlyByteBuf buffer) {
-            return new PowerRequest();
+            return new PowerRequest(buffer.readBoolean());
         }
 
         private static void handle(PowerRequest message, Supplier<NetworkEvent.Context> supplier) {
@@ -131,7 +164,9 @@ public final class OmnitrixNetwork {
             context.enqueueWork(() -> {
                 ServerPlayer player = context.getSender();
                 if (player != null) {
-                    if (OmnitrixService.usePower(player)) {
+                    boolean used = message.secondary ? OmnitrixService.useSecondaryPower(player)
+                            : OmnitrixService.usePower(player);
+                    if (used) {
                         sendToPlayer(player, OmnitrixService.snapshot(player));
                     }
                 }
@@ -153,6 +188,9 @@ public final class OmnitrixNetwork {
             buffer.writeBoolean(state.timeoutDisabled());
             buffer.writeLong(state.rechargeUntil());
             buffer.writeLong(state.powerCooldownUntil());
+            buffer.writeLong(state.secondaryCooldownUntil());
+            buffer.writeVarInt(state.powerCooldownTicks());
+            buffer.writeVarInt(state.secondaryCooldownTicks());
             buffer.writeLong(state.transitionId());
             buffer.writeVarInt(state.transitionKind());
             buffer.writeFloat(state.width());
@@ -169,6 +207,9 @@ public final class OmnitrixNetwork {
             boolean timeoutDisabled = buffer.readBoolean();
             long rechargeUntil = buffer.readLong();
             long powerCooldownUntil = buffer.readLong();
+            long secondaryCooldownUntil = buffer.readLong();
+            int powerCooldownTicks = buffer.readVarInt();
+            int secondaryCooldownTicks = buffer.readVarInt();
             long transitionId = buffer.readLong();
             int transitionKind = buffer.readVarInt();
             float width = buffer.readFloat();
@@ -180,7 +221,8 @@ public final class OmnitrixNetwork {
             }
             return new StateUpdate(new OmnitrixSnapshot(playerId, alien, expiresAt, equipped,
                     unlocked, width, height, timeoutDisabled, rechargeUntil, powerCooldownUntil,
-                    transitionId, transitionKind));
+                    transitionId, transitionKind, secondaryCooldownUntil, powerCooldownTicks,
+                    secondaryCooldownTicks));
         }
 
         private static void handle(StateUpdate message, Supplier<NetworkEvent.Context> supplier) {

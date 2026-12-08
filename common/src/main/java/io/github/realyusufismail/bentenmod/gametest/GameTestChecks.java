@@ -30,6 +30,7 @@ import io.github.realyusufismail.bentenmod.entity.BossChatter;
 import io.github.realyusufismail.bentenmod.entity.NullVoidPortalEntity;
 import io.github.realyusufismail.bentenmod.entity.PlumberBoltEntity;
 import io.github.realyusufismail.bentenmod.entity.PrisonWardenEntity;
+import io.github.realyusufismail.bentenmod.omnitrix.FourArmsMoves;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixService;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixInteractions;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixSavedData;
@@ -1071,6 +1072,224 @@ public final class GameTestChecks {
         helper.assertTrue(OmnitrixService.usePower(player), "Four Arms slam was refused");
         helper.assertTrue(vilgax.getHealth() < health, "Four Arms slam did no damage to Vilgax");
         helper.succeed();
+    }
+
+    private static void becomeFourArms(GameTestHelper helper, ServerPlayer player) {
+        equipWithWatch(player);
+        helper.assertTrue(OmnitrixService.transform(player, BenTenMod.getModIdAndName("fourarms")),
+                "Four Arms transformation failed");
+    }
+
+    /** The combo cycles the arms, the fourth hit is a haymaker, and the timers reset it. */
+    public static void fourArmsComboCyclesAndHaymaker(GameTestHelper helper, ServerPlayer player) {
+        becomeFourArms(helper, player);
+        FourArmsMoves.forget(player);
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 2, 1));
+        zombie.setNoAi(true);
+        var hit = player.damageSources().playerAttack(player);
+        for (int i = 0; i < 4; i++) {
+            float out = FourArmsMoves.onHurt(zombie, hit, 4.0F, 1000 + i * 10L);
+            float expected = i < 3 ? 4.0F : 4.0F * FourArmsMoves.HAYMAKER_MULTIPLIER;
+            helper.assertTrue(out == expected,
+                    "hit " + (i + 1) + " of the combo dealt " + out + ", expected " + expected);
+        }
+        helper.assertTrue(FourArmsMoves.comboStep(player) == 0,
+                "the combo did not wrap after the haymaker");
+        helper.assertTrue(
+                FourArmsMoves.onHurt(zombie, hit, 4.0F, 2000) == 4.0F
+                        && FourArmsMoves.comboStep(player) == 1,
+                "first hit of a new combo was wrong");
+        helper.assertTrue(
+                FourArmsMoves.onHurt(zombie, hit, 4.0F, 2000) == 4.0F
+                        && FourArmsMoves.comboStep(player) == 1,
+                "a second hit in the same tick advanced the combo");
+        FourArmsMoves.onHurt(zombie, hit, 4.0F, 2010);
+        helper.assertTrue(FourArmsMoves.comboStep(player) == 2, "second hit did not advance");
+        FourArmsMoves.onHurt(zombie, hit, 4.0F, 2010 + FourArmsMoves.COMBO_TIMEOUT_TICKS + 1);
+        helper.assertTrue(FourArmsMoves.comboStep(player) == 1,
+                "a pause longer than the timeout did not reset the combo");
+        FourArmsMoves.onSwing(player, 2010 + FourArmsMoves.COMBO_TIMEOUT_TICKS + 2);
+        helper.assertTrue(FourArmsMoves.comboStep(player) == 1,
+                "a swing that came with the hit reset the combo");
+        FourArmsMoves.onSwing(player, 2010 + FourArmsMoves.COMBO_TIMEOUT_TICKS + 10);
+        helper.assertTrue(FourArmsMoves.comboStep(player) == 0,
+                "a swing that hit nothing did not reset the combo");
+        FourArmsMoves.forget(player);
+        helper.succeed();
+    }
+
+    /**
+     * Goes through the loader's own damage hook (Forge LivingHurtEvent, Fabric mixin) with a real
+     * hit, and checks that a power's damage does not advance the combo.
+     */
+    public static void fourArmsLoaderHookAdvancesCombo(GameTestHelper helper, ServerPlayer player) {
+        BlockPos feet = helper.absolutePos(new BlockPos(1, 2, 1));
+        player.setPos(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5);
+        becomeFourArms(helper, player);
+        FourArmsMoves.forget(player);
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(2, 2, 1));
+        zombie.setNoAi(true);
+        float health = zombie.getHealth();
+        helper.assertTrue(zombie.hurt(player.damageSources().playerAttack(player), 4.0F),
+                "a punch did not hurt the zombie");
+        // zombies have 2 armour, so a 4 damage punch lands a little under 4
+        helper.assertTrue(health - zombie.getHealth() > 3.0F && health - zombie.getHealth() <= 4.0F,
+                "the first punch dealt " + (health - zombie.getHealth()) + " damage");
+        helper.assertTrue(FourArmsMoves.comboStep(player) == 1,
+                "the loader's damage hook did not advance the combo");
+        zombie.invulnerableTime = 0;
+        helper.assertTrue(OmnitrixService.usePower(player), "Four Arms slam was refused");
+        helper.assertTrue(zombie.getHealth() < health - 4.0F, "the slam did no damage");
+        helper.assertTrue(FourArmsMoves.comboStep(player) == 1,
+                "slam damage advanced the punch combo");
+        FourArmsMoves.forget(player);
+        helper.succeed();
+    }
+
+    /** Guarding cuts damage from the front only, and only while sneaking. */
+    public static void fourArmsGuardCutsFrontalDamage(GameTestHelper helper, ServerPlayer player) {
+        BlockPos feet = helper.absolutePos(new BlockPos(1, 2, 1));
+        player.setPos(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5);
+        player.setYRot(0.0F);
+        Zombie front = spawn(helper, EntityType.ZOMBIE, new BlockPos(1, 2, 3));
+        Zombie behind = spawn(helper, EntityType.ZOMBIE, new BlockPos(1, 2, -1));
+        front.setNoAi(true);
+        behind.setNoAi(true);
+        var fromFront = player.damageSources().mobAttack(front);
+        var fromBehind = player.damageSources().mobAttack(behind);
+        player.setShiftKeyDown(true);
+        helper.assertTrue(FourArmsMoves.onHurt(player, fromFront, 10.0F, 5000) == 10.0F,
+                "guard worked in human form while sneaking");
+        becomeFourArms(helper, player);
+        player.setShiftKeyDown(false);
+        helper.assertTrue(FourArmsMoves.onHurt(player, fromFront, 10.0F, 5000) == 10.0F,
+                "guard worked without sneaking");
+        player.setShiftKeyDown(true);
+        float guarded = FourArmsMoves.onHurt(player, fromFront, 10.0F, 5000);
+        helper.assertTrue(Math.abs(guarded - 10.0F * FourArmsMoves.GUARD_MULTIPLIER) < 0.001F,
+                "a frontal hit was cut to " + guarded);
+        helper.assertTrue(FourArmsMoves.onHurt(player, fromBehind, 10.0F, 5000) == 10.0F,
+                "guard cut a hit from behind");
+        helper.assertTrue(FourArmsMoves.onHurt(player, player.damageSources().fellOutOfWorld(),
+                10.0F, 5000) == 10.0F, "guard cut void damage");
+        player.setShiftKeyDown(false);
+        finish(helper);
+    }
+
+    /**
+     * A real survival {@link ServerPlayer} (not a FakePlayer, which is invulnerable) is hurt
+     * through the real {@code hurt} path, so each loader's damage hook is what applies the guard.
+     */
+    public static void fourArmsGuardRealHurt(GameTestHelper helper) {
+        var level = helper.getLevel();
+        // A real survival ServerPlayer with an unconnected listener: damage broadcasts need
+        // player.connection, and Forge's mock-player helper can't be used (no netty channel).
+        ServerPlayer player = new ServerPlayer(level.getServer(), level,
+                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "fourArmsGuard"));
+        new net.minecraft.server.network.ServerGamePacketListenerImpl(level.getServer(),
+                new net.minecraft.network.Connection(
+                        net.minecraft.network.protocol.PacketFlow.SERVERBOUND),
+                player);
+        // a fresh ServerPlayer ignores damage for its first 3 seconds; find that timer by value
+        try {
+            for (var field : ServerPlayer.class.getDeclaredFields()) {
+                if (field.getType() == int.class
+                        && !java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
+                    field.setAccessible(true);
+                    if (field.getInt(player) == 60) {
+                        field.setInt(player, 0);
+                    }
+                }
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        BlockPos feet = helper.absolutePos(new BlockPos(1, 2, 1));
+        player.setPos(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5);
+        player.setYRot(0.0F);
+        becomeFourArms(helper, player);
+        Zombie front = spawn(helper, EntityType.ZOMBIE, new BlockPos(1, 2, 3));
+        front.setNoAi(true);
+        var source = player.damageSources().mobAttack(front);
+        player.setShiftKeyDown(false);
+        player.setHealth(player.getMaxHealth());
+        float before = player.getHealth();
+        try {
+            player.hurt(source, 0.0F);
+        } catch (RuntimeException e) {
+            e.printStackTrace();
+            throw e;
+        }
+        helper.assertTrue(player.hurt(source, 10.0F), "the unguarded hit did not land");
+        float plainLoss = before - player.getHealth();
+        helper.assertTrue(plainLoss > 0.0F, "the unguarded hit did no damage");
+        player.invulnerableTime = 0;
+        player.setHealth(player.getMaxHealth());
+        player.setShiftKeyDown(true);
+        before = player.getHealth();
+        helper.assertTrue(player.hurt(source, 10.0F), "the guarded hit did not land");
+        float guardedLoss = before - player.getHealth();
+        helper.assertTrue(
+                Math.abs(guardedLoss - plainLoss * FourArmsMoves.GUARD_MULTIPLIER) < plainLoss
+                        * 0.05F,
+                "guarded loss " + guardedLoss + " was not about 40% of " + plainLoss);
+        player.setShiftKeyDown(false);
+        finish(helper);
+    }
+
+    /** The second power has its own cooldown and the clap pushes, stuns and breaks glass. */
+    public static void fourArmsThunderClap(GameTestHelper helper, ServerPlayer player) {
+        BlockPos feet = helper.absolutePos(new BlockPos(1, 2, 1));
+        player.setPos(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5);
+        player.setYRot(0.0F);
+        helper.assertFalse(OmnitrixService.useSecondaryPower(player),
+                "the second power fired in human form");
+        becomeFourArms(helper, player);
+        var definition = OmnitrixService.activeDefinition(player).orElseThrow();
+        helper.assertTrue(
+                definition.secondaryPower().isPresent() && definition.secondaryPower()
+                    .orElseThrow()
+                    .type()
+                    .equals(BenTenMod.getModIdAndName("thunder_clap")),
+                "fourarms.json has no thunder_clap secondary power");
+        var level = helper.getLevel();
+        BlockPos glass = helper.absolutePos(new BlockPos(1, 3, 3));
+        BlockPos leaves = helper.absolutePos(new BlockPos(2, 3, 4));
+        BlockPos stone = helper.absolutePos(new BlockPos(0, 3, 3));
+        level.setBlock(glass, Blocks.GLASS.defaultBlockState(), 3);
+        level.setBlock(leaves, Blocks.OAK_LEAVES.defaultBlockState(), 3);
+        level.setBlock(stone, Blocks.STONE.defaultBlockState(), 3);
+        BlockPos floorGlass = helper.absolutePos(new BlockPos(1, 1, 2));
+        level.setBlock(floorGlass, Blocks.GLASS.defaultBlockState(), 3);
+        Zombie front = spawn(helper, EntityType.ZOMBIE, new BlockPos(1, 2, 4));
+        Zombie behind = spawn(helper, EntityType.ZOMBIE, new BlockPos(1, 2, -2));
+        front.setNoAi(true);
+        behind.setNoAi(true);
+        float frontHealth = front.getHealth();
+        float behindHealth = behind.getHealth();
+        helper.assertTrue(OmnitrixService.useSecondaryPower(player), "Thunder Clap was refused");
+        helper.assertTrue(front.getHealth() < frontHealth, "the clap did no damage in front");
+        helper.assertTrue(front.getDeltaMovement().z > 0.3, "the clap did not knock back");
+        helper.assertTrue(front.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN),
+                "the clap did not stun");
+        helper.assertTrue(behind.getHealth() == behindHealth, "the clap hit a mob behind");
+        helper.assertTrue(level.getBlockState(glass).isAir(), "the clap did not break glass");
+        helper.assertTrue(level.getBlockState(leaves).isAir(), "the clap did not break leaves");
+        helper.assertTrue(level.getBlockState(stone).is(Blocks.STONE), "the clap broke stone");
+        helper.assertTrue(level.getBlockState(floorGlass).is(Blocks.GLASS),
+                "the clap broke glass in the floor below the player's feet");
+        long now = level.getServer().overworld().getGameTime();
+        helper.assertTrue(OmnitrixPowerService.secondaryCooldownUntil(player) > now,
+                "the second power started no cooldown");
+        helper.assertTrue(OmnitrixService.snapshot(player).secondaryCooldownUntil() > now,
+                "the snapshot does not carry the second cooldown");
+        helper.assertFalse(OmnitrixService.useSecondaryPower(player),
+                "the second power ignored its cooldown");
+        helper.assertTrue(OmnitrixService.snapshot(player).powerCooldownUntil() <= now,
+                "the second power used the first power's cooldown");
+        level.setBlock(stone, Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(floorGlass, Blocks.AIR.defaultBlockState(), 3);
+        finish(helper);
     }
 
     private static final java.util.Map<GameTestHelper, java.util.List<net.minecraft.world.entity.Entity>> SPAWNED =

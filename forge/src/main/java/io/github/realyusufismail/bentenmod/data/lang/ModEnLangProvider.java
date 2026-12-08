@@ -217,6 +217,7 @@ public class ModEnLangProvider extends LanguageProvider {
         add("power.bentenmod.vine_grab", "Vine Grab");
         add("power.bentenmod.ditto_split", "Split");
         add("power.bentenmod.eye_beam", "Eye Beam");
+        add("power.bentenmod.thunder_clap", "Thunder Clap");
         add("message.bentenmod.omnitrix_recharging", "Recharging %s");
         add("message.bentenmod.omnitrix_timeout", "Omnitrix timed out. Recharging.");
         add("message.bentenmod.omnitrix_fail_safe",
@@ -234,6 +235,7 @@ public class ModEnLangProvider extends LanguageProvider {
                 "Scroll to turn the dial. Enter to transform. H to revert, V to use power.");
         add("key.bentenmod.omnitrix", "Open Omnitrix Dial");
         add("key.bentenmod.use_alien_power", "Use Alien Power");
+        add("key.bentenmod.use_alien_secondary_power", "Use Alien Second Power");
         add("key.bentenmod.revert_to_human", "Revert to Human");
         add("key.categories.bentenmod", "Ben 10 Mod");
         add("alien.bentenmod.heatblast", "Heatblast");

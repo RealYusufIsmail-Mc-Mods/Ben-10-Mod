@@ -308,6 +308,34 @@ public class ForgeGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void fourArmsComboCyclesAndHaymaker(GameTestHelper helper) {
+        GameTestChecks.fourArmsComboCyclesAndHaymaker(helper,
+                player(helper, "fourArmsComboCyclesAndHaymaker"));
+    }
+
+    @GameTest(template = "empty")
+    public static void fourArmsLoaderHookAdvancesCombo(GameTestHelper helper) {
+        GameTestChecks.fourArmsLoaderHookAdvancesCombo(helper,
+                player(helper, "fourArmsLoaderHookAdvancesCombo"));
+    }
+
+    @GameTest(template = "empty")
+    public static void fourArmsGuardCutsFrontalDamage(GameTestHelper helper) {
+        GameTestChecks.fourArmsGuardCutsFrontalDamage(helper,
+                player(helper, "fourArmsGuardCutsFrontalDamage"));
+    }
+
+    @GameTest(template = "empty")
+    public static void fourArmsThunderClap(GameTestHelper helper) {
+        GameTestChecks.fourArmsThunderClap(helper, player(helper, "fourArmsThunderClap"));
+    }
+
+    @GameTest(template = "empty")
+    public static void fourArmsGuardRealHurt(GameTestHelper helper) {
+        GameTestChecks.fourArmsGuardRealHurt(helper);
+    }
+
+    @GameTest(template = "empty")
     public static void originalSeriesDnaSourcesUnlock(GameTestHelper helper) {
         GameTestChecks.originalSeriesDnaSourcesUnlock(helper,
                 player(helper, "originalSeriesDnaSourcesUnlock"));

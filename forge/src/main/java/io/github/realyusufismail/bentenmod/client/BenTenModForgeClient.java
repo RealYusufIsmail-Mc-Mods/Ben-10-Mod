@@ -42,7 +42,9 @@ import io.github.realyusufismail.bentenmod.core.init.MenuTypeInit;
 import io.github.realyusufismail.bentenmod.core.item.ModSpawnEggItem;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixClientHooks;
 import io.github.realyusufismail.bentenmod.client.alien.AlienPlayerReplacementRenderer;
+import io.github.realyusufismail.bentenmod.client.alien.FourArmsActions;
 import io.github.realyusufismail.bentenmod.client.alien.OmnitrixTransformationEffect;
+import io.github.realyusufismail.bentenmod.client.alien.ScreenShake;
 import io.github.realyusufismail.bentenmod.client.OmnitrixWristLayer;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -81,10 +83,13 @@ public final class BenTenModForgeClient {
             new KeyMapping("key.bentenmod.omnitrix", GLFW.GLFW_KEY_G, "key.categories.bentenmod");
     private static final KeyMapping USE_ALIEN_POWER = new KeyMapping(
             "key.bentenmod.use_alien_power", GLFW.GLFW_KEY_V, "key.categories.bentenmod");
+    private static final KeyMapping USE_ALIEN_SECONDARY_POWER = new KeyMapping(
+            "key.bentenmod.use_alien_secondary_power", GLFW.GLFW_KEY_B, "key.categories.bentenmod");
     private static final KeyMapping REVERT_TO_HUMAN = new KeyMapping(
             "key.bentenmod.revert_to_human", GLFW.GLFW_KEY_H, "key.categories.bentenmod");
     private static boolean useWasDown;
     private static final PowerKeyRepeat POWER_REPEAT = new PowerKeyRepeat();
+    private static final PowerKeyRepeat SECONDARY_POWER_REPEAT = new PowerKeyRepeat();
 
     private BenTenModForgeClient() {}
 
@@ -117,6 +122,7 @@ public final class BenTenModForgeClient {
             OmnitrixClientHooks
                 .installGuide(() -> Minecraft.getInstance().setScreen(new OmnitrixGuideScreen()));
             OmnitrixClientHooks.installPortalTravel(PortalTravelEffect::trigger);
+            OmnitrixClientHooks.installFourArmsAction(FourArmsActions::accept);
             MinecraftForge.EVENT_BUS.addListener(BenTenModForgeClient::onClientTick);
             MinecraftForge.EVENT_BUS.addListener(BenTenModForgeClient::onClientLogout);
             MinecraftForge.EVENT_BUS.addListener(BenTenModForgeClient::onFlashOverlay);
@@ -129,6 +135,7 @@ public final class BenTenModForgeClient {
     public static void registerKeyMappings(RegisterKeyMappingsEvent event) {
         event.register(OPEN_OMNITRIX);
         event.register(USE_ALIEN_POWER);
+        event.register(USE_ALIEN_SECONDARY_POWER);
         event.register(REVERT_TO_HUMAN);
     }
 
@@ -141,6 +148,11 @@ public final class BenTenModForgeClient {
             if (USE_ALIEN_POWER.isDown() && isTransformed(client) && client.player != null
                     && client.screen == null && POWER_REPEAT.tryFire(client.level.getGameTime())) {
                 OmnitrixNetwork.requestPower();
+            }
+            if (USE_ALIEN_SECONDARY_POWER.isDown() && isTransformed(client) && client.player != null
+                    && client.screen == null
+                    && SECONDARY_POWER_REPEAT.tryFire(client.level.getGameTime())) {
+                OmnitrixNetwork.requestSecondaryPower();
             }
             if (REVERT_TO_HUMAN.consumeClick() && isTransformed(client)) {
                 OmnitrixNetwork.requestTransform(null);
@@ -185,6 +197,9 @@ public final class BenTenModForgeClient {
     private static void onClientLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         useWasDown = false;
         POWER_REPEAT.reset();
+        SECONDARY_POWER_REPEAT.reset();
+        FourArmsActions.clear();
+        ScreenShake.reset();
         AlienPlayerReplacementRenderer.clearPlayerStates();
         ClientOmnitrixState.clear();
         OmnitrixTransformationEffect.clear();

@@ -30,6 +30,8 @@ public final class OmnitrixNetwork {
     public static final ResourceLocation STATE_UPDATE = BenTenMod.getModIdAndName("omnitrix_state");
     public static final ResourceLocation POWER_REQUEST =
             BenTenMod.getModIdAndName("omnitrix_power");
+    public static final ResourceLocation FOUR_ARMS_ACTION =
+            BenTenMod.getModIdAndName("four_arms_action");
     public static final ResourceLocation PORTAL_TRAVEL_EFFECT =
             BenTenMod.getModIdAndName("null_void_travel_effect");
 
@@ -53,11 +55,16 @@ public final class OmnitrixNetwork {
                     });
                 });
         ServerPlayNetworking.registerGlobalReceiver(POWER_REQUEST,
-                (server, player, handler, buffer, responseSender) -> server.execute(() -> {
-                    if (OmnitrixService.usePower(player)) {
-                        sendToPlayer(player, OmnitrixService.snapshot(player));
-                    }
-                }));
+                (server, player, handler, buffer, responseSender) -> {
+                    boolean secondary = buffer.readableBytes() > 0 && buffer.readBoolean();
+                    server.execute(() -> {
+                        boolean used = secondary ? OmnitrixService.useSecondaryPower(player)
+                                : OmnitrixService.usePower(player);
+                        if (used) {
+                            sendToPlayer(player, OmnitrixService.snapshot(player));
+                        }
+                    });
+                });
     }
 
     public static void sendToPlayer(ServerPlayer player, OmnitrixSnapshot snapshot) {
@@ -71,6 +78,19 @@ public final class OmnitrixNetwork {
         sendToPlayer(player, snapshot);
         OmnitrixSnapshot publicSnapshot = OmnitrixService.trackingSnapshot(player);
         PlayerLookup.tracking(player).forEach(tracker -> sendToPlayer(tracker, publicSnapshot));
+    }
+
+    public static void sendFourArmsAction(ServerPlayer player, int action) {
+        FriendlyByteBuf buffer = PacketByteBufs.create();
+        buffer.writeVarInt(player.getId());
+        buffer.writeByte(action);
+        ServerPlayNetworking.send(player, FOUR_ARMS_ACTION, buffer);
+        PlayerLookup.tracking(player).forEach(tracker -> {
+            FriendlyByteBuf copy = PacketByteBufs.create();
+            copy.writeVarInt(player.getId());
+            copy.writeByte(action);
+            ServerPlayNetworking.send(tracker, FOUR_ARMS_ACTION, copy);
+        });
     }
 
     public static void sendPortalTravelEffect(ServerPlayer player) {
@@ -88,6 +108,9 @@ public final class OmnitrixNetwork {
         buffer.writeBoolean(state.timeoutDisabled());
         buffer.writeLong(state.rechargeUntil());
         buffer.writeLong(state.powerCooldownUntil());
+        buffer.writeLong(state.secondaryCooldownUntil());
+        buffer.writeVarInt(state.powerCooldownTicks());
+        buffer.writeVarInt(state.secondaryCooldownTicks());
         buffer.writeLong(state.transitionId());
         buffer.writeVarInt(state.transitionKind());
         buffer.writeFloat(state.width());
@@ -104,6 +127,9 @@ public final class OmnitrixNetwork {
         boolean timeoutDisabled = buffer.readBoolean();
         long rechargeUntil = buffer.readLong();
         long powerCooldownUntil = buffer.readLong();
+        long secondaryCooldownUntil = buffer.readLong();
+        int powerCooldownTicks = buffer.readVarInt();
+        int secondaryCooldownTicks = buffer.readVarInt();
         long transitionId = buffer.readLong();
         int transitionKind = buffer.readVarInt();
         float width = buffer.readFloat();
@@ -114,6 +140,7 @@ public final class OmnitrixNetwork {
             unlocked.add(buffer.readResourceLocation());
         }
         return new OmnitrixSnapshot(playerId, alien, expiresAt, equipped, unlocked, width, height,
-                timeoutDisabled, rechargeUntil, powerCooldownUntil, transitionId, transitionKind);
+                timeoutDisabled, rechargeUntil, powerCooldownUntil, transitionId, transitionKind,
+                secondaryCooldownUntil, powerCooldownTicks, secondaryCooldownTicks);
     }
 }

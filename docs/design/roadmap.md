@@ -15,7 +15,7 @@ in-game check on both loaders pass. Ideas that don't make a version move to the 
 | 2.0.0 | Released 14 Oct 2026 | The Omnitrix | Minecraft 1.20.1 on Forge and Fabric. The Omnitrix with 10 aliens in 3D, DNA scanning, alien powers on `V`, `H` to change back, a visible time limit and recharge, the Omnitrix Field Guide, the Crafter recipe chain, Kraab, Vilgax, the Null Void, Zs'Skayr and Master Control. |
 | 2.0.1 | Released 15 Oct 2026 | Hotfix | Fixes a crash when Zs'Skayr or a Vilgax drone took off from the ground. |
 | 2.1.0 | Released 15 Oct 2026 | Living Null Void | Smarter prisoners, Null Guardians, Lepidopterran scouts, floating prison blocks with the Prison Warden and a key-locked vault, wrecked Plumber outposts, Taydenite, Plumber blaster, armour and glider, flight animations for Heatblast, Stinkfly and Ghostfreak, an XLR8 sprint animation and water running, balanced armour and tools. From playtesting: camera height that matches the alien's size, a transformation burst and morph for every alien, rapid-fire powers, powers that damage bosses, a walk-through Null Void portal that can banish mobs, bosses that talk in chat, Plumber energy bolts, safer Null Void arrival with a starter glider, prison loot chests, a richer warden vault and in-game hints for the vault and the way home. |
-| 2.2.0 | In progress (December 2026) | The Original Series | The old 2.2.0 and 2.3.0 combined into one release (decided 2026-12-08). The Omnitrix fail-safe, the eight remaining original-series aliens (Cannonbolt, Wildvine, Ditto, Eye Guy, Way Big, Blitzwolfer, Snare-oh, Frankenstrike), a Four Arms moveset (four-hit combo, guard stance, thunder clap), a transformation cut-in, the Diagon final boss in its rift dimension with Celestialsapien DNA, a Plumber NPC with JSON missions, and the Rustbucket (Grandpa Max's RV) you can drive with laser cannons and missiles. Issues #117-#124. Status: fail-safe (#117) done; aliens batch 1 (#118: Cannonbolt, Wildvine, Ditto, Eye Guy) built and GameTested, awaiting an in-game visual pass. |
+| 2.2.0 | In progress (December 2026) | The Original Series | The old 2.2.0 and 2.3.0 combined into one release (decided 2026-12-08). The Omnitrix fail-safe, the eight remaining original-series aliens (Cannonbolt, Wildvine, Ditto, Eye Guy, Way Big, Blitzwolfer, Snare-oh, Frankenstrike), a Four Arms moveset (four-hit combo, guard stance, thunder clap), a transformation cut-in, the Diagon final boss in its rift dimension with Celestialsapien DNA, a Plumber NPC with JSON missions, and the Rustbucket (Grandpa Max's RV) you can drive with laser cannons and missiles. Issues #117-#124. Status: fail-safe (#117) done; aliens batch 1 (#118: Cannonbolt, Wildvine, Ditto, Eye Guy) built and GameTested, awaiting an in-game visual pass; Four Arms moveset (#120) built and GameTested, awaiting an in-game pass. |
 | 3.0.0 | Planned (from February 2027) | Alien Force | Azmuth's workshop, recalibrated Omnitrix, DNA-helix animation, Alien X with the Serena/Bellicus Council, Alien Force aliens batch 1 (Swampfire, Humungousaur, Big Chill, Jetray, Echo Echo, Spidermonkey). |
 | 3.1.0 | Planned | Alien Force II | Chromastone, Brainstorm, Goop, Rath, Lodestar, Nanomech. |
 | 4.0.0 | Planned | Ultimate Alien | Albedo boss, Ultimatrix, Ultimate key and the seven ultimate forms. |
@@ -131,14 +131,15 @@ Sources: [Null Void (Classic), Ben 10 Wiki](https://ben10.fandom.com/wiki/Null_V
 
 XLR8 running on water was pulled forward into 2.1.0 (user, 2026-10-15).
 
-### Four Arms moveset
+### Four Arms moveset (built in 2.2.0, #120; needs an in-game pass)
 - **Four-hit combo:** consecutive hits cycle the arms (upper right, lower right, upper left, lower left). The fourth
   hit in a row is a haymaker with extra knockback and a screen shake. A miss or a pause resets the combo.
 - **Guard stance:** while sneaking, the lower arms cross over the chest and cut damage from the front; the upper arms
   can still punch.
 - **Thunder clap:** both pairs of hands clap and send a forward shockwave that knocks back, briefly stuns, and breaks
   glass and leaves. A second power, so it needs a second power keybind and packet (or replaces the ground slam in
-  mid-air).
+  mid-air). Built as the `secondary_power` field of the alien JSON on its own key (default `B`), with its own
+  cooldown bar on the HUD.
 - Later, as a showpiece: grab a mob with the lower arms, carry it and throw it.
 
 ### Omnitrix fail-safe

@@ -77,6 +77,19 @@ public interface IPlatformHelper {
     void sendPortalTravelEffect(ServerPlayer player);
 
     /**
+     * Tells the player and everyone tracking them which Four Arms move to animate (see
+     * {@code FourArmsMoves.ACTION_*}).
+     */
+    void sendFourArmsAction(ServerPlayer player, int action);
+
+    /**
+     * Whether the player may break the block, asking the loader's protection hooks (Forge's
+     * BlockEvent.BreakEvent, Fabric's PlayerBlockBreakEvents.BEFORE).
+     */
+    boolean canBreak(ServerPlayer player, net.minecraft.core.BlockPos pos,
+            net.minecraft.world.level.block.state.BlockState state);
+
+    /**
      * Creates a menu type for a menu that needs no extra data from the server. Vanilla keeps the
      * factory interface package-private; each loader exposes it.
      */
