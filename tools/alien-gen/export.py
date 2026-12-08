@@ -119,6 +119,58 @@ def roll_animation(m):
     return length, {k: v for k, v in bones.items() if k in set(m.bones)}
 
 
+def fourarms_animations(m):
+    """Four Arms' moveset clips: four combo punches, the haymaker, the guard stance and the clap.
+
+    Rotation X is negative to swing an arm forward (as in `attack`). For Y, a negative value swings
+    a forward-pointing arm toward the player's left, which is the +x side where `right_arm` and
+    `right_arm_lower` sit, so crossing the right pair inward is a positive Y. Unverified in game."""
+    if m.name != "fourarms":
+        return {}
+    b = set(m.bones)
+
+    def punch(arm, side, reach, twist):
+        # side is +1 for the +x arms. Wind up, snap forward, recover; the body twists into it.
+        bones = {arm: {"rotation": kf((0, (0, 0, 0)), (0.04, (14, 0, 0)), (0.1, (reach, 0, 0)),
+                                       (0.18, (reach, 0, 0)), (0.35, (0, 0, 0)))}}
+        if "body" in b:
+            bones["body"] = {"rotation": kf((0, (0, 0, 0)), (0.1, (0, twist * side, 0)),
+                                            (0.35, (0, 0, 0)))}
+        return {"animation_length": 0.35, "bones": bones}
+
+    clips = {
+        "punch_upper_right": punch("right_arm", 1, -100, -12),
+        "punch_lower_right": punch("right_arm_lower", 1, -95, -10),
+        "punch_upper_left": punch("left_arm", -1, -100, -12),
+        "punch_lower_left": punch("left_arm_lower", -1, -95, -10),
+    }
+    # haymaker: both upper arms come down from overhead, the body leans into it
+    hay = {}
+    for arm in ("right_arm", "left_arm"):
+        hay[arm] = {"rotation": kf((0, (-160, 0, 0)), (0.1, (-160, 0, 0)), (0.22, (-35, 0, 0)),
+                                   (0.3, (-35, 0, 0)), (0.6, (0, 0, 0)))}
+    hay["body"] = {"rotation": kf((0, (-10, 0, 0)), (0.1, (-10, 0, 0)), (0.22, (16, 0, 0)),
+                                  (0.3, (16, 0, 0)), (0.6, (0, 0, 0)))}
+    clips["haymaker"] = {"animation_length": 0.6, "bones": hay}
+    # guard: lower arms crossed over the chest, body hunched a little; upper arms stay free
+    guard = {}
+    for arm, side in (("right_arm_lower", 1), ("left_arm_lower", -1)):
+        pose = (-80, 55 * side, 0)
+        guard[arm] = {"rotation": kf((0, pose), (0.5, pose), (1.0, pose))}
+    guard["body"] = {"rotation": kf((0, (8, 0, 0)), (1.0, (8, 0, 0)))}
+    clips["guard"] = {"loop": True, "animation_length": 1.0, "bones": guard}
+    # clap: all four hands swing out, then slam together in front
+    clap = {}
+    for arm, side in (("right_arm", 1), ("right_arm_lower", 1), ("left_arm", -1),
+                      ("left_arm_lower", -1)):
+        clap[arm] = {"rotation": kf((0, (-60, -35 * side, 0)), (0.2, (-85, 30 * side, 0)),
+                                    (0.32, (-85, 30 * side, 0)), (0.5, (0, 0, 0)))}
+    clap["body"] = {"rotation": kf((0, (-6, 0, 0)), (0.2, (10, 0, 0)), (0.5, (0, 0, 0)))}
+    clips["clap"] = {"animation_length": 0.5, "bones": clap}
+    return {f"animation.fourarms.{k}": {**v, "bones": {bn: bv for bn, bv in v["bones"].items() if bn in b}}
+            for k, v in clips.items()}
+
+
 def animations(m):
     b = set(m.bones)
     quad = m.name in ("wildmutt", "stinkfly")
@@ -191,6 +243,7 @@ def animations(m):
     roll = roll_animation(m)
     if roll:
         out["animations"][f"animation.{n}.roll"] = {"loop": True, "animation_length": roll[0], "bones": roll[1]}
+    out["animations"].update(fourarms_animations(m))
     return out
 
 
