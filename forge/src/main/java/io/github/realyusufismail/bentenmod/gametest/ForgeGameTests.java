@@ -331,6 +331,11 @@ public class ForgeGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void fourArmsGuardRealHurt(GameTestHelper helper) {
+        GameTestChecks.fourArmsGuardRealHurt(helper);
+    }
+
+    @GameTest(template = "empty")
     public static void originalSeriesDnaSourcesUnlock(GameTestHelper helper) {
         GameTestChecks.originalSeriesDnaSourcesUnlock(helper,
                 player(helper, "originalSeriesDnaSourcesUnlock"));

@@ -312,6 +312,11 @@ public class FabricGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void fourArmsGuardRealHurt(GameTestHelper helper) {
+        GameTestChecks.fourArmsGuardRealHurt(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void originalSeriesDnaSourcesUnlock(GameTestHelper helper) {
         GameTestChecks.originalSeriesDnaSourcesUnlock(helper,
                 player(helper, "originalSeriesDnaSourcesUnlock"));

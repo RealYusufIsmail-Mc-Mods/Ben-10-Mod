@@ -1151,14 +1151,15 @@ public final class GameTestChecks {
         BlockPos feet = helper.absolutePos(new BlockPos(1, 2, 1));
         player.setPos(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5);
         player.setYRot(0.0F);
-        Zombie front = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 2, 3));
-        Zombie behind = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 2, -1));
+        Zombie front = spawn(helper, EntityType.ZOMBIE, new BlockPos(1, 2, 3));
+        Zombie behind = spawn(helper, EntityType.ZOMBIE, new BlockPos(1, 2, -1));
         front.setNoAi(true);
         behind.setNoAi(true);
         var fromFront = player.damageSources().mobAttack(front);
         var fromBehind = player.damageSources().mobAttack(behind);
+        player.setShiftKeyDown(true);
         helper.assertTrue(FourArmsMoves.onHurt(player, fromFront, 10.0F, 5000) == 10.0F,
-                "guard worked in human form");
+                "guard worked in human form while sneaking");
         becomeFourArms(helper, player);
         player.setShiftKeyDown(false);
         helper.assertTrue(FourArmsMoves.onHurt(player, fromFront, 10.0F, 5000) == 10.0F,
@@ -1172,7 +1173,54 @@ public final class GameTestChecks {
         helper.assertTrue(FourArmsMoves.onHurt(player, player.damageSources().fellOutOfWorld(),
                 10.0F, 5000) == 10.0F, "guard cut void damage");
         player.setShiftKeyDown(false);
-        helper.succeed();
+        finish(helper);
+    }
+
+    /**
+     * A real survival {@link ServerPlayer} (not a FakePlayer, which is invulnerable) is hurt
+     * through the real {@code hurt} path, so each loader's damage hook is what applies the guard.
+     */
+    public static void fourArmsGuardRealHurt(GameTestHelper helper) {
+        var level = helper.getLevel();
+        ServerPlayer player = new ServerPlayer(level.getServer(), level,
+                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "fourArmsGuard"));
+        // a fresh ServerPlayer ignores damage for its first 3 seconds; find that timer by value
+        try {
+            for (var field : ServerPlayer.class.getDeclaredFields()) {
+                if (field.getType() == int.class
+                        && !java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
+                    field.setAccessible(true);
+                    if (field.getInt(player) == 60) {
+                        field.setInt(player, 0);
+                    }
+                }
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        BlockPos feet = helper.absolutePos(new BlockPos(1, 2, 1));
+        player.setPos(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5);
+        player.setYRot(0.0F);
+        becomeFourArms(helper, player);
+        Zombie front = spawn(helper, EntityType.ZOMBIE, new BlockPos(1, 2, 3));
+        front.setNoAi(true);
+        var source = player.damageSources().mobAttack(front);
+        player.setShiftKeyDown(false);
+        player.setHealth(player.getMaxHealth());
+        float before = player.getHealth();
+        helper.assertTrue(player.hurt(source, 10.0F), "the unguarded hit did not land");
+        float plainLoss = before - player.getHealth();
+        helper.assertTrue(plainLoss > 0.0F, "the unguarded hit did no damage");
+        player.invulnerableTime = 0;
+        player.setHealth(player.getMaxHealth());
+        player.setShiftKeyDown(true);
+        before = player.getHealth();
+        helper.assertTrue(player.hurt(source, 10.0F), "the guarded hit did not land");
+        float guardedLoss = before - player.getHealth();
+        helper.assertTrue(Math.abs(guardedLoss - plainLoss * FourArmsMoves.GUARD_MULTIPLIER)
+                < plainLoss * 0.05F,
+                "guarded loss " + guardedLoss + " was not about 40% of " + plainLoss);
+        finish(helper);
     }
 
     /** The second power has its own cooldown and the clap pushes, stuns and breaks glass. */
