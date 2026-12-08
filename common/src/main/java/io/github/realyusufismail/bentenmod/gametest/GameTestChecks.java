@@ -1182,9 +1182,14 @@ public final class GameTestChecks {
      */
     public static void fourArmsGuardRealHurt(GameTestHelper helper) {
         var level = helper.getLevel();
-        // a real, connected player placed in the world through the player list
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
-        player.getAbilities().invulnerable = false;
+        // A real survival ServerPlayer with an unconnected listener: damage broadcasts need
+        // player.connection, and Forge's mock-player helper can't be used (no netty channel).
+        ServerPlayer player = new ServerPlayer(level.getServer(), level,
+                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "fourArmsGuard"));
+        new net.minecraft.server.network.ServerGamePacketListenerImpl(level.getServer(),
+                new net.minecraft.network.Connection(
+                        net.minecraft.network.protocol.PacketFlow.SERVERBOUND),
+                player);
         // a fresh ServerPlayer ignores damage for its first 3 seconds; find that timer by value
         try {
             for (var field : ServerPlayer.class.getDeclaredFields()) {
@@ -1209,6 +1214,12 @@ public final class GameTestChecks {
         player.setShiftKeyDown(false);
         player.setHealth(player.getMaxHealth());
         float before = player.getHealth();
+        try {
+            player.hurt(source, 0.0F);
+        } catch (RuntimeException e) {
+            e.printStackTrace();
+            throw e;
+        }
         helper.assertTrue(player.hurt(source, 10.0F), "the unguarded hit did not land");
         float plainLoss = before - player.getHealth();
         helper.assertTrue(plainLoss > 0.0F, "the unguarded hit did no damage");
@@ -1223,7 +1234,6 @@ public final class GameTestChecks {
                         * 0.05F,
                 "guarded loss " + guardedLoss + " was not about 40% of " + plainLoss);
         player.setShiftKeyDown(false);
-        level.getServer().getPlayerList().remove(player);
         finish(helper);
     }
 
