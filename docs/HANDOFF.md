@@ -12,6 +12,12 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 ## Done (newest first)
 
+### 2026-12-08: Omnitrix item icons (#131), branch `t3/131-omnitrix-item-icons`
+- New generator `tools/item-icons/generate.py` redraws `omnitrix` (Ingot, vanilla ingot silhouette, gunmetal with a green inlay), `raw_omnitrix` (raw_iron silhouette, dark stone, green flecks), `omnitrix_core` (hexagon casing with a green crystal) and adds `omnitrix_watch_icon` (strap, bezel, hourglass). `tools/item-icons/sheet.py` builds the before/after sheet. Documented in `docs/assets.md`.
+- The watch keeps its `builtin/entity` model. `client/renderer/OmnitrixWatchItemRenderer` (shared by `ForgeOmnitrixWatchItem` and `FabricOmnitrixWatchItem`) draws a flat quad of the icon in GUI, GROUND (half size) and FIXED, and the GeckoLib model otherwise; it falls back to the 3D model if the texture is missing. No loader-specific model registration.
+- Creative tab icon is now the watch (`BenTenModItemGroup`).
+- Not checked in game: the flat icon's size, position and lighting in the slot, the ground and item-frame look, on both loaders (needs `runClient`).
+
 ### 2026-12-08: Four Arms moveset (#120), branch `t3/120-four-arms-moveset`
 - Server logic is one class, `omnitrix/FourArmsMoves`: four-hit combo (arms upper right, lower right, upper left, then a haymaker x1.5 with extra knockback applied a tick later, because vanilla knockback runs after the damage hook and halves earlier velocity), one combo step per game tick, 30-tick pause or a swing with no hit resets it, guard (sneaking, frontal 70 degree arc, not for `BYPASSES_ARMOR` damage, x0.4), `thunderClap` (6-block 60 degree cone, 10 damage, knockback, slowness 7 for 2 s, breaks glass and leaves where `mayInteract`). Power damage goes through `hurtWithoutCombo` so it does not step the combo.
 - Damage hook: Forge `LivingHurtEvent` in `BenTenModForge`; Fabric has no amount-changing event, so `LivingEntityHurtMixin` and `PlayerHurtMixin` modify the `actuallyHurt` argument (Player overrides it without calling super). Both call `FourArmsMoves.onHurt`.
