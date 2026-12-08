@@ -29,10 +29,12 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.event.entity.EntityEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
@@ -58,6 +60,7 @@ public class BenTenModForge {
         MinecraftForge.EVENT_BUS.addListener(this::onPlayerLoggedOut);
         MinecraftForge.EVENT_BUS.addListener(this::onPlayerLoggedIn);
         MinecraftForge.EVENT_BUS.addListener(this::onPlayerRespawn);
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGHEST, this::onLivingDeath);
         MinecraftForge.EVENT_BUS.addListener(this::onPlayerChangedDimension);
         MinecraftForge.EVENT_BUS.addListener(this::onStartTracking);
         MinecraftForge.EVENT_BUS.addListener(this::onEntitySize);
@@ -104,6 +107,15 @@ public class BenTenModForge {
         if (event.getEntity() instanceof ServerPlayer player) {
             OmnitrixNetwork.sendToPlayer(player,
                     OmnitrixService.onRespawn(player, event.isEndConquered()));
+            OmnitrixNetwork.syncTrackers(player);
+        }
+    }
+
+    private void onLivingDeath(LivingDeathEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player
+                && OmnitrixService.tryFailSafe(player, event.getSource())) {
+            event.setCanceled(true);
+            OmnitrixNetwork.sendToPlayer(player, OmnitrixService.snapshot(player));
             OmnitrixNetwork.syncTrackers(player);
         }
     }

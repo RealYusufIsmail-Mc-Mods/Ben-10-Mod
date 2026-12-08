@@ -215,6 +215,8 @@ public class ModEnLangProvider extends LanguageProvider {
         add("power.bentenmod.analyse", "Analyse");
         add("message.bentenmod.omnitrix_recharging", "Recharging %s");
         add("message.bentenmod.omnitrix_timeout", "Omnitrix timed out. Recharging.");
+        add("message.bentenmod.omnitrix_fail_safe",
+                "Omnitrix fail-safe! Critical damage, changed back to human.");
         add("screen.bentenmod.omnitrix", "Omnitrix Dial");
         add("screen.bentenmod.guide", "Omnitrix Field Guide");
         add("screen.bentenmod.recharging", "Recharging %s");

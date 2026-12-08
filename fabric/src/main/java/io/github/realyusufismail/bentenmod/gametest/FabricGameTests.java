@@ -350,6 +350,19 @@ public class FabricGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void failSafeCancelsLethalHit(GameTestHelper helper) {
+        GameTestChecks.failSafeCancelsLethalHit(helper, player(helper, "failSafeCancelsLethalHit"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void failSafeLoaderHook(GameTestHelper helper) {
+        GameTestChecks.failSafeLoaderHook(helper, player(helper, "failSafeLoaderHook"), (player,
+                source) -> net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.ALLOW_DEATH
+                    .invoker()
+                    .allowDeath(player, source, 100.0F));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void masterControlHasNoRecharge(GameTestHelper helper) {
         GameTestChecks.masterControlHasNoRecharge(helper,
                 player(helper, "masterControlHasNoRecharge"));

@@ -374,6 +374,19 @@ public class ForgeGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void failSafeCancelsLethalHit(GameTestHelper helper) {
+        GameTestChecks.failSafeCancelsLethalHit(helper, player(helper, "failSafeCancelsLethalHit"));
+    }
+
+    @GameTest(template = "empty")
+    public static void failSafeLoaderHook(GameTestHelper helper) {
+        GameTestChecks.failSafeLoaderHook(helper, player(helper, "failSafeLoaderHook"),
+                (player, source) -> !net.minecraftforge.common.MinecraftForge.EVENT_BUS
+                    .post(new net.minecraftforge.event.entity.living.LivingDeathEvent(player,
+                            source)));
+    }
+
+    @GameTest(template = "empty")
     public static void masterControlHasNoRecharge(GameTestHelper helper) {
         GameTestChecks.masterControlHasNoRecharge(helper,
                 player(helper, "masterControlHasNoRecharge"));

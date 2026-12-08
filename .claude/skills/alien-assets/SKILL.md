@@ -30,3 +30,7 @@ Edit its function, preview it, export it. If a material change is global (e.g. A
 - `export.py` printed the alien with `glow=True` if it has emissive parts.
 - Texture size in `geo/alien/<id>.geo.json` matches the PNG (export guarantees this; say so if you hand-edit anything).
 - In-game appearance is unverified until someone runs the client. Say that plainly.
+
+## Who does it
+
+A new alien or batch is a Sonnet build (skill `build-loop`): Opus writes the character brief (silhouette, colours, signature power, hitbox), and Sonnet edits `aliens.py`, exports and adds the JSON. For a second pair of eyes on a preview, send **one** `tools/alien-gen/out/<id>.png` per run to Gemini (`thinking_level: medium`, read-only, JSON verdict) along with the character brief. Batch several aliens as separate runs, not one big run.
