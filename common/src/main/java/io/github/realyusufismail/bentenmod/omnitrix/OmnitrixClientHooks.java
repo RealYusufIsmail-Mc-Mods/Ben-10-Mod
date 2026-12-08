@@ -31,6 +31,9 @@ public final class OmnitrixClientHooks {
     };
     private static Runnable portalTravel = () -> {
     };
+    private static java.util.function.BiConsumer<Integer, Integer> fourArmsAction =
+            (entityId, action) -> {
+            };
 
     private OmnitrixClientHooks() {}
 
@@ -67,5 +70,15 @@ public final class OmnitrixClientHooks {
 
     public static void playPortalTravel() {
         portalTravel.run();
+    }
+
+    public static void installFourArmsAction(
+            java.util.function.BiConsumer<Integer, Integer> handler) {
+        fourArmsAction = handler;
+    }
+
+    /** A Four Arms move happened on the given entity (see {@code FourArmsMoves.ACTION_*}). */
+    public static void playFourArmsAction(int entityId, int action) {
+        fourArmsAction.accept(entityId, action);
     }
 }

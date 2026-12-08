@@ -17,6 +17,7 @@ package io.github.realyusufismail.bentenmod;
 
 import io.github.realyusufismail.bentenmod.ability.AbilityTicker;
 import io.github.realyusufismail.bentenmod.data.DataGenerators;
+import io.github.realyusufismail.bentenmod.omnitrix.FourArmsMoves;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixService;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixInteractions;
 import io.github.realyusufismail.bentenmod.omnitrix.AlienEyeHeight;
@@ -30,6 +31,7 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.event.entity.EntityEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.InteractionHand;
@@ -61,6 +63,7 @@ public class BenTenModForge {
         MinecraftForge.EVENT_BUS.addListener(this::onPlayerLoggedIn);
         MinecraftForge.EVENT_BUS.addListener(this::onPlayerRespawn);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGHEST, this::onLivingDeath);
+        MinecraftForge.EVENT_BUS.addListener(this::onLivingHurt);
         MinecraftForge.EVENT_BUS.addListener(this::onPlayerChangedDimension);
         MinecraftForge.EVENT_BUS.addListener(this::onStartTracking);
         MinecraftForge.EVENT_BUS.addListener(this::onEntitySize);
@@ -109,6 +112,11 @@ public class BenTenModForge {
                     OmnitrixService.onRespawn(player, event.isEndConquered()));
             OmnitrixNetwork.syncTrackers(player);
         }
+    }
+
+    private void onLivingHurt(LivingHurtEvent event) {
+        event.setAmount(FourArmsMoves.onHurt(event.getEntity(), event.getSource(),
+                event.getAmount()));
     }
 
     private void onLivingDeath(LivingDeathEvent event) {

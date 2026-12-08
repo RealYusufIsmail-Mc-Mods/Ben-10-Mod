@@ -42,6 +42,7 @@ public final class PowerTypes {
     public static final PowerType VINE_GRAB = register("vine_grab", 40);
     public static final PowerType DITTO_SPLIT = register("ditto_split", 300);
     public static final PowerType EYE_BEAM = register("eye_beam", 30);
+    public static final PowerType THUNDER_CLAP = register("thunder_clap", 160);
 
     private static final Codec<PowerType> TYPE_CODEC = ResourceLocation.CODEC.comapFlatMap(id -> {
         PowerType type = TYPES.get(id);

@@ -57,7 +57,8 @@ public final class OmnitrixService {
                 saved.equipped(), unlocked, definition == null ? 0 : definition.width(),
                 definition == null ? 0 : definition.height(), saved.timeoutDisabled(),
                 saved.rechargeUntil(), OmnitrixPowerService.cooldownUntil(player),
-                saved.transitionId(), saved.transitionKind());
+                saved.transitionId(), saved.transitionKind(),
+                OmnitrixPowerService.secondaryCooldownUntil(player));
     }
 
     /** Tracking clients need appearance and dimensions, while unlocks belong to the owner. */
@@ -65,7 +66,7 @@ public final class OmnitrixService {
         OmnitrixSnapshot state = snapshot(player);
         return new OmnitrixSnapshot(state.playerId(), state.currentAlien(), state.expiresAt(),
                 state.equipped(), List.of(), state.width(), state.height(), state.timeoutDisabled(),
-                state.rechargeUntil(), 0, state.transitionId(), state.transitionKind());
+                state.rechargeUntil(), 0, state.transitionId(), state.transitionKind(), 0);
     }
 
     public static Optional<AlienDefinition> activeDefinition(ServerPlayer player) {
@@ -214,6 +215,7 @@ public final class OmnitrixService {
         OmnitrixSavedData data = OmnitrixSavedData.get(player.serverLevel());
         OmnitrixSavedData.PlayerState state = data.getOrCreate(player);
         OmnitrixPowerService.tick(player, overworldTime);
+        FourArmsMoves.tick(player, overworldTime);
         ResourceLocation alien = state.currentAlien();
         if (alien == null) {
             OmnitrixPowerService.cancelRoll(player);
@@ -243,11 +245,17 @@ public final class OmnitrixService {
     }
 
     public static boolean usePower(ServerPlayer player) {
-        return OmnitrixPowerService.use(player);
+        return OmnitrixPowerService.use(player, false);
+    }
+
+    /** Uses the alien's second power (the second power key), if it has one. */
+    public static boolean useSecondaryPower(ServerPlayer player) {
+        return OmnitrixPowerService.use(player, true);
     }
 
     public static void forgetTransient(ServerPlayer player) {
         OmnitrixPowerService.forget(player);
+        FourArmsMoves.forget(player);
     }
 
     /** Adds a discovered alien to an existing Omnitrix and persists the unlock. */

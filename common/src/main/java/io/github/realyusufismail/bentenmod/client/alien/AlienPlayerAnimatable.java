@@ -85,6 +85,12 @@ public final class AlienPlayerAnimatable implements GeoAnimatable {
                     || playerState.isTransforming(player.level().getGameTime())) {
                 return PlayState.STOP;
             }
+            if (isFourArms(playerState) && FourArmsActions.clip(player.getId(),
+                    player.level().getGameTime()) != null) {
+                // the arm controller below animates this swing
+                state.getController().forceAnimationReset();
+                return PlayState.STOP;
+            }
             if (player.swinging) {
                 String base = "animation." + playerState.alienId().getPath() + ".";
                 state.setAndContinue(RawAnimation.begin().thenPlay(base + "attack"));
@@ -93,6 +99,38 @@ public final class AlienPlayerAnimatable implements GeoAnimatable {
             state.getController().forceAnimationReset();
             return PlayState.STOP;
         }));
+        // Guard sits on its own controller, below the punches, so a punch only overrides the arms
+        // it animates and the crossed lower arms stay up while an upper arm throws it.
+        controllers.add(new AnimationController<>(this, "alien_guard", state -> {
+            PlayerAnimationStateCache.State playerState = currentState();
+            if (player == null || playerState == null || !isFourArms(playerState)
+                    || playerState.isTransforming(player.level().getGameTime())
+                    || !player.isShiftKeyDown()) {
+                state.getController().forceAnimationReset();
+                return PlayState.STOP;
+            }
+            state.setAndContinue(RawAnimation.begin().thenLoop("animation.fourarms.guard"));
+            return PlayState.CONTINUE;
+        }));
+        controllers.add(new AnimationController<>(this, "alien_arms", state -> {
+            PlayerAnimationStateCache.State playerState = currentState();
+            if (player == null || playerState == null || !isFourArms(playerState)
+                    || playerState.isTransforming(player.level().getGameTime())) {
+                state.getController().forceAnimationReset();
+                return PlayState.STOP;
+            }
+            String clip = FourArmsActions.clip(player.getId(), player.level().getGameTime());
+            if (clip == null) {
+                state.getController().forceAnimationReset();
+                return PlayState.STOP;
+            }
+            state.setAndContinue(RawAnimation.begin().thenPlay("animation.fourarms." + clip));
+            return PlayState.CONTINUE;
+        }));
+    }
+
+    private static boolean isFourArms(PlayerAnimationStateCache.State playerState) {
+        return "fourarms".equals(playerState.alienId().getPath());
     }
 
     @Override

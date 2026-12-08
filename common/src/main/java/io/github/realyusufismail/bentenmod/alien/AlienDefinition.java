@@ -39,10 +39,18 @@ import java.util.Optional;
  * @param dnaSources entity types and blocks that can be scanned to unlock this alien
  * @param rechargeTicks cooldown after a timed-out transformation
  * @param power optional data-driven active power
+ * @param secondaryPower optional second active power, used with the second power key
  */
 public record AlienDefinition(float width, float height, List<Ability> abilities,
         boolean unlockedByDefault, int durationTicks, DnaSources dnaSources, int rechargeTicks,
-        Optional<AlienPower> power) {
+        Optional<AlienPower> power, Optional<AlienPower> secondaryPower) {
+
+    public AlienDefinition(float width, float height, List<Ability> abilities,
+            boolean unlockedByDefault, int durationTicks, DnaSources dnaSources, int rechargeTicks,
+            Optional<AlienPower> power) {
+        this(width, height, abilities, unlockedByDefault, durationTicks, dnaSources, rechargeTicks,
+                power, Optional.empty());
+    }
 
     public record DnaSources(List<ResourceLocation> entities, List<ResourceLocation> blocks) {
         public static final DnaSources EMPTY = new DnaSources(List.of(), List.of());
@@ -73,6 +81,8 @@ public record AlienDefinition(float width, float height, List<Ability> abilities
                 Codec.intRange(0, 72000)
                     .optionalFieldOf("recharge_ticks", 1200)
                     .forGetter(AlienDefinition::rechargeTicks),
-                PowerTypes.POWER_CODEC.optionalFieldOf("power").forGetter(AlienDefinition::power))
+                PowerTypes.POWER_CODEC.optionalFieldOf("power").forGetter(AlienDefinition::power),
+                PowerTypes.POWER_CODEC.optionalFieldOf("secondary_power")
+                    .forGetter(AlienDefinition::secondaryPower))
         .apply(i, AlienDefinition::new));
 }

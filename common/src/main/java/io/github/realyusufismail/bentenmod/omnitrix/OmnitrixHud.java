@@ -17,6 +17,7 @@ package io.github.realyusufismail.bentenmod.omnitrix;
 
 import io.github.realyusufismail.bentenmod.alien.Aliens;
 import io.github.realyusufismail.bentenmod.client.alien.AlienFlightEffects;
+import io.github.realyusufismail.bentenmod.client.alien.ScreenShake;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -31,6 +32,7 @@ public final class OmnitrixHud {
 
     public static void tick(Minecraft client) {
         AlienFlightEffects.tick(client);
+        ScreenShake.tick(client);
         if (client.player == null || client.level == null) {
             lastBeepSecond = -1;
             return;
@@ -72,21 +74,33 @@ public final class OmnitrixHud {
         graphics.drawString(client.font, Component.literal(formatTicks(remaining)), x, y, color,
                 true);
         var definition = Aliens.DATA.get(state.currentAlien()).orElse(null);
-        if (definition == null || definition.power().isEmpty()
-                || definition.power().orElseThrow().cooldownTicks() <= 20) {
+        if (definition == null) {
             return;
         }
-        int total = definition.power().orElseThrow().cooldownTicks();
-        long cooldown = Math.max(0, state.powerCooldownUntil() - client.level.getGameTime());
-        if (cooldown <= 0) {
-            return;
+        long gameTime = client.level.getGameTime();
+        int barY = y + 11;
+        if (definition.power().isPresent()) {
+            barY += drawCooldownBar(graphics, x, barY,
+                    state.powerCooldownUntil() - gameTime,
+                    definition.power().orElseThrow().cooldownTicks(), 0xFF55FF55);
+        }
+        if (definition.secondaryPower().isPresent()) {
+            drawCooldownBar(graphics, x, barY, state.secondaryCooldownUntil() - gameTime,
+                    definition.secondaryPower().orElseThrow().cooldownTicks(), 0xFFFFAA00);
+        }
+    }
+
+    /** Draws a drain-down cooldown bar and returns the height it used (0 when not drawn). */
+    private static int drawCooldownBar(GuiGraphics graphics, int x, int y, long remaining,
+            int total, int color) {
+        if (total <= 20 || remaining <= 0) {
+            return 0;
         }
         int barWidth = 56;
-        int barX = x;
-        int barY = y + 11;
-        int fillWidth = (int) Math.ceil(barWidth * Math.min(1.0, cooldown / (double) total));
-        graphics.fill(barX, barY, barX + barWidth, barY + 3, 0xB0203020);
-        graphics.fill(barX + barWidth - fillWidth, barY, barX + barWidth, barY + 3, 0xFF55FF55);
+        int fillWidth = (int) Math.ceil(barWidth * Math.min(1.0, remaining / (double) total));
+        graphics.fill(x, y, x + barWidth, y + 3, 0xB0203020);
+        graphics.fill(x + barWidth - fillWidth, y, x + barWidth, y + 3, color);
+        return 5;
     }
 
     public static void reset() {

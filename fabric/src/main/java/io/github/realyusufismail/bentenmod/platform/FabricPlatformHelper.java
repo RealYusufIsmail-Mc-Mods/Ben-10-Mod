@@ -97,6 +97,13 @@ public class FabricPlatformHelper implements IPlatformHelper {
     }
 
     @Override
+    public void sendFourArmsAction(ServerPlayer player, int action) {
+        if (player.connection != null) {
+            OmnitrixNetwork.sendFourArmsAction(player, action);
+        }
+    }
+
+    @Override
     public void sendPortalTravelEffect(ServerPlayer player) {
         if (player.connection != null) {
             OmnitrixNetwork.sendPortalTravelEffect(player);

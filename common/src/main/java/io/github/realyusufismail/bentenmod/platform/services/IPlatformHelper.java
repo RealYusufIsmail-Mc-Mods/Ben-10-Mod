@@ -77,6 +77,12 @@ public interface IPlatformHelper {
     void sendPortalTravelEffect(ServerPlayer player);
 
     /**
+     * Tells the player and everyone tracking them which Four Arms move to animate (see
+     * {@code FourArmsMoves.ACTION_*}).
+     */
+    void sendFourArmsAction(ServerPlayer player, int action);
+
+    /**
      * Creates a menu type for a menu that needs no extra data from the server. Vanilla keeps the
      * factory interface package-private; each loader exposes it.
      */

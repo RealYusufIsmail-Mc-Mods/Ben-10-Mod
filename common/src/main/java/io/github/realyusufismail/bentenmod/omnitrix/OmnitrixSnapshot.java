@@ -24,7 +24,7 @@ import java.util.UUID;
 public record OmnitrixSnapshot(UUID playerId, ResourceLocation currentAlien, long expiresAt,
         boolean equipped, List<ResourceLocation> unlockedAlienIds, float width, float height,
         boolean timeoutDisabled, long rechargeUntil, long powerCooldownUntil, long transitionId,
-        int transitionKind) {
+        int transitionKind, long secondaryCooldownUntil) {
 
     public static final int TRANSITION_NONE = 0;
     public static final int TRANSITION_FORM = 1;
@@ -67,6 +67,14 @@ public record OmnitrixSnapshot(UUID playerId, ResourceLocation currentAlien, lon
             boolean timeoutDisabled, long rechargeUntil) {
         this(playerId, currentAlien, expiresAt, equipped, unlockedAlienIds, width, height,
                 timeoutDisabled, rechargeUntil, 0, 0, TRANSITION_NONE);
+    }
+
+    public OmnitrixSnapshot(UUID playerId, ResourceLocation currentAlien, long expiresAt,
+            boolean equipped, List<ResourceLocation> unlockedAlienIds, float width, float height,
+            boolean timeoutDisabled, long rechargeUntil, long powerCooldownUntil, long transitionId,
+            int transitionKind) {
+        this(playerId, currentAlien, expiresAt, equipped, unlockedAlienIds, width, height,
+                timeoutDisabled, rechargeUntil, powerCooldownUntil, transitionId, transitionKind, 0);
     }
 
     public OmnitrixSnapshot {
