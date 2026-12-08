@@ -26,10 +26,11 @@ import java.util.Map;
  * it to play the matching arm clip, and the local player's own moves start the screen shake.
  */
 public final class FourArmsActions {
-    private record Active(int action, long startTick) {}
+    private record Active(int action, long startTick) {
+    }
 
-    private static final String[] ARM_CLIPS = {"punch_upper_right", "punch_lower_right",
-            "punch_upper_left", "punch_lower_left"};
+    private static final String[] ARM_CLIPS =
+            {"punch_upper_right", "punch_lower_right", "punch_upper_left", "punch_lower_left"};
     private static final Map<Integer, Active> ACTIVE = new HashMap<>();
 
     private FourArmsActions() {}

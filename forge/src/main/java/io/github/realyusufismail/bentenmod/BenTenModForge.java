@@ -115,8 +115,8 @@ public class BenTenModForge {
     }
 
     private void onLivingHurt(LivingHurtEvent event) {
-        event.setAmount(FourArmsMoves.onHurt(event.getEntity(), event.getSource(),
-                event.getAmount()));
+        event.setAmount(
+                FourArmsMoves.onHurt(event.getEntity(), event.getSource(), event.getAmount()));
     }
 
     private void onLivingDeath(LivingDeathEvent event) {

@@ -85,8 +85,8 @@ public final class AlienPlayerAnimatable implements GeoAnimatable {
                     || playerState.isTransforming(player.level().getGameTime())) {
                 return PlayState.STOP;
             }
-            if (isFourArms(playerState) && FourArmsActions.clip(player.getId(),
-                    player.level().getGameTime()) != null) {
+            if (isFourArms(playerState)
+                    && FourArmsActions.clip(player.getId(), player.level().getGameTime()) != null) {
                 // the arm controller below animates this swing
                 state.getController().forceAnimationReset();
                 return PlayState.STOP;

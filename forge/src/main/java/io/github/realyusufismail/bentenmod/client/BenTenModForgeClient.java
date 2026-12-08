@@ -83,8 +83,7 @@ public final class BenTenModForgeClient {
     private static final KeyMapping USE_ALIEN_POWER = new KeyMapping(
             "key.bentenmod.use_alien_power", GLFW.GLFW_KEY_V, "key.categories.bentenmod");
     private static final KeyMapping USE_ALIEN_SECONDARY_POWER = new KeyMapping(
-            "key.bentenmod.use_alien_secondary_power", GLFW.GLFW_KEY_B,
-            "key.categories.bentenmod");
+            "key.bentenmod.use_alien_secondary_power", GLFW.GLFW_KEY_B, "key.categories.bentenmod");
     private static final KeyMapping REVERT_TO_HUMAN = new KeyMapping(
             "key.bentenmod.revert_to_human", GLFW.GLFW_KEY_H, "key.categories.bentenmod");
     private static boolean useWasDown;
@@ -149,8 +148,8 @@ public final class BenTenModForgeClient {
                     && client.screen == null && POWER_REPEAT.tryFire(client.level.getGameTime())) {
                 OmnitrixNetwork.requestPower();
             }
-            if (USE_ALIEN_SECONDARY_POWER.isDown() && isTransformed(client)
-                    && client.player != null && client.screen == null
+            if (USE_ALIEN_SECONDARY_POWER.isDown() && isTransformed(client) && client.player != null
+                    && client.screen == null
                     && SECONDARY_POWER_REPEAT.tryFire(client.level.getGameTime())) {
                 OmnitrixNetwork.requestSecondaryPower();
             }

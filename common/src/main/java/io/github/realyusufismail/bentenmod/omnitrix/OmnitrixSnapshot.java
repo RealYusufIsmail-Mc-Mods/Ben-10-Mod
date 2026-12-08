@@ -74,7 +74,8 @@ public record OmnitrixSnapshot(UUID playerId, ResourceLocation currentAlien, lon
             boolean timeoutDisabled, long rechargeUntil, long powerCooldownUntil, long transitionId,
             int transitionKind) {
         this(playerId, currentAlien, expiresAt, equipped, unlockedAlienIds, width, height,
-                timeoutDisabled, rechargeUntil, powerCooldownUntil, transitionId, transitionKind, 0);
+                timeoutDisabled, rechargeUntil, powerCooldownUntil, transitionId, transitionKind,
+                0);
     }
 
     public OmnitrixSnapshot {

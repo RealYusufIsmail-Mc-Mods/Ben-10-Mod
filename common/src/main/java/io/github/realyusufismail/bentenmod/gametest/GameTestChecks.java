@@ -1081,8 +1081,7 @@ public final class GameTestChecks {
     }
 
     /** The combo cycles the arms, the fourth hit is a haymaker, and the timers reset it. */
-    public static void fourArmsComboCyclesAndHaymaker(GameTestHelper helper,
-            ServerPlayer player) {
+    public static void fourArmsComboCyclesAndHaymaker(GameTestHelper helper, ServerPlayer player) {
         becomeFourArms(helper, player);
         FourArmsMoves.forget(player);
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 2, 1));
@@ -1096,10 +1095,13 @@ public final class GameTestChecks {
         }
         helper.assertTrue(FourArmsMoves.comboStep(player) == 0,
                 "the combo did not wrap after the haymaker");
-        helper.assertTrue(FourArmsMoves.onHurt(zombie, hit, 4.0F, 2000) == 4.0F
-                && FourArmsMoves.comboStep(player) == 1, "first hit of a new combo was wrong");
-        helper.assertTrue(FourArmsMoves.onHurt(zombie, hit, 4.0F, 2000) == 4.0F
-                && FourArmsMoves.comboStep(player) == 1,
+        helper.assertTrue(
+                FourArmsMoves.onHurt(zombie, hit, 4.0F, 2000) == 4.0F
+                        && FourArmsMoves.comboStep(player) == 1,
+                "first hit of a new combo was wrong");
+        helper.assertTrue(
+                FourArmsMoves.onHurt(zombie, hit, 4.0F, 2000) == 4.0F
+                        && FourArmsMoves.comboStep(player) == 1,
                 "a second hit in the same tick advanced the combo");
         FourArmsMoves.onHurt(zombie, hit, 4.0F, 2010);
         helper.assertTrue(FourArmsMoves.comboStep(player) == 2, "second hit did not advance");
@@ -1120,8 +1122,7 @@ public final class GameTestChecks {
      * Goes through the loader's own damage hook (Forge LivingHurtEvent, Fabric mixin) with a real
      * hit, and checks that a power's damage does not advance the combo.
      */
-    public static void fourArmsLoaderHookAdvancesCombo(GameTestHelper helper,
-            ServerPlayer player) {
+    public static void fourArmsLoaderHookAdvancesCombo(GameTestHelper helper, ServerPlayer player) {
         BlockPos feet = helper.absolutePos(new BlockPos(1, 2, 1));
         player.setPos(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5);
         becomeFourArms(helper, player);
@@ -1145,8 +1146,7 @@ public final class GameTestChecks {
     }
 
     /** Guarding cuts damage from the front only, and only while sneaking. */
-    public static void fourArmsGuardCutsFrontalDamage(GameTestHelper helper,
-            ServerPlayer player) {
+    public static void fourArmsGuardCutsFrontalDamage(GameTestHelper helper, ServerPlayer player) {
         BlockPos feet = helper.absolutePos(new BlockPos(1, 2, 1));
         player.setPos(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5);
         player.setYRot(0.0F);
@@ -1183,8 +1183,8 @@ public final class GameTestChecks {
                 "the second power fired in human form");
         becomeFourArms(helper, player);
         var definition = OmnitrixService.activeDefinition(player).orElseThrow();
-        helper.assertTrue(definition.secondaryPower().isPresent()
-                && definition.secondaryPower()
+        helper.assertTrue(
+                definition.secondaryPower().isPresent() && definition.secondaryPower()
                     .orElseThrow()
                     .type()
                     .equals(BenTenMod.getModIdAndName("thunder_clap")),

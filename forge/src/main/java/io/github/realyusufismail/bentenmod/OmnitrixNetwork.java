@@ -143,8 +143,8 @@ public final class OmnitrixNetwork {
         private static void handle(FourArmsAction message,
                 Supplier<NetworkEvent.Context> supplier) {
             NetworkEvent.Context context = supplier.get();
-            context.enqueueWork(() -> OmnitrixClientHooks.playFourArmsAction(message.entityId,
-                    message.action));
+            context.enqueueWork(
+                    () -> OmnitrixClientHooks.playFourArmsAction(message.entityId, message.action));
             context.setPacketHandled(true);
         }
     }

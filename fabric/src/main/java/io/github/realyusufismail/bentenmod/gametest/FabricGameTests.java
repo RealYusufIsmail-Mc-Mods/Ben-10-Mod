@@ -290,17 +290,20 @@ public class FabricGameTests implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void fourArmsComboCyclesAndHaymaker(GameTestHelper helper) {
-        GameTestChecks.fourArmsComboCyclesAndHaymaker(helper, player(helper, "fourArmsComboCyclesAndHaymaker"));
+        GameTestChecks.fourArmsComboCyclesAndHaymaker(helper,
+                player(helper, "fourArmsComboCyclesAndHaymaker"));
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void fourArmsLoaderHookAdvancesCombo(GameTestHelper helper) {
-        GameTestChecks.fourArmsLoaderHookAdvancesCombo(helper, player(helper, "fourArmsLoaderHookAdvancesCombo"));
+        GameTestChecks.fourArmsLoaderHookAdvancesCombo(helper,
+                player(helper, "fourArmsLoaderHookAdvancesCombo"));
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void fourArmsGuardCutsFrontalDamage(GameTestHelper helper) {
-        GameTestChecks.fourArmsGuardCutsFrontalDamage(helper, player(helper, "fourArmsGuardCutsFrontalDamage"));
+        GameTestChecks.fourArmsGuardCutsFrontalDamage(helper,
+                player(helper, "fourArmsGuardCutsFrontalDamage"));
     }
 
     @GameTest(template = EMPTY_STRUCTURE)

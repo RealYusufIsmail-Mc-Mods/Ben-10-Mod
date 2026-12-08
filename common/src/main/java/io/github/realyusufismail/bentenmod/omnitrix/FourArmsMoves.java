@@ -82,8 +82,8 @@ public final class FourArmsMoves {
 
     /** Whether the player is currently Four Arms. */
     public static boolean isFourArms(ServerPlayer player) {
-        return ALIEN_ID.equals(
-                OmnitrixSavedData.get(player.serverLevel()).getOrCreate(player).currentAlien());
+        return ALIEN_ID
+            .equals(OmnitrixSavedData.get(player.serverLevel()).getOrCreate(player).currentAlien());
     }
 
     /** The next combo step (0-3) for the player. Exposed for GameTests. */
@@ -119,8 +119,7 @@ public final class FourArmsMoves {
     }
 
     /** Hurts a target for a power without advancing the attacker's punch combo. */
-    public static boolean hurtWithoutCombo(LivingEntity target, DamageSource source,
-            float amount) {
+    public static boolean hurtWithoutCombo(LivingEntity target, DamageSource source, float amount) {
         suppressDepth++;
         try {
             return target.hurt(source, amount);
@@ -281,7 +280,6 @@ public final class FourArmsMoves {
 
     private static boolean isGlass(BlockState state) {
         return state.getBlock() instanceof AbstractGlassBlock
-                || state.getBlock() instanceof StainedGlassPaneBlock
-                || state.is(Blocks.GLASS_PANE);
+                || state.getBlock() instanceof StainedGlassPaneBlock || state.is(Blocks.GLASS_PANE);
     }
 }

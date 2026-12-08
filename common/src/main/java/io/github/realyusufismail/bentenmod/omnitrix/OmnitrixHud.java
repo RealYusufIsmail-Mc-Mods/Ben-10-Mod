@@ -80,8 +80,7 @@ public final class OmnitrixHud {
         long gameTime = client.level.getGameTime();
         int barY = y + 11;
         if (definition.power().isPresent()) {
-            barY += drawCooldownBar(graphics, x, barY,
-                    state.powerCooldownUntil() - gameTime,
+            barY += drawCooldownBar(graphics, x, barY, state.powerCooldownUntil() - gameTime,
                     definition.power().orElseThrow().cooldownTicks(), 0xFF55FF55);
         }
         if (definition.secondaryPower().isPresent()) {

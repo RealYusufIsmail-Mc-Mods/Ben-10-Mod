@@ -309,17 +309,20 @@ public class ForgeGameTests {
 
     @GameTest(template = "empty")
     public static void fourArmsComboCyclesAndHaymaker(GameTestHelper helper) {
-        GameTestChecks.fourArmsComboCyclesAndHaymaker(helper, player(helper, "fourArmsComboCyclesAndHaymaker"));
+        GameTestChecks.fourArmsComboCyclesAndHaymaker(helper,
+                player(helper, "fourArmsComboCyclesAndHaymaker"));
     }
 
     @GameTest(template = "empty")
     public static void fourArmsLoaderHookAdvancesCombo(GameTestHelper helper) {
-        GameTestChecks.fourArmsLoaderHookAdvancesCombo(helper, player(helper, "fourArmsLoaderHookAdvancesCombo"));
+        GameTestChecks.fourArmsLoaderHookAdvancesCombo(helper,
+                player(helper, "fourArmsLoaderHookAdvancesCombo"));
     }
 
     @GameTest(template = "empty")
     public static void fourArmsGuardCutsFrontalDamage(GameTestHelper helper) {
-        GameTestChecks.fourArmsGuardCutsFrontalDamage(helper, player(helper, "fourArmsGuardCutsFrontalDamage"));
+        GameTestChecks.fourArmsGuardCutsFrontalDamage(helper,
+                player(helper, "fourArmsGuardCutsFrontalDamage"));
     }
 
     @GameTest(template = "empty")

@@ -76,10 +76,9 @@ public class BenTenModFabricClient implements ClientModInitializer {
     private static final KeyMapping USE_ALIEN_POWER =
             KeyBindingHelper.registerKeyBinding(new KeyMapping("key.bentenmod.use_alien_power",
                     GLFW.GLFW_KEY_V, "key.categories.bentenmod"));
-    private static final KeyMapping USE_ALIEN_SECONDARY_POWER =
-            KeyBindingHelper.registerKeyBinding(new KeyMapping(
-                    "key.bentenmod.use_alien_secondary_power", GLFW.GLFW_KEY_B,
-                    "key.categories.bentenmod"));
+    private static final KeyMapping USE_ALIEN_SECONDARY_POWER = KeyBindingHelper
+        .registerKeyBinding(new KeyMapping("key.bentenmod.use_alien_secondary_power",
+                GLFW.GLFW_KEY_B, "key.categories.bentenmod"));
     private static final KeyMapping REVERT_TO_HUMAN =
             KeyBindingHelper.registerKeyBinding(new KeyMapping("key.bentenmod.revert_to_human",
                     GLFW.GLFW_KEY_H, "key.categories.bentenmod"));
@@ -114,8 +113,7 @@ public class BenTenModFabricClient implements ClientModInitializer {
                 (client, handler, buffer, responseSender) -> {
                     int entityId = buffer.readVarInt();
                     int action = buffer.readByte();
-                    client.execute(
-                            () -> OmnitrixClientHooks.playFourArmsAction(entityId, action));
+                    client.execute(() -> OmnitrixClientHooks.playFourArmsAction(entityId, action));
                 });
         ClientPlayNetworking.registerGlobalReceiver(OmnitrixNetwork.STATE_UPDATE,
                 (client, handler, buffer, responseSender) -> {
@@ -132,8 +130,8 @@ public class BenTenModFabricClient implements ClientModInitializer {
                     && client.screen == null && POWER_REPEAT.tryFire(client.level.getGameTime())) {
                 sendPowerRequest(false);
             }
-            if (USE_ALIEN_SECONDARY_POWER.isDown() && isTransformed(client)
-                    && client.player != null && client.screen == null
+            if (USE_ALIEN_SECONDARY_POWER.isDown() && isTransformed(client) && client.player != null
+                    && client.screen == null
                     && SECONDARY_POWER_REPEAT.tryFire(client.level.getGameTime())) {
                 sendPowerRequest(true);
             }
