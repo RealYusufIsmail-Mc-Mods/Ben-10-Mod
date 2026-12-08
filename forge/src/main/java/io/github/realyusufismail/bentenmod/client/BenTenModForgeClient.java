@@ -44,6 +44,7 @@ import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixClientHooks;
 import io.github.realyusufismail.bentenmod.client.alien.AlienPlayerReplacementRenderer;
 import io.github.realyusufismail.bentenmod.client.alien.FourArmsActions;
 import io.github.realyusufismail.bentenmod.client.alien.OmnitrixTransformationEffect;
+import io.github.realyusufismail.bentenmod.client.alien.ScreenShake;
 import io.github.realyusufismail.bentenmod.client.OmnitrixWristLayer;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -198,6 +199,7 @@ public final class BenTenModForgeClient {
         POWER_REPEAT.reset();
         SECONDARY_POWER_REPEAT.reset();
         FourArmsActions.clear();
+        ScreenShake.reset();
         AlienPlayerReplacementRenderer.clearPlayerStates();
         ClientOmnitrixState.clear();
         OmnitrixTransformationEffect.clear();

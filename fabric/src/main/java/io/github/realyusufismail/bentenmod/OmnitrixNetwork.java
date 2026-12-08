@@ -56,7 +56,7 @@ public final class OmnitrixNetwork {
                 });
         ServerPlayNetworking.registerGlobalReceiver(POWER_REQUEST,
                 (server, player, handler, buffer, responseSender) -> {
-                    boolean secondary = buffer.readBoolean();
+                    boolean secondary = buffer.readableBytes() > 0 && buffer.readBoolean();
                     server.execute(() -> {
                         boolean used = secondary ? OmnitrixService.useSecondaryPower(player)
                                 : OmnitrixService.usePower(player);
@@ -109,6 +109,8 @@ public final class OmnitrixNetwork {
         buffer.writeLong(state.rechargeUntil());
         buffer.writeLong(state.powerCooldownUntil());
         buffer.writeLong(state.secondaryCooldownUntil());
+        buffer.writeVarInt(state.powerCooldownTicks());
+        buffer.writeVarInt(state.secondaryCooldownTicks());
         buffer.writeLong(state.transitionId());
         buffer.writeVarInt(state.transitionKind());
         buffer.writeFloat(state.width());
@@ -126,6 +128,8 @@ public final class OmnitrixNetwork {
         long rechargeUntil = buffer.readLong();
         long powerCooldownUntil = buffer.readLong();
         long secondaryCooldownUntil = buffer.readLong();
+        int powerCooldownTicks = buffer.readVarInt();
+        int secondaryCooldownTicks = buffer.readVarInt();
         long transitionId = buffer.readLong();
         int transitionKind = buffer.readVarInt();
         float width = buffer.readFloat();
@@ -137,6 +141,6 @@ public final class OmnitrixNetwork {
         }
         return new OmnitrixSnapshot(playerId, alien, expiresAt, equipped, unlocked, width, height,
                 timeoutDisabled, rechargeUntil, powerCooldownUntil, transitionId, transitionKind,
-                secondaryCooldownUntil);
+                secondaryCooldownUntil, powerCooldownTicks, secondaryCooldownTicks);
     }
 }

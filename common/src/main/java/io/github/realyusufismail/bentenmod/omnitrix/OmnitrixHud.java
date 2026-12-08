@@ -15,7 +15,6 @@
  */
 package io.github.realyusufismail.bentenmod.omnitrix;
 
-import io.github.realyusufismail.bentenmod.alien.Aliens;
 import io.github.realyusufismail.bentenmod.client.alien.AlienFlightEffects;
 import io.github.realyusufismail.bentenmod.client.alien.ScreenShake;
 import net.minecraft.client.Minecraft;
@@ -73,20 +72,12 @@ public final class OmnitrixHud {
         int y = client.getWindow().getGuiScaledHeight() - 22;
         graphics.drawString(client.font, Component.literal(formatTicks(remaining)), x, y, color,
                 true);
-        var definition = Aliens.DATA.get(state.currentAlien()).orElse(null);
-        if (definition == null) {
-            return;
-        }
         long gameTime = client.level.getGameTime();
         int barY = y + 11;
-        if (definition.power().isPresent()) {
-            barY += drawCooldownBar(graphics, x, barY, state.powerCooldownUntil() - gameTime,
-                    definition.power().orElseThrow().cooldownTicks(), 0xFF55FF55);
-        }
-        if (definition.secondaryPower().isPresent()) {
-            drawCooldownBar(graphics, x, barY, state.secondaryCooldownUntil() - gameTime,
-                    definition.secondaryPower().orElseThrow().cooldownTicks(), 0xFFFFAA00);
-        }
+        barY += drawCooldownBar(graphics, x, barY, state.powerCooldownUntil() - gameTime,
+                state.powerCooldownTicks(), 0xFF55FF55);
+        drawCooldownBar(graphics, x, barY, state.secondaryCooldownUntil() - gameTime,
+                state.secondaryCooldownTicks(), 0xFFFFAA00);
     }
 
     /** Draws a drain-down cooldown bar and returns the height it used (0 when not drawn). */

@@ -50,7 +50,8 @@ public final class OmnitrixNetwork {
         CHANNEL.registerMessage(3, PortalTravelEffect.class, PortalTravelEffect::encode,
                 PortalTravelEffect::decode, PortalTravelEffect::handle);
         CHANNEL.registerMessage(4, FourArmsAction.class, FourArmsAction::encode,
-                FourArmsAction::decode, FourArmsAction::handle);
+                FourArmsAction::decode, FourArmsAction::handle,
+                java.util.Optional.of(net.minecraftforge.network.NetworkDirection.PLAY_TO_CLIENT));
     }
 
     public static void sendToPlayer(ServerPlayer player, OmnitrixSnapshot snapshot) {
@@ -188,6 +189,8 @@ public final class OmnitrixNetwork {
             buffer.writeLong(state.rechargeUntil());
             buffer.writeLong(state.powerCooldownUntil());
             buffer.writeLong(state.secondaryCooldownUntil());
+            buffer.writeVarInt(state.powerCooldownTicks());
+            buffer.writeVarInt(state.secondaryCooldownTicks());
             buffer.writeLong(state.transitionId());
             buffer.writeVarInt(state.transitionKind());
             buffer.writeFloat(state.width());
@@ -205,6 +208,8 @@ public final class OmnitrixNetwork {
             long rechargeUntil = buffer.readLong();
             long powerCooldownUntil = buffer.readLong();
             long secondaryCooldownUntil = buffer.readLong();
+            int powerCooldownTicks = buffer.readVarInt();
+            int secondaryCooldownTicks = buffer.readVarInt();
             long transitionId = buffer.readLong();
             int transitionKind = buffer.readVarInt();
             float width = buffer.readFloat();
@@ -216,7 +221,8 @@ public final class OmnitrixNetwork {
             }
             return new StateUpdate(new OmnitrixSnapshot(playerId, alien, expiresAt, equipped,
                     unlocked, width, height, timeoutDisabled, rechargeUntil, powerCooldownUntil,
-                    transitionId, transitionKind, secondaryCooldownUntil));
+                    transitionId, transitionKind, secondaryCooldownUntil, powerCooldownTicks,
+                    secondaryCooldownTicks));
         }
 
         private static void handle(StateUpdate message, Supplier<NetworkEvent.Context> supplier) {

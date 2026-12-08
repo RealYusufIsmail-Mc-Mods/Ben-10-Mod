@@ -58,7 +58,11 @@ public final class OmnitrixService {
                 definition == null ? 0 : definition.height(), saved.timeoutDisabled(),
                 saved.rechargeUntil(), OmnitrixPowerService.cooldownUntil(player),
                 saved.transitionId(), saved.transitionKind(),
-                OmnitrixPowerService.secondaryCooldownUntil(player));
+                OmnitrixPowerService.secondaryCooldownUntil(player),
+                definition == null ? 0
+                        : definition.power().map(power -> power.cooldownTicks()).orElse(0),
+                definition == null ? 0
+                        : definition.secondaryPower().map(power -> power.cooldownTicks()).orElse(0));
     }
 
     /** Tracking clients need appearance and dimensions, while unlocks belong to the owner. */
@@ -66,7 +70,7 @@ public final class OmnitrixService {
         OmnitrixSnapshot state = snapshot(player);
         return new OmnitrixSnapshot(state.playerId(), state.currentAlien(), state.expiresAt(),
                 state.equipped(), List.of(), state.width(), state.height(), state.timeoutDisabled(),
-                state.rechargeUntil(), 0, state.transitionId(), state.transitionKind(), 0);
+                state.rechargeUntil(), 0, state.transitionId(), state.transitionKind(), 0, 0, 0);
     }
 
     public static Optional<AlienDefinition> activeDefinition(ServerPlayer player) {

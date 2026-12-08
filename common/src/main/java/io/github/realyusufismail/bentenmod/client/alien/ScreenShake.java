@@ -38,6 +38,14 @@ public final class ScreenShake {
         remaining = total;
     }
 
+    /** Forgets any shake in progress (logout), so it can't leak into the next world. */
+    public static void reset() {
+        total = 0;
+        remaining = 0;
+        lastPitch = 0;
+        lastYaw = 0;
+    }
+
     public static void tick(Minecraft client) {
         var player = client.player;
         float pitch = 0;

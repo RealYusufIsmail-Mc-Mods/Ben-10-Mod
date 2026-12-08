@@ -30,6 +30,7 @@ import io.github.realyusufismail.bentenmod.client.renderer.NullVoidPortalRendere
 import io.github.realyusufismail.bentenmod.client.alien.AlienPlayerReplacementRenderer;
 import io.github.realyusufismail.bentenmod.client.alien.FourArmsActions;
 import io.github.realyusufismail.bentenmod.client.alien.OmnitrixTransformationEffect;
+import io.github.realyusufismail.bentenmod.client.alien.ScreenShake;
 import io.github.realyusufismail.bentenmod.client.OmnitrixWristLayer;
 import io.github.realyusufismail.bentenmod.OmnitrixNetwork;
 import io.github.realyusufismail.bentenmod.client.omnitrix.OmnitrixDialScreen;
@@ -164,6 +165,7 @@ public class BenTenModFabricClient implements ClientModInitializer {
             POWER_REPEAT.reset();
             SECONDARY_POWER_REPEAT.reset();
             FourArmsActions.clear();
+            ScreenShake.reset();
         });
         HudRenderCallback.EVENT.register((graphics, tickDelta) -> {
             float alpha = OmnitrixFlash.alpha(tickDelta);
