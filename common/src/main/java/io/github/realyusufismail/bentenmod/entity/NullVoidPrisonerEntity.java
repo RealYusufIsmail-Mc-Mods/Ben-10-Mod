@@ -52,6 +52,15 @@ public class NullVoidPrisonerEntity extends Monster implements GeoEntity {
     private boolean fleeing;
     private boolean retreatedAtLowHealth;
 
+    @Override
+    public boolean checkSpawnRules(net.minecraft.world.level.LevelAccessor level,
+            net.minecraft.world.entity.MobSpawnType spawnType) {
+        return super.checkSpawnRules(level, spawnType)
+                && (spawnType != net.minecraft.world.entity.MobSpawnType.NATURAL
+                        && spawnType != net.minecraft.world.entity.MobSpawnType.CHUNK_GENERATION
+                        || NullVoidSpawns.hasGroundBelow(level, blockPosition(), 1));
+    }
+
     public NullVoidPrisonerEntity(EntityType<? extends NullVoidPrisonerEntity> type, Level level) {
         super(type, level);
     }

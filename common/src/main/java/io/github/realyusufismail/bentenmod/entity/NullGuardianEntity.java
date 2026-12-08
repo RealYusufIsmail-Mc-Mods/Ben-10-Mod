@@ -58,6 +58,15 @@ public class NullGuardianEntity extends Monster implements GeoEntity {
     private int beamCooldown;
     private BlockPos patrolOrigin;
 
+    @Override
+    public boolean checkSpawnRules(net.minecraft.world.level.LevelAccessor level,
+            net.minecraft.world.entity.MobSpawnType spawnType) {
+        return super.checkSpawnRules(level, spawnType)
+                && (spawnType != net.minecraft.world.entity.MobSpawnType.NATURAL
+                        && spawnType != net.minecraft.world.entity.MobSpawnType.CHUNK_GENERATION
+                        || NullVoidSpawns.hasGroundBelow(level, blockPosition(), 1));
+    }
+
     public NullGuardianEntity(EntityType<? extends NullGuardianEntity> type, Level level) {
         super(type, level);
         this.moveControl = new FlyingMoveControl(this, 20, true);

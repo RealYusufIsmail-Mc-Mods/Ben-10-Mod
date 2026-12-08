@@ -28,6 +28,7 @@ import io.github.realyusufismail.bentenmod.entity.VilgaxEntity;
 import io.github.realyusufismail.bentenmod.entity.ZsSkayrEntity;
 import io.github.realyusufismail.bentenmod.entity.BossChatter;
 import io.github.realyusufismail.bentenmod.entity.NullVoidPortalEntity;
+import io.github.realyusufismail.bentenmod.entity.NullVoidSpawns;
 import io.github.realyusufismail.bentenmod.entity.PlumberBoltEntity;
 import io.github.realyusufismail.bentenmod.entity.PrisonWardenEntity;
 import io.github.realyusufismail.bentenmod.omnitrix.FourArmsMoves;
@@ -616,6 +617,111 @@ public final class GameTestChecks {
                             new BlockPos(arrival[0], 0, arrival[1])) != null,
                     "no island to land on near " + arrival[0] + ", " + arrival[1]);
         }
+        helper.succeed();
+    }
+
+    /**
+     * Enters the Null Void through the real projector path from the overworld, then checks that the
+     * player is on solid ground and that a mob placed at the same spot stays on it.
+     */
+    public static void nullVoidLandingIsSolid(GameTestHelper helper, ServerPlayer player) {
+        ServerLevel source = player.serverLevel();
+        ServerLevel target = source.getServer().getLevel(NullVoidWorldgen.DIMENSION);
+        helper.assertTrue(target != null, "the Null Void dimension is not loaded");
+        if (target == null) {
+            return;
+        }
+        player.moveTo(1.5, 93.0, 6.5, 0.0F, 0.0F);
+        source.addNewPlayer(player);
+        helper.assertTrue(NullVoidProjectorItem.transferPlayer(player),
+                "the projector could not carry the player into the Null Void");
+        helper.assertTrue(player.serverLevel() == target, "the player did not arrive");
+        BlockPos at = player.blockPosition();
+        BlockPos ground = at.below();
+        helper.assertTrue(target.getBlockState(ground).isFaceSturdy(target, ground, Direction.UP),
+                "nothing solid under the arriving player at " + at);
+        helper.assertTrue(
+                target.getBlockState(at).isAir() && target.getBlockState(at.above()).isAir(),
+                "the arriving player is inside blocks at " + at);
+        helper.assertTrue(NullVoidProjectorItem.hasFooting(target, at, 1),
+                "the arriving player stands on a single block at " + at);
+        Zombie zombie = EntityType.ZOMBIE.create(target);
+        zombie.setPos(player.getX() + 1.0, player.getY(), player.getZ());
+        target.addFreshEntity(zombie);
+        double startY = zombie.getY();
+        helper.runAfterDelay(40, () -> {
+            helper.assertTrue(zombie.getY() > startY - 2.0,
+                    "a mob placed at the landing fell from " + startY + " to " + zombie.getY());
+            zombie.discard();
+            helper.succeed();
+        });
+    }
+
+    /**
+     * The Null Void's natural monsters have no registered spawn placement, so vanilla let them
+     * spawn in any air at a random height under the islands (#138). They must need ground.
+     */
+    public static void nullVoidMobsNeedGround(GameTestHelper helper) {
+        testFloor(helper);
+        ServerLevel level = helper.getLevel();
+        BlockPos onFloor = helper.absolutePos(new BlockPos(1, 2, 1));
+        BlockPos midAir = helper.absolutePos(new BlockPos(1, 40, 1));
+        // The test world is solid rock up here, so carve out a shaft.
+        for (int drop = -2; drop <= NullVoidSpawns.FLYER_HEIGHT + 1; drop++) {
+            level.setBlockAndUpdate(midAir.below(drop), Blocks.AIR.defaultBlockState());
+        }
+        for (EntityType<? extends net.minecraft.world.entity.Mob> type : java.util.List.of(
+                EntityTypesInit.NULL_VOID_PRISONER.get(), EntityTypesInit.NULL_GUARDIAN.get(),
+                EntityTypesInit.LEPIDOPTERAN.get())) {
+            net.minecraft.world.entity.Mob mob = type.create(level);
+            helper.assertTrue(mob != null, "could not create " + type);
+            if (mob == null) {
+                return;
+            }
+            mob.moveTo(onFloor.getX() + 0.5, onFloor.getY(), onFloor.getZ() + 0.5);
+            helper.assertTrue(
+                    mob.checkSpawnRules(level, net.minecraft.world.entity.MobSpawnType.NATURAL),
+                    type + " cannot spawn on solid ground");
+            mob.moveTo(midAir.getX() + 0.5, midAir.getY(), midAir.getZ() + 0.5);
+            helper.assertFalse(
+                    mob.checkSpawnRules(level, net.minecraft.world.entity.MobSpawnType.NATURAL),
+                    type + " can spawn in mid-air at " + mob.blockPosition() + " below "
+                            + level.getBlockState(mob.blockPosition().below()));
+            helper.assertFalse(
+                    mob.checkSpawnRules(level,
+                            net.minecraft.world.entity.MobSpawnType.CHUNK_GENERATION),
+                    type + " can generate in mid-air");
+            helper.assertTrue(
+                    mob.checkSpawnRules(level, net.minecraft.world.entity.MobSpawnType.SPAWNER),
+                    type + " cannot be spawned by a spawner in mid-air");
+            mob.discard();
+        }
+        helper.succeed();
+    }
+
+    /** A landing needs ground on every side, not just under the player's feet (#138). */
+    public static void nullVoidLandingKeepsFromEdges(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos corner = helper.absolutePos(new BlockPos(0, 30, 0));
+        // The test world is solid rock up here, so carve out the air around the island first.
+        for (int x = -3; x < 10; x++) {
+            for (int z = -3; z < 10; z++) {
+                for (int y = -3; y < 4; y++) {
+                    level.setBlockAndUpdate(corner.offset(x, y, z), Blocks.AIR.defaultBlockState());
+                }
+            }
+        }
+        for (int x = 0; x < 7; x++) {
+            for (int z = 0; z < 7; z++) {
+                level.setBlockAndUpdate(corner.offset(x, 0, z), Blocks.STONE.defaultBlockState());
+            }
+        }
+        BlockPos centre = corner.offset(3, 1, 3);
+        BlockPos rim = corner.offset(0, 1, 3);
+        helper.assertTrue(NullVoidProjectorItem.hasFooting(level, centre, 2),
+                "the middle of a 7x7 island is not accepted as a landing");
+        helper.assertFalse(NullVoidProjectorItem.hasFooting(level, rim, 2),
+                "the rim of an island is accepted as a landing");
         helper.succeed();
     }
 
@@ -1797,8 +1903,8 @@ public final class GameTestChecks {
         }
         BlockPos origin = new BlockPos(32000, 200, 32000);
         BlockPos platform = origin;
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dz = -1; dz <= 1; dz++) {
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
                 level.setBlock(platform.offset(dx, 0, dz), Blocks.END_STONE.defaultBlockState(), 3);
             }
         }
