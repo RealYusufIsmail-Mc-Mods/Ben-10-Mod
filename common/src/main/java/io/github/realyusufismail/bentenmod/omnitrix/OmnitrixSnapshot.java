@@ -43,8 +43,7 @@ public record OmnitrixSnapshot(UUID playerId, ResourceLocation currentAlien, lon
             int secondaryCooldownTicks) {
         this(playerId, currentAlien, expiresAt, equipped, unlockedAlienIds, width, height,
                 timeoutDisabled, rechargeUntil, powerCooldownUntil, transitionId, transitionKind,
-                secondaryCooldownUntil, powerCooldownTicks, secondaryCooldownTicks,
-                AlienHud.EMPTY);
+                secondaryCooldownUntil, powerCooldownTicks, secondaryCooldownTicks, AlienHud.EMPTY);
     }
 
     public OmnitrixSnapshot(UUID playerId, ResourceLocation currentAlien, long expiresAt,

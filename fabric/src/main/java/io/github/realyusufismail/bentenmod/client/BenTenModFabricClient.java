@@ -85,9 +85,9 @@ public class BenTenModFabricClient implements ClientModInitializer {
             KeyBindingHelper.registerKeyBinding(new KeyMapping("key.bentenmod.revert_to_human",
                     GLFW.GLFW_KEY_H, "key.categories.bentenmod"));
 
-    private static final KeyMapping TOGGLE_ALIEN_PANEL = KeyBindingHelper.registerKeyBinding(
-            new KeyMapping("key.bentenmod.toggle_alien_panel", GLFW.GLFW_KEY_J,
-                    "key.categories.bentenmod"));
+    private static final KeyMapping TOGGLE_ALIEN_PANEL =
+            KeyBindingHelper.registerKeyBinding(new KeyMapping("key.bentenmod.toggle_alien_panel",
+                    GLFW.GLFW_KEY_J, "key.categories.bentenmod"));
 
     @Override
     public void onInitializeClient() {

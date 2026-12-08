@@ -52,7 +52,10 @@ public final class AlienPanelHud {
 
     /** Display state. AUTO is the default: expanded for a few seconds, then collapsed. */
     public enum Mode {
-        AUTO, EXPANDED, COLLAPSED, HIDDEN
+        AUTO,
+        EXPANDED,
+        COLLAPSED,
+        HIDDEN
     }
 
     private static KeyMapping powerKey;
@@ -163,8 +166,9 @@ public final class AlienPanelHud {
             return rows;
         }
         Status status = status(state.powerCooldownUntil() - gameTime);
-        rows.add(new Row(name.copy(), GREEN, Component.translatable("hud.bentenmod.power_short",
-                keyName(powerKey), status.text), status.color));
+        rows.add(new Row(name.copy(), GREEN,
+                Component.translatable("hud.bentenmod.power_short", keyName(powerKey), status.text),
+                status.color));
         return rows;
     }
 

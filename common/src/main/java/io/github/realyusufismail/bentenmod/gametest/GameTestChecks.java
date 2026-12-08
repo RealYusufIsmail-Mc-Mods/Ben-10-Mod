@@ -1297,30 +1297,34 @@ public final class GameTestChecks {
      * The snapshot carries what the HUD panel needs (power ids, passive lines, hints), it survives
      * the buffer round trip both loaders use, and tracking snapshots and human form carry none.
      */
-    public static void alienHudSnapshotCarriesFourArms(GameTestHelper helper,
-            ServerPlayer player) {
+    public static void alienHudSnapshotCarriesFourArms(GameTestHelper helper, ServerPlayer player) {
         helper.assertTrue(OmnitrixService.snapshot(player).hud().equals(AlienHud.EMPTY),
                 "the human-form snapshot carries HUD data");
         becomeFourArms(helper, player);
         AlienHud hud = OmnitrixService.snapshot(player).hud();
-        helper.assertTrue(
-                BenTenMod.getModIdAndName("ground_slam").equals(hud.power()),
+        helper.assertTrue(BenTenMod.getModIdAndName("ground_slam").equals(hud.power()),
                 "the snapshot has no ground_slam primary power: " + hud.power());
         helper.assertTrue(BenTenMod.getModIdAndName("thunder_clap").equals(hud.secondaryPower()),
                 "the snapshot has no thunder_clap secondary power: " + hud.secondaryPower());
         helper.assertTrue(hud.abilities().size() == 4,
                 "expected 4 passive lines, got " + hud.abilities());
         AlienHud.Line attack = hud.abilities().get(0);
-        helper.assertTrue(attack.key().equals("hud.bentenmod.ability.attribute")
-                && attack.args().equals(java.util.List.of("+6", "t:attribute.name.generic.attack_damage")),
+        helper.assertTrue(
+                attack.key().equals("hud.bentenmod.ability.attribute") && attack.args()
+                    .equals(java.util.List.of("+6", "t:attribute.name.generic.attack_damage")),
                 "the attack damage line is wrong: " + attack);
         AlienHud.Line jump = hud.abilities().get(3);
-        helper.assertTrue(jump.key().equals("hud.bentenmod.ability.effect")
-                && jump.args().equals(java.util.List.of("t:effect.minecraft.jump_boost",
-                        "t:enchantment.level.2")),
+        helper.assertTrue(
+                jump.key().equals("hud.bentenmod.ability.effect")
+                        && jump.args()
+                            .equals(java.util.List.of("t:effect.minecraft.jump_boost",
+                                    "t:enchantment.level.2")),
                 "the jump boost line is wrong: " + jump);
-        helper.assertTrue(hud.hints().equals(java.util.List.of("hint.bentenmod.fourarms.guard",
-                "hint.bentenmod.fourarms.combo")), "the hints are wrong: " + hud.hints());
+        helper.assertTrue(
+                hud.hints()
+                    .equals(java.util.List.of("hint.bentenmod.fourarms.guard",
+                            "hint.bentenmod.fourarms.combo")),
+                "the hints are wrong: " + hud.hints());
         var buffer = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
         hud.write(buffer);
         helper.assertTrue(AlienHud.read(buffer).equals(hud),

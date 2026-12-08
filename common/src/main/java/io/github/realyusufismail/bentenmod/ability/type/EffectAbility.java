@@ -59,14 +59,14 @@ public record EffectAbility(MobEffect effect, int amplifier) implements Ability 
     public java.util.Optional<AlienHud.Line> hudLine() {
         String name = AlienHud.TRANSLATE_PREFIX + effect.getDescriptionId();
         if (amplifier == 0) {
-            return java.util.Optional.of(
-                    new AlienHud.Line("hud.bentenmod.ability.effect_plain", java.util.List.of(name)));
+            return java.util.Optional.of(new AlienHud.Line("hud.bentenmod.ability.effect_plain",
+                    java.util.List.of(name)));
         }
-        String level = amplifier < 9
-                ? AlienHud.TRANSLATE_PREFIX + "enchantment.level." + (amplifier + 1)
-                : Integer.toString(amplifier + 1);
-        return java.util.Optional.of(
-                new AlienHud.Line("hud.bentenmod.ability.effect", java.util.List.of(name, level)));
+        String level =
+                amplifier < 9 ? AlienHud.TRANSLATE_PREFIX + "enchantment.level." + (amplifier + 1)
+                        : Integer.toString(amplifier + 1);
+        return java.util.Optional
+            .of(new AlienHud.Line("hud.bentenmod.ability.effect", java.util.List.of(name, level)));
     }
 
     @Override

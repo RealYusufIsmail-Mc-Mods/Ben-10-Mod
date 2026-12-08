@@ -858,6 +858,7 @@ class WikiBuilder:
             ("key.bentenmod.use_alien_power", "Use the selected alien power"),
             ("key.bentenmod.use_alien_secondary_power", "Use the second power, for aliens that have one"),
             ("key.bentenmod.revert_to_human", "Revert to human"),
+            ("key.bentenmod.toggle_alien_panel", "Cycle the alien panel: expanded, collapsed, hidden"),
         ]
         for key, action in controls_to_show:
             letter = self.key_letters.get(key, "")
@@ -907,7 +908,7 @@ class WikiBuilder:
         content += f"""<div class="article-layout">
   <article class="article-copy">
     <section><h2 class="section-heading">Dial and transformation</h2>
-      <p>With the Omnitrix equipped, press G or right-click air with an empty hand. Turn the dial and select an unlocked alien. Press H to revert to human, or V to activate the selected form's power. Aliens with a second power, such as Four Arms' thunder clap, use B.</p>
+      <p>With the Omnitrix equipped, press G or right-click air with an empty hand. Turn the dial and select an unlocked alien. Press H to revert to human, or V to activate the selected form's power. Aliens with a second power, such as Four Arms' thunder clap, use B. A panel in the top-right corner lists your alien's passives, powers and keys; it expands for a few seconds after you transform, then collapses, and J cycles it.</p>
       <p>{escaped(timeout_text)} The countdown appears near the hotbar. The Field Guide says it warns with beeps during the final ten seconds.</p>
     </section>
     <section class="content-section"><h2 class="section-heading">Timeout and recharge</h2>
