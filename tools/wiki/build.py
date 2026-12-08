@@ -773,53 +773,63 @@ class WikiBuilder:
 </article>"""
 
     def render_home(self) -> str:
+        total = number_word(len(self.aliens))
         cards = [
             ("getting-started.html", "Getting started", "Find or build the watch, bind it, and open the dial."),
             ("omnitrix.html", "The Omnitrix", "Transformation time, recharge, Master Control and creative mode."),
-            ("aliens.html", f"{number_word(len(self.aliens)).capitalize()} aliens", "Browse forms, passive abilities, powers and DNA sources."),
-            ("items.html", "Items & blocks", "Search the mod's item and block registry with source recipes and drops."),
-            ("recipes.html", "Recipes", "Browse all current Crafter, crafting-table, smelting and blasting recipes."),
-            ("ores-and-armour.html", "Ores & armour", "See ore placement data and the current armour set bonuses."),
+            ("aliens.html", f"{total.capitalize()} aliens", "Forms, passive abilities, powers and DNA sources, with 3D previews."),
+            ("items.html", "Items & blocks", "The item and block registry with source recipes and drops."),
+            ("recipes.html", "Recipes", "Every Crafter, crafting-table, smelting and blasting recipe."),
+            ("ores-and-armour.html", "Ores & armour", "Ore placement data and the armour set bonuses."),
             ("bosses.html", "Bosses", "Find Kraab, summon Vilgax and follow the trail to Zs'Skayr."),
             ("null-void.html", "The Null Void", "Enter through the Projector and explore the floating islands."),
             ("roadmap.html", "Roadmap", "Future releases from the project plan, marked as planned."),
         ]
-        card_html = "".join(
-            f'<article class="section-card"><div><h3>{escaped(title)}</h3><p>{escaped(description)}</p></div><a href="{escaped(path)}">Open section</a></article>'
+        index_html = "".join(
+            f'<li><a href="{escaped(path)}"><strong>{escaped(title)}</strong><span>{escaped(description)}</span></a></li>'
             for path, title, description in cards
         )
         version = self.release_title.rsplit("-", 1)[-1]
-        content = f"""<section class="hero casing" aria-labelledby="home-title">
+        clips = self.alien_clips("fourarms")
+        if clips:
+            art = self.clip_viewer("fourarms", "Four Arms", clips, base="assets/aliens/", extra_class="hero-viewer")
+        else:
+            art = '<figure class="hero-viewer clip-viewer"><div class="clip-stage"><img class="clip-image" src="assets/images/banner.png" alt="Ben 10 Mod banner showing Four Arms, Heatblast and Diamondhead"></div></figure>'
+        content = f"""<section class="hero" aria-labelledby="home-title">
   <div class="hero-copy">
     <span class="eyebrow">Player field guide</span>
     <h1 id="home-title">The Omnitrix is in your hands.</h1>
-    <p>Find the crashed watch or build one in the Omnitrix Crafter. Unlock {number_word(len(self.aliens))} aliens, then follow the trail from a Kraab hunter to the Null Void.</p>
-    <p class="release-line">Minecraft 1.20.1 · Ben 10 Mod {escaped(version)} · Forge, NeoForge and Fabric</p>
+    <p class="hero-lede">Find the crashed watch, unlock {total} aliens by scanning their DNA, and follow the trail from a Kraab hunter to the Null Void.</p>
     <div class="hero-actions">
-      <a class="button-link" href="getting-started.html">Start playing</a>
-      <a class="button-link secondary" href="aliens.html">Meet the aliens</a>
+      <a class="button-link" href="{CURSEFORGE_URL}" rel="noopener">Download {escaped(version)} on CurseForge</a>
+      <a class="button-link secondary" href="getting-started.html">Start playing</a>
     </div>
-    <div class="fact-strip"><span class="fact-chip">GeckoLib required</span><span class="fact-chip">Fabric API required on Fabric</span></div>
+    <dl class="hero-facts">
+      <div><dt>Release</dt><dd>{escaped(version)}</dd></div>
+      <div><dt>Minecraft</dt><dd>1.20.1</dd></div>
+      <div><dt>Loaders</dt><dd>Forge, NeoForge, Fabric</dd></div>
+      <div><dt>Needs</dt><dd>GeckoLib; Fabric API on Fabric</dd></div>
+    </dl>
   </div>
-  <div class="hero-art"><img src="assets/images/banner.png" alt="Ben 10 Mod banner showing Four Arms, Heatblast and Diamondhead"></div>
+  {art}
 </section>
 
-<section class="content-section" aria-labelledby="start-title">
-  {self.section_heading('Start here', 'start-title')}
-  <div class="start-steps">
-    <article class="step-card"><h3>Find or craft the watch</h3><p>Look for a crash-site pod or make the Omnitrix Core and watch in the Crafter.</p><a href="getting-started.html">How to get it</a></article>
-    <article class="step-card"><h3>Bind it to your wrist</h3><p>Right-click the watch once. It stays equipped to your player.</p><a href="omnitrix.html">How the watch works</a></article>
-    <article class="step-card"><h3>Choose a form</h3><p>Press G or right-click the air with an empty hand to open the dial.</p><a href="aliens.html">Browse all {number_word(len(self.aliens))} aliens</a></article>
-  </div>
+<section class="content-section start-section" aria-labelledby="start-title">
+  {self.section_heading('Your first five minutes', 'start-title')}
+  <ol class="start-list">
+    <li><h3>Find or craft the watch</h3><p>Look for a crash-site pod, or make the Omnitrix Core and watch in the Crafter. <a href="getting-started.html">How to get it</a></p></li>
+    <li><h3>Bind it to your wrist</h3><p>Right-click the watch once. It stays equipped to your player. <a href="omnitrix.html">How the watch works</a></p></li>
+    <li><h3>Choose a form</h3><p>Press G, or right-click the air with an empty hand, to open the dial. <a href="aliens.html">Browse all {total} aliens</a></p></li>
+  </ol>
 </section>
 
 <section class="content-section" aria-labelledby="sections-title">
-  {self.section_heading('Explore the field guide', 'sections-title')}
-  <div class="section-grid">{card_html}</div>
+  {self.section_heading('The field guide', 'sections-title')}
+  <ul class="guide-index">{index_html}</ul>
 </section>
 
-<section class="content-section casing casing-pad-large">
-  {self.section_heading('Get the mod')}
+<section class="content-section get-section" aria-labelledby="get-title">
+  {self.section_heading('Get the mod', 'get-title')}
   <div class="article-copy"><p>{escaped(self.release_intro)} Version {escaped(version)} targets Minecraft 1.20.1. The mod supports Forge, NeoForge and Fabric, and requires GeckoLib. Fabric installs also need Fabric API.</p>
   <div class="hero-actions"><a class="button-link" href="{CURSEFORGE_URL}" rel="noopener">Download on CurseForge</a><a class="button-link secondary" href="{RELEASES_URL}" rel="noopener">GitHub releases</a></div></div>
 </section>"""
@@ -942,12 +952,11 @@ class WikiBuilder:
         verbs = {"turntable": "turning on a turntable", "idle": "in its idle animation", "walk": "in its walk cycle"}
         return f"{name} {verbs.get(clip['key'], 'playing its ' + clip['label'].lower() + ' animation')}"
 
-    def clip_viewer(self, slug: str, name: str, clips: list[dict]) -> str:
+    def clip_viewer(self, slug: str, name: str, clips: list[dict], base: str = "../assets/aliens/", extra_class: str = "") -> str:
         """Poster plus Turntable / Idle / Walk / special tabs. Links work without JavaScript; site.js swaps the image.
 
         The <picture> shows the poster under prefers-reduced-motion and the animated turntable otherwise.
         """
-        base = "../assets/aliens/"
         first = clips[0]
         tabs = []
         for clip in clips:
@@ -956,7 +965,7 @@ class WikiBuilder:
                 f'<a class="clip-tab" href="{base}{escaped(clip["file"])}" data-src="{base}{escaped(clip["file"])}" '
                 f'data-still="{base}{escaped(clip["still"])}" data-alt="{escaped(self.clip_alt(name, clip))}"{current}>{escaped(clip["label"])}</a>'
             )
-        return f"""<figure class="clip-viewer" data-clip-viewer>
+        return f"""<figure class="clip-viewer {extra_class}" data-clip-viewer>
   <div class="clip-stage">
     <picture>
       <source media="(prefers-reduced-motion: reduce)" srcset="{base}{escaped(slug)}_poster.png">

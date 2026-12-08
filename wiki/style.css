@@ -230,21 +230,129 @@ input {
   padding: clamp(1.1rem, 3vw, 2rem);
 }
 
+/* Home opening: copy on the left, a live Four Arms viewer on the right that drops below the copy's baseline. */
 .hero {
   display: grid;
-  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-  align-items: center;
-  gap: clamp(1.5rem, 4vw, 3.5rem);
-  padding: clamp(1.2rem, 3vw, 2.6rem);
-  overflow: hidden;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  align-items: start;
+  gap: clamp(1.5rem, 5vw, 4rem);
+  padding-top: clamp(0.5rem, 3vw, 2rem);
 }
 
 .hero-copy {
-  max-width: 43rem;
+  padding-top: clamp(0rem, 3vw, 2.5rem);
 }
 
 .hero-copy h1 {
-  font-size: clamp(2.45rem, 5vw, 4.3rem);
+  max-width: 11ch;
+  font-size: clamp(2.6rem, 6.4vw, 5.2rem);
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+.hero-lede {
+  max-width: 34rem;
+  margin: 1.4rem 0 0;
+  color: #d3d9d8;
+  font-size: 1.15rem;
+}
+
+.hero-viewer {
+  position: relative;
+  top: 0;
+  margin-top: clamp(0rem, 4vw, 3.5rem);
+  border-color: rgba(57, 255, 104, 0.4);
+}
+
+.hero-facts {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  justify-content: start;
+  gap: 0.9rem 2.5rem;
+  margin: 2rem 0 0;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--line);
+}
+
+.hero-facts dt {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.hero-facts dd {
+  margin: 0.1rem 0 0;
+  font-weight: 700;
+}
+
+.start-list {
+  display: grid;
+  max-width: 75ch;
+  margin: 0;
+  padding: 0;
+  counter-reset: step;
+  list-style: none;
+}
+
+.start-list li {
+  position: relative;
+  padding: 0.9rem 0 0.9rem 3.6rem;
+  border-top: 1px solid var(--line);
+  counter-increment: step;
+}
+
+.start-list li::before {
+  position: absolute;
+  top: 0.85rem;
+  left: 0;
+  color: var(--green);
+  content: counter(step, decimal-leading-zero);
+  font-family: var(--mono);
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.start-list h3 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.start-list p {
+  margin: 0.2rem 0 0;
+  color: var(--muted);
+}
+
+.guide-index {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 2.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guide-index a {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.guide-index strong {
+  color: var(--green);
+  font-size: 1.05rem;
+}
+
+.guide-index a:hover strong {
+  text-decoration: underline;
+}
+
+.guide-index a:hover {
+  background: rgba(57, 255, 104, 0.04);
 }
 
 .hero-copy .release-line {
@@ -252,20 +360,6 @@ input {
   color: var(--green);
   font-size: 0.93rem;
   font-weight: 800;
-}
-
-.hero-art {
-  position: relative;
-  min-width: 0;
-}
-
-.hero-art img {
-  position: relative;
-  z-index: 1;
-  display: block;
-  width: 100%;
-  border: 1px solid rgba(57, 255, 104, 0.2);
-  border-radius: 10px;
 }
 
 .hero-actions {
@@ -475,6 +569,18 @@ input {
   width: 100%;
   border-collapse: collapse;
   text-align: left;
+}
+
+/* Wide tables scroll inside their own box on phones instead of crushing every column. */
+@media (max-width: 720px) {
+  .table-scroll table {
+    min-width: 36rem;
+  }
+
+  .table-scroll th,
+  .table-scroll td {
+    overflow-wrap: normal;
+  }
 }
 
 .table-scroll {
@@ -803,9 +909,9 @@ kbd {
 
 .recipe-group h2 {
   margin: 0 0 0.8rem;
-  font-family: "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif;
-  font-size: 1.45rem;
-  letter-spacing: -0.03em;
+  font-size: 1.35rem;
+  font-weight: 750;
+  letter-spacing: -0.025em;
 }
 
 .recipe-group-count {
@@ -1120,14 +1226,21 @@ kbd {
     width: min(calc(100% - 1.1rem), var(--page-width));
   }
 
-  .hero,
-  .alien-detail,
-  .article-layout {
+  .hero {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .hero-art {
-    order: -1;
+  .hero-viewer {
+    margin-top: 0;
+  }
+
+  .guide-index {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .alien-detail,
+  .article-layout {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .start-steps,
@@ -1189,15 +1302,6 @@ kbd {
   .armor-grid,
   .recipe-grid {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .hero {
-    padding: 0.85rem;
-    border-radius: 10px;
-  }
-
-  .hero-art img {
-    border-radius: 12px;
   }
 
   .roadmap-row {
