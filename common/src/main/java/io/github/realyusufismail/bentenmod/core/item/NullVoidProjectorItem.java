@@ -219,7 +219,7 @@ public class NullVoidProjectorItem extends Item {
         return dz < 0 ? "north" : "south";
     }
 
-    private static BlockPos buildFallbackPad(ServerLevel level, BlockPos origin) {
+    public static BlockPos buildFallbackPad(ServerLevel level, BlockPos origin) {
         BlockPos center = new BlockPos(origin.getX(), FALLBACK_Y, origin.getZ());
         for (int xOffset = -2; xOffset <= 2; xOffset++) {
             for (int zOffset = -2; zOffset <= 2; zOffset++) {

@@ -43,6 +43,7 @@ import io.github.realyusufismail.bentenmod.omnitrix.PlayerAnimationStateCache;
 import io.github.realyusufismail.bentenmod.platform.registry.RegistryObject;
 import io.github.realyusufismail.bentenmod.worldgen.ModOrePlacements;
 import io.github.realyusufismail.bentenmod.worldgen.OmnitrixCrashSiteWorldgen;
+import io.github.realyusufismail.bentenmod.worldgen.NullVoidRescue;
 import io.github.realyusufismail.bentenmod.worldgen.NullVoidWorldgen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -736,6 +737,45 @@ public final class GameTestChecks {
                 "the middle of a 7x7 island is not accepted as a landing");
         helper.assertFalse(NullVoidProjectorItem.hasFooting(level, rim, 2),
                 "the rim of an island is accepted as a landing");
+        helper.succeed();
+    }
+
+    /** Falling under the islands throws the player back to the last ground they stood on (#138). */
+    public static void nullVoidRescuesFallenPlayers(GameTestHelper helper, ServerPlayer player) {
+        ServerLevel source = player.serverLevel();
+        ServerLevel target = source.getServer().getLevel(NullVoidWorldgen.DIMENSION);
+        helper.assertTrue(target != null, "the Null Void dimension is not loaded");
+        if (target == null) {
+            return;
+        }
+        player.moveTo(1.5, 93.0, 6.5, 0.0F, 0.0F);
+        source.addNewPlayer(player);
+        helper.assertTrue(NullVoidProjectorItem.transferPlayer(player), "could not enter");
+        player.setOnGround(true);
+        NullVoidRescue.tick(player);
+        Vec3 ground = player.position();
+        player.moveTo(ground.x + 4.0, NullVoidRescue.RESCUE_Y - 10.0, ground.z);
+        player.setOnGround(false);
+        player.fallDistance = 12.0F;
+        player.setDeltaMovement(0.0, -2.0, 0.0);
+        helper.assertTrue(NullVoidRescue.shouldHurt(player), "survival players take damage");
+        NullVoidRescue.tick(player);
+        helper.assertTrue(player.position().distanceTo(ground) < 0.01,
+                "the player was not returned to the last ground: " + player.position());
+        helper.assertTrue(player.fallDistance == 0.0F,
+                "fall distance was not reset: " + player.fallDistance);
+        helper.assertTrue(player.getDeltaMovement().lengthSqr() == 0.0, "motion was not reset");
+        BlockPos under = player.blockPosition().below();
+        helper.assertTrue(target.getBlockState(under).isFaceSturdy(target, under, Direction.UP),
+                "the rescue did not land on solid ground");
+
+        // A player on the last two hearts is rescued without damage.
+        player.setHealth(4.0F);
+        player.moveTo(ground.x, NullVoidRescue.RESCUE_Y - 10.0, ground.z);
+        NullVoidRescue.tick(player);
+        helper.assertFalse(NullVoidRescue.shouldHurt(player), "a player on 2 hearts is hurt");
+        helper.assertTrue(player.getY() >= NullVoidRescue.RESCUE_Y,
+                "low-health player not rescued");
         helper.succeed();
     }
 

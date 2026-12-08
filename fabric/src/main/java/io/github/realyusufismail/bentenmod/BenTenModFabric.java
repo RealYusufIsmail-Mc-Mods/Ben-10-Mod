@@ -85,6 +85,7 @@ public class BenTenModFabric implements ModInitializer {
             .sendToPlayer(handler.player, OmnitrixService.onJoin(handler.player)));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             AbilityTicker.forget(handler.player);
+            io.github.realyusufismail.bentenmod.worldgen.NullVoidRescue.forget(handler.player);
             OmnitrixService.forgetTransient(handler.player);
         });
         EntityTrackingEvents.START_TRACKING.register((entity, player) -> {

@@ -169,6 +169,12 @@ public class ForgeGameTests {
         GameTestChecks.nullVoidLandingIsSolid(helper, player(helper, "nullVoidLandingIsSolid"));
     }
 
+    @GameTest(template = "empty", batch = "null_void_projector", timeoutTicks = 200)
+    public static void nullVoidRescuesFallenPlayers(GameTestHelper helper) {
+        GameTestChecks.nullVoidRescuesFallenPlayers(helper,
+                player(helper, "nullVoidRescuesFallenPlayers"));
+    }
+
     @GameTest(template = "empty")
     public static void nullVoidMobsNeedGround(GameTestHelper helper) {
         GameTestChecks.nullVoidMobsNeedGround(helper);
