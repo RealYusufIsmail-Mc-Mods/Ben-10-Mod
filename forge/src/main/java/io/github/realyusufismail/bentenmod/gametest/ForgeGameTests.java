@@ -544,7 +544,7 @@ public class ForgeGameTests {
     @GameTest(template = "empty")
     public static void storyAdvancementsFromWorldHooks(GameTestHelper helper) {
         GameTestChecks.storyAdvancementsFromWorldHooks(helper,
-                advancementPlayer(helper, "storyAdvancementsFromWorldHooks"));
+                advancementPlayer(helper, "storyAdvancementsFromWorldHooks"), true);
     }
 
     /**

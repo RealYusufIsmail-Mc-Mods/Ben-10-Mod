@@ -2249,7 +2249,8 @@ public final class GameTestChecks {
     }
 
     /** Boss kills, the beacon, the glider and the Null Void trip grant their advancements. */
-    public static void storyAdvancementsFromWorldHooks(GameTestHelper helper, ServerPlayer player) {
+    public static void storyAdvancementsFromWorldHooks(GameTestHelper helper, ServerPlayer player,
+            boolean nullVoidDimensionLoaded) {
         var kraab = spawn(helper, EntityTypesInit.CRAB_ENTITY.get(), new BlockPos(1, 2, 1));
         helper.assertFalse(advancementDone(player, "story/defeat_kraab"),
                 "Kraab kill granted early");
@@ -2291,17 +2292,32 @@ public final class GameTestChecks {
         glider.inventoryTick(helper.getLevel(), player, 0, true);
         assertAdvancement(helper, player, "story/null_void_glider");
 
-        // the Null Void trip
+        // the Null Void trip: the player has to be in the level to change dimension
+        BlockPos feet = helper.absolutePos(new BlockPos(1, 2, 1));
+        player.moveTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, 0.0F, 0.0F);
+        helper.getLevel().addNewPlayer(player);
         helper.assertFalse(advancementDone(player, "story/enter_null_void"),
                 "Null Void entry granted early");
-        helper.assertTrue(NullVoidProjectorItem.transferPlayer(player),
-                "could not enter the Null Void");
-        assertAdvancement(helper, player, "story/enter_null_void");
         helper.assertFalse(advancementDone(player, "story/return_home"),
                 "return home granted early");
-        helper.assertTrue(NullVoidProjectorItem.transferPlayer(player),
-                "could not return from the Null Void");
+        if (nullVoidDimensionLoaded) {
+            helper.assertTrue(NullVoidProjectorItem.transferPlayer(player),
+                    "could not enter the Null Void");
+            assertAdvancement(helper, player, "story/enter_null_void");
+            helper.assertTrue(NullVoidProjectorItem.transferPlayer(player),
+                    "could not return from the Null Void");
+        } else {
+            // Fabric's GameTest server doesn't load datapack dimensions, so fire vanilla's
+            // trigger the way the teleport does, and return through the no-return-point path
+            // (Overworld spawn).
+            net.minecraft.advancements.CriteriaTriggers.CHANGED_DIMENSION.trigger(player,
+                    net.minecraft.world.level.Level.OVERWORLD, NullVoidWorldgen.DIMENSION);
+            assertAdvancement(helper, player, "story/enter_null_void");
+            helper.assertTrue(NullVoidProjectorItem.returnPlayer(player,
+                    OmnitrixSavedData.get(helper.getLevel())), "could not return home");
+        }
         assertAdvancement(helper, player, "story/return_home");
+        player.discard();
         finish(helper);
     }
 
