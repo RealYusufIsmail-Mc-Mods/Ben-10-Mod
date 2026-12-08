@@ -213,6 +213,10 @@ public class ModEnLangProvider extends LanguageProvider {
         add("power.bentenmod.emp_pulse", "EMP Pulse");
         add("power.bentenmod.phase", "Phase");
         add("power.bentenmod.analyse", "Analyse");
+        add("power.bentenmod.cannon_roll", "Cannon Roll");
+        add("power.bentenmod.vine_grab", "Vine Grab");
+        add("power.bentenmod.ditto_split", "Split");
+        add("power.bentenmod.eye_beam", "Eye Beam");
         add("message.bentenmod.omnitrix_recharging", "Recharging %s");
         add("message.bentenmod.omnitrix_timeout", "Omnitrix timed out. Recharging.");
         add("message.bentenmod.omnitrix_fail_safe",
@@ -242,6 +246,10 @@ public class ModEnLangProvider extends LanguageProvider {
         add("alien.bentenmod.ripjaws", "Ripjaws");
         add("alien.bentenmod.upgrade", "Upgrade");
         add("alien.bentenmod.ghostfreak", "Ghostfreak");
+        add("alien.bentenmod.cannonbolt", "Cannonbolt");
+        add("alien.bentenmod.wildvine", "Wildvine");
+        add("alien.bentenmod.ditto", "Ditto");
+        add("alien.bentenmod.eyeguy", "Eye Guy");
         add("dialogue.bentenmod.vilgax.arrival.1", "The Omnitrix is finally within my reach, %s.");
         add("dialogue.bentenmod.vilgax.arrival.2",
                 "I crossed the stars for that watch, %s. Surrender it.");
@@ -298,6 +306,9 @@ public class ModEnLangProvider extends LanguageProvider {
         add("guide.bentenmod.chapter.aliens_and_dna.title", "Aliens and DNA");
         add("guide.bentenmod.chapter.aliens_and_dna.body",
                 "Heatblast: Fireball, starter. Four Arms: Ground Slam, starter. XLR8: Dash, starter. Diamondhead: Crystal Shard Volley, budding amethyst. Stinkfly: Slime Spit, bee. Wildmutt: Pounce, wolf. Ripjaws: Lunge Bite, guardian. Upgrade: EMP Pulse, iron golem. Ghostfreak: Phase, phantom. Grey Matter: Analyse, frog.");
+        add("guide.bentenmod.chapter.more_aliens.title", "More aliens");
+        add("guide.bentenmod.chapter.more_aliens.body",
+                "Cannonbolt: Cannon Roll, turtle. Wildvine: Vine Grab, vines or flowering azalea. Ditto: Split, slime. Eye Guy: Eye Beam, spider. Cannonbolt bowls mobs over, Wildvine pulls mobs or swings to blocks, Ditto's clones draw enemies off, and Eye Guy's beam sets targets alight.");
         add("guide.bentenmod.chapter.timeout_and_recharge.title", "Timeout and recharge");
         add("guide.bentenmod.chapter.timeout_and_recharge.body",
                 "A normal transformation lasts five minutes. The countdown appears near your hotbar and warns you during the final ten seconds. When time runs out, the watch reverts and recharges for one minute. Reverting early avoids recharge. Master Control removes both limits.");
@@ -330,6 +341,7 @@ public class ModEnLangProvider extends LanguageProvider {
         entity(EntityTypesInit.NULL_GUARDIAN.get(), "Null Guardian");
         entity(EntityTypesInit.LEPIDOPTERAN.get(), "Lepidopterran Scout");
         entity(EntityTypesInit.PRISON_WARDEN.get(), "Prison Warden");
+        entity(EntityTypesInit.DITTO_CLONE.get(), "Ditto Clone");
 
         // advancements
         add(Component.translatable("advancements.bentenmod.root.title"), "Download Ben ten mod");

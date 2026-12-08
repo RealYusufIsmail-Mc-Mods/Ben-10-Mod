@@ -1,0 +1,30 @@
+{
+  "width": 1.4,
+  "height": 2.0,
+  "unlocked_by_default": false,
+  "duration_ticks": 6000,
+  "power": { "type": "bentenmod:cannon_roll", "cooldown_ticks": 60 },
+  "dna_sources": {
+    "entities": ["minecraft:turtle"]
+  },
+  "abilities": [
+    {
+      "type": "bentenmod:attribute",
+      "attribute": "minecraft:generic.knockback_resistance",
+      "operation": "addition",
+      "amount": 1.0
+    },
+    {
+      "type": "bentenmod:attribute",
+      "attribute": "minecraft:generic.armor",
+      "operation": "addition",
+      "amount": 8
+    },
+    {
+      "type": "bentenmod:attribute",
+      "attribute": "minecraft:generic.max_health",
+      "operation": "addition",
+      "amount": 4
+    }
+  ]
+}

@@ -47,7 +47,8 @@ public final class OmnitrixDialScreen extends Screen {
     private static final ResourceLocation WHEEL =
             new ResourceLocation(BenTenMod.MOD_ID, "textures/gui/omnitrix_wheel.png");
     private static final List<String> ATLAS_ORDER = List.of("heatblast", "wildmutt", "diamondhead",
-            "xlr8", "greymatter", "fourarms", "stinkfly", "ripjaws", "upgrade", "ghostfreak");
+            "xlr8", "greymatter", "fourarms", "stinkfly", "ripjaws", "upgrade", "ghostfreak",
+            "cannonbolt", "wildvine", "ditto", "eyeguy");
     private static final long OPEN_MS = 220;
     private static final long POP_MS = 320;
     private static final long SLAM_MS = 180;
