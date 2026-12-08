@@ -1,6 +1,6 @@
 {
   "width": 0.7,
-  "height": 2.4,
+  "height": 2.9,
   "unlocked_by_default": false,
   "duration_ticks": 6000,
   "power": { "type": "bentenmod:vine_grab", "cooldown_ticks": 40 },

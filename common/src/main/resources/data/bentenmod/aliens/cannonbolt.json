@@ -1,6 +1,6 @@
 {
-  "width": 1.4,
-  "height": 2.0,
+  "width": 1.6,
+  "height": 1.8,
   "unlocked_by_default": false,
   "duration_ticks": 6000,
   "power": { "type": "bentenmod:cannon_roll", "cooldown_ticks": 60 },

@@ -509,44 +509,71 @@ def cannonbolt():
     dark = skin("2d2f36", "17181c", "4b4f5a", 0.4, 121)
     cream = skin("efe6cf", "b9ad90", "fffbee", 0.35, 122)
     gold = metal("d9a62a", 0.8, 123)
+    claw = flat("101014", 0.05, seed=124)
+    D = -2.8  # the legs are short, so the whole ball sits this much lower
+
+    def B(bone, x, y, z, w, h, d, mat, **kw):
+        return m.box(bone, (x, y + D, z), (w, h, d), mat, **kw)
+
+    def S(br, bl, x, y, z, w, h, d, mat, **kw):
+        return m.sym(br, bl, (x, y + D, z), (w, h, d), mat, **kw)
+
     # the body bone sits at the centre of the shell so the roll can spin the whole ball
-    m.bone("body", (0, 16, 0))
-    m.bone("head", (0, 25, -1), "body")
-    m.bone("right_arm", (8.8, 22, 0), "body")
-    m.bone("left_arm", (-8.8, 22, 0), "body")
-    m.bone("right_leg", (3, 9, 0), "body")
-    m.bone("left_leg", (-3, 9, 0), "body")
-    # legs and feet
-    m.sym("right_leg", "left_leg", (1.0, 0.8, -2.2), (4.2, 8.6, 4.4), dark)
-    m.sym("right_leg", "left_leg", (0.5, 0, -3.8), (5.2, 2.2, 6.8), dark)
-    m.sym("right_leg", "left_leg", (0.6, 3.6, -2.5), (4.6, 0.8, 5.0), gold)  # ankle band
-    # the ball: stepped boxes approximate a sphere about (0, 16, 0)
-    m.box("body", (-7.8, 9.5, -6.2), (15.6, 13, 12.4), dark)
-    m.box("body", (-6.2, 7.5, -5.2), (12.4, 17, 10.4), dark)
-    m.box("body", (-4.2, 6.8, -4.2), (8.4, 18.4, 8.4), dark)
-    chest_omnitrix(m, "body", 0, 16.5, -6.2, 3.6)
-    m.box("body", (-4.6, 12.2, -6.35), (9.2, 0.7, 0.15), gold)  # belt line under the Omnitrix
-    # cream plated shell down the back, each plate rimmed in gold
-    for y, w in ((8.0, 11.0), (11.8, 14.8), (15.6, 16.6), (19.4, 15.0), (23.0, 10.8)):
-        m.box("body", (-w / 2, y, 4.0), (w, 3.4, 5.4), cream)
-        m.box("body", (-w / 2 - 0.35, y - 0.35, 3.8), (w + 0.7, 0.8, 5.8), gold)
-    m.box("body", (-1.0, 8.0, 9.2), (2.0, 18.5, 0.4), gold)  # spine ridge
-    # shoulder plates ride on the arms
-    for b, x in (("right_arm", 6.6), ("left_arm", -12.0)):
-        m.box(b, (x, 20.6, -3.4), (5.4, 3.6, 6.8), cream)
-        m.box(b, (x - 0.3, 20.2, -3.7), (6.0, 0.8, 7.4), gold)
-        m.box(b, (x + 0.6, 24.2, -2.4), (4.2, 1.2, 4.8), cream)
-    m.sym("right_arm", "left_arm", (8.0, 12.6, -1.9), (3.4, 9.2, 3.8), dark)
-    m.sym("right_arm", "left_arm", (7.8, 10.6, -2.3), (3.8, 3.2, 4.6), dark)  # fists
-    m.sym("right_arm", "left_arm", (7.9, 13.0, -2.0), (3.6, 0.8, 4.0), gold)  # wrist band
-    # a small head sunk into the shell: brow, green eyes, cream hood behind
-    m.box("head", (-3.8, 23.0, -5.4), (7.6, 5.6, 6.6), dark)
-    m.box("head", (-4.2, 27.0, -5.0), (8.4, 1.0, 6.2), dark)  # brow shelf
-    m.box("head", (-4.8, 28.0, -2.0), (9.6, 3.0, 6.0), cream)  # shell hood
-    m.box("head", (-5.1, 27.7, -2.3), (10.2, 0.7, 6.6), gold)
-    for x in (1.0, -3.2):
-        m.box("head", (x, 25.0, -5.75), (2.2, 1.6, 0.4), glow("39e05a", "d4ffd8"), ao=False)
-    m.box("head", (-1.6, 23.4, -5.65), (3.2, 0.5, 0.3), flat("0c0c0f"))  # mouth line
+    m.bone("body", (0, 16 + D, 0))
+    m.bone("head", (0, 22 + D, -2), "body")
+    m.bone("right_arm", (10.8, 22 + D, 0), "body")
+    m.bone("left_arm", (-10.8, 22 + D, 0), "body")
+    m.bone("right_leg", (5.4, 7.0, 0), "body")
+    m.bone("left_leg", (-5.4, 7.0, 0), "body")
+
+    # legs: short, wide and apart, with cream shin plates in gold rims
+    m.sym("right_leg", "left_leg", (2.4, 2.0, -2.8), (6.0, 6.4, 5.6), dark)
+    m.sym("right_leg", "left_leg", (2.0, 0.0, -5.4), (7.0, 2.2, 8.2), dark)  # foot
+    m.sym("right_leg", "left_leg", (2.5, 2.2, -3.2), (5.8, 5.2, 0.5), gold)
+    m.sym("right_leg", "left_leg", (3.0, 2.7, -3.6), (4.8, 4.2, 0.6), cream)
+
+    # the ball: a stepped sphere, widest at the belly, tapered at the hips and the top
+    B("body", -5.0, 7.0, -4.2, 10.0, 3.2, 8.4, dark)
+    B("body", -7.2, 10.0, -5.6, 14.4, 3.4, 11.2, dark)
+    B("body", -9.0, 13.2, -6.6, 18.0, 5.8, 13.2, dark)
+    B("body", -7.2, 18.8, -5.6, 14.4, 3.2, 11.2, dark)
+    B("body", -5.0, 21.8, -4.2, 10.0, 2.6, 8.4, dark)
+    B("body", -6.2, 11.0, -7.5, 12.4, 9.2, 1.2, dark)  # belly layer in front
+    chest_omnitrix(m, "body", 0, 16.0 + D, -7.5, 3.6)
+    # cream shell plates wrapped round the front flanks, rimmed in gold
+    S("body", "body", 8.6, 12.4, -6.2, 0.8, 7.6, 7.4, gold)
+    S("body", "body", 9.0, 12.9, -5.8, 1.2, 6.6, 6.6, cream)
+    S("body", "body", 6.6, 9.6, -5.4, 0.7, 3.6, 5.4, gold)
+    S("body", "body", 7.0, 10.0, -5.0, 1.0, 2.8, 4.6, cream)
+    # broad stepped hunch behind the head, flaring past the torso, cream plates in gold rims
+    for y, h, w, z, d in ((8.0, 4.0, 11.0, 4.6, 3.8), (11.6, 5.0, 22.0, 4.8, 5.2),
+                          (16.4, 5.0, 23.0, 4.2, 5.8), (21.0, 4.2, 19.0, 3.0, 6.2),
+                          (24.8, 3.2, 13.0, 2.0, 6.4), (27.4, 2.0, 8.0, 1.6, 5.6)):
+        B("body", -w / 2 - 0.4, y - 0.4, z - 0.2, w + 0.8, 0.9, d + 0.4, gold)
+        B("body", -w / 2, y, z, w, h, d, cream)
+    B("body", -0.9, 8.0, 10.6, 1.8, 21.0, 0.4, gold)  # spine ridge
+
+    # shoulder plates: big, overhanging forward, rising above the head
+    S("right_arm", "left_arm", 7.1, 21.0, -8.1, 8.8, 0.9, 10.2, gold)
+    S("right_arm", "left_arm", 7.4, 21.8, -7.8, 8.0, 4.4, 9.4, cream)
+    S("right_arm", "left_arm", 8.1, 25.7, -6.5, 6.8, 0.6, 7.8, gold)
+    S("right_arm", "left_arm", 8.4, 26.1, -6.2, 6.2, 2.3, 7.2, cream)
+    # arms: thick plated forearms, dark clawed hands
+    S("right_arm", "left_arm", 10.0, 11.0, -2.4, 4.4, 10.0, 4.8, dark)
+    S("right_arm", "left_arm", 9.7, 15.6, -2.9, 5.0, 0.7, 5.8, gold)
+    S("right_arm", "left_arm", 10.3, 11.6, -3.0, 3.8, 3.8, 0.6, cream)
+    S("right_arm", "left_arm", 9.7, 11.3, -2.8, 4.8, 4.4, 0.4, gold)
+    S("right_arm", "left_arm", 10.2, 7.8, -2.6, 3.8, 3.4, 5.2, dark)  # fist
+    for i in range(3):
+        S("right_arm", "left_arm", 10.3 + i * 1.2, 6.0, -2.5, 0.9, 2.0, 1.0, claw)
+
+    # head sunk into the chest: jaw in front, low cream brow plate, small green eyes
+    B("head", -3.8, 19.8, -8.2, 7.6, 5.6, 6.6, dark)
+    B("head", -4.5, 25.0, -7.8, 9.0, 0.6, 9.8, gold)
+    B("head", -4.2, 25.5, -7.5, 8.4, 1.8, 9.2, cream)
+    for x in (0.6, -3.6):
+        B("head", x, 22.6, -8.55, 3.0, 2.0, 0.4, glow("26a845", "8fe89c"), ao=False)
+    B("head", -1.6, 20.4, -8.45, 3.2, 0.5, 0.3, flat("0c0c0f"))  # mouth line
     return m
 
 
@@ -557,43 +584,56 @@ def wildvine():
     vine = skin("2f6a1e", "17380d", "528f31", 0.5, 132)
     pod = skin("8b7a33", "52471a", "bda851", 0.4, 133)
     petal = skin("b7d84a", "7e9f26", "e0f58a", 0.35, 134)
-    humanoid_bones(m, 17, 31, 4.0, 1.6, neck_y=32)
-    # long thin vine legs with knots
-    for b, x in (("right_leg", 0.2), ("left_leg", -3.0)):
-        m.box(b, (x, 0.0, -1.4), (2.8, 17.2, 2.8), vine)
-        for y in (4.0, 9.0, 13.5):
+    tooth = flat("f1efc4", 0.04, seed=136)
+    humanoid_bones(m, 21, 35, 5.8, 2.6, neck_y=36)
+    # long thin vine legs with knots, a gap between them
+    for b, x in (("right_leg", 1.2), ("left_leg", -4.0)):
+        m.box(b, (x, 0.0, -1.4), (2.8, 21.4, 2.8), vine)
+        for y in (5.0, 11.0, 16.5):
             m.box(b, (x - 0.25, y, -1.65), (3.3, 1.0, 3.3), green)
         m.box(b, (x - 0.5, 0.0, -2.8), (3.8, 1.4, 4.2), vine)  # root-like foot
-    # slim torso
-    m.box("body", (-3.4, 17, -2.0), (6.8, 14, 4.0), green)
-    m.box("body", (-3.0, 17.0, -2.25), (6.0, 2.0, 0.5), vine)  # waist wrap
-    m.box("body", (-0.3, 19.0, -2.2), (0.6, 5.0, 0.3), vine)  # midrib
-    chest_omnitrix(m, "body", 0, 26.0, -2.0, 3.0)
-    # pod-like back with seed pods
-    m.box("body", (-3.0, 18.5, 2.0), (6.0, 11.5, 3.6), pod)
-    m.box("body", (-2.2, 29.5, 2.4), (4.4, 2.4, 2.8), pod)
-    for x, y, z, s in ((-2.8, 21.0, 5.6, 2.2), (0.6, 24.5, 5.6, 2.2), (-1.2, 18.6, 5.6, 2.0),
-                       (1.4, 20.0, 5.4, 1.8), (-3.0, 26.0, 5.4, 1.8)):
-        m.box("body", (x, y, z), (s, s, s), flat("c9b84a", 0.1, seed=135))
-    # vine arms: long, with knots and a three-finger tendril hand
-    for b, x in (("right_arm", 3.6), ("left_arm", -6.4)):
-        m.box(b, (x + 0.2, 16.0, -1.2), (2.4, 15.6, 2.4), vine)
-        for y in (20.0, 25.0):
-            m.box(b, (x, y, -1.45), (2.9, 1.0, 2.9), green)
-        m.box(b, (x - 0.2, 13.4, -1.5), (2.8, 3.2, 3.0), green)  # hand
-        for i in range(3):
-            m.box(b, (x - 0.1 + i * 1.0, 11.2, -0.9), (0.7, 2.4, 0.7), vine)
-        m.box(b, (x - 0.5, 29.0, -2.0), (3.4, 2.6, 4.0), green)  # shoulder bulb
-    # flower head: bulb, petal corolla and one huge yellow-green eye
-    m.box("head", (-3.6, 32.0, -3.6), (7.2, 5.6, 7.2), vine)
-    eye = m.box("head", (-3.0, 32.8, -3.95), (6.0, 4.0, 0.4), flat("c6ea3a", 0.04))
+    # torso: narrow waist, broader chest, dark neck
+    m.box("body", (-2.4, 21.0, -1.8), (4.8, 6.2, 3.6), green)
+    m.box("body", (-2.1, 21.0, -2.05), (4.2, 1.6, 0.5), vine)  # waist wrap
+    m.box("body", (-3.6, 27.0, -2.2), (7.2, 8.0, 4.4), green)
+    m.box("body", (-3.0, 26.6, -1.9), (6.0, 1.2, 3.8), vine)  # chest-to-waist taper
+    m.box("body", (-0.3, 22.0, -2.3), (0.6, 4.0, 0.3), vine)  # midrib
+    m.box("body", (-1.8, 34.6, -1.8), (3.6, 2.2, 3.6), vine)  # neck
+    chest_omnitrix(m, "body", 0, 31.2, -2.2, 3.0)
+    # dark green back with big seed pods sticking out behind the shoulders
+    m.box("body", (-2.6, 22.0, 2.0), (5.2, 13.0, 2.6), vine)
+    for x, y, z in ((6.4, 32.0, 2.0), (-10.4, 32.0, 2.0), (5.0, 24.5, 2.0), (-9.0, 24.5, 2.0)):
+        m.box("body", (x, y, z), (4.0, 5.0, 4.0), pod)
+        m.box("body", (x + 1.0, y + 5.0, z + 1.0), (2.0, 1.2, 2.0), petal)  # pod tip
+        m.box("body", (x + 1.0, y - 0.8, z + 1.0), (2.0, 0.8, 2.0), vine)  # stem
+    # arms: out from the torso, thin and long, with four splayed finger boxes
+    for b, sx in (("right_arm", 1), ("left_arm", -1)):
+        def X(x, w):
+            return x if sx > 0 else -x - w
+        m.box(b, (X(5.0, 2.8), 17.0, -1.4), (2.8, 19.0, 2.8), vine)
+        for y in (22.0, 28.0):
+            m.box(b, (X(4.75, 3.3), y, -1.65), (3.3, 1.0, 3.3), green)
+        m.box(b, (X(4.9, 3.0), 14.6, -1.5), (3.0, 2.6, 3.0), green)  # hand
+        m.box(b, (X(4.3, 4.2), 34.2, -2.2), (4.2, 3.2, 4.4), green)  # shoulder bulb
+        for i, shift in enumerate((-1.2, -0.4, 0.4, 1.2)):
+            fx = 5.0 + i * 0.75
+            m.box(b, (X(fx, 0.9), 12.2, -0.9), (0.9, 2.6, 0.9), vine)
+            m.box(b, (X(fx + shift, 0.9), 9.6, -0.9), (0.9, 2.8, 0.9), vine)
+    # flytrap head: two big angled pod flaps with teeth cupping one huge eye
+    m.box("head", (-3.6, 36.0, -3.6), (7.2, 5.6, 7.2), vine)
+    eye = m.box("head", (-3.2, 36.6, -3.95), (6.4, 4.4, 0.4), flat("c6ea3a", 0.04))
     m.decal(on(eye, "north", pupil_eye("e3f53a", white="f4ffb0", emissive=0.55, pupil_r=0.3)))
-    for x, y, z, w, h, d in ((-4.8, 36.6, -4.6, 9.6, 1.2, 1.2), (-4.8, 36.6, 3.4, 9.6, 1.2, 1.2),
-                             (3.6, 36.6, -3.6, 1.2, 1.2, 7.2), (-4.8, 36.6, -3.6, 1.2, 1.2, 7.2)):
-        m.box("head", (x, y, z), (w, h, d), petal)
-    for x, z in ((-3.0, -3.0), (1.0, -3.0), (-3.0, 1.0), (1.0, 1.0)):
-        m.box("head", (x, 37.8, z), (2.0, 2.4, 2.0), petal)  # corolla tips
-    m.box("head", (-0.8, 37.8, -0.8), (1.6, 3.2, 1.6), green)
+    for i in range(6):  # 12 px tall, leaning out about 25 degrees
+        x = 3.2 + i * 0.95
+        y = 36.6 + i * 2.0
+        m.box("head", (x, y, -4.4), (2.0, 2.2, 8.4), petal)
+        m.box("head", (-x - 2.0, y, -4.4), (2.0, 2.2, 8.4), petal)
+        if i >= 1:
+            m.box("head", (x - 0.8, y + 0.4, -4.4), (0.8, 1.0, 1.0), tooth)
+            m.box("head", (-x + 0.0, y + 0.4, -4.4), (0.8, 1.0, 1.0), tooth)
+            m.box("head", (x - 0.8, y + 0.4, 2.8), (0.8, 1.0, 1.0), tooth)
+            m.box("head", (-x + 0.0, y + 0.4, 2.8), (0.8, 1.0, 1.0), tooth)
+    m.box("head", (-0.8, 41.0, -0.8), (1.6, 2.4, 1.6), green)  # stamen
     return m
 
 
