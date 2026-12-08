@@ -44,6 +44,16 @@ NAV = [
     ("roadmap.html", "Roadmap", "roadmap"),
 ]
 
+# Per-alien move notes. Numbers come from omnitrix/FourArmsMoves.java (HAYMAKER_MULTIPLIER, GUARD_MULTIPLIER,
+# CLAP_RANGE, the 40-tick slowness on the clap); update both together.
+ALIEN_MOVES = {
+    "fourarms": [
+        "Four-hit combo: your punches chain, and the fourth is a haymaker that hits 1.5 times as hard with extra knockback. A pause of 1.5 seconds resets the combo.",
+        "Sneak to guard: damage from the front is cut to 40 percent.",
+        "Thunder clap: a 6-block cone in front of you that damages, knocks back and stuns for 2 seconds. With mob griefing on, it also breaks glass and leaves.",
+    ],
+}
+
 ENTITY_LABELS = {
     "crab": "Kraab",
     "vilgax": "Vilgax",
@@ -846,6 +856,7 @@ class WikiBuilder:
         controls_to_show = [
             ("key.bentenmod.omnitrix", "Open the dial"),
             ("key.bentenmod.use_alien_power", "Use the selected alien power"),
+            ("key.bentenmod.use_alien_secondary_power", "Use the second power, for aliens that have one"),
             ("key.bentenmod.revert_to_human", "Revert to human"),
         ]
         for key, action in controls_to_show:
@@ -896,7 +907,7 @@ class WikiBuilder:
         content += f"""<div class="article-layout">
   <article class="article-copy">
     <section><h2 class="section-heading">Dial and transformation</h2>
-      <p>With the Omnitrix equipped, press G or right-click air with an empty hand. Turn the dial and select an unlocked alien. Press H to revert to human, or V to activate the selected form's power.</p>
+      <p>With the Omnitrix equipped, press G or right-click air with an empty hand. Turn the dial and select an unlocked alien. Press H to revert to human, or V to activate the selected form's power. Aliens with a second power, such as Four Arms' thunder clap, use B.</p>
       <p>{escaped(timeout_text)} The countdown appears near the hotbar. The Field Guide says it warns with beeps during the final ten seconds.</p>
     </section>
     <section class="content-section"><h2 class="section-heading">Timeout and recharge</h2>
@@ -1017,13 +1028,31 @@ class WikiBuilder:
         cooldown_text = self.ticks(cooldown) if cooldown is not None else "No cooldown listed"
         starter = data.get("unlocked_by_default", False)
         status = "Starter form" if starter else f"Scan {self.dna_text(data)} to unlock"
+        power_key = self.key_letters.get("key.bentenmod.use_alien_power", "V")
+        second_html = ""
+        secondary = data.get("secondary_power")
+        if secondary:
+            second_type = secondary.get("type", "").rsplit(":", 1)[-1]
+            second_name = self.lang.get(f"power.bentenmod.{second_type}", readable_id(second_type))
+            second_cd = secondary.get("cooldown_ticks")
+            second_cd_text = self.ticks(second_cd) if second_cd is not None else "No cooldown listed"
+            second_key = self.key_letters.get("key.bentenmod.use_alien_secondary_power", "B")
+            second_html = (f'<section class="content-section"><h2 class="section-heading">Second power</h2>'
+                           f'<p><strong>{escaped(second_name)}</strong>, cooldown {escaped(second_cd_text)}. Press <kbd>{escaped(second_key)}</kbd>.</p></section>')
+        moves = ALIEN_MOVES.get(slug)
+        moves_html = ""
+        if moves:
+            items = "".join(f"<li>{escaped(move)}</li>" for move in moves)
+            moves_html = f'<section class="content-section"><h2 class="section-heading">Moves</h2><ul class="ability-list">{items}</ul></section>'
         content = self.page_heading("Alien file", name, status)
         content += f"""<div class="alien-detail">
   {figure}
   <div class="article-copy">
     <dl class="stat-list"><div><dt>Hitbox width</dt><dd>{escaped(data.get('width'))} blocks</dd></div><div><dt>Hitbox height</dt><dd>{escaped(data.get('height'))} blocks</dd></div><div><dt>Form duration</dt><dd>{escaped(duration)}</dd></div><div><dt>Unlock</dt><dd>{escaped(status)}</dd></div></dl>
     <section class="content-section"><h2 class="section-heading">Passive abilities</h2><ul class="ability-list">{self.ability_list(data.get('abilities', []))}</ul></section>
-    <section class="content-section"><h2 class="section-heading">Active power</h2><p><strong>{escaped(power_name)}</strong>, cooldown {escaped(cooldown_text)}.</p></section>
+    <section class="content-section"><h2 class="section-heading">Active power</h2><p><strong>{escaped(power_name)}</strong>, cooldown {escaped(cooldown_text)}. Press <kbd>{escaped(power_key)}</kbd>.</p></section>
+    {second_html}
+    {moves_html}
     <section class="content-section"><h2 class="section-heading">DNA source</h2><p>{self.dna_text(data)}</p></section>
     <p><a href="../aliens.html">Back to all aliens</a></p>
   </div>
