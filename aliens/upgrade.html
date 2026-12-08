@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Size, passive abilities, active power and DNA source for Upgrade.">
+  <meta name="description" content="Size, passive abilities, active power and DNA source for Upgrade, with animated 3D previews.">
   <title>Upgrade | Ben 10 Mod Wiki</title>
   <link rel="icon" href="../hourglass.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../style.css">
@@ -25,11 +25,22 @@
   <h1>Upgrade</h1>
   <p>Scan Iron Golem to unlock</p>
 </header><div class="alien-detail">
-  <figure class="alien-detail-figure casing"><img class="alien-render" src="../assets/aliens/upgrade.png" alt="Upgrade render"><figcaption class="image-caption">Upgrade render from the repository's alien art output.</figcaption></figure>
+  <figure class="clip-viewer " data-clip-viewer>
+  <div class="clip-stage">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="../assets/aliens/upgrade_poster.png">
+      <img class="clip-image" src="../assets/aliens/upgrade_turntable.gif" width="360" height="360" loading="lazy" decoding="async" alt="Upgrade turning on a turntable">
+    </picture>
+  </div>
+  <div class="clip-tabs" role="group" aria-label="Animation for Upgrade"><a class="clip-tab" href="../assets/aliens/upgrade_turntable.gif" data-src="../assets/aliens/upgrade_turntable.gif" data-still="../assets/aliens/upgrade_turntable_still.png" data-alt="Upgrade turning on a turntable" aria-current="true">Turntable</a><a class="clip-tab" href="../assets/aliens/upgrade_idle.gif" data-src="../assets/aliens/upgrade_idle.gif" data-still="../assets/aliens/upgrade_idle_still.png" data-alt="Upgrade in its idle animation">Idle</a><a class="clip-tab" href="../assets/aliens/upgrade_walk.gif" data-src="../assets/aliens/upgrade_walk.gif" data-still="../assets/aliens/upgrade_walk_still.png" data-alt="Upgrade in its walk cycle">Walk</a></div>
+  <figcaption class="image-caption">Posed from the same keyframes the mod plays in game, rendered by the repository's alien generator.</figcaption>
+</figure>
   <div class="article-copy">
     <dl class="stat-list"><div><dt>Hitbox width</dt><dd>0.6 blocks</dd></div><div><dt>Hitbox height</dt><dd>2.0 blocks</dd></div><div><dt>Form duration</dt><dd>6,000 ticks (5 min)</dd></div><div><dt>Unlock</dt><dd>Scan Iron Golem to unlock</dd></div></dl>
     <section class="content-section"><h2 class="section-heading">Passive abilities</h2><ul class="ability-list"><li>Night Vision I</li><li>Haste III</li></ul></section>
-    <section class="content-section"><h2 class="section-heading">Active power</h2><p><strong>EMP Pulse</strong>, cooldown 100 ticks (5 sec).</p></section>
+    <section class="content-section"><h2 class="section-heading">Active power</h2><p><strong>EMP Pulse</strong>, cooldown 100 ticks (5 sec). Press <kbd>V</kbd>.</p></section>
+    
+    
     <section class="content-section"><h2 class="section-heading">DNA source</h2><p>Iron Golem</p></section>
     <p><a href="../aliens.html">Back to all aliens</a></p>
   </div>
