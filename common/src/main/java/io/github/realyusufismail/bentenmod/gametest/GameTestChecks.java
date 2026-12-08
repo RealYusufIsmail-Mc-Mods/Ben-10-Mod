@@ -662,41 +662,55 @@ public final class GameTestChecks {
      * spawn in any air at a random height under the islands (#138). They must need ground.
      */
     public static void nullVoidMobsNeedGround(GameTestHelper helper) {
-        testFloor(helper);
         ServerLevel level = helper.getLevel();
-        BlockPos onFloor = helper.absolutePos(new BlockPos(1, 2, 1));
-        BlockPos midAir = helper.absolutePos(new BlockPos(1, 40, 1));
-        // The test world is solid rock up here, so carve out a shaft.
-        for (int drop = -2; drop <= NullVoidSpawns.FLYER_HEIGHT + 1; drop++) {
-            level.setBlockAndUpdate(midAir.below(drop), Blocks.AIR.defaultBlockState());
-        }
-        for (EntityType<? extends net.minecraft.world.entity.Mob> type : java.util.List.of(
-                EntityTypesInit.NULL_VOID_PRISONER.get(), EntityTypesInit.NULL_GUARDIAN.get(),
-                EntityTypesInit.LEPIDOPTERAN.get())) {
-            net.minecraft.world.entity.Mob mob = type.create(level);
-            helper.assertTrue(mob != null, "could not create " + type);
-            if (mob == null) {
-                return;
+        // Sealed cells keep daylight out, since vanilla monsters also refuse bright spots.
+        BlockPos onFloor = helper.absolutePos(new BlockPos(1, 25, 1));
+        BlockPos midAir = helper.absolutePos(new BlockPos(1, 50, 1));
+        sealedCell(level, onFloor, 1);
+        sealedCell(level, midAir, NullVoidSpawns.FLYER_HEIGHT + 4);
+        helper.runAfterDelay(10, () -> {
+            for (EntityType<? extends net.minecraft.world.entity.Mob> type : java.util.List.of(
+                    EntityTypesInit.NULL_VOID_PRISONER.get(), EntityTypesInit.NULL_GUARDIAN.get(),
+                    EntityTypesInit.LEPIDOPTERAN.get())) {
+                net.minecraft.world.entity.Mob mob = type.create(level);
+                helper.assertTrue(mob != null, "could not create " + type);
+                if (mob == null) {
+                    return;
+                }
+                mob.moveTo(onFloor.getX() + 0.5, onFloor.getY(), onFloor.getZ() + 0.5);
+                helper.assertTrue(
+                        mob.checkSpawnRules(level, net.minecraft.world.entity.MobSpawnType.NATURAL),
+                        type + " cannot spawn on solid ground");
+                mob.moveTo(midAir.getX() + 0.5, midAir.getY(), midAir.getZ() + 0.5);
+                helper.assertFalse(
+                        mob.checkSpawnRules(level, net.minecraft.world.entity.MobSpawnType.NATURAL),
+                        type + " can spawn in mid-air");
+                helper.assertFalse(
+                        mob.checkSpawnRules(level,
+                                net.minecraft.world.entity.MobSpawnType.CHUNK_GENERATION),
+                        type + " can generate in mid-air");
+                helper.assertTrue(
+                        mob.checkSpawnRules(level, net.minecraft.world.entity.MobSpawnType.SPAWNER),
+                        type + " cannot be spawned by a spawner in mid-air");
+                mob.discard();
             }
-            mob.moveTo(onFloor.getX() + 0.5, onFloor.getY(), onFloor.getZ() + 0.5);
-            helper.assertTrue(
-                    mob.checkSpawnRules(level, net.minecraft.world.entity.MobSpawnType.NATURAL),
-                    type + " cannot spawn on solid ground");
-            mob.moveTo(midAir.getX() + 0.5, midAir.getY(), midAir.getZ() + 0.5);
-            helper.assertFalse(
-                    mob.checkSpawnRules(level, net.minecraft.world.entity.MobSpawnType.NATURAL),
-                    type + " can spawn in mid-air at " + mob.blockPosition() + " below "
-                            + level.getBlockState(mob.blockPosition().below()));
-            helper.assertFalse(
-                    mob.checkSpawnRules(level,
-                            net.minecraft.world.entity.MobSpawnType.CHUNK_GENERATION),
-                    type + " can generate in mid-air");
-            helper.assertTrue(
-                    mob.checkSpawnRules(level, net.minecraft.world.entity.MobSpawnType.SPAWNER),
-                    type + " cannot be spawned by a spawner in mid-air");
-            mob.discard();
+            helper.succeed();
+        });
+    }
+
+    /** A sealed stone box 5 wide with its floor {@code floorDepth} blocks under {@code centre}. */
+    private static void sealedCell(ServerLevel level, BlockPos centre, int floorDepth) {
+        for (int x = -2; x <= 2; x++) {
+            for (int z = -2; z <= 2; z++) {
+                for (int y = -floorDepth; y <= 3; y++) {
+                    boolean shell =
+                            Math.abs(x) == 2 || Math.abs(z) == 2 || y == -floorDepth || y == 3;
+                    level.setBlockAndUpdate(centre.offset(x, y, z),
+                            shell ? Blocks.STONE.defaultBlockState()
+                                    : Blocks.AIR.defaultBlockState());
+                }
+            }
         }
-        helper.succeed();
     }
 
     /** A landing needs ground on every side, not just under the player's feet (#138). */
