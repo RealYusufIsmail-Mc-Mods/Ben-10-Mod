@@ -32,6 +32,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.AbstractGlassBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.StainedGlassPaneBlock;
@@ -233,25 +234,18 @@ public final class FourArmsMoves {
         AABB bounds = player.getBoundingBox().inflate(CLAP_RANGE, 1.5, CLAP_RANGE);
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, bounds,
                 entity -> entity.isAlive() && !OmnitrixPowerService.protects(player, entity))) {
-            if (!inCone(player, target.getX(), target.getZ(), facing)) {
+            if (!inCone(player, target.getX(), target.getZ(), facing, true)) {
                 continue;
             }
-            hurtWithoutCombo(target, player.damageSources().playerAttack(player), CLAP_DAMAGE);
-            push(player, target, 1.8);
-            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 6), player);
+            if (hurtWithoutCombo(target, player.damageSources().playerAttack(player),
+                    CLAP_DAMAGE)) {
+                push(player, target, 1.8);
+                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 6),
+                        player);
+            }
         }
-        BlockPos center = player.blockPosition();
-        int reach = (int) Math.ceil(CLAP_RANGE);
-        for (BlockPos pos : BlockPos.betweenClosed(center.offset(-reach, -1, -reach),
-                center.offset(reach, 2, reach))) {
-            if (!inCone(player, pos.getX() + 0.5, pos.getZ() + 0.5, facing)) {
-                continue;
-            }
-            BlockState state = level.getBlockState(pos);
-            boolean glass = isGlass(state);
-            if ((glass || state.is(BlockTags.LEAVES)) && level.mayInteract(player, pos)) {
-                level.destroyBlock(pos.immutable(), !glass, player);
-            }
+        if (player.mayBuild() && level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
+            breakGlassAndLeaves(player, level, facing);
         }
         Vec3 front = player.position().add(facing.scale(2.0));
         level.sendParticles(ParticleTypes.EXPLOSION, front.x, player.getY() + 1.4, front.z, 3, 0.6,
@@ -263,15 +257,37 @@ public final class FourArmsMoves {
         send(player, ACTION_CLAP);
     }
 
+    private static void breakGlassAndLeaves(ServerPlayer player, ServerLevel level, Vec3 facing) {
+        BlockPos center = player.blockPosition();
+        int reach = (int) Math.ceil(CLAP_RANGE);
+        // from the player's feet up, so the floor they stand on is never touched
+        for (BlockPos pos : BlockPos.betweenClosed(center.offset(-reach, 0, -reach),
+                center.offset(reach, 2, reach))) {
+            if (!inCone(player, pos.getX() + 0.5, pos.getZ() + 0.5, facing, false)) {
+                continue;
+            }
+            BlockState state = level.getBlockState(pos);
+            boolean glass = isGlass(state);
+            if ((glass || state.is(BlockTags.LEAVES)) && level.mayInteract(player, pos)
+                    && Services.PLATFORM.canBreak(player, pos, state)) {
+                level.destroyBlock(pos.immutable(), !glass, player);
+            }
+        }
+    }
+
     /** Within the clap's range and 60 degrees either side of where the player faces. */
-    private static boolean inCone(ServerPlayer player, double x, double z, Vec3 facing) {
+    private static boolean inCone(ServerPlayer player, double x, double z, Vec3 facing,
+            boolean entity) {
         double dx = x - player.getX();
         double dz = z - player.getZ();
         double distSqr = dx * dx + dz * dz;
         if (distSqr > CLAP_RANGE * CLAP_RANGE) {
             return false;
         }
-        if (distSqr < 1.0) {
+        if (distSqr < 1.0e-6) {
+            return entity;
+        }
+        if (entity && distSqr < 1.0) {
             return true;
         }
         double length = Math.sqrt(distSqr);

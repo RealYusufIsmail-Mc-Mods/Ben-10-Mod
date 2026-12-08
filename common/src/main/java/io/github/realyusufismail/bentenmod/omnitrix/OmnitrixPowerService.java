@@ -83,6 +83,9 @@ public final class OmnitrixPowerService {
 
     /** Uses the primary power, or the second power when {@code secondary} is true. */
     public static boolean use(ServerPlayer player, boolean secondary) {
+        if (!player.isAlive() || player.isSpectator()) {
+            return false;
+        }
         AlienDefinition definition = OmnitrixService.activeDefinition(player).orElse(null);
         if (definition == null) {
             return false;

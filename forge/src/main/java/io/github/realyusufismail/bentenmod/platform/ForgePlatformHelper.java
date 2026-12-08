@@ -102,6 +102,14 @@ public class ForgePlatformHelper implements IPlatformHelper {
     }
 
     @Override
+    public boolean canBreak(ServerPlayer player, net.minecraft.core.BlockPos pos,
+            net.minecraft.world.level.block.state.BlockState state) {
+        return !net.minecraftforge.common.MinecraftForge.EVENT_BUS
+            .post(new net.minecraftforge.event.level.BlockEvent.BreakEvent(player.level(), pos,
+                    state, player));
+    }
+
+    @Override
     public void sendFourArmsAction(ServerPlayer player, int action) {
         if (player.connection != null) {
             OmnitrixNetwork.sendFourArmsAction(player, action);
