@@ -15,6 +15,7 @@
  */
 package io.github.realyusufismail.bentenmod.omnitrix;
 
+import io.github.realyusufismail.bentenmod.advancement.OmnitrixTriggers;
 import io.github.realyusufismail.bentenmod.alien.AlienDefinition;
 import io.github.realyusufismail.bentenmod.alien.Aliens;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
@@ -136,6 +137,7 @@ public final class OmnitrixService {
         data.setDirty();
         player.refreshDimensions();
         applyDimensions(player, definition);
+        OmnitrixTriggers.TRANSFORMED.trigger(player, alien);
         return true;
     }
 
@@ -213,6 +215,7 @@ public final class OmnitrixService {
                     SoundSource.PLAYERS, 0.6F, 1.6F);
         player.displayClientMessage(Component.translatable("message.bentenmod.omnitrix_fail_safe")
             .withStyle(ChatFormatting.RED), true);
+        OmnitrixTriggers.EVENT.trigger(player, OmnitrixTriggers.EVENT_FAIL_SAFE);
         return true;
     }
 
@@ -270,9 +273,11 @@ public final class OmnitrixService {
             return false;
         }
         OmnitrixSavedData data = OmnitrixSavedData.get(player.serverLevel());
-        boolean changed = data.getOrCreate(player).unlock(alien);
+        OmnitrixSavedData.PlayerState state = data.getOrCreate(player);
+        boolean changed = state.unlock(alien);
         if (changed) {
             data.setDirty();
+            OmnitrixTriggers.ALIENS_UNLOCKED.trigger(player, state.unlockedCount());
         }
         return changed;
     }
@@ -286,6 +291,8 @@ public final class OmnitrixService {
         state.disableTimeout();
         Aliens.DATA.all().keySet().forEach(state::unlock);
         data.setDirty();
+        OmnitrixTriggers.ALIENS_UNLOCKED.trigger(player, state.unlockedCount());
+        OmnitrixTriggers.EVENT.trigger(player, OmnitrixTriggers.EVENT_MASTER_CONTROL);
         return true;
     }
 

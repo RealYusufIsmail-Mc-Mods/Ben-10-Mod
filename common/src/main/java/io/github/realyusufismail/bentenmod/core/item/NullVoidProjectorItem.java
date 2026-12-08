@@ -15,6 +15,7 @@
  */
 package io.github.realyusufismail.bentenmod.core.item;
 
+import io.github.realyusufismail.bentenmod.advancement.OmnitrixTriggers;
 import io.github.realyusufismail.bentenmod.core.init.BlockInit;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
 import io.github.realyusufismail.bentenmod.core.init.ItemInit;
@@ -250,6 +251,14 @@ public class NullVoidProjectorItem extends Item {
     }
 
     public static boolean returnPlayer(ServerPlayer player, OmnitrixSavedData data) {
+        boolean returned = teleportHome(player, data);
+        if (returned) {
+            OmnitrixTriggers.EVENT.trigger(player, OmnitrixTriggers.EVENT_NULL_VOID_RETURN);
+        }
+        return returned;
+    }
+
+    private static boolean teleportHome(ServerPlayer player, OmnitrixSavedData data) {
         OmnitrixSavedData.ReturnPoint point = data.returnPoint(player.getUUID());
         ServerLevel target = null;
         if (point != null) {
