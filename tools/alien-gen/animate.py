@@ -220,8 +220,15 @@ def main():
 
 
 def _webp_ok():
-    from PIL import features
-    return features.check("webp_anim")
+    """Pillow 11 folded the old "webp_anim" feature into "webp", so try a tiny save instead."""
+    import io
+    from PIL import Image
+    try:
+        frames = [Image.new("RGB", (2, 2), c) for c in ("red", "blue")]
+        frames[0].save(io.BytesIO(), "WEBP", save_all=True, append_images=frames[1:])
+        return True
+    except (OSError, ValueError, KeyError):
+        return False
 
 
 if __name__ == "__main__":
