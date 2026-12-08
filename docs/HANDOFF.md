@@ -2,15 +2,25 @@
 
 Read this first when you start, resume, or come back from a context compaction. It records what has been done, what was decided, and what comes next, so work can continue without the original conversation. Keep it current: update it after every milestone (see "How to update" at the bottom). `CLAUDE.md` has the stable project rules; this file has the moving state.
 
-## Current state (2026-10-15)
+## Current state (2026-12-08)
 
-- **Branch:** `1.20.1` (the Minecraft version) holds every release; work happens on `t3/*` branches in worktrees under `/Volumes/Yusuf's SSD/t3-worktrees/Ben-10-Mod/`.
-- **Version branches:** `1.19.4` holds the original `main`; older versions have their own branches.
-- **Latest release: 2.1.0 (Living Null Void), released 2026-10-15.** CurseForge (Forge and Fabric) and tag `v1.20.1-2.1.0`. `publishCurseForge` reads `CURSEFORGE_TOKEN` from the user's `~/.zshenv`, so run it through `zsh -c`; uploads need the `Client`/`Server` game versions or CurseForge rejects them (error 1021).
-- **2.2.0 (Plumbers): in progress, not started.** Scope is the roadmap row: Plumber NPC and missions, the Rustbucket, Cannonbolt/Wildvine/Ditto/Eye Guy, the Four Arms moveset and the Omnitrix fail-safe.
-- **Client check:** the user released 2.1.0 without a final in-game pass of the round-3 fixes (new Null Void terrain, starter glider, prison chests, XLR8 sprint/water running, Stinkfly wingbeat). Bugs found there go into a 2.1.x hotfix or 2.2.0. NeoForge 1.20.1 is unverified.
+- **Branch:** `t3/2.2.0-original-series` (worktree `t3-294a2f42-27d12e1f8a39309b`), from `1.20.1` at `120e52dd`. Nothing committed yet.
+- **Release in progress: 2.2.0 "The Original Series", December 2026.** The old 2.2.0 and 2.3.0 combined (user, 2026-12-08). Issues #117-#124: fail-safe #117, aliens batch 1 #118 (Cannonbolt, Wildvine, Ditto, Eye Guy), batch 2 #119 (Way Big, Blitzwolfer, Snare-oh, Frankenstrike), Four Arms moveset #120, cut-in #121, Diagon #122, Plumber missions #123, Rustbucket #124 (last). Alien Force (3.0.0) starts February 2027.
+- **Routing (2026-12-08):** Opus plans and reviews; Sonnet writes the code; Haiku scouts and checks diffs; Gemini gives optional reviews. See skill `build-loop`.
+- **Latest release:** 2.1.0 (2026-10-15). `publishCurseForge` reads `CURSEFORGE_TOKEN` from `~/.zshenv` (run through `zsh -c`); uploads need the `Client`/`Server` game versions.
+- **Client check:** 2.1.0 round-3 fixes and the fail-safe have had no in-game pass. NeoForge 1.20.1 is unverified.
 
 ## Done (newest first)
+
+### 2026-12-08: Omnitrix fail-safe (#117), release plan, routing skills
+- `OmnitrixService.tryFailSafe`: lethal damage while transformed reverts to human with 6 HP, a red timeout flash, the totem sound and a 5-minute recharge (1 minute with Master Control). Skipped for `BYPASSES_INVULNERABILITY` (void, `/kill`) and while a Totem of Undying is held (Forge uses the totem before its death event; Fabric's ALLOW_DEATH runs first, so both loaders now match). Hooks: Forge `LivingDeathEvent` at `HIGHEST`, Fabric `ServerLivingEntityEvents.ALLOW_DEATH`; both send the snapshot and sync trackers. Lang `message.bentenmod.omnitrix_fail_safe`.
+- GameTests `failSafeCancelsLethalHit` (service) and `failSafeLoaderHook` (posts each loader's own death event; covers /kill, totem, Master Control recharge). Forge's FakePlayer ignores damage, so real `hurt()` isn't tested.
+- Opus review (fresh agent): no blocking issues; totem order, listener priority and test coverage fixed.
+- Verified: `:forge:runData` (only the new lang line), `build`, Forge 70/70, Fabric 66/66. Not checked in game.
+- Roadmap: 2.2.0 row rewritten for the combined release, 2.3.0 row removed, 3.0.0 "from February 2027".
+- Skills: new `.claude/skills/build-loop` (seats, builder brief, Gemini recipe: content inline, read-only, JSON only, one diff or image per run), T3 thread lookup in `handoff`, a Gemini image-review step in `alien-assets`; the `CLAUDE.md` routing line updated (Codex removed).
+- Gradle: worktrees share `GRADLE_USER_HOME` from `t3-74735a92/.gradle/user-home`.
+
 
 ### 2026-10-15: Released 2.1.0
 - Release branch `release/2.1.0` from `1.20.1` at `4befe544`: changelog dated, roadmap 2.1.0 `Released 15 Oct 2026`, 2.2.0 `In progress`, Phase A heading marked released.
@@ -175,9 +185,10 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 ## Next
 
-1. User playtest of 2.1.0 on both loaders; fix anything found (hotfix 2.1.1 if it's a crash).
-2. Start 2.2.0: design pass for the Plumber NPC/missions and the Rustbucket, then the Four Arms moveset and fail-safe (`docs/design/roadmap.md`, "Alien movesets and the Omnitrix fail-safe").
-3. Consider Modrinth publishing for Fabric update notices.
+1. Aliens batch 1 (#118) through `build-loop`: Haiku scout, Opus character briefs, a Sonnet builder in a worktree, Haiku diff check, then Gemini review of each preview PNG.
+2. Four Arms moveset (#120), cut-in (#121), batch 2 (#119), Diagon (#122, with an Opus plan first), missions (#123), Rustbucket (#124).
+3. In-game check of the fail-safe and the 2.1.0 round-3 fixes on both loaders.
+4. Commit and open the PR into `1.20.1` when the user asks.
 
 ## Open questions
 

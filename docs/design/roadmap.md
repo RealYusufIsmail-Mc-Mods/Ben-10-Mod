@@ -15,9 +15,8 @@ in-game check on both loaders pass. Ideas that don't make a version move to the 
 | 2.0.0 | Released 14 Oct 2026 | The Omnitrix | Minecraft 1.20.1 on Forge and Fabric. The Omnitrix with 10 aliens in 3D, DNA scanning, alien powers on `V`, `H` to change back, a visible time limit and recharge, the Omnitrix Field Guide, the Crafter recipe chain, Kraab, Vilgax, the Null Void, Zs'Skayr and Master Control. |
 | 2.0.1 | Released 15 Oct 2026 | Hotfix | Fixes a crash when Zs'Skayr or a Vilgax drone took off from the ground. |
 | 2.1.0 | Released 15 Oct 2026 | Living Null Void | Smarter prisoners, Null Guardians, Lepidopterran scouts, floating prison blocks with the Prison Warden and a key-locked vault, wrecked Plumber outposts, Taydenite, Plumber blaster, armour and glider, flight animations for Heatblast, Stinkfly and Ghostfreak, an XLR8 sprint animation and water running, balanced armour and tools. From playtesting: camera height that matches the alien's size, a transformation burst and morph for every alien, rapid-fire powers, powers that damage bosses, a walk-through Null Void portal that can banish mobs, bosses that talk in chat, Plumber energy bolts, safer Null Void arrival with a starter glider, prison loot chests, a richer warden vault and in-game hints for the vault and the way home. |
-| 2.2.0 | In progress | Plumbers | Plumber NPC and missions, the Rustbucket (Grandpa Max's RV) you can drive with laser cannons and missiles, original-series aliens batch (Cannonbolt, Wildvine, Ditto, Eye Guy), a Four Arms moveset (four-hit combo, guard stance, thunder clap) and the Omnitrix fail-safe. |
-| 2.3.0 | Planned | Diagon | Rift dimension, Diagon fight with healing pylons, Celestialsapien DNA, transformation cut-in. Rest of the original-series aliens (Way Big, Blitzwolfer, Snare-oh, Frankenstrike). Null Void structures and creatures from the show (research list below; pick which to build). |
-| 3.0.0 | Planned | Alien Force | Azmuth's workshop, recalibrated Omnitrix, DNA-helix animation, Alien X with the Serena/Bellicus Council, Alien Force aliens batch 1 (Swampfire, Humungousaur, Big Chill, Jetray, Echo Echo, Spidermonkey). |
+| 2.2.0 | In progress (December 2026) | The Original Series | The old 2.2.0 and 2.3.0 combined into one release (decided 2026-12-08). The Omnitrix fail-safe, the eight remaining original-series aliens (Cannonbolt, Wildvine, Ditto, Eye Guy, Way Big, Blitzwolfer, Snare-oh, Frankenstrike), a Four Arms moveset (four-hit combo, guard stance, thunder clap), a transformation cut-in, the Diagon final boss in its rift dimension with Celestialsapien DNA, a Plumber NPC with JSON missions, and the Rustbucket (Grandpa Max's RV) you can drive with laser cannons and missiles. Issues #117-#124. |
+| 3.0.0 | Planned (from February 2027) | Alien Force | Azmuth's workshop, recalibrated Omnitrix, DNA-helix animation, Alien X with the Serena/Bellicus Council, Alien Force aliens batch 1 (Swampfire, Humungousaur, Big Chill, Jetray, Echo Echo, Spidermonkey). |
 | 3.1.0 | Planned | Alien Force II | Chromastone, Brainstorm, Goop, Rath, Lodestar, Nanomech. |
 | 4.0.0 | Planned | Ultimate Alien | Albedo boss, Ultimatrix, Ultimate key and the seven ultimate forms. |
 | 4.1.0 | Planned | Ultimate Alien II | Water Hazard, AmpFibian, Armodrillo, Terraspin, NRG, Fasttrack, ChamAlien, Eatle, Clockwork, Juryrigg. |
@@ -78,7 +77,7 @@ in-game check on both loaders pass. Ideas that don't make a version move to the 
   5. **Reality edit**: set day or night, clear or start the weather, and heal everyone nearby.
 - Balance: very long recharge, and it only works once the final boss has been beaten.
 
-## Null Void from the show: research for 2.3.0 (2026-10-15)
+## Null Void from the show: research (2026-10-15, not scheduled)
 
 The user asked for show-accurate Null Void structures and creatures, to choose from later. The 2.1.0 terrain (floating
 islands everywhere) stays. Sources are fan wikis and episode recaps, so check the episodes before building; anything

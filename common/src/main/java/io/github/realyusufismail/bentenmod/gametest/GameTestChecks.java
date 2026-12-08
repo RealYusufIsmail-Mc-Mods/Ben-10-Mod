@@ -1283,6 +1283,68 @@ public final class GameTestChecks {
         helper.succeed();
     }
 
+    public static void failSafeCancelsLethalHit(GameTestHelper helper, ServerPlayer player) {
+        equipWithWatch(player);
+        player.setHealth(player.getMaxHealth());
+        helper.assertFalse(OmnitrixService.tryFailSafe(player, player.damageSources().generic()),
+                "fail-safe fired in human form");
+        helper.assertTrue(OmnitrixService.transform(player, BenTenMod.getModIdAndName("heatblast")),
+                "Heatblast transformation failed");
+        helper.assertFalse(
+                OmnitrixService.tryFailSafe(player, player.damageSources().fellOutOfWorld()),
+                "fail-safe stopped void damage");
+        helper.assertTrue(OmnitrixService.tryFailSafe(player, player.damageSources().generic()),
+                "fail-safe did not fire for a transformed player");
+        OmnitrixSnapshot state = OmnitrixService.snapshot(player);
+        long now = player.serverLevel().getServer().overworld().getGameTime();
+        helper.assertTrue(state.currentAlien() == null, "fail-safe kept the alien form");
+        helper.assertTrue(
+                state.rechargeUntil() - now >= OmnitrixService.FAIL_SAFE_RECHARGE_TICKS - 1,
+                "fail-safe did not start the long recharge");
+        helper.assertTrue(player.getHealth() == OmnitrixService.FAIL_SAFE_HEALTH,
+                "fail-safe did not restore health");
+        helper.assertFalse(
+                OmnitrixService.transform(player, BenTenMod.getModIdAndName("heatblast")),
+                "player transformed during the fail-safe recharge");
+        helper.assertFalse(OmnitrixService.tryFailSafe(player, player.damageSources().generic()),
+                "fail-safe fired twice in one recharge");
+        helper.succeed();
+    }
+
+    /**
+     * Runs the loader's own death hook ({@code allowsDeath} posts Forge's LivingDeathEvent or
+     * invokes Fabric's ALLOW_DEATH), so the registration on each loader is covered, plus the Master
+     * Control recharge, {@code /kill} and the totem rule.
+     */
+    public static void failSafeLoaderHook(GameTestHelper helper, ServerPlayer player,
+            java.util.function.BiPredicate<ServerPlayer, net.minecraft.world.damagesource.DamageSource> allowsDeath) {
+        equipWithWatch(player);
+        helper.assertTrue(OmnitrixService.applyMasterControl(player), "Master Control failed");
+        helper.assertTrue(OmnitrixService.transform(player, BenTenMod.getModIdAndName("heatblast")),
+                "Heatblast transformation failed");
+        helper.assertTrue(allowsDeath.test(player, player.damageSources().genericKill()),
+                "loader hook cancelled /kill");
+        player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND,
+                new ItemStack(net.minecraft.world.item.Items.TOTEM_OF_UNDYING));
+        helper.assertTrue(allowsDeath.test(player, player.damageSources().generic()),
+                "fail-safe fired while a totem was held");
+        player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        player.setHealth(0.0F);
+        helper.assertFalse(allowsDeath.test(player, player.damageSources().generic()),
+                "loader hook did not cancel a transformed player's death");
+        OmnitrixSnapshot state = OmnitrixService.snapshot(player);
+        long now = player.serverLevel().getServer().overworld().getGameTime();
+        helper.assertTrue(state.currentAlien() == null, "loader hook kept the alien form");
+        helper.assertTrue(
+                player.getHealth() == OmnitrixService.FAIL_SAFE_HEALTH && player.isAlive(),
+                "loader hook left the player dead");
+        long recharge = state.rechargeUntil() - now;
+        helper.assertTrue(
+                recharge > 0 && recharge <= OmnitrixService.FAIL_SAFE_MASTER_CONTROL_RECHARGE_TICKS,
+                "Master Control fail-safe recharge was not one minute");
+        helper.succeed();
+    }
+
     public static void masterControlHasNoRecharge(GameTestHelper helper, ServerPlayer player) {
         equipWithWatch(player);
         helper.assertTrue(OmnitrixService.transform(player, BenTenMod.getModIdAndName("heatblast")),

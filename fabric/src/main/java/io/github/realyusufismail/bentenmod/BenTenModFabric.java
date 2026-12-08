@@ -23,6 +23,7 @@ import io.github.realyusufismail.bentenmod.worldgen.ModOrePlacements;
 import io.github.realyusufismail.bentenmod.worldgen.OmnitrixCrashSiteWorldgen;
 import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -90,6 +91,15 @@ public class BenTenModFabric implements ModInitializer {
             if (entity instanceof net.minecraft.server.level.ServerPlayer target) {
                 OmnitrixNetwork.sendToPlayer(player, OmnitrixService.trackingSnapshot(target));
             }
+        });
+        ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) -> {
+            if (entity instanceof net.minecraft.server.level.ServerPlayer player
+                    && OmnitrixService.tryFailSafe(player, source)) {
+                OmnitrixNetwork.sendToPlayer(player, OmnitrixService.snapshot(player));
+                OmnitrixNetwork.syncTrackers(player);
+                return false;
+            }
+            return true;
         });
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
             OmnitrixNetwork.sendToPlayer(newPlayer, OmnitrixService.onRespawn(newPlayer, alive));

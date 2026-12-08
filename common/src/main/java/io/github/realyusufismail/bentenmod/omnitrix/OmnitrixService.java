@@ -22,6 +22,10 @@ import io.github.realyusufismail.bentenmod.core.init.ItemInit;
 import io.github.realyusufismail.bentenmod.entity.CrabEntity;
 import io.github.realyusufismail.bentenmod.entity.BossChatter;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -29,6 +33,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.ChatFormatting;
@@ -150,6 +155,50 @@ public final class OmnitrixService {
             revert(player);
         }
         return snapshot(player);
+    }
+
+    /** Recharge after the fail-safe fires: 5 minutes, or 1 minute with Master Control. */
+    public static final long FAIL_SAFE_RECHARGE_TICKS = 6_000L;
+    public static final long FAIL_SAFE_MASTER_CONTROL_RECHARGE_TICKS = 1_200L;
+    public static final float FAIL_SAFE_HEALTH = 6.0F;
+
+    /**
+     * Omnitrix fail-safe: a hit that would kill a transformed player drops them back to human with
+     * a few hearts and starts a long recharge. Returns true when the death was cancelled. Damage
+     * that bypasses invulnerability (the void, {@code /kill}) is never stopped. A held Totem of
+     * Undying wins: on Forge vanilla uses the totem before the death event fires, so Fabric (whose
+     * ALLOW_DEATH runs before the totem check) skips the fail-safe too and both loaders match.
+     */
+    public static boolean tryFailSafe(ServerPlayer player, DamageSource source) {
+        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                || player.getMainHandItem().is(Items.TOTEM_OF_UNDYING)
+                || player.getOffhandItem().is(Items.TOTEM_OF_UNDYING)) {
+            return false;
+        }
+        OmnitrixSavedData data = OmnitrixSavedData.get(player.serverLevel());
+        OmnitrixSavedData.PlayerState state = data.getOrCreate(player);
+        if (!state.equipped() || state.currentAlien() == null) {
+            return false;
+        }
+        long now = player.serverLevel().getServer().overworld().getGameTime();
+        state.timeout(now + (state.timeoutDisabled() ? FAIL_SAFE_MASTER_CONTROL_RECHARGE_TICKS
+                : FAIL_SAFE_RECHARGE_TICKS));
+        state.markTransition(OmnitrixSnapshot.TRANSITION_TIMEOUT);
+        data.setDirty();
+        player.refreshDimensions();
+        player.setHealth(FAIL_SAFE_HEALTH);
+        // Like a totem: clears poison/wither so the player isn't killed straight after. Effects
+        // granted by the alien form are dropped with it.
+        player.removeAllEffects();
+        player.clearFire();
+        // Vanilla blocks hits while invulnerableTime > 10, so this is 1.5 s of protection.
+        player.invulnerableTime = 40;
+        player.level()
+            .playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.TOTEM_USE,
+                    SoundSource.PLAYERS, 0.6F, 1.6F);
+        player.displayClientMessage(Component.translatable("message.bentenmod.omnitrix_fail_safe")
+            .withStyle(ChatFormatting.RED), true);
+        return true;
     }
 
     /** Expires forms and reapplies their JSON hitbox after vanilla pose/dimension refreshes. */

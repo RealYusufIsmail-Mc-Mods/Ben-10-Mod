@@ -293,6 +293,7 @@
   "message.bentenmod.null_void_way_home": "To leave, use the Null Void Projector again and walk through the portal.",
   "message.bentenmod.omnitrix_already_equipped": "Already wearing an Omnitrix",
   "message.bentenmod.omnitrix_equipped": "The Omnitrix locks onto your wrist",
+  "message.bentenmod.omnitrix_fail_safe": "Omnitrix fail-safe! Critical damage, changed back to human.",
   "message.bentenmod.omnitrix_not_equipped": "Equip an Omnitrix first: right-click it.",
   "message.bentenmod.omnitrix_recharging": "Recharging %s",
   "message.bentenmod.omnitrix_timeout": "Omnitrix timed out. Recharging.",
