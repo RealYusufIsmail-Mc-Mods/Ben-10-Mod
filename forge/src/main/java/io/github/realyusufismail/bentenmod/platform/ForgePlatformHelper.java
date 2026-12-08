@@ -111,7 +111,8 @@ public class ForgePlatformHelper implements IPlatformHelper {
 
     @Override
     public void sendFourArmsAction(ServerPlayer player, int action) {
-        if (player.connection != null) {
+        // GameTest mock players have a connection object but no network channel
+        if (player.connection != null && player.connection.connection.channel() != null) {
             OmnitrixNetwork.sendFourArmsAction(player, action);
         }
     }
