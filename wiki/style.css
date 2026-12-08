@@ -1820,3 +1820,26 @@ kbd {
 }
 
 /* Footer */
+
+/* Kept after the base .get-panel rules above so the narrow-screen layout wins. */
+@media (max-width: 860px) {
+  .get-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .get-actions {
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .get-actions {
+    grid-auto-flow: row;
+  }
+
+  .get-actions .button-link {
+    min-height: 2.75rem;
+  }
+}
