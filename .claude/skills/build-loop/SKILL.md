@@ -51,6 +51,7 @@ Return: STATUS (completed|blocked|needs-input), summary, files changed, each com
 
 - **Paste the content into the brief**: the diff, the acceptance criteria, the fact sheet. A Gemini child that had to read 18 files itself went silent for 15 minutes, and T3 killed the turn. The same review with the content inline finished in about 3 minutes.
 - Say "Read only. Do not edit files, run commands or look anything up." Ask for **JSON only** with a fixed shape, e.g. `{"verdict": "pass|fix", "findings": [{"file", "line", "severity", "problem", "fix"}]}`.
+- Gemini can only open files in the parent checkout and `/Users/yusufismail/.t3/userdata/attachments`. A builder's worktree (`.claude/worktrees/agent-*`) is out of reach, so copy images to `attachments/ben10-previews/` first (lesson 2026-12-08). Ask for `{"verdict":"error"}` when it can't open the file, rather than a guess.
 - Keep each run small: one diff, or one image. Split anything bigger into separate `delegate_task` calls.
 - If it fails or times out, retry once with the content inline. Never fall back to the `gemini` CLI or another provider.
 - Gemini findings are evidence. Tests and the Opus review decide.
