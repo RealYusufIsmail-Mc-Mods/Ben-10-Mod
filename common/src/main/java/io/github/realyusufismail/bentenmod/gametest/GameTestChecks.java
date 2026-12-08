@@ -30,6 +30,7 @@ import io.github.realyusufismail.bentenmod.entity.BossChatter;
 import io.github.realyusufismail.bentenmod.entity.NullVoidPortalEntity;
 import io.github.realyusufismail.bentenmod.entity.PlumberBoltEntity;
 import io.github.realyusufismail.bentenmod.entity.PrisonWardenEntity;
+import io.github.realyusufismail.bentenmod.omnitrix.AlienHud;
 import io.github.realyusufismail.bentenmod.omnitrix.FourArmsMoves;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixService;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixInteractions;
@@ -1289,6 +1290,46 @@ public final class GameTestChecks {
                 "the second power used the first power's cooldown");
         level.setBlock(stone, Blocks.AIR.defaultBlockState(), 3);
         level.setBlock(floorGlass, Blocks.AIR.defaultBlockState(), 3);
+        finish(helper);
+    }
+
+    /**
+     * The snapshot carries what the HUD panel needs (power ids, passive lines, hints), it survives
+     * the buffer round trip both loaders use, and tracking snapshots and human form carry none.
+     */
+    public static void alienHudSnapshotCarriesFourArms(GameTestHelper helper,
+            ServerPlayer player) {
+        helper.assertTrue(OmnitrixService.snapshot(player).hud().equals(AlienHud.EMPTY),
+                "the human-form snapshot carries HUD data");
+        becomeFourArms(helper, player);
+        AlienHud hud = OmnitrixService.snapshot(player).hud();
+        helper.assertTrue(
+                BenTenMod.getModIdAndName("ground_slam").equals(hud.power()),
+                "the snapshot has no ground_slam primary power: " + hud.power());
+        helper.assertTrue(BenTenMod.getModIdAndName("thunder_clap").equals(hud.secondaryPower()),
+                "the snapshot has no thunder_clap secondary power: " + hud.secondaryPower());
+        helper.assertTrue(hud.abilities().size() == 4,
+                "expected 4 passive lines, got " + hud.abilities());
+        AlienHud.Line attack = hud.abilities().get(0);
+        helper.assertTrue(attack.key().equals("hud.bentenmod.ability.attribute")
+                && attack.args().equals(java.util.List.of("+6", "t:attribute.name.generic.attack_damage")),
+                "the attack damage line is wrong: " + attack);
+        AlienHud.Line jump = hud.abilities().get(3);
+        helper.assertTrue(jump.key().equals("hud.bentenmod.ability.effect")
+                && jump.args().equals(java.util.List.of("t:effect.minecraft.jump_boost",
+                        "t:enchantment.level.2")),
+                "the jump boost line is wrong: " + jump);
+        helper.assertTrue(hud.hints().equals(java.util.List.of("hint.bentenmod.fourarms.guard",
+                "hint.bentenmod.fourarms.combo")), "the hints are wrong: " + hud.hints());
+        var buffer = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        hud.write(buffer);
+        helper.assertTrue(AlienHud.read(buffer).equals(hud),
+                "the HUD data changed over the buffer round trip");
+        helper.assertTrue(OmnitrixService.trackingSnapshot(player).hud().equals(AlienHud.EMPTY),
+                "the tracking snapshot carries the owner's HUD data");
+        OmnitrixService.revert(player);
+        helper.assertTrue(OmnitrixService.snapshot(player).hud().equals(AlienHud.EMPTY),
+                "the snapshot keeps HUD data after reverting");
         finish(helper);
     }
 

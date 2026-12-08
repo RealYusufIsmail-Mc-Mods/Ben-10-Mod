@@ -312,6 +312,12 @@ public class FabricGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void alienHudSnapshotCarriesFourArms(GameTestHelper helper) {
+        GameTestChecks.alienHudSnapshotCarriesFourArms(helper,
+                player(helper, "alienHudSnapshotCarriesFourArms"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void fourArmsGuardRealHurt(GameTestHelper helper) {
         GameTestChecks.fourArmsGuardRealHurt(helper);
     }
