@@ -525,6 +525,46 @@ public class ForgeGameTests {
         GameTestChecks.legendaryNeedsFullSet(helper, player(helper, "legendaryNeedsFullSet"));
     }
 
+    @GameTest(template = "empty")
+    public static void advancementTreesLoad(GameTestHelper helper) {
+        GameTestChecks.advancementTreesLoad(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void advancementsHaveText(GameTestHelper helper) {
+        GameTestChecks.advancementsHaveText(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void storyAdvancementsFromOmnitrixHooks(GameTestHelper helper) {
+        GameTestChecks.storyAdvancementsFromOmnitrixHooks(helper,
+                advancementPlayer(helper, "storyAdvancementsFromOmnitrixHooks"));
+    }
+
+    @GameTest(template = "empty")
+    public static void storyAdvancementsFromWorldHooks(GameTestHelper helper) {
+        GameTestChecks.storyAdvancementsFromWorldHooks(helper,
+                advancementPlayer(helper, "storyAdvancementsFromWorldHooks"));
+    }
+
+    /**
+     * Forge's PlayerAdvancements refuses to grant anything to a FakePlayer, so the advancement
+     * tests use a plain ServerPlayer with a connection that drops every packet.
+     */
+    private static ServerPlayer advancementPlayer(GameTestHelper helper, String name) {
+        var server = helper.getLevel().getServer();
+        ServerPlayer player = new ServerPlayer(server, helper.getLevel(),
+                new GameProfile(UUID.randomUUID(), name));
+        new net.minecraft.server.network.ServerGamePacketListenerImpl(server,
+                new net.minecraft.network.Connection(
+                        net.minecraft.network.protocol.PacketFlow.CLIENTBOUND),
+                player) {
+            @Override
+            public void send(net.minecraft.network.protocol.Packet<?> packet) {}
+        };
+        return player;
+    }
+
     private static ServerPlayer player(GameTestHelper helper, String name) {
         return FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), name));
     }

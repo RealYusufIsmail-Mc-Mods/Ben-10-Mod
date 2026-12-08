@@ -501,6 +501,28 @@ public class FabricGameTests implements FabricGameTest {
         GameTestChecks.legendaryNeedsFullSet(helper, player(helper, "legendaryNeedsFullSet"));
     }
 
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void advancementTreesLoad(GameTestHelper helper) {
+        GameTestChecks.advancementTreesLoad(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void advancementsHaveText(GameTestHelper helper) {
+        GameTestChecks.advancementsHaveText(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void storyAdvancementsFromOmnitrixHooks(GameTestHelper helper) {
+        GameTestChecks.storyAdvancementsFromOmnitrixHooks(helper,
+                player(helper, "storyAdvancementsFromOmnitrixHooks"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void storyAdvancementsFromWorldHooks(GameTestHelper helper) {
+        GameTestChecks.storyAdvancementsFromWorldHooks(helper,
+                player(helper, "storyAdvancementsFromWorldHooks"));
+    }
+
     private static ServerPlayer player(GameTestHelper helper, String name) {
         return FakePlayer.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), name));
     }
