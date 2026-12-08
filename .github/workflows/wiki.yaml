@@ -34,6 +34,9 @@ jobs:
       - name: Render alien previews
         run: python tools/alien-gen/preview.py
 
+      - name: Render animated alien previews
+        run: python tools/alien-gen/animate.py
+
       - name: Build wiki
         run: python tools/wiki/build.py
 
