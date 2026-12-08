@@ -62,7 +62,9 @@ public final class OmnitrixService {
                 definition == null ? 0
                         : definition.power().map(power -> power.cooldownTicks()).orElse(0),
                 definition == null ? 0
-                        : definition.secondaryPower().map(power -> power.cooldownTicks()).orElse(0));
+                        : definition.secondaryPower()
+                            .map(power -> power.cooldownTicks())
+                            .orElse(0));
     }
 
     /** Tracking clients need appearance and dimensions, while unlocks belong to the owner. */

@@ -1182,8 +1182,9 @@ public final class GameTestChecks {
      */
     public static void fourArmsGuardRealHurt(GameTestHelper helper) {
         var level = helper.getLevel();
-        ServerPlayer player = new ServerPlayer(level.getServer(), level,
-                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "fourArmsGuard"));
+        // a real, connected player placed in the world through the player list
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        player.getAbilities().invulnerable = false;
         // a fresh ServerPlayer ignores damage for its first 3 seconds; find that timer by value
         try {
             for (var field : ServerPlayer.class.getDeclaredFields()) {
@@ -1217,9 +1218,12 @@ public final class GameTestChecks {
         before = player.getHealth();
         helper.assertTrue(player.hurt(source, 10.0F), "the guarded hit did not land");
         float guardedLoss = before - player.getHealth();
-        helper.assertTrue(Math.abs(guardedLoss - plainLoss * FourArmsMoves.GUARD_MULTIPLIER)
-                < plainLoss * 0.05F,
+        helper.assertTrue(
+                Math.abs(guardedLoss - plainLoss * FourArmsMoves.GUARD_MULTIPLIER) < plainLoss
+                        * 0.05F,
                 "guarded loss " + guardedLoss + " was not about 40% of " + plainLoss);
+        player.setShiftKeyDown(false);
+        level.getServer().getPlayerList().remove(player);
         finish(helper);
     }
 
