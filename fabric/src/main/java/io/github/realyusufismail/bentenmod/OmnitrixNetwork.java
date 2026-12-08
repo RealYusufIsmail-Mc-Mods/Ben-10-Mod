@@ -117,6 +117,7 @@ public final class OmnitrixNetwork {
         buffer.writeFloat(state.height());
         buffer.writeVarInt(state.unlockedAlienIds().size());
         state.unlockedAlienIds().forEach(buffer::writeResourceLocation);
+        state.hud().write(buffer);
     }
 
     public static OmnitrixSnapshot decode(FriendlyByteBuf buffer) {
@@ -139,8 +140,9 @@ public final class OmnitrixNetwork {
         for (int i = 0; i < size; i++) {
             unlocked.add(buffer.readResourceLocation());
         }
+        AlienHud hud = AlienHud.read(buffer);
         return new OmnitrixSnapshot(playerId, alien, expiresAt, equipped, unlocked, width, height,
                 timeoutDisabled, rechargeUntil, powerCooldownUntil, transitionId, transitionKind,
-                secondaryCooldownUntil, powerCooldownTicks, secondaryCooldownTicks);
+                secondaryCooldownUntil, powerCooldownTicks, secondaryCooldownTicks, hud);
     }
 }

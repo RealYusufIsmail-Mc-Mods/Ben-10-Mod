@@ -15,6 +15,7 @@
  */
 package io.github.realyusufismail.bentenmod;
 
+import io.github.realyusufismail.bentenmod.omnitrix.AlienHud;
 import io.github.realyusufismail.bentenmod.omnitrix.ClientOmnitrixState;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixService;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixSnapshot;
@@ -33,7 +34,7 @@ import java.util.function.Supplier;
 
 /** Forge's small state and dial channel. All transformation decisions stay on the server. */
 public final class OmnitrixNetwork {
-    private static final String PROTOCOL = "6";
+    private static final String PROTOCOL = "7";
     private static final SimpleChannel CHANNEL =
             NetworkRegistry.newSimpleChannel(BenTenMod.getModIdAndName("omnitrix"), () -> PROTOCOL,
                     PROTOCOL::equals, PROTOCOL::equals);
@@ -197,6 +198,7 @@ public final class OmnitrixNetwork {
             buffer.writeFloat(state.height());
             buffer.writeVarInt(state.unlockedAlienIds().size());
             state.unlockedAlienIds().forEach(buffer::writeResourceLocation);
+            state.hud().write(buffer);
         }
 
         private static StateUpdate decode(FriendlyByteBuf buffer) {
@@ -219,10 +221,11 @@ public final class OmnitrixNetwork {
             for (int i = 0; i < size; i++) {
                 unlocked.add(buffer.readResourceLocation());
             }
+            AlienHud hud = AlienHud.read(buffer);
             return new StateUpdate(new OmnitrixSnapshot(playerId, alien, expiresAt, equipped,
                     unlocked, width, height, timeoutDisabled, rechargeUntil, powerCooldownUntil,
                     transitionId, transitionKind, secondaryCooldownUntil, powerCooldownTicks,
-                    secondaryCooldownTicks));
+                    secondaryCooldownTicks, hud));
         }
 
         private static void handle(StateUpdate message, Supplier<NetworkEvent.Context> supplier) {

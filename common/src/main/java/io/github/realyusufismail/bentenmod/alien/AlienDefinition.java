@@ -40,16 +40,24 @@ import java.util.Optional;
  * @param rechargeTicks cooldown after a timed-out transformation
  * @param power optional data-driven active power
  * @param secondaryPower optional second active power, used with the second power key
+ * @param hints optional lang keys of short move hints shown in the HUD panel
  */
 public record AlienDefinition(float width, float height, List<Ability> abilities,
         boolean unlockedByDefault, int durationTicks, DnaSources dnaSources, int rechargeTicks,
-        Optional<AlienPower> power, Optional<AlienPower> secondaryPower) {
+        Optional<AlienPower> power, Optional<AlienPower> secondaryPower, List<String> hints) {
 
     public AlienDefinition(float width, float height, List<Ability> abilities,
             boolean unlockedByDefault, int durationTicks, DnaSources dnaSources, int rechargeTicks,
             Optional<AlienPower> power) {
         this(width, height, abilities, unlockedByDefault, durationTicks, dnaSources, rechargeTicks,
-                power, Optional.empty());
+                power, Optional.empty(), List.of());
+    }
+
+    public AlienDefinition(float width, float height, List<Ability> abilities,
+            boolean unlockedByDefault, int durationTicks, DnaSources dnaSources, int rechargeTicks,
+            Optional<AlienPower> power, Optional<AlienPower> secondaryPower) {
+        this(width, height, abilities, unlockedByDefault, durationTicks, dnaSources, rechargeTicks,
+                power, secondaryPower, List.of());
     }
 
     public record DnaSources(List<ResourceLocation> entities, List<ResourceLocation> blocks) {
@@ -83,6 +91,9 @@ public record AlienDefinition(float width, float height, List<Ability> abilities
                     .forGetter(AlienDefinition::rechargeTicks),
                 PowerTypes.POWER_CODEC.optionalFieldOf("power").forGetter(AlienDefinition::power),
                 PowerTypes.POWER_CODEC.optionalFieldOf("secondary_power")
-                    .forGetter(AlienDefinition::secondaryPower))
+                    .forGetter(AlienDefinition::secondaryPower),
+                Codec.STRING.listOf()
+                    .optionalFieldOf("hints", List.of())
+                    .forGetter(AlienDefinition::hints))
         .apply(i, AlienDefinition::new));
 }

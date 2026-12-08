@@ -20,17 +20,32 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.List;
 import java.util.UUID;
 
-/** Immutable player state sent to clients and used by the dial screen. */
+/**
+ * Immutable player state sent to clients and used by the dial screen.
+ *
+ * @param hud display data for the HUD panel, empty on tracking snapshots
+ */
 public record OmnitrixSnapshot(UUID playerId, ResourceLocation currentAlien, long expiresAt,
         boolean equipped, List<ResourceLocation> unlockedAlienIds, float width, float height,
         boolean timeoutDisabled, long rechargeUntil, long powerCooldownUntil, long transitionId,
         int transitionKind, long secondaryCooldownUntil, int powerCooldownTicks,
-        int secondaryCooldownTicks) {
+        int secondaryCooldownTicks, AlienHud hud) {
 
     public static final int TRANSITION_NONE = 0;
     public static final int TRANSITION_FORM = 1;
     public static final int TRANSITION_REVERT = 2;
     public static final int TRANSITION_TIMEOUT = 3;
+
+    public OmnitrixSnapshot(UUID playerId, ResourceLocation currentAlien, long expiresAt,
+            boolean equipped, List<ResourceLocation> unlockedAlienIds, float width, float height,
+            boolean timeoutDisabled, long rechargeUntil, long powerCooldownUntil, long transitionId,
+            int transitionKind, long secondaryCooldownUntil, int powerCooldownTicks,
+            int secondaryCooldownTicks) {
+        this(playerId, currentAlien, expiresAt, equipped, unlockedAlienIds, width, height,
+                timeoutDisabled, rechargeUntil, powerCooldownUntil, transitionId, transitionKind,
+                secondaryCooldownUntil, powerCooldownTicks, secondaryCooldownTicks,
+                AlienHud.EMPTY);
+    }
 
     public OmnitrixSnapshot(UUID playerId, ResourceLocation currentAlien, long expiresAt,
             List<ResourceLocation> unlockedAlienIds) {
@@ -90,5 +105,6 @@ public record OmnitrixSnapshot(UUID playerId, ResourceLocation currentAlien, lon
 
     public OmnitrixSnapshot {
         unlockedAlienIds = List.copyOf(unlockedAlienIds);
+        hud = hud == null ? AlienHud.EMPTY : hud;
     }
 }

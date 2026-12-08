@@ -64,7 +64,8 @@ public final class OmnitrixService {
                 definition == null ? 0
                         : definition.secondaryPower()
                             .map(power -> power.cooldownTicks())
-                            .orElse(0));
+                            .orElse(0),
+                AlienHud.of(definition));
     }
 
     /** Tracking clients need appearance and dimensions, while unlocks belong to the owner. */
@@ -72,7 +73,7 @@ public final class OmnitrixService {
         OmnitrixSnapshot state = snapshot(player);
         return new OmnitrixSnapshot(state.playerId(), state.currentAlien(), state.expiresAt(),
                 state.equipped(), List.of(), state.width(), state.height(), state.timeoutDisabled(),
-                state.rechargeUntil(), 0, state.transitionId(), state.transitionKind(), 0, 0, 0);
+                state.rechargeUntil(), 0, state.transitionId(), state.transitionKind(), 0, 0, 0, AlienHud.EMPTY);
     }
 
     public static Optional<AlienDefinition> activeDefinition(ServerPlayer player) {

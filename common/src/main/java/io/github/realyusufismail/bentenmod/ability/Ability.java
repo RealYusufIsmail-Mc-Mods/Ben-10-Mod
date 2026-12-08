@@ -30,6 +30,14 @@ import net.minecraft.server.level.ServerPlayer;
 public interface Ability {
     AbilityType<?> type();
 
+    /**
+     * The line the alien HUD panel shows for this ability, or empty to leave it out. Strings are
+     * lang keys; an argument starting with {@code t:} is itself a lang key to translate.
+     */
+    default java.util.Optional<io.github.realyusufismail.bentenmod.omnitrix.AlienHud.Line> hudLine() {
+        return java.util.Optional.empty();
+    }
+
     default void start(ServerPlayer player, AbilitySlot slot) {}
 
     default void tick(ServerPlayer player, AbilitySlot slot) {}

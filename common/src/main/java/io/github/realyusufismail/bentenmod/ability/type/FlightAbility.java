@@ -21,6 +21,7 @@ import io.github.realyusufismail.bentenmod.ability.Ability;
 import io.github.realyusufismail.bentenmod.ability.AbilitySlot;
 import io.github.realyusufismail.bentenmod.ability.AbilityType;
 import io.github.realyusufismail.bentenmod.ability.AbilityTypes;
+import io.github.realyusufismail.bentenmod.omnitrix.AlienHud;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameType;
 
@@ -38,6 +39,12 @@ public record FlightAbility(float speed) implements Ability {
                     .optionalFieldOf("speed", DEFAULT_SPEED)
                     .forGetter(FlightAbility::speed))
                 .apply(i, FlightAbility::new));
+
+    @Override
+    public java.util.Optional<AlienHud.Line> hudLine() {
+        return java.util.Optional
+            .of(new AlienHud.Line("hud.bentenmod.ability.flight", java.util.List.of()));
+    }
 
     @Override
     public AbilityType<?> type() {
