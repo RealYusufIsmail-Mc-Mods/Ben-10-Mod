@@ -1245,6 +1245,8 @@ public final class GameTestChecks {
         level.setBlock(glass, Blocks.GLASS.defaultBlockState(), 3);
         level.setBlock(leaves, Blocks.OAK_LEAVES.defaultBlockState(), 3);
         level.setBlock(stone, Blocks.STONE.defaultBlockState(), 3);
+        BlockPos floorGlass = helper.absolutePos(new BlockPos(1, 1, 2));
+        level.setBlock(floorGlass, Blocks.GLASS.defaultBlockState(), 3);
         Zombie front = spawn(helper, EntityType.ZOMBIE, new BlockPos(1, 2, 4));
         Zombie behind = spawn(helper, EntityType.ZOMBIE, new BlockPos(1, 2, -2));
         front.setNoAi(true);
@@ -1260,6 +1262,8 @@ public final class GameTestChecks {
         helper.assertTrue(level.getBlockState(glass).isAir(), "the clap did not break glass");
         helper.assertTrue(level.getBlockState(leaves).isAir(), "the clap did not break leaves");
         helper.assertTrue(level.getBlockState(stone).is(Blocks.STONE), "the clap broke stone");
+        helper.assertTrue(level.getBlockState(floorGlass).is(Blocks.GLASS),
+                "the clap broke glass in the floor below the player's feet");
         long now = level.getServer().overworld().getGameTime();
         helper.assertTrue(OmnitrixPowerService.secondaryCooldownUntil(player) > now,
                 "the second power started no cooldown");
@@ -1270,6 +1274,7 @@ public final class GameTestChecks {
         helper.assertTrue(OmnitrixService.snapshot(player).powerCooldownUntil() <= now,
                 "the second power used the first power's cooldown");
         level.setBlock(stone, Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(floorGlass, Blocks.AIR.defaultBlockState(), 3);
         finish(helper);
     }
 
