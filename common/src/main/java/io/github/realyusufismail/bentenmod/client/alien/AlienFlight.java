@@ -48,6 +48,16 @@ public final class AlienFlight {
         return isFlying(player) && hasFlyAnimation(alien);
     }
 
+    /**
+     * Moving far faster than any walk or sprint, for forms whose animation file has a {@code roll}
+     * clip. Cannonbolt's power launches the player at about 1.35 blocks per tick; the server sends
+     * that motion to every tracking client.
+     */
+    public static boolean shouldPlayRoll(AbstractClientPlayer player, ResourceLocation alien) {
+        return player.getDeltaMovement().horizontalDistanceSqr() > 0.36
+                && hasAnimation(alien, "roll");
+    }
+
     /** Sprinting on foot, for speedsters whose animation file has a {@code run} clip. */
     public static boolean shouldPlayRun(AbstractClientPlayer player, ResourceLocation alien) {
         return player.isSprinting() && !isFlying(player) && !player.isInWater()

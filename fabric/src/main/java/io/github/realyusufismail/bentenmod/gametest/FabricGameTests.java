@@ -289,6 +289,90 @@ public class FabricGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void originalSeriesDnaSourcesUnlock(GameTestHelper helper) {
+        GameTestChecks.originalSeriesDnaSourcesUnlock(helper,
+                player(helper, "originalSeriesDnaSourcesUnlock"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void cannonRollMovesPlayerAndHitsMobs(GameTestHelper helper) {
+        GameTestChecks.cannonRollMovesPlayerAndHitsMobs(helper,
+                player(helper, "cannonRollMovesPlayerAndHitsMobs"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void cannonRollStopsAtWall(GameTestHelper helper) {
+        GameTestChecks.cannonRollStopsAtWall(helper, player(helper, "cannonRollStopsAtWall"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void vineGrabPullsMobCloser(GameTestHelper helper) {
+        GameTestChecks.vineGrabPullsMobCloser(helper, player(helper, "vineGrabPullsMobCloser"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void vineGrabPullsPlayerToBlock(GameTestHelper helper) {
+        GameTestChecks.vineGrabPullsPlayerToBlock(helper,
+                player(helper, "vineGrabPullsPlayerToBlock"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void vineGrabWithNothingInRangeKeepsCooldown(GameTestHelper helper) {
+        GameTestChecks.vineGrabWithNothingInRangeKeepsCooldown(helper,
+                player(helper, "vineGrabWithNothingInRangeKeepsCooldown"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void dittoSplitSpawnsClonesThatExpire(GameTestHelper helper) {
+        GameTestChecks.dittoSplitSpawnsClonesThatExpire(helper,
+                player(helper, "dittoSplitSpawnsClonesThatExpire"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void eyeBeamDamagesAndIgnitesTarget(GameTestHelper helper) {
+        GameTestChecks.eyeBeamDamagesAndIgnitesTarget(helper,
+                player(helper, "eyeBeamDamagesAndIgnitesTarget"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void eyeBeamIsBlockedByWalls(GameTestHelper helper) {
+        GameTestChecks.eyeBeamIsBlockedByWalls(helper, player(helper, "eyeBeamIsBlockedByWalls"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void vineGrabRefusesBossesAndOwnClones(GameTestHelper helper) {
+        GameTestChecks.vineGrabRefusesBossesAndOwnClones(helper,
+                player(helper, "vineGrabRefusesBossesAndOwnClones"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void vineGrabIgnoresGrassInTheWay(GameTestHelper helper) {
+        GameTestChecks.vineGrabIgnoresGrassInTheWay(helper,
+                player(helper, "vineGrabIgnoresGrassInTheWay"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void cannonRollEndsOnRevert(GameTestHelper helper) {
+        GameTestChecks.cannonRollEndsOnRevert(helper, player(helper, "cannonRollEndsOnRevert"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void cannonRollEndsWhenPowerIsGone(GameTestHelper helper) {
+        GameTestChecks.cannonRollEndsWhenPowerIsGone(helper,
+                player(helper, "cannonRollEndsWhenPowerIsGone"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void cannonRollClimbsSlabs(GameTestHelper helper) {
+        GameTestChecks.cannonRollClimbsSlabs(helper, player(helper, "cannonRollClimbsSlabs"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void eyeBeamSkipsOwnersClone(GameTestHelper helper) {
+        GameTestChecks.eyeBeamSkipsOwnersClone(helper, player(helper, "eyeBeamSkipsOwnersClone"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void armorLayerTexturesExist(GameTestHelper helper) {
         GameTestChecks.armorLayerTexturesExist(helper);
     }

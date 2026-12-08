@@ -80,6 +80,10 @@ passive abilities. The optional `cooldown_ticks` field is measured in server tic
 | `bentenmod:emp_pulse` | 100 | damages, slows and weakens hostile mobs and golems |
 | `bentenmod:phase` | 100 | turns invisible and clears nearby mob targets briefly |
 | `bentenmod:analyse` | 100 | reveals nearby mobs and grants Haste and Night Vision |
+| `bentenmod:cannon_roll` | 60 | rolls forward for 1.5 s at high speed, hitting and knocking back mobs, and stops at walls |
+| `bentenmod:vine_grab` | 40 | raycast 16 blocks: pulls a mob to you, or pulls you to a block; no cooldown if nothing is hit |
+| `bentenmod:ditto_split` | 300 | spawns two 15 s Ditto clones that hostile mobs target and that punch weakly |
+| `bentenmod:eye_beam` | 30 | hitscan laser up to 24 blocks that damages and ignites its target |
 
 `dna_sources` is optional. A player holding the Omnitrix can scan a listed living entity or block
 while not transformed. The server persists and syncs the unlock; repeated scans do not add a second
@@ -87,7 +91,8 @@ unlock.
 
 The built-in scan sources are Wildmutt (`minecraft:wolf`), Diamondhead
 (`minecraft:budding_amethyst`), Grey Matter (`minecraft:frog`), Stinkfly (`minecraft:bee`), Ripjaws
-(`minecraft:guardian`), Upgrade (`minecraft:iron_golem`) and Ghostfreak (`minecraft:phantom`).
+(`minecraft:guardian`), Upgrade (`minecraft:iron_golem`), Ghostfreak (`minecraft:phantom`), Cannonbolt (`minecraft:turtle`), Wildvine
+(`minecraft:vine`, `minecraft:flowering_azalea`), Ditto (`minecraft:slime`) and Eye Guy (`minecraft:spider`).
 
 The alien's id (`bentenmod:heatblast`) also selects its client assets through `AlienGeoModel`: `geo/alien/<id>.geo.json`, `textures/entity/alien/<id>.png` (+ `_glowmask`), `animations/<id>.animation.json`. Those come from `tools/alien-gen` (see `docs/assets.md`).
 

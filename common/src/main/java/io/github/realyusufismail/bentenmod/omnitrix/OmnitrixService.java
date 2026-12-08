@@ -142,6 +142,7 @@ public final class OmnitrixService {
         if (state.currentAlien() == null) {
             return false;
         }
+        OmnitrixPowerService.cancelRoll(player);
         state.revert();
         state.markTransition(OmnitrixSnapshot.TRANSITION_REVERT);
         data.setDirty();
@@ -151,6 +152,7 @@ public final class OmnitrixService {
 
     /** Death changes the player back; returning from the End keeps the current form. */
     public static OmnitrixSnapshot onRespawn(ServerPlayer player, boolean alive) {
+        OmnitrixPowerService.cancelRoll(player);
         if (!alive) {
             revert(player);
         }
@@ -170,6 +172,12 @@ public final class OmnitrixService {
      * ALLOW_DEATH runs before the totem check) skips the fail-safe too and both loaders match.
      */
     public static boolean tryFailSafe(ServerPlayer player, DamageSource source) {
+        boolean totem = player.getMainHandItem().is(Items.TOTEM_OF_UNDYING)
+                || player.getOffhandItem().is(Items.TOTEM_OF_UNDYING);
+        if (!totem) {
+            // a lethal hit ends the roll whether the fail-safe fires or the player dies
+            OmnitrixPowerService.cancelRoll(player);
+        }
         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
                 || player.getMainHandItem().is(Items.TOTEM_OF_UNDYING)
                 || player.getOffhandItem().is(Items.TOTEM_OF_UNDYING)) {
@@ -208,9 +216,11 @@ public final class OmnitrixService {
         OmnitrixPowerService.tick(player, overworldTime);
         ResourceLocation alien = state.currentAlien();
         if (alien == null) {
+            OmnitrixPowerService.cancelRoll(player);
             return false;
         }
         if (Aliens.DATA.get(alien).isEmpty()) {
+            OmnitrixPowerService.cancelRoll(player);
             state.revert();
             state.markTransition(OmnitrixSnapshot.TRANSITION_REVERT);
             data.setDirty();
@@ -219,6 +229,7 @@ public final class OmnitrixService {
         }
         AlienDefinition definition = Aliens.DATA.get(alien).orElseThrow();
         if (!state.timeoutDisabled() && state.expiresAt() <= overworldTime) {
+            OmnitrixPowerService.cancelRoll(player);
             state.timeout(overworldTime + definition.rechargeTicks());
             state.markTransition(OmnitrixSnapshot.TRANSITION_TIMEOUT);
             data.setDirty();

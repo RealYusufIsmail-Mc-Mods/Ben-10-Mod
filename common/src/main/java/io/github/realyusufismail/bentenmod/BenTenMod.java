@@ -22,6 +22,7 @@ import io.github.realyusufismail.bentenmod.core.item.ModSpawnEggItem;
 import io.github.realyusufismail.bentenmod.core.itemgroup.BenTenModItemGroup;
 import io.github.realyusufismail.bentenmod.data.CodecJsonReloadListener;
 import io.github.realyusufismail.bentenmod.entity.CrabEntity;
+import io.github.realyusufismail.bentenmod.entity.DittoCloneEntity;
 import io.github.realyusufismail.bentenmod.entity.NullVoidPrisonerEntity;
 import io.github.realyusufismail.bentenmod.entity.NullGuardianEntity;
 import io.github.realyusufismail.bentenmod.entity.LepidopterranEntity;
@@ -94,6 +95,8 @@ public final class BenTenMod {
                 PrisonWardenEntity.registerAttributes().build());
         registrar.accept(EntityTypesInit.ZS_SKAYR_ENTITY.get(),
                 ZsSkayrEntity.registerAttributes().build());
+        registrar.accept(EntityTypesInit.DITTO_CLONE.get(),
+                DittoCloneEntity.registerAttributes().build());
     }
 
     public static ModResourceLocation getId(@NotNull String path) {

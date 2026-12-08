@@ -1,0 +1,21 @@
+{
+  "width": 0.7,
+  "height": 2.9,
+  "unlocked_by_default": false,
+  "duration_ticks": 6000,
+  "power": { "type": "bentenmod:vine_grab", "cooldown_ticks": 40 },
+  "dna_sources": {
+    "blocks": ["minecraft:vine", "minecraft:flowering_azalea"]
+  },
+  "abilities": [
+    {
+      "type": "bentenmod:no_fall_damage"
+    },
+    {
+      "type": "bentenmod:attribute",
+      "attribute": "minecraft:generic.movement_speed",
+      "operation": "multiply_base",
+      "amount": 0.15
+    }
+  ]
+}
