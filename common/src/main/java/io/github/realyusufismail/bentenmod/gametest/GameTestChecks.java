@@ -23,6 +23,7 @@ import io.github.realyusufismail.bentenmod.alien.Aliens;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
 import io.github.realyusufismail.bentenmod.core.init.ItemInit;
 import io.github.realyusufismail.bentenmod.core.init.RecipeTypeInit;
+import io.github.realyusufismail.bentenmod.entity.DittoCloneEntity;
 import io.github.realyusufismail.bentenmod.entity.VilgaxEntity;
 import io.github.realyusufismail.bentenmod.entity.ZsSkayrEntity;
 import io.github.realyusufismail.bentenmod.entity.BossChatter;
@@ -878,11 +879,12 @@ public final class GameTestChecks {
         helper.succeed();
     }
 
-    /** All ten alien definitions parse (a bad JSON file is skipped and logged, not loaded). */
+    /** All fourteen alien definitions parse (a bad JSON file is skipped and logged, not loaded). */
     public static void aliensLoaded(GameTestHelper helper) {
         var aliens = Aliens.DATA.all();
         List.of("heatblast", "wildmutt", "diamondhead", "xlr8", "greymatter", "fourarms",
-                "stinkfly", "ripjaws", "upgrade", "ghostfreak")
+                "stinkfly", "ripjaws", "upgrade", "ghostfreak", "cannonbolt", "wildvine", "ditto",
+                "eyeguy")
             .forEach(id -> helper.assertTrue(aliens.containsKey(BenTenMod.getModIdAndName(id)),
                     "alien missing: " + id));
         long starters = aliens.values().stream().filter(a -> a.unlockedByDefault()).count();
@@ -1069,6 +1071,366 @@ public final class GameTestChecks {
         helper.assertTrue(OmnitrixService.usePower(player), "Four Arms slam was refused");
         helper.assertTrue(vilgax.getHealth() < health, "Four Arms slam did no damage to Vilgax");
         helper.succeed();
+    }
+
+    private static final java.util.Map<GameTestHelper, java.util.List<net.minecraft.world.entity.Entity>> SPAWNED =
+            new java.util.WeakHashMap<>();
+
+    /** Like {@code helper.spawn}, but remembers the entity so {@link #finish} can remove it. */
+    private static <T extends net.minecraft.world.entity.Entity> T spawn(GameTestHelper helper,
+            EntityType<T> type, BlockPos pos) {
+        T entity = helper.spawn(type, pos);
+        SPAWNED.computeIfAbsent(helper, h -> new java.util.ArrayList<>()).add(entity);
+        return entity;
+    }
+
+    /**
+     * Removes the mobs this test spawned, then passes. These tests spawn mobs outside the 3x3x3
+     * template bounds, and the framework only clears entities inside it, so leftovers would push
+     * around other tests' mobs.
+     */
+    private static void finish(GameTestHelper helper) {
+        var spawned = SPAWNED.remove(helper);
+        if (spawned != null) {
+            spawned.forEach(net.minecraft.world.entity.Entity::discard);
+        }
+        helper.succeed();
+    }
+
+    /** Stone floor under the test area: the empty structure has no floor of its own. */
+    private static void testFloor(GameTestHelper helper) {
+        for (int x = -3; x <= 8; x++) {
+            for (int z = -3; z <= 12; z++) {
+                helper.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+            }
+        }
+    }
+
+    /** Stands the player at (1, 2, 1) facing +Z and transforms them (creative skips unlocks). */
+    private static void transformAtOrigin(GameTestHelper helper, ServerPlayer player,
+            String alien) {
+        player.getAbilities().instabuild = true;
+        equipWithWatch(player);
+        BlockPos feet = helper.absolutePos(new BlockPos(1, 2, 1));
+        player.moveTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, 0.0F, 0.0F);
+        helper.assertTrue(OmnitrixService.transform(player, BenTenMod.getModIdAndName(alien)),
+                alien + " transformation failed");
+        OmnitrixService.tick(player, player.serverLevel().getServer().overworld().getGameTime());
+    }
+
+    private static void lookAtCentreOf(ServerPlayer player,
+            net.minecraft.world.entity.Entity target) {
+        player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
+                target.position().add(0, target.getBbHeight() * 0.5, 0));
+    }
+
+    public static void originalSeriesDnaSourcesUnlock(GameTestHelper helper, ServerPlayer player) {
+        equipWithWatch(player);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.setShiftKeyDown(true);
+        BlockPos pos = new BlockPos(1, 2, 1);
+        var scans = List.of(new Object[] {"cannonbolt", spawn(helper, EntityType.TURTLE, pos)},
+                new Object[] {"ditto", spawn(helper, EntityType.SLIME, pos)},
+                new Object[] {"eyeguy", spawn(helper, EntityType.SPIDER, pos)});
+        for (Object[] scan : scans) {
+            ResourceLocation alien = BenTenMod.getModIdAndName((String) scan[0]);
+            player.getCooldowns().removeCooldown(ItemInit.OMNITRIX_WATCH.get());
+            InteractionResult result = OmnitrixInteractions.scanEntity(player,
+                    (net.minecraft.world.entity.Entity) scan[1]);
+            helper.assertTrue(result.consumesAction(), scan[0] + " scan was not accepted");
+            helper.assertTrue(OmnitrixService.snapshot(player).unlockedAlienIds().contains(alien),
+                    "scanning did not unlock " + scan[0]);
+        }
+        ResourceLocation wildvine = BenTenMod.getModIdAndName("wildvine");
+        List<ResourceLocation> wildvineBlocks =
+                Aliens.DATA.get(wildvine).orElseThrow().dnaSources().blocks();
+        helper.assertTrue(
+                wildvineBlocks.contains(new ResourceLocation("minecraft:vine")) && wildvineBlocks
+                    .contains(new ResourceLocation("minecraft:flowering_azalea")),
+                "Wildvine should list vines and flowering azalea as DNA sources");
+        helper.assertFalse(OmnitrixService.snapshot(player).unlockedAlienIds().contains(wildvine),
+                "Wildvine was unlocked before scanning");
+        player.getCooldowns().removeCooldown(ItemInit.OMNITRIX_WATCH.get());
+        InteractionResult vine =
+                OmnitrixInteractions.scanBlock(player, Blocks.VINE.defaultBlockState());
+        helper.assertTrue(vine.consumesAction(), "vine scan was not accepted");
+        helper.assertTrue(OmnitrixService.snapshot(player).unlockedAlienIds().contains(wildvine),
+                "scanning vines did not unlock Wildvine");
+        finish(helper);
+    }
+
+    public static void cannonRollMovesPlayerAndHitsMobs(GameTestHelper helper,
+            ServerPlayer player) {
+        testFloor(helper);
+        transformAtOrigin(helper, player, "cannonbolt");
+        AbilityTicker.tick(player);
+        helper.assertTrue(player.getAttributeValue(Attributes.ARMOR) >= 8.0,
+                "Cannonbolt did not gain armour");
+        helper.assertTrue(player.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) >= 1.0,
+                "Cannonbolt did not gain knockback resistance");
+        Zombie zombie = spawn(helper, EntityType.ZOMBIE, new BlockPos(1, 2, 2));
+        zombie.setNoAi(true);
+        float health = zombie.getHealth();
+        helper.assertTrue(OmnitrixService.usePower(player), "Cannon Roll was refused");
+        helper.assertTrue(OmnitrixPowerService.isRolling(player), "Cannon Roll did not start");
+        Vec3 motion = player.getDeltaMovement();
+        helper.assertTrue(motion.horizontalDistance() > 1.0 && motion.z > 0,
+                "Cannon Roll did not launch the player forward: " + motion);
+        long now = player.serverLevel().getServer().overworld().getGameTime();
+        OmnitrixPowerService.tick(player, now + 1);
+        helper.assertTrue(zombie.getHealth() < health, "Cannon Roll did not hurt the mob");
+        helper.assertTrue(zombie.getDeltaMovement().z > 0,
+                "Cannon Roll did not knock the mob back");
+        OmnitrixPowerService.tick(player, now + OmnitrixPowerService.ROLL_TICKS);
+        helper.assertFalse(OmnitrixPowerService.isRolling(player), "Cannon Roll never ended");
+        helper.assertFalse(OmnitrixService.usePower(player),
+                "Cannon Roll cooldown allowed a second immediate use");
+        AbilityTicker.forget(player);
+        finish(helper);
+    }
+
+    public static void cannonRollStopsAtWall(GameTestHelper helper, ServerPlayer player) {
+        testFloor(helper);
+        for (int y = 2; y <= 5; y++) {
+            for (int x = -1; x <= 3; x++) {
+                helper.setBlock(new BlockPos(x, y, 3), Blocks.STONE);
+            }
+        }
+        transformAtOrigin(helper, player, "cannonbolt");
+        helper.assertTrue(OmnitrixService.usePower(player), "Cannon Roll was refused");
+        long now = player.serverLevel().getServer().overworld().getGameTime();
+        OmnitrixPowerService.tick(player, now + 1);
+        helper.assertTrue(OmnitrixPowerService.isRolling(player),
+                "Cannon Roll stopped with open space ahead");
+        player.setPos(player.getX(), player.getY(), player.getZ() + 0.6);
+        // setPos rebuilds the vanilla hitbox; the service tick puts the Cannonbolt one back, as
+        // it does every tick in game
+        OmnitrixService.tick(player, now + 2);
+        OmnitrixPowerService.tick(player, now + 3);
+        helper.assertFalse(OmnitrixPowerService.isRolling(player),
+                "Cannon Roll did not stop at the wall: box=" + player.getBoundingBox() + " wall="
+                        + helper.absolutePos(new BlockPos(1, 2, 3)));
+        helper.assertTrue(player.getDeltaMovement().horizontalDistance() < 0.3,
+                "the player kept their speed after hitting the wall");
+        finish(helper);
+    }
+
+    public static void vineGrabPullsMobCloser(GameTestHelper helper, ServerPlayer player) {
+        testFloor(helper);
+        transformAtOrigin(helper, player, "wildvine");
+        Zombie zombie = spawn(helper, EntityType.ZOMBIE, new BlockPos(1, 2, 7));
+        lookAtCentreOf(player, zombie);
+        double before = zombie.distanceTo(player);
+        helper.assertTrue(OmnitrixService.usePower(player), "Vine Grab found no target");
+        Vec3 toPlayer = player.position().subtract(zombie.position()).multiply(1, 0, 1).normalize();
+        helper.assertTrue(zombie.getDeltaMovement().multiply(1, 0, 1).dot(toPlayer) > 0.3,
+                "Vine Grab did not pull the mob toward the player");
+        helper.runAfterDelay(15, () -> {
+            helper.assertTrue(zombie.distanceTo(player) < before - 1.0,
+                    "the mob was not pulled closer: " + before + " -> "
+                            + zombie.distanceTo(player));
+            finish(helper);
+        });
+    }
+
+    public static void vineGrabPullsPlayerToBlock(GameTestHelper helper, ServerPlayer player) {
+        testFloor(helper);
+        transformAtOrigin(helper, player, "wildvine");
+        BlockPos anchor = new BlockPos(1, 5, 8);
+        helper.setBlock(anchor, Blocks.STONE);
+        Vec3 centre = Vec3.atCenterOf(helper.absolutePos(anchor));
+        player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, centre);
+        helper.assertTrue(OmnitrixService.usePower(player), "Vine Grab found no block");
+        Vec3 toward = centre.subtract(player.getEyePosition()).normalize();
+        helper.assertTrue(player.getDeltaMovement().dot(toward) > 0.5,
+                "Vine Grab did not pull the player toward the block: " + player.getDeltaMovement());
+        finish(helper);
+    }
+
+    public static void vineGrabWithNothingInRangeKeepsCooldown(GameTestHelper helper,
+            ServerPlayer player) {
+        testFloor(helper);
+        transformAtOrigin(helper, player, "wildvine");
+        player.setXRot(-90.0F);
+        helper.assertFalse(OmnitrixService.usePower(player), "Vine Grab fired at the sky");
+        helper.assertTrue(OmnitrixPowerService.cooldownUntil(player) == 0,
+                "a missed Vine Grab started the cooldown");
+        finish(helper);
+    }
+
+    public static void dittoSplitSpawnsClonesThatExpire(GameTestHelper helper,
+            ServerPlayer player) {
+        testFloor(helper);
+        transformAtOrigin(helper, player, "ditto");
+        helper.assertTrue(
+                net.minecraft.world.entity.ai.attributes.DefaultAttributes
+                    .hasSupplier(EntityTypesInit.DITTO_CLONE.get()),
+                "Ditto clones have no registered attributes");
+        helper.assertTrue(DittoCloneEntity.LIFETIME_TICKS == 300, "clones should live 15 seconds");
+        // an Endermite only hunts players, so other tests' mobs can't steal its target
+        var hostile = spawn(helper, EntityType.ENDERMITE, new BlockPos(1, 2, 6));
+        hostile.setNoAi(true);
+        hostile.setTarget(player);
+        // a bystander that isn't after anyone must be left alone
+        var bystander = spawn(helper, EntityType.ZOMBIE, new BlockPos(5, 2, 6));
+        bystander.setNoAi(true);
+        helper.assertTrue(OmnitrixService.usePower(player), "Ditto split was refused");
+        List<DittoCloneEntity> clones = helper.getLevel()
+            .getEntitiesOfClass(DittoCloneEntity.class, player.getBoundingBox().inflate(8),
+                    clone -> player.getUUID().equals(clone.getOwnerUUID()));
+        helper.assertTrue(clones.size() == 2, "expected two clones, found " + clones.size());
+        for (DittoCloneEntity clone : clones) {
+            helper.assertTrue(clone.remainingTicks() == DittoCloneEntity.LIFETIME_TICKS,
+                    "a fresh clone did not have its full lifetime");
+            helper.assertTrue(clone.isAlliedTo(player), "a clone is not allied to its owner");
+        }
+        helper.startSequence().thenIdle(15).thenExecute(() -> {
+            helper.assertTrue(hostile.getTarget() instanceof DittoCloneEntity,
+                    "the hostile mob did not switch to a clone: " + hostile.getTarget());
+            helper.assertTrue(bystander.getTarget() == null,
+                    "a clone provoked a mob that was not hunting anyone");
+            clones.forEach(clone -> clone.setRemainingTicks(3));
+        }).thenIdle(10).thenExecute(() -> {
+            helper.assertTrue(clones.stream().allMatch(DittoCloneEntity::isRemoved),
+                    "the clones did not expire");
+        }).thenExecute(() -> finish(helper)).thenSucceed();
+    }
+
+    public static void eyeBeamDamagesAndIgnitesTarget(GameTestHelper helper, ServerPlayer player) {
+        testFloor(helper);
+        transformAtOrigin(helper, player, "eyeguy");
+        AbilityTicker.tick(player);
+        helper.assertTrue(player.hasEffect(MobEffects.NIGHT_VISION),
+                "Eye Guy did not gain night vision");
+        var golem = spawn(helper, EntityType.POLAR_BEAR, new BlockPos(1, 2, 7));
+        golem.setNoAi(true);
+        lookAtCentreOf(player, golem);
+        float health = golem.getHealth();
+        helper.assertTrue(OmnitrixService.usePower(player), "Eye Beam was refused");
+        helper.assertTrue(golem.getHealth() < health, "Eye Beam did no damage");
+        helper.assertTrue(golem.isOnFire(), "Eye Beam did not set the target on fire");
+        AbilityTicker.forget(player);
+        finish(helper);
+    }
+
+    public static void vineGrabRefusesBossesAndOwnClones(GameTestHelper helper,
+            ServerPlayer player) {
+        testFloor(helper);
+        transformAtOrigin(helper, player, "wildvine");
+        var vilgax = spawn(helper, EntityTypesInit.VILGAX_ENTITY.get(), new BlockPos(1, 2, 7));
+        vilgax.setNoAi(true);
+        lookAtCentreOf(player, vilgax);
+        helper.assertFalse(OmnitrixService.usePower(player), "Vine Grab pulled a boss");
+        helper.assertTrue(Math.abs(vilgax.getDeltaMovement().z) < 1.0e-6,
+                "a full-knockback-resistance mob was pulled: " + vilgax.getDeltaMovement());
+        helper.assertTrue(OmnitrixPowerService.cooldownUntil(player) == 0,
+                "a refused Vine Grab started the cooldown");
+        vilgax.discard();
+
+        DittoCloneEntity clone =
+                spawn(helper, EntityTypesInit.DITTO_CLONE.get(), new BlockPos(1, 2, 7));
+        clone.setNoAi(true);
+        clone.setOwner(player.getUUID());
+        lookAtCentreOf(player, clone);
+        // the ray passes through the clone (it may still grapple the floor behind it)
+        OmnitrixService.usePower(player);
+        helper.assertTrue(Math.abs(clone.getDeltaMovement().z) < 1.0e-6,
+                "the owner's clone was pulled: " + clone.getDeltaMovement());
+        finish(helper);
+    }
+
+    public static void vineGrabIgnoresGrassInTheWay(GameTestHelper helper, ServerPlayer player) {
+        testFloor(helper);
+        transformAtOrigin(helper, player, "wildvine");
+        helper.setBlock(new BlockPos(1, 2, 3), Blocks.TALL_GRASS);
+        Zombie zombie = spawn(helper, EntityType.ZOMBIE, new BlockPos(1, 2, 7));
+        zombie.setNoAi(true);
+        lookAtCentreOf(player, zombie);
+        helper.assertTrue(OmnitrixService.usePower(player),
+                "grass in the way blocked the Vine Grab");
+        helper.assertTrue(zombie.getDeltaMovement().z < -0.3,
+                "the mob was not pulled past the grass");
+        finish(helper);
+    }
+
+    public static void cannonRollEndsOnRevert(GameTestHelper helper, ServerPlayer player) {
+        testFloor(helper);
+        transformAtOrigin(helper, player, "cannonbolt");
+        helper.assertTrue(OmnitrixService.usePower(player), "Cannon Roll was refused");
+        helper.assertTrue(OmnitrixService.revert(player), "could not revert");
+        helper.assertFalse(OmnitrixPowerService.isRolling(player), "the roll outlived the form");
+        player.setDeltaMovement(Vec3.ZERO);
+        long now = player.serverLevel().getServer().overworld().getGameTime();
+        OmnitrixPowerService.tick(player, now + 1);
+        helper.assertTrue(player.getDeltaMovement().horizontalDistance() < 1.0e-6,
+                "the roll still moved a reverted player: " + player.getDeltaMovement());
+        finish(helper);
+    }
+
+    public static void cannonRollEndsWhenPowerIsGone(GameTestHelper helper, ServerPlayer player) {
+        testFloor(helper);
+        transformAtOrigin(helper, player, "cannonbolt");
+        helper.assertTrue(OmnitrixService.usePower(player), "Cannon Roll was refused");
+        // change form without going through revert()
+        helper.assertTrue(OmnitrixService.transform(player, BenTenMod.getModIdAndName("xlr8")),
+                "could not switch form");
+        player.setDeltaMovement(Vec3.ZERO);
+        long now = player.serverLevel().getServer().overworld().getGameTime();
+        OmnitrixPowerService.tick(player, now + 1);
+        helper.assertFalse(OmnitrixPowerService.isRolling(player),
+                "the roll survived a form change");
+        helper.assertTrue(player.getDeltaMovement().horizontalDistance() < 0.2,
+                "the roll kept driving a player in another form");
+        finish(helper);
+    }
+
+    public static void cannonRollClimbsSlabs(GameTestHelper helper, ServerPlayer player) {
+        testFloor(helper);
+        helper.setBlock(new BlockPos(1, 2, 3),
+                Blocks.STONE_SLAB.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.SlabBlock.TYPE,
+                            net.minecraft.world.level.block.state.properties.SlabType.BOTTOM));
+        transformAtOrigin(helper, player, "cannonbolt");
+        helper.assertTrue(OmnitrixService.usePower(player), "Cannon Roll was refused");
+        long now = player.serverLevel().getServer().overworld().getGameTime();
+        player.setPos(player.getX(), player.getY(), player.getZ() + 0.9);
+        OmnitrixService.tick(player, now + 1);
+        helper.assertTrue(OmnitrixPowerService.isRolling(player),
+                "a slab the player can step onto stopped the roll");
+        finish(helper);
+    }
+
+    public static void eyeBeamSkipsOwnersClone(GameTestHelper helper, ServerPlayer player) {
+        testFloor(helper);
+        transformAtOrigin(helper, player, "eyeguy");
+        DittoCloneEntity clone =
+                spawn(helper, EntityTypesInit.DITTO_CLONE.get(), new BlockPos(1, 2, 5));
+        clone.setNoAi(true);
+        clone.setOwner(player.getUUID());
+        lookAtCentreOf(player, clone);
+        float health = clone.getHealth();
+        OmnitrixService.usePower(player);
+        helper.assertTrue(clone.getHealth() == health, "Eye Beam damaged the owner's clone");
+        helper.assertFalse(clone.isOnFire(), "Eye Beam ignited the owner's clone");
+        finish(helper);
+    }
+
+    public static void eyeBeamIsBlockedByWalls(GameTestHelper helper, ServerPlayer player) {
+        testFloor(helper);
+        for (int y = 2; y <= 7; y++) {
+            for (int x = -1; x <= 3; x++) {
+                helper.setBlock(new BlockPos(x, y, 4), Blocks.STONE);
+            }
+        }
+        transformAtOrigin(helper, player, "eyeguy");
+        var golem = spawn(helper, EntityType.POLAR_BEAR, new BlockPos(1, 2, 7));
+        golem.setNoAi(true);
+        lookAtCentreOf(player, golem);
+        float health = golem.getHealth();
+        helper.assertTrue(OmnitrixService.usePower(player), "Eye Beam was refused");
+        helper.assertTrue(golem.getHealth() == health, "Eye Beam went through a wall");
+        helper.assertFalse(golem.isOnFire(), "Eye Beam ignited a target behind a wall");
+        finish(helper);
     }
 
     public static void armorLayerTexturesExist(GameTestHelper helper) {

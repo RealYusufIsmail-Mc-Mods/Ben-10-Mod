@@ -31,8 +31,8 @@ public final class OmnitrixGuideScreen extends Screen {
     private static final int BUTTON_WIDTH = 23;
     private static final int BUTTON_HEIGHT = 13;
     private static final List<String> CHAPTERS = List.of("getting_started", "finding_the_omnitrix",
-            "equipping_the_dial", "aliens_and_dna", "timeout_and_recharge", "ores_and_armour",
-            "bosses", "null_void", "master_control");
+            "equipping_the_dial", "aliens_and_dna", "more_aliens", "timeout_and_recharge",
+            "ores_and_armour", "bosses", "null_void", "master_control");
 
     private int page;
 

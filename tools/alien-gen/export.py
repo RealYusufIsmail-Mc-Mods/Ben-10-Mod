@@ -101,6 +101,24 @@ def run_animation(m):
     return length, bones
 
 
+def roll_animation(m):
+    """The looping `roll` clip played while Cannonbolt rolls, or None. The body bone sits at the
+    centre of the shell, so spinning it about X spins the whole ball; limbs and head tuck in."""
+    if m.name != "cannonbolt":
+        return None
+    length = 0.4
+    spin = kf(*[(length * i / 4, (360.0 * i / 4, 0, 0)) for i in range(5)])
+    bones = {
+        "body": {"rotation": spin},
+        "head": {"rotation": kf((0, (40, 0, 0)), (length, (40, 0, 0)))},
+        "right_arm": {"rotation": kf((0, (-70, 0, -20)), (length, (-70, 0, -20)))},
+        "left_arm": {"rotation": kf((0, (-70, 0, 20)), (length, (-70, 0, 20)))},
+        "right_leg": {"rotation": kf((0, (-80, 0, 0)), (length, (-80, 0, 0)))},
+        "left_leg": {"rotation": kf((0, (-80, 0, 0)), (length, (-80, 0, 0)))},
+    }
+    return length, {k: v for k, v in bones.items() if k in set(m.bones)}
+
+
 def animations(m):
     b = set(m.bones)
     quad = m.name in ("wildmutt", "stinkfly")
@@ -170,6 +188,9 @@ def animations(m):
     fly = fly_animation(m)
     if fly:
         out["animations"][f"animation.{n}.fly"] = {"loop": True, "animation_length": fly[0], "bones": fly[1]}
+    roll = roll_animation(m)
+    if roll:
+        out["animations"][f"animation.{n}.roll"] = {"loop": True, "animation_length": roll[0], "bones": roll[1]}
     return out
 
 

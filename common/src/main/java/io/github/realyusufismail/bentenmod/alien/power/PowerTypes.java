@@ -38,6 +38,10 @@ public final class PowerTypes {
     public static final PowerType EMP_PULSE = register("emp_pulse", 100);
     public static final PowerType PHASE = register("phase", 100);
     public static final PowerType ANALYSE = register("analyse", 100);
+    public static final PowerType CANNON_ROLL = register("cannon_roll", 60);
+    public static final PowerType VINE_GRAB = register("vine_grab", 40);
+    public static final PowerType DITTO_SPLIT = register("ditto_split", 300);
+    public static final PowerType EYE_BEAM = register("eye_beam", 30);
 
     private static final Codec<PowerType> TYPE_CODEC = ResourceLocation.CODEC.comapFlatMap(id -> {
         PowerType type = TYPES.get(id);

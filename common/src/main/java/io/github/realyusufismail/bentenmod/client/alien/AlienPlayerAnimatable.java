@@ -65,6 +65,8 @@ public final class AlienPlayerAnimatable implements GeoAnimatable {
             RawAnimation animation;
             if (playerState.isTransforming(player.level().getGameTime())) {
                 animation = RawAnimation.begin().thenPlay(base + "transform");
+            } else if (AlienFlight.shouldPlayRoll(player, playerState.alienId())) {
+                animation = RawAnimation.begin().thenLoop(base + "roll");
             } else if (AlienFlight.shouldPlayFly(player, playerState.alienId())) {
                 animation = RawAnimation.begin().thenLoop(base + "fly");
             } else if (AlienFlight.shouldPlayRun(player, playerState.alienId())) {

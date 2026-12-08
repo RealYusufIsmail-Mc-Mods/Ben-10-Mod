@@ -18,6 +18,7 @@ package io.github.realyusufismail.bentenmod.core.init;
 import io.github.realyusufismail.bentenmod.BenTenMod;
 import io.github.realyusufismail.bentenmod.entity.CrabBoltEntity;
 import io.github.realyusufismail.bentenmod.entity.CrabEntity;
+import io.github.realyusufismail.bentenmod.entity.DittoCloneEntity;
 import io.github.realyusufismail.bentenmod.entity.NullVoidPrisonerEntity;
 import io.github.realyusufismail.bentenmod.entity.NullGuardianEntity;
 import io.github.realyusufismail.bentenmod.entity.LepidopterranEntity;
@@ -92,6 +93,12 @@ public class EntityTypesInit {
     public static final RegistryObject<EntityType<ZsSkayrEntity>> ZS_SKAYR_ENTITY =
             ENTITY_TYPES.register("zs_skayr", () -> createStandardEntityType("zs_skayr",
                     ZsSkayrEntity::new, MobCategory.MONSTER, 1.2F, 3.0F));
+    public static final RegistryObject<EntityType<DittoCloneEntity>> DITTO_CLONE =
+            ENTITY_TYPES.register("ditto_clone",
+                    () -> EntityType.Builder.of(DittoCloneEntity::new, MobCategory.MISC)
+                        .sized(0.6F, 1.2F)
+                        .clientTrackingRange(8)
+                        .build(BenTenMod.MOD_ID + ":ditto_clone"));
     private static final Item.Properties spawn_egg_props = new Item.Properties();
 
     // register spawn eggs

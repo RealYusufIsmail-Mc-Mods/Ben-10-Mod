@@ -19,6 +19,7 @@ import io.github.realyusufismail.bentenmod.client.model.KraabModel;
 import io.github.realyusufismail.bentenmod.client.renderer.KraabRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.VilgaxDroneRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.VilgaxRenderer;
+import io.github.realyusufismail.bentenmod.client.renderer.DittoCloneRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.NullVoidPrisonerRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.NullGuardianRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.LepidopterranRenderer;
@@ -177,6 +178,7 @@ public class BenTenModFabricClient implements ClientModInitializer {
                 NullVoidPrisonerRenderer::new);
         EntityRendererRegistry.register(EntityTypesInit.ZS_SKAYR_ENTITY.get(),
                 ZsSkayrRenderer::new);
+        EntityRendererRegistry.register(EntityTypesInit.DITTO_CLONE.get(), DittoCloneRenderer::new);
         EntityRendererRegistry.register(EntityTypesInit.NULL_GUARDIAN.get(),
                 NullGuardianRenderer::new);
         EntityRendererRegistry.register(EntityTypesInit.LEPIDOPTERAN.get(),

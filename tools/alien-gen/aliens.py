@@ -478,6 +478,262 @@ def ghostfreak():
     return m
 
 
+# ------------------------------------------------------------------ painters shared by batch 1
+def spikes(color, period=2.4, thick=1.3, emissive=0.0):
+    """Horizontal bands with triangular teeth hanging from each band (Ditto's markings)."""
+    c = hexrgb(color)
+
+    def painter(x, y, w, h):
+        ly = y % period
+        tooth = np.abs(((x / period) % 1.0) - 0.5) * 2  # 0 at the tooth centre, 1 at its edges
+        return soft(ly - thick * (1.1 - tooth * 0.9), 0.12), c, emissive
+    return painter
+
+
+def pupil_eye(iris, white="e9f5d8", emissive=0.45, pupil_r=0.34):
+    """A round eye: pale sclera, coloured iris, black pupil. Coordinates scale with the face."""
+    ir, wh, bk = hexrgb(iris), hexrgb(white), hexrgb("0a0d09")
+
+    def painter(x, y, w, h):
+        dx, dy = (x / w - 0.5) * 2, (y / h - 0.5) * 2
+        d = np.hypot(dx, dy)
+        col = np.where((d < 0.72)[:, None], ir, wh)
+        col = np.where((d < pupil_r)[:, None], bk, col)
+        return soft(d - 0.98, 0.1), col, emissive * (d < 0.72)
+    return painter
+
+
+# ------------------------------------------------------------------ Cannonbolt
+def cannonbolt():
+    m = Model("cannonbolt", 256, 256)
+    dark = skin("2d2f36", "17181c", "4b4f5a", 0.4, 121)
+    cream = skin("efe6cf", "b9ad90", "fffbee", 0.35, 122)
+    gold = metal("d9a62a", 0.8, 123)
+    claw = flat("101014", 0.05, seed=124)
+    D = -2.8  # the legs are short, so the whole ball sits this much lower
+
+    def B(bone, x, y, z, w, h, d, mat, **kw):
+        return m.box(bone, (x, y + D, z), (w, h, d), mat, **kw)
+
+    def S(br, bl, x, y, z, w, h, d, mat, **kw):
+        return m.sym(br, bl, (x, y + D, z), (w, h, d), mat, **kw)
+
+    # the body bone sits at the centre of the shell so the roll can spin the whole ball
+    m.bone("body", (0, 16 + D, 0))
+    m.bone("head", (0, 22 + D, -2), "body")
+    m.bone("right_arm", (10.8, 22 + D, 0), "body")
+    m.bone("left_arm", (-10.8, 22 + D, 0), "body")
+    m.bone("right_leg", (5.4, 7.0, 0), "body")
+    m.bone("left_leg", (-5.4, 7.0, 0), "body")
+
+    # legs: short, wide and apart, with cream shin plates in gold rims
+    m.sym("right_leg", "left_leg", (2.4, 2.0, -2.8), (6.0, 6.4, 5.6), dark)
+    m.sym("right_leg", "left_leg", (2.0, 0.0, -5.4), (7.0, 2.2, 8.2), dark)  # foot
+    m.sym("right_leg", "left_leg", (2.5, 2.2, -3.2), (5.8, 5.2, 0.5), gold)
+    m.sym("right_leg", "left_leg", (3.0, 2.7, -3.6), (4.8, 4.2, 0.6), cream)
+
+    # the ball: a stepped sphere, widest at the belly, tapered at the hips and the top
+    B("body", -5.0, 7.0, -4.2, 10.0, 3.2, 8.4, dark)
+    B("body", -7.2, 10.0, -5.6, 14.4, 3.4, 11.2, dark)
+    B("body", -9.0, 13.2, -6.6, 18.0, 5.8, 13.2, dark)
+    B("body", -7.2, 18.8, -5.6, 14.4, 3.2, 11.2, dark)
+    B("body", -5.0, 21.8, -4.2, 10.0, 2.6, 8.4, dark)
+    B("body", -6.2, 11.0, -7.5, 12.4, 9.2, 1.2, dark)  # belly layer in front
+    chest_omnitrix(m, "body", 0, 16.0 + D, -7.5, 3.6)
+    # cream shell plates wrapped round the front flanks, rimmed in gold
+    S("body", "body", 8.6, 12.4, -6.2, 0.8, 7.6, 7.4, gold)
+    S("body", "body", 9.0, 12.9, -5.8, 1.2, 6.6, 6.6, cream)
+    S("body", "body", 6.6, 9.6, -5.4, 0.7, 3.6, 5.4, gold)
+    S("body", "body", 7.0, 10.0, -5.0, 1.0, 2.8, 4.6, cream)
+    # broad stepped hunch behind the head, flaring past the torso, cream plates in gold rims
+    for y, h, w, z, d in ((8.0, 4.0, 11.0, 4.6, 3.8), (11.6, 5.0, 22.0, 4.8, 5.2),
+                          (16.4, 5.0, 23.0, 4.2, 5.8), (21.0, 4.2, 19.0, 3.0, 6.2),
+                          (24.8, 3.2, 13.0, 2.0, 6.4), (27.4, 2.0, 8.0, 1.6, 5.6)):
+        B("body", -w / 2 - 0.4, y - 0.4, z - 0.2, w + 0.8, 0.9, d + 0.4, gold)
+        B("body", -w / 2, y, z, w, h, d, cream)
+    B("body", -0.9, 8.0, 10.6, 1.8, 21.0, 0.4, gold)  # spine ridge
+
+    # shoulder plates: big, overhanging forward, rising above the head
+    S("right_arm", "left_arm", 7.1, 21.0, -8.1, 8.8, 0.9, 10.2, gold)
+    S("right_arm", "left_arm", 7.4, 21.8, -7.8, 8.0, 4.4, 9.4, cream)
+    S("right_arm", "left_arm", 8.1, 25.7, -6.5, 6.8, 0.6, 7.8, gold)
+    S("right_arm", "left_arm", 8.4, 26.1, -6.2, 6.2, 2.3, 7.2, cream)
+    # arms: thick plated forearms, dark clawed hands
+    S("right_arm", "left_arm", 10.0, 11.0, -2.4, 4.4, 10.0, 4.8, dark)
+    S("right_arm", "left_arm", 9.7, 15.6, -2.9, 5.0, 0.7, 5.8, gold)
+    S("right_arm", "left_arm", 10.3, 11.6, -3.0, 3.8, 3.8, 0.6, cream)
+    S("right_arm", "left_arm", 9.7, 11.3, -2.8, 4.8, 4.4, 0.4, gold)
+    S("right_arm", "left_arm", 10.2, 7.8, -2.6, 3.8, 3.4, 5.2, dark)  # fist
+    for i in range(3):
+        S("right_arm", "left_arm", 10.3 + i * 1.2, 6.0, -2.5, 0.9, 2.0, 1.0, claw)
+
+    # head sunk into the chest: jaw in front, low cream brow plate, small green eyes
+    B("head", -3.8, 19.8, -8.2, 7.6, 5.6, 6.6, dark)
+    B("head", -4.5, 25.0, -7.8, 9.0, 0.6, 9.8, gold)
+    B("head", -4.2, 25.5, -7.5, 8.4, 1.8, 9.2, cream)
+    for x in (0.6, -3.6):
+        B("head", x, 22.6, -8.55, 3.0, 2.0, 0.4, glow("26a845", "8fe89c"), ao=False)
+    B("head", -1.6, 20.4, -8.45, 3.2, 0.5, 0.3, flat("0c0c0f"))  # mouth line
+    return m
+
+
+# ------------------------------------------------------------------ Wildvine
+def wildvine():
+    m = Model("wildvine", 256, 256)
+    green = skin("4f9a2e", "2c5c18", "86cc4a", 0.38, 131)
+    vine = skin("2f6a1e", "17380d", "528f31", 0.5, 132)
+    pod = skin("8b7a33", "52471a", "bda851", 0.4, 133)
+    petal = skin("b7d84a", "7e9f26", "e0f58a", 0.35, 134)
+    tooth = flat("f1efc4", 0.04, seed=136)
+    humanoid_bones(m, 21, 35, 5.8, 2.6, neck_y=36)
+    # long thin vine legs with knots, a gap between them
+    for b, x in (("right_leg", 1.2), ("left_leg", -4.0)):
+        m.box(b, (x, 0.0, -1.4), (2.8, 21.4, 2.8), vine)
+        for y in (5.0, 11.0, 16.5):
+            m.box(b, (x - 0.25, y, -1.65), (3.3, 1.0, 3.3), green)
+        m.box(b, (x - 0.5, 0.0, -2.8), (3.8, 1.4, 4.2), vine)  # root-like foot
+    # torso: narrow waist, broader chest, dark neck
+    m.box("body", (-2.4, 21.0, -1.8), (4.8, 6.2, 3.6), green)
+    m.box("body", (-2.1, 21.0, -2.05), (4.2, 1.6, 0.5), vine)  # waist wrap
+    m.box("body", (-3.6, 27.0, -2.2), (7.2, 8.0, 4.4), green)
+    m.box("body", (-3.0, 26.6, -1.9), (6.0, 1.2, 3.8), vine)  # chest-to-waist taper
+    m.box("body", (-0.3, 22.0, -2.3), (0.6, 4.0, 0.3), vine)  # midrib
+    m.box("body", (-1.8, 34.6, -1.8), (3.6, 2.2, 3.6), vine)  # neck
+    chest_omnitrix(m, "body", 0, 31.2, -2.2, 3.0)
+    # dark green back with big seed pods sticking out behind the shoulders
+    m.box("body", (-2.6, 22.0, 2.0), (5.2, 13.0, 2.6), vine)
+    for x, y, z in ((6.4, 32.0, 2.0), (-10.4, 32.0, 2.0), (5.0, 24.5, 2.0), (-9.0, 24.5, 2.0)):
+        m.box("body", (x, y, z), (4.0, 5.0, 4.0), pod)
+        m.box("body", (x + 1.0, y + 5.0, z + 1.0), (2.0, 1.2, 2.0), petal)  # pod tip
+        m.box("body", (x + 1.0, y - 0.8, z + 1.0), (2.0, 0.8, 2.0), vine)  # stem
+    # arms: out from the torso, thin and long, with four splayed finger boxes
+    for b, sx in (("right_arm", 1), ("left_arm", -1)):
+        def X(x, w):
+            return x if sx > 0 else -x - w
+        m.box(b, (X(5.0, 2.8), 17.0, -1.4), (2.8, 19.0, 2.8), vine)
+        for y in (22.0, 28.0):
+            m.box(b, (X(4.75, 3.3), y, -1.65), (3.3, 1.0, 3.3), green)
+        m.box(b, (X(4.9, 3.0), 14.6, -1.5), (3.0, 2.6, 3.0), green)  # hand
+        m.box(b, (X(4.3, 4.2), 34.2, -2.2), (4.2, 3.2, 4.4), green)  # shoulder bulb
+        for i, shift in enumerate((-1.2, -0.4, 0.4, 1.2)):
+            fx = 5.0 + i * 0.75
+            m.box(b, (X(fx, 0.9), 12.2, -0.9), (0.9, 2.6, 0.9), vine)
+            m.box(b, (X(fx + shift, 0.9), 9.6, -0.9), (0.9, 2.8, 0.9), vine)
+    # flytrap head: two big angled pod flaps with teeth cupping one huge eye
+    m.box("head", (-3.6, 36.0, -3.6), (7.2, 5.6, 7.2), vine)
+    eye = m.box("head", (-3.2, 36.6, -3.95), (6.4, 4.4, 0.4), flat("c6ea3a", 0.04))
+    m.decal(on(eye, "north", pupil_eye("e3f53a", white="f4ffb0", emissive=0.55, pupil_r=0.3)))
+    for i in range(6):  # 12 px tall, leaning out about 25 degrees
+        x = 3.2 + i * 0.95
+        y = 36.6 + i * 2.0
+        m.box("head", (x, y, -4.4), (2.0, 2.2, 8.4), petal)
+        m.box("head", (-x - 2.0, y, -4.4), (2.0, 2.2, 8.4), petal)
+        if i >= 1:
+            m.box("head", (x - 0.8, y + 0.4, -4.4), (0.8, 1.0, 1.0), tooth)
+            m.box("head", (-x + 0.0, y + 0.4, -4.4), (0.8, 1.0, 1.0), tooth)
+            m.box("head", (x - 0.8, y + 0.4, 2.8), (0.8, 1.0, 1.0), tooth)
+            m.box("head", (-x + 0.0, y + 0.4, 2.8), (0.8, 1.0, 1.0), tooth)
+    m.box("head", (-0.8, 41.0, -0.8), (1.6, 2.4, 1.6), green)  # stamen
+    return m
+
+
+# ------------------------------------------------------------------ Ditto
+def ditto():
+    m = Model("ditto", 128, 128)
+    white = skin("f2f3f1", "bfc3c4", "ffffff", 0.45, 141)
+    black = flat("141417", 0.05)
+    humanoid_bones(m, 5, 10.5, 3.0, 1.3, neck_y=11)
+    for b, x in (("right_leg", 0.2), ("left_leg", -2.6)):
+        leg = m.box(b, (x, 0, -1.2), (2.4, 5.2, 2.4), white)
+        m.decal(on(leg, "north", spikes("141417", 2.0, 0.9)))
+        m.box(b, (x - 0.2, 0, -1.9), (2.8, 1.1, 3.4), black)
+    body = m.box("body", (-2.8, 5, -1.7), (5.6, 6.2, 3.4), white)
+    for f in ("north", "south"):
+        m.decal(on(body, f, spikes("141417", 2.0, 1.2)))
+    chest_omnitrix(m, "body", 0, 8.6, -1.7, 2.2)
+    for i in range(3):
+        m.box("body", (-0.7, 6.0 + i * 1.8, 1.7), (1.4, 1.2, 1.0 + (i % 2) * 0.6), black)  # back spikes
+    for b, x in (("right_arm", 2.8), ("left_arm", -4.4)):
+        arm = m.box(b, (x, 5.4, -0.8), (1.6, 5.6, 1.6), white)
+        m.decal(on(arm, "north", spikes("141417", 1.8, 0.8)))
+        m.box(b, (x - 0.1, 4.6, -0.9), (1.8, 1.2, 1.8), black)
+    # big round head with huge green eyes and spiky black markings
+    head = m.box("head", (-4.4, 11.0, -4.2), (8.8, 7.6, 8.4), white)
+    m.box("head", (-3.6, 18.4, -3.4), (7.2, 0.8, 6.8), white)
+    for f in ("north", "south", "east", "west"):
+        m.decal(on(head, f, spikes("141417", 2.2, 1.0)))
+    for x in (0.5, -3.7):
+        e = m.box("head", (x, 12.6, -4.5), (3.2, 3.6, 0.4), flat("2fd257", 0.03))
+        m.decal(on(e, "north", pupil_eye("2fd257", white="a8f5b8", emissive=0.5, pupil_r=0.3)))
+    m.box("head", (-1.0, 11.5, -4.45), (2.0, 0.4, 0.2), black)  # mouth
+    for x, y, h in ((-3.2, 19.2, 2.6), (-0.6, 19.2, 3.4), (2.0, 19.2, 2.6)):
+        m.box("head", (x, y, -0.6), (1.2, h, 1.2), black)  # head spikes
+    return m
+
+
+# ------------------------------------------------------------------ Eye Guy
+def eyeguy():
+    m = Model("eyeguy", 256, 256)
+    orange = skin("e8982a", "b36212", "f7c45a", 0.38, 151)
+    dark = skin("b8681a", "7d430e", "d98d34", 0.4, 152)
+    humanoid_bones(m, 13, 26, 6.6, 2.7, neck_y=27)
+    eye_paint = pupil_eye("39d65a", white="e8f7c8", emissive=0.4, pupil_r=0.3)
+
+    def eyes(bone, spots, face="north", size=1.6):
+        """Small eyes standing on a face of the body part (thin cubes with a painted eye)."""
+        for (x, y, z) in spots:
+            if face in ("north", "south"):
+                lo, sz = (x, y, z - 0.3 if face == "north" else z), (size, size, 0.3)
+            else:
+                lo, sz = (x - 0.3 if face == "west" else x, y, z), (0.3, size, size)
+            c = m.box(bone, lo, sz, flat("39d65a", 0.03))
+            m.decal(on(c, face, eye_paint))
+
+    # stocky legs
+    for b, x in (("right_leg", 0.2), ("left_leg", -5.2)):
+        m.box(b, (x, 2.0, -2.5), (5.0, 11.2, 5.0), orange)
+        m.box(b, (x - 0.3, 0, -3.2), (5.6, 2.4, 6.4), dark)
+    eyes("right_leg", [(1.4, 8.0, -2.5), (2.6, 4.5, -2.5)])
+    eyes("left_leg", [(-3.4, 8.0, -2.5), (-4.6, 4.5, -2.5)])
+    eyes("right_leg", [(5.2, 7.0, -0.8)], "east")
+    eyes("left_leg", [(-5.2, 7.0, -0.8)], "west")
+    # broad torso with one big chest eye (the Omnitrix is its pupil)
+    m.box("body", (-5.8, 13, -3.2), (11.6, 14, 6.4), orange)
+    m.box("body", (-6.2, 13, -3.4), (12.4, 3.2, 6.8), dark)  # belt band
+    chest = m.box("body", (-3.6, 17.6, -3.7), (7.2, 7.2, 0.5), flat("39d65a", 0.03))
+    ring = pupil_eye("39d65a", white="e8f7c8", emissive=0.45, pupil_r=0.0)
+    sym = omnitrix_symbol(r=1.9, ring="3a3f47", face="0d0e11")
+
+    def chest_eye(x, y, w, h):
+        a, col, e = ring(x, y, w, h)
+        a2, col2, e2 = sym(x, y, w, h)
+        col = col * (1 - a2[:, None]) + col2 * a2[:, None]
+        return a, col, np.maximum(e * (1 - a2), e2)
+    m.decal(on(chest, "north", chest_eye))
+    eyes("body", [(-5.0, 14.8, -3.2), (3.4, 14.8, -3.2), (-5.2, 22.5, -3.2), (3.6, 22.5, -3.2),
+                  (-0.8, 14.2, -3.2)])
+    eyes("body", [(-4.4, 16.0, 3.2), (-1.6, 20.0, 3.2), (1.4, 24.0, 3.2), (-4.0, 24.4, 3.2),
+                  (2.4, 16.4, 3.2)], "south")
+    # arms: many small eyes
+    for b, x, side in (("right_arm", 5.8, "east"), ("left_arm", -10.2, "west")):
+        m.box(b, (x, 14.0, -2.2), (4.4, 12.4, 4.4), orange)
+        m.box(b, (x - 0.2, 12.0, -2.4), (4.8, 3.0, 4.8), dark)  # fist
+        m.box(b, (x - 0.3, 23.4, -2.8), (5.0, 3.4, 5.6), dark)  # shoulder
+        eyes(b, [(x + 1.4, 20.0, -2.2), (x + 1.4, 16.0, -2.2)])
+        eyes(b, [(x + 4.4 if side == "east" else x, 18.0, -0.8)], side)
+        eyes(b, [(x + 1.4, 18.0, 2.2)], "south")
+    # small head: three eyes and a mouth line
+    m.box("head", (-3.2, 27.0, -3.0), (6.4, 5.6, 6.0), orange)
+    m.box("head", (-2.6, 32.6, -2.4), (5.2, 0.8, 4.8), orange)
+    eyes("head", [(-2.6, 29.6, -3.0), (1.0, 29.6, -3.0)], "north", 1.8)
+    eyes("head", [(-0.8, 31.2, -3.0)], "north", 1.5)
+    m.box("head", (-1.8, 27.8, -3.15), (3.6, 0.5, 0.2), flat("3b1d08"))
+    eyes("head", [(3.2, 29.0, -0.8)], "east")
+    eyes("head", [(-3.2, 29.0, -0.8)], "west")
+    return m
+
+
 ALIENS = {"heatblast": heatblast, "wildmutt": wildmutt, "diamondhead": diamondhead, "xlr8": xlr8,
           "greymatter": greymatter, "fourarms": fourarms, "stinkfly": stinkfly, "ripjaws": ripjaws,
-          "upgrade": upgrade, "ghostfreak": ghostfreak}
+          "upgrade": upgrade, "ghostfreak": ghostfreak,
+          "cannonbolt": cannonbolt, "wildvine": wildvine, "ditto": ditto, "eyeguy": eyeguy}
