@@ -18,7 +18,7 @@ package io.github.realyusufismail.bentenmod.advancement;
 import com.google.gson.JsonObject;
 import io.github.realyusufismail.bentenmod.BenTenMod;
 import io.github.realyusufismail.bentenmod.alien.Aliens;
-import net.minecraft.advancements.CriteriaTriggers;
+import io.github.realyusufismail.bentenmod.platform.Services;
 import net.minecraft.advancements.critereon.AbstractCriterionTriggerInstance;
 import net.minecraft.advancements.critereon.ContextAwarePredicate;
 import net.minecraft.advancements.critereon.DeserializationContext;
@@ -36,7 +36,8 @@ import org.jetbrains.annotations.Nullable;
  * <ul>
  * <li>{@code bentenmod:transformed}, optional {@code alien}: the player transformed.</li>
  * <li>{@code bentenmod:dna_scanned}, optional {@code alien}: the player sampled DNA.</li>
- * <li>{@code bentenmod:aliens_unlocked}, {@code count} or {@code all}: the Omnitrix roster size.</li>
+ * <li>{@code bentenmod:aliens_unlocked}, {@code count} or {@code all}: the Omnitrix roster
+ * size.</li>
  * <li>{@code bentenmod:power_used}, optional {@code power}: an alien power or move landed.</li>
  * <li>{@code bentenmod:event}, optional {@code event}: a one-off story moment.</li>
  * </ul>
@@ -73,11 +74,11 @@ public final class OmnitrixTriggers {
             return;
         }
         registered = true;
-        CriteriaTriggers.register(TRANSFORMED);
-        CriteriaTriggers.register(DNA_SCANNED);
-        CriteriaTriggers.register(POWER_USED);
-        CriteriaTriggers.register(EVENT);
-        CriteriaTriggers.register(ALIENS_UNLOCKED);
+        Services.PLATFORM.registerCriterion(TRANSFORMED);
+        Services.PLATFORM.registerCriterion(DNA_SCANNED);
+        Services.PLATFORM.registerCriterion(POWER_USED);
+        Services.PLATFORM.registerCriterion(EVENT);
+        Services.PLATFORM.registerCriterion(ALIENS_UNLOCKED);
     }
 
     /** A trigger whose only condition is one optional id string. */

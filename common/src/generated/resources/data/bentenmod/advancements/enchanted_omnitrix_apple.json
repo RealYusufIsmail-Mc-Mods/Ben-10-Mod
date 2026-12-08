@@ -1,5 +1,5 @@
 {
-  "parent": "bentenmod:omnitrix_ingot",
+  "parent": "bentenmod:omnitrix_apple",
   "criteria": {
     "get_item": {
       "conditions": {
@@ -19,7 +19,7 @@
     "description": {
       "translate": "advancements.bentenmod.enchanted_omnitrix_apple.description"
     },
-    "frame": "task",
+    "frame": "challenge",
     "hidden": false,
     "icon": {
       "item": "bentenmod:enchanted_omnitrix_apple"
@@ -34,5 +34,8 @@
       "get_item"
     ]
   ],
+  "rewards": {
+    "experience": 100
+  },
   "sends_telemetry_event": true
 }

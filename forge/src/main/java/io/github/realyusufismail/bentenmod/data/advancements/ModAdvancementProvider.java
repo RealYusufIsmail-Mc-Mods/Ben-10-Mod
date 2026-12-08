@@ -35,6 +35,7 @@ public class ModAdvancementProvider extends ForgeAdvancementProvider {
     public ModAdvancementProvider(PackOutput output,
             CompletableFuture<HolderLookup.Provider> registries,
             ExistingFileHelper existingFileHelper) {
-        super(output, registries, existingFileHelper, List.of(new Advancements()));
+        super(output, registries, existingFileHelper,
+                List.of(new Advancements(), new StoryAdvancements()));
     }
 }

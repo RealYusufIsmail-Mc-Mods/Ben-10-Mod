@@ -345,170 +345,93 @@ public class ModEnLangProvider extends LanguageProvider {
         entity(EntityTypesInit.PRISON_WARDEN.get(), "Prison Warden");
         entity(EntityTypesInit.DITTO_CLONE.get(), "Ditto Clone");
 
-        // advancements
-        add(Component.translatable("advancements.bentenmod.root.title"), "Download Ben ten mod");
-        add(Component.translatable("advancements.bentenmod.root.description"),
-                "Thank you for downloading my mod");
-        // black diamond advancements
-        add(Component.translatable("advancements.bentenmod.black_diamond_block.title"),
-                "Made Black Diamond Block");
-        add(Component.translatable("advancements.bentenmod.black_diamond_block.description"),
-                "You have made a Black Diamond block using nine Black Diamond ingot.");
-        add(Component.translatable("advancements.bentenmod.black_diamond_ingot.title"),
-                "Made Black Diamond Ingo");
-        add(Component.translatable("advancements.bentenmod.black_diamond_ingot.description"),
-                "You have made an Black Diamond ingot which means you can use a smithing table to convert diamond tool or armour to black diamond.");
-        add(Component.translatable("advancements.bentenmod.black_diamond_scrap.title"),
-                "Mined Black Diamond and received Black Diamond scrap");
-        add(Component.translatable("advancements.bentenmod.black_diamond_scrap.description"),
-                "Get 3 more to be able to make an ingot to make armour and tools in smithing table.");
-        add(Component.translatable("advancements.bentenmod.black_diamond_tools.title"),
-                "Made all the black diamond Tools");
-        add(Component.translatable("advancements.bentenmod.black_diamond_tools.description"),
-                "You have made all the black diamond tool set which is better than diamond");
-        add(Component.translatable("advancements.bentenmod.black_diamond_armour.title"),
-                "Made all the black diamond armour set");
-        add(Component.translatable("advancements.bentenmod.black_diamond_armour.description"),
-                "You have made all the black diamond armour set which is better than diamond.");
-        // legendary advancements
-        add(Component.translatable("advancements.bentenmod.legendary_block.title"),
-                "Made a Legendary block");
-        add(Component.translatable("advancements.bentenmod.legendary_block.description"),
-                "You are rich enough to make a Legendary Block");
-        add(Component.translatable("advancements.bentenmod.knight_armour.title"),
-                "Made knight armour");
-        add(Component.translatable("advancements.bentenmod.knight_armour.description"),
-                "You have the most powerful armour. All hall the strongest knight");
-        add(Component.translatable("advancements.bentenmod.legendary_ingot.title"),
-                "Smelted Legendary ore");
-        add(Component.translatable("advancements.bentenmod.legendary_ingot.description"),
-                "You smelted legendary ore and now you can make a sword and armour");
-        add(Component.translatable("advancements.bentenmod.legendary_ore.title"),
-                "Mined Legendary ore");
-        add(Component.translatable("advancements.bentenmod.legendary_ore.description"),
-                "You just mined one of the most OP ores in the game");
-        // speed advancements
-        add(Component.translatable("advancements.bentenmod.speed_ingot.title"),
-                "You have mined speed ore and can now craft XLR8");
-        add(Component.translatable("advancements.bentenmod.speed_ingot.description"),
-                "you have speed");
-        add(Component.translatable("advancements.bentenmod.speed_block.title"),
-                "You have made a Speed Block");
-        add(Component.translatable("advancements.bentenmod.speed_block.description"),
-                "You have made a Speed Block using nine speed ingots");
-        add(Component.translatable("advancements.bentenmod.xlr8_armour.title"), "you are now XLR8");
-        add(Component.translatable("advancements.bentenmod.xlr8_armour.description"),
-                "You are now the fastest player/entity in the game WOW!");
-        // imperium advancements
-        add(Component.translatable("advancements.bentenmod.imperium_ore.title"),
-                "Mined Imperium ore");
-        add(Component.translatable("advancements.bentenmod.imperium_ore.description"),
-                "You have mined an ore which is better than iron ore.");
-        add(Component.translatable("advancements.bentenmod.imperium_ingot.title"),
-                "Smelted Imperium ore");
-        add(Component.translatable("advancements.bentenmod.imperium_ingot.description"),
-                "You have smelted imperium ore and now can craft armour and items");
-        add(Component.translatable("advancements.bentenmod.imperium_block.title"),
-                "Smelted Legendary ore");
-        add(Component.translatable("advancements.bentenmod.imperium_block.description"),
-                "You smelted legendary ore and now you can make a sword and armour");
-        add(Component.translatable("advancements.bentenmod.imperium_tools.title"),
-                "Made all the Imperium Tools");
-        add(Component.translatable("advancements.bentenmod.imperium_tools.description"),
-                "You have made all the imperium tool set which is better than iron");
-        add(Component.translatable("advancements.bentenmod.upgraded_imperium_pickaxe.title"),
-                "Made the Upgraded Imperium Pickaxe");
-        add(Component.translatable("advancements.bentenmod.upgraded_imperium_pickaxe.description"),
-                "You have made the Upgraded Imperium Pickaxe which is better than the normal Imperium Pickaxe");
-        // ruby advancements
-        add(Component.translatable("advancements.bentenmod.ruby_ore.title"), "Mined Ruby ore");
-        add(Component.translatable("advancements.bentenmod.ruby_ore.description"),
-                "You just mined one of the most OP ores in the game which gives you the ability to craft an apple which gives you ultimate regeneration.");
-        add(Component.translatable("advancements.bentenmod.ruby_ingot.title"), "Smelted Ruby ore");
-        add(Component.translatable("advancements.bentenmod.ruby_ingot.description"),
-                "you smelted Ruby ore");
-        add(Component.translatable("advancements.bentenmod.ruby_block.title"), "Made Ruby block");
-        add(Component.translatable("advancements.bentenmod.ruby_block.description"),
-                "you made a ruby block and can now make a ruby apple which gives you regeneration for a long time");
-        add(Component.translatable("advancements.bentenmod.ruby_apple.title"), "Made Ruby Apple");
-        add(Component.translatable("advancements.bentenmod.ruby_apple.description"),
-                "you have a made a very op apple. Which gives regeneration for a long time");
-        add(Component.translatable("advancements.bentenmod.ruby_axe.title"),
-                "Made the fastest axe in the game");
-        add(Component.translatable("advancements.bentenmod.ruby_axe.description"),
-                "you have made the fastest axe in the game. Nice");
-        // omnitrix advancements
-        add(Component.translatable("advancements.bentenmod.omnitrix_ore.title"),
-                "Mined Omnitrix ore");
-        add(Component.translatable("advancements.bentenmod.omnitrix_ore.description"),
-                "You just mined one of the most OP ores in the game which gives you the ability to craft certain apples.");
-        add(Component.translatable("advancements.bentenmod.omnitrix_ingot.title"),
-                "Smelted Omnitrix ore");
-        add(Component.translatable("advancements.bentenmod.omnitrix_ingot.description"),
-                "You smelted Omnitrix ore and now you can make an the omnitrix apple which will give unbelievable power.");
-        add(Component.translatable("advancements.bentenmod.omnitrix_block.title"),
-                "Made a Omnitrix block");
-        add(Component.translatable("advancements.bentenmod.omnitrix_block.description"),
-                "you have made omnitrix block which unlocks a certain enchanted apple.");
-        add(Component.translatable("advancements.bentenmod.omnitrix_apple.title"),
-                "Made an Omnitrix apple");
-        add(Component.translatable("advancements.bentenmod.omnitrix_apple.description"),
-                "You have a made an apple stronger than a normal golden apple");
-        add(Component.translatable("advancements.bentenmod.enchanted_omnitrix_apple.title"),
-                "You have a made an apple stronger than a normal golden apple.");
-        add(Component.translatable("advancements.bentenmod.enchanted_omnitrix_apple.description"),
-                "You have a made an apple stronger than no other apart from a secrete apple.");
-        // fire advancements
-        add(Component.translatable("advancements.bentenmod.fire_ore.title"), "Mined fire ore");
-        add(Component.translatable("advancements.bentenmod.fire_ore.description"),
-                "You just mined one of the most OP ores in the game.");
-        add(Component.translatable("advancements.bentenmod.fire_ingot.title"), "Smelted Fire Ore");
-        add(Component.translatable("advancements.bentenmod.fire_ingot.description"),
-                "You are now able to make a fire apple and Heatblast.");
-        add(Component.translatable("advancements.bentenmod.fire_block.title"), "Made a Fire block");
-        add(Component.translatable("advancements.bentenmod.fire_block.description"),
-                "You have crafted a fire block.");
-        add(Component.translatable("advancements.bentenmod.fire_apple.title"), "Made a Fire Apple");
-        add(Component.translatable("advancements.bentenmod.fire_apple.description"),
-                "You are immunte to fire now.");
-        add(Component.translatable("advancements.bentenmod.heatblast_armour.title"),
-                "you are now Heatblast");
-        add(Component.translatable("advancements.bentenmod.heatblast_armour.description"),
-                "You are now able to fly and are resistant to fire");
-        add(Component.translatable("advancements.bentenmod.heatblast_sword.title"),
-                "you have made Heatblast sword");
-        add(Component.translatable("advancements.bentenmod.heatblast_sword.description"),
-                "You have made a sword which gives you the ability to set a mob/entity on fire by hitting it.");
-        // copper
-        add(Component.translatable("advancements.bentenmod.copper_ingot.title"),
-                "Obtained Copper inogt");
-        add(Component.translatable("advancements.bentenmod.copper_ingot.description"),
-                "You have obtained copper ingot by slaying Kraab");
-        add(Component.translatable("advancements.bentenmod.copper_block.title"),
-                "Made a Copper block");
-        add(Component.translatable("advancements.bentenmod.copper_block.description"),
-                "You just made a copper block");
-        // ininitum advancements
-        add(Component.translatable("advancements.bentenmod.infinitum_scrap.title"),
-                "Mined Infinitum and received Infinitum scrap");
-        add(Component.translatable("advancements.bentenmod.infinitum_scrap.description"),
-                "Get 3 more to be able to make an ingot to make armour and tools in smithing table.");
-        add(Component.translatable("advancements.bentenmod.infinitum_ingot.title"),
-                "Made an Infinitum Ingot");
-        add(Component.translatable("advancements.bentenmod.infinitum_ingot.description"),
-                "You have made an Infinitum ingot which means you can use a smithing table to convert netherite tool or armour to infinitum.");
-        add(Component.translatable("advancements.bentenmod.infinitum_block.title"),
-                "Made an Infinitum block");
-        add(Component.translatable("advancements.bentenmod.infinitum_block.description"),
-                "You have crafted an Infinitum block.");
-        add(Component.translatable("advancements.bentenmod.infinitum_armour.title"),
-                "Made all the Infinitum armour set");
-        add(Component.translatable("advancements.bentenmod.infinitum_armour.description"),
-                "You have made all the Infinitum armour set which is better than Black diamond and netherite.");
-        add(Component.translatable("advancements.bentenmod.infinitum_tools.title"),
-                "Made all the Infinitum Tools");
-        add(Component.translatable("advancements.bentenmod.infinitum_tools.description"),
-                "You have made all the Infinitum tool set which is better than Black Diamond and Netherite.");
+        // advancements: the Alien Tech tab (bentenmod:<name>), then the Ben 10 story tab
+        advancement("root", "Alien Tech", "Mine the metals behind the Omnitrix.");
+        advancement("black_diamond_scrap", "Dark Debris", "Collect Black Diamond scrap.");
+        advancement("black_diamond_ingot", "Black Diamond Forged",
+                "Smelt scrap into a Black Diamond ingot.");
+        advancement("black_diamond_block", "Pitch Black Block", "Craft a Black Diamond block.");
+        advancement("black_diamond_armour", "Suited in Black",
+                "Craft any piece of Black Diamond armour.");
+        advancement("black_diamond_tools", "Black Diamond Toolbox",
+                "Craft any Black Diamond tool or sword.");
+        advancement("copper_ingot", "Copper Cache", "Smelt a copper ingot.");
+        advancement("copper_block", "Copper Bank", "Craft a block of copper.");
+        advancement("fire_ore", "Feel the Heat", "Mine Fire ore.");
+        advancement("fire_ingot", "Forged in Flames", "Smelt a Fire ingot.");
+        advancement("fire_apple", "Hot Snack", "Craft a Fire Apple.");
+        advancement("fire_block", "Block on Fire", "Craft a Fire block.");
+        advancement("heatblast_armour", "Dressed to Burn", "Craft any piece of Heatblast armour.");
+        advancement("heatblast_sword", "Heatblast Blade", "Craft the Heatblast sword.");
+        advancement("omnitrix_ore", "Alien Metal", "Mine raw Omnitrix ore.");
+        advancement("omnitrix_ingot", "Omnitrix Alloy", "Smelt an Omnitrix ingot.");
+        advancement("omnitrix_block", "Solid Alloy", "Craft an Omnitrix block.");
+        advancement("omnitrix_apple", "Hero Snack", "Craft an Omnitrix Apple.");
+        advancement("enchanted_omnitrix_apple", "Ultimate Snack",
+                "Craft an Enchanted Omnitrix Apple.");
+        advancement("ruby_ore", "Red Gem Rush", "Mine Ruby ore.");
+        advancement("ruby_ingot", "Ruby Refined", "Smelt Ruby ore into a Ruby.");
+        advancement("ruby_block", "Seeing Red", "Craft a Ruby block.");
+        advancement("ruby_apple", "Ruby Snack", "Craft a Ruby Apple.");
+        advancement("ruby_axe", "Ruby Chopper", "Craft a Ruby axe.");
+        advancement("imperium_ore", "Imperium Strike", "Mine raw Imperium ore.");
+        advancement("imperium_ingot", "Imperium Smelted", "Smelt an Imperium ingot.");
+        advancement("imperium_block", "Imperial Block", "Craft an Imperium block.");
+        advancement("imperium_tools", "Imperial Arsenal",
+                "Craft an Imperium pickaxe, sword or axe.");
+        advancement("upgraded_imperium_pickaxe", "Upgrade Complete",
+                "Craft an upgraded Imperium pickaxe.");
+        advancement("speed_ingot", "Speed Metal", "Get a Speed ingot.");
+        advancement("speed_block", "Need for Speed", "Craft a Speed block.");
+        advancement("xlr8_armour", "Gotta Go Fast", "Craft any piece of XLR8 armour.");
+        advancement("legendary_ore", "Legend Below", "Mine raw Legendary ore.");
+        advancement("legendary_ingot", "Legend Refined", "Smelt a Legendary ingot.");
+        advancement("legendary_block", "Block of Legend", "Craft a Legendary block.");
+        advancement("ascalon", "Ascalon Rises", "Craft the Ascalon sword.");
+        advancement("knight_armour", "Armour of Legend", "Craft any piece of Knight armour.");
+        advancement("infinitum_scrap", "Infinite Debris", "Collect Infinitum scrap.");
+        advancement("infinitum_ingot", "Infinitum Forged", "Smelt an Infinitum ingot.");
+        advancement("infinitum_block", "Infinite Mass", "Craft an Infinitum block.");
+        advancement("infinitum_armour", "Infinite Defence", "Craft any piece of Infinitum armour.");
+        advancement("infinitum_tools", "Infinite Toolkit", "Craft any Infinitum tool or sword.");
+        // story advancements (bentenmod:story/<name>)
+        advancement("story.root", "Ben 10",
+                "Something strange fell from the sky. Find the Omnitrix.");
+        advancement("story.get_omnitrix", "It's Hero Time!",
+                "Craft the Omnitrix Watch at an Omnitrix Crafter.");
+        advancement("story.first_transformation", "Go Hero!",
+                "Wear the Omnitrix and transform into an alien.");
+        advancement("story.first_scan", "DNA Sample",
+                "Sneak and click a mob or block with an empty hand to scan its DNA.");
+        advancement("story.five_aliens", "Growing Roster", "Unlock 5 aliens on your Omnitrix.");
+        advancement("story.all_aliens", "Master of the Dial",
+                "Unlock every alien on your Omnitrix.");
+        advancement("story.haymaker", "Haymaker!", "As Four Arms, land the fourth hit of a combo.");
+        advancement("story.thunder_clap", "Thunder Clap",
+                "As Four Arms, slam your hands together with the clap power.");
+        advancement("story.cannonbolt_roll", "Rolling Thunder",
+                "As Cannonbolt, use the roll power.");
+        advancement("story.fail_safe", "Not Today",
+                "Take a lethal hit as an alien and let the fail-safe save you.");
+        advancement("story.defeat_kraab", "Shell Shocked", "Defeat the Kraab mini-boss.");
+        advancement("story.summon_vilgax", "Look Who's Calling",
+                "Use a Vilgax Beacon on solid ground in the Overworld.");
+        advancement("story.defeat_vilgax", "Conqueror Conquered", "Defeat Vilgax.");
+        advancement("story.enter_null_void", "Into the Null Void",
+                "Open a portal with the Null Void Projector and step through.");
+        advancement("story.null_void_glider", "Void Surfer",
+                "Hold the Null Void Glider while falling.");
+        advancement("story.return_home", "Home Sweet Home",
+                "Leave the Null Void with the Projector and return home.");
+        advancement("story.defeat_zs_skayr", "Ghost of a Chance",
+                "Defeat Zs'Skayr in the Null Void.");
+        advancement("story.master_control", "Master Control",
+                "Use Master Control on your Omnitrix.");
+    }
+
+    private void advancement(String key, String title, String description) {
+        add("advancements.bentenmod." + key + ".title", title);
+        add("advancements.bentenmod." + key + ".description", description);
     }
 
     protected <T extends Item> void item(RegistryObject<T> entry, String name) {
