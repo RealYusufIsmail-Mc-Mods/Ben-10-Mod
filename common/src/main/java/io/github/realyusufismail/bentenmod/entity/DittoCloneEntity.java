@@ -30,9 +30,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
-import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Enemy;
-import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import software.bernie.geckolib.animatable.GeoEntity;
@@ -63,7 +61,8 @@ public class DittoCloneEntity extends PathfinderMob implements GeoEntity, Ownabl
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private UUID ownerId;
-    private int remainingTicks = LIFETIME_TICKS;
+    /** Game time at which the clone expires; -1 until it first ticks on a server. */
+    private long expiresAt = -1;
 
     public DittoCloneEntity(EntityType<? extends DittoCloneEntity> type, Level level) {
         super(type, level);
@@ -86,13 +85,17 @@ public class DittoCloneEntity extends PathfinderMob implements GeoEntity, Ownabl
         return this.ownerId;
     }
 
+    /** Ticks left, from the level's game time; the full lifetime before the first tick. */
     public int remainingTicks() {
-        return this.remainingTicks;
+        if (this.expiresAt < 0) {
+            return LIFETIME_TICKS;
+        }
+        return (int) Math.max(0, this.expiresAt - this.level().getGameTime());
     }
 
     /** Lets tests and effects shorten the clone's remaining life. */
     public void setRemainingTicks(int ticks) {
-        this.remainingTicks = ticks;
+        this.expiresAt = this.level().getGameTime() + ticks;
     }
 
     @Override
@@ -102,8 +105,6 @@ public class DittoCloneEntity extends PathfinderMob implements GeoEntity, Ownabl
         this.goalSelector.addGoal(2, new StayNearOwnerGoal());
         this.goalSelector.addGoal(3, new LookAtPlayerGoal(this, Player.class, 8.0F));
         this.goalSelector.addGoal(4, new RandomLookAroundGoal(this));
-        this.targetSelector.addGoal(1,
-                new NearestAttackableTargetGoal<>(this, Monster.class, true));
     }
 
     @Override
@@ -112,7 +113,11 @@ public class DittoCloneEntity extends PathfinderMob implements GeoEntity, Ownabl
         if (this.level().isClientSide) {
             return;
         }
-        if (--this.remainingTicks <= 0) {
+        long now = this.level().getGameTime();
+        if (this.expiresAt < 0) {
+            this.expiresAt = now + LIFETIME_TICKS;
+        }
+        if (now >= this.expiresAt) {
             if (this.level() instanceof ServerLevel serverLevel) {
                 serverLevel.sendParticles(ParticleTypes.POOF, getX(), getY() + 0.6, getZ(), 12,
                         0.25, 0.4, 0.25, 0.02);
@@ -122,17 +127,38 @@ public class DittoCloneEntity extends PathfinderMob implements GeoEntity, Ownabl
         }
         if (this.tickCount % 10 == 0) {
             taunt();
+            pickTarget();
         }
     }
 
-    /** Hostile mobs that are idle or after the owner go after this clone instead. */
+    /** The clone only fights mobs that are already after its owner or a clone. */
+    private void pickTarget() {
+        if (getTarget() != null && getTarget().isAlive()) {
+            return;
+        }
+        for (Mob mob : this.level()
+            .getEntitiesOfClass(Mob.class, getBoundingBox().inflate(TAUNT_RANGE),
+                    other -> other instanceof Enemy && other.isAlive()
+                            && !(other instanceof DittoCloneEntity) && other.getTarget() != null
+                            && isOwnerSide(other.getTarget()))) {
+            setTarget(mob);
+            return;
+        }
+    }
+
+    private boolean isOwnerSide(net.minecraft.world.entity.LivingEntity entity) {
+        return this.ownerId != null && (this.ownerId.equals(entity.getUUID())
+                || entity instanceof DittoCloneEntity clone && this.ownerId.equals(clone.ownerId));
+    }
+
+    /** Hostile mobs already after the owner or a clone go after this clone instead. */
     private void taunt() {
         for (Mob mob : this.level()
             .getEntitiesOfClass(Mob.class, getBoundingBox().inflate(TAUNT_RANGE),
                     other -> other instanceof Enemy && other.isAlive()
                             && !(other instanceof DittoCloneEntity))) {
             var target = mob.getTarget();
-            if (target == null || (this.ownerId != null && this.ownerId.equals(target.getUUID()))) {
+            if (target != null && isOwnerSide(target)) {
                 mob.setTarget(this);
             }
         }
@@ -172,7 +198,7 @@ public class DittoCloneEntity extends PathfinderMob implements GeoEntity, Ownabl
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        tag.putInt("RemainingTicks", this.remainingTicks);
+        tag.putInt("RemainingTicks", remainingTicks());
         if (this.ownerId != null) {
             tag.putUUID("Owner", this.ownerId);
         }
@@ -181,8 +207,9 @@ public class DittoCloneEntity extends PathfinderMob implements GeoEntity, Ownabl
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        this.remainingTicks =
-                tag.contains("RemainingTicks") ? tag.getInt("RemainingTicks") : LIFETIME_TICKS;
+        this.expiresAt = tag.contains("RemainingTicks")
+                ? this.level().getGameTime() + tag.getInt("RemainingTicks")
+                : -1;
         this.ownerId = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
     }
 

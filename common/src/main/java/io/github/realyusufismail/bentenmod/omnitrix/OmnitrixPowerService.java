@@ -20,6 +20,7 @@ import io.github.realyusufismail.bentenmod.alien.power.AlienPower;
 import io.github.realyusufismail.bentenmod.alien.power.PowerTypes;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
 import io.github.realyusufismail.bentenmod.entity.DittoCloneEntity;
+import io.github.realyusufismail.bentenmod.entity.PrisonWardenEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -29,6 +30,8 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.AbstractGolem;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.projectile.AbstractArrow;
@@ -152,6 +155,13 @@ public final class OmnitrixPowerService {
         ROLL_UNTIL.remove(playerId);
         ROLL_DIRECTION.remove(playerId);
         ROLL_HIT.remove(playerId);
+    }
+
+    /** Ends a roll early (revert, timeout, fail-safe, death, respawn). Safe when not rolling. */
+    public static void cancelRoll(ServerPlayer player) {
+        if (ROLL_UNTIL.containsKey(player.getUUID())) {
+            endRoll(player);
+        }
     }
 
     /** Whether the player is part-way through a Cannonbolt roll. */
@@ -370,18 +380,29 @@ public final class OmnitrixPowerService {
         if (direction == null) {
             return false;
         }
+        boolean hasRollPower = OmnitrixService.activeDefinition(player)
+            .flatMap(AlienDefinition::power)
+            .filter(power -> power.type().equals(PowerTypes.CANNON_ROLL.id()))
+            .isPresent();
+        if (!hasRollPower) {
+            return false;
+        }
         ServerLevel level = player.serverLevel();
         Set<Integer> alreadyHit = ROLL_HIT.computeIfAbsent(playerId, id -> new HashSet<>());
         AABB reach = player.getBoundingBox().inflate(0.5, 0.1, 0.5).move(direction.scale(0.4));
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, reach,
                 entity -> entity.isAlive() && !protects(player, entity))) {
             if (alreadyHit.add(target.getId())) {
-                target.hurt(player.damageSources().playerAttack(player), 14.0F);
-                target.knockback(1.6, -direction.x, -direction.z);
-                target.hurtMarked = true;
+                if (target.hurt(player.damageSources().playerAttack(player), 14.0F)) {
+                    target.knockback(1.6, -direction.x, -direction.z);
+                    target.hurtMarked = true;
+                }
             }
         }
-        if (!level.noCollision(player, player.getBoundingBox().move(direction.scale(0.5)))) {
+        AABB ahead = player.getBoundingBox().move(direction.scale(0.5));
+        // a step the player can walk up (a slab, stairs) doesn't stop the roll
+        if (!level.noCollision(player, ahead)
+                && !level.noCollision(player, ahead.move(0, player.maxUpStep(), 0))) {
             return false;
         }
         player.setDeltaMovement(direction.x * ROLL_SPEED, player.getDeltaMovement().y,
@@ -410,13 +431,16 @@ public final class OmnitrixPowerService {
     private static boolean vineGrab(ServerPlayer player, ServerLevel level, long now) {
         Vec3 eye = player.getEyePosition();
         Vec3 end = eye.add(player.getLookAngle().scale(VINE_RANGE));
-        BlockHitResult block = level.clip(new ClipContext(eye, end, ClipContext.Block.OUTLINE,
+        BlockHitResult block = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER,
                 ClipContext.Fluid.NONE, player));
         boolean hitBlock = block.getType() == HitResult.Type.BLOCK;
         Vec3 limit = hitBlock ? block.getLocation() : end;
         EntityHitResult entityHit = rayEntity(player, level, eye, limit);
         Vec3 start = eye.add(player.getLookAngle().scale(0.5)).add(0, -0.25, 0);
         if (entityHit != null && entityHit.getEntity() instanceof LivingEntity target) {
+            if (!canPull(player, target)) {
+                return false; // refused: no cooldown
+            }
             Vec3 toPlayer = player.position()
                 .add(0, player.getBbHeight() * 0.5, 0)
                 .subtract(target.position().add(0, target.getBbHeight() * 0.5, 0));
@@ -442,6 +466,20 @@ public final class OmnitrixPowerService {
             return true;
         }
         return false;
+    }
+
+    /** Bosses and heavy mobs resist the vine; other players only when PvP allows it. */
+    private static boolean canPull(ServerPlayer owner, LivingEntity target) {
+        if (protects(owner, target)) {
+            return false;
+        }
+        if (target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) >= 1.0
+                || target instanceof PrisonWardenEntity || target.getType() == EntityType.WITHER
+                || target.getType() == EntityType.ENDER_DRAGON
+                || target.getType() == EntityType.WARDEN) {
+            return false;
+        }
+        return !(target instanceof ServerPlayer other) || owner.canHarmPlayer(other);
     }
 
     /** Ditto: two short-lived clones that draw hostile mobs away from the player. */
@@ -487,8 +525,8 @@ public final class OmnitrixPowerService {
         particleLine(level, eye.add(look.scale(0.4)).add(0, -0.4, 0), impact,
                 net.minecraft.core.particles.DustParticleOptions.REDSTONE);
         if (entityHit != null && entityHit.getEntity() instanceof LivingEntity target) {
-            target.hurt(player.damageSources().playerAttack(player), 12.0F);
-            if (!target.fireImmune()) {
+            if (target.hurt(player.damageSources().playerAttack(player), 12.0F)
+                    && !target.fireImmune()) {
                 target.setSecondsOnFire(5);
             }
         }
