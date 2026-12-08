@@ -77,7 +77,7 @@ Assets are generated, not hand-drawn. See [docs/assets.md](docs/assets.md) and t
 
 ## Working agreements
 
-- Model routing for this repo: Opus does the Minecraft modding itself (design, ports, hard code). Sonnet subagents apply bulk or mechanical edits. Haiku scouts and checks; Codex GPT-6 Luna max handles large detached jobs only when asked.
+- Model routing (decided 2026-12-08): Opus plans, writes briefs, reviews and verifies, and does not write feature code. Sonnet 5.5 writes the code (`medium`, or `high` for networking, saved data, keybinds/packets and dimensions). Haiku 5.5 scouts and checks diffs against the brief. Gemini (`antigravity` / `gemini-4-neon`) does optional cross-family diff reviews and alien image reviews. See the `build-loop` skill for the brief template and the Gemini recipe.
 - One agent edits the checkout at a time.
 - Don't commit or push unless asked.
 - Stick to the roadmap: build what `docs/design/roadmap.md` lists for the version in progress. New ideas go into a roadmap row (usually a later version), not the current release. Bugs the user finds in playtests are fixed in the version in progress.
@@ -88,4 +88,5 @@ Assets are generated, not hand-drawn. See [docs/assets.md](docs/assets.md) and t
 - `.claude/skills/alien-assets`: add or change an alien (model, texture, animations and its JSON definition) or the Omnitrix visuals.
 - `.claude/skills/multiloader-content`: add an item, block, entity, menu or other registered content so it works on Forge and Fabric.
 - `.claude/skills/mc-version-port`: port to another Minecraft version or loader.
-- `.claude/skills/handoff`: resume from `docs/HANDOFF.md`, and keep it updated.
+- `.claude/skills/handoff`: resume from `docs/HANDOFF.md` (and earlier T3 threads), and keep it updated.
+- `.claude/skills/build-loop`: who does what (Opus plans and reviews, Sonnet builds, Haiku checks, Gemini reviews), the builder brief, and the Gemini recipe.
