@@ -831,7 +831,7 @@ class WikiBuilder:
             for path, title, description in cards
         )
         version = self.release_title.rsplit("-", 1)[-1]
-        art = self.alien_viewer("fourarms", "Four Arms", prefix="", extra_class="hero-viewer", link="aliens/fourarms.html")
+        art = self.alien_viewer("fourarms", "Four Arms", prefix="", extra_class="hero-viewer", link="aliens/fourarms.html", primary="idle,walk,haymaker,clap")
         content = f"""<section class="hero" aria-labelledby="home-title">
   <div class="hero-copy">
     <span class="eyebrow">Player field guide</span>
@@ -1021,7 +1021,7 @@ class WikiBuilder:
                 out[key] = f"assets/models/{names[key]}"
         return out
 
-    def alien_viewer(self, slug: str, name: str, prefix: str = "../", extra_class: str = "", link: str | None = None) -> str:
+    def alien_viewer(self, slug: str, name: str, prefix: str = "../", extra_class: str = "", link: str | None = None, primary: str = "") -> str:
         """The alien figure: a three.js viewer (viewer.js) over the real model assets, with the pre-rendered WebP clips
         underneath as the fallback for no WebGL, no JavaScript or a load error.
 
@@ -1060,6 +1060,8 @@ class WikiBuilder:
             for key in ("geo", "anim", "texture", "glow"):
                 if key in models:
                     parts.append(f'data-{key}="{prefix}{escaped(models[key])}"')
+            if primary:
+                parts.append(f'data-primary="{escaped(primary)}"')
             attributes = " data-alien-viewer " + " ".join(parts)
             caption = ('<figcaption class="image-caption"><span class="caption-3d">Drag to rotate &middot; scroll to zoom &middot; double-click to reset</span>'
                        '<span class="caption-flat">Pre-rendered from the same keyframes the mod plays in game.</span></figcaption>')

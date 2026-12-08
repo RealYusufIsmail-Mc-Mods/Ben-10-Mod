@@ -401,7 +401,14 @@
     playButton.className = "viewer-play";
     controls.appendChild(playButton);
     const clipButtons = new Map();
-    for (const c of clips) {
+    // A few primary clips get buttons; everything else (punches, transform, guard...) goes in a "More clips" menu.
+    const SPECIALS = ["roll", "fly", "run", "float", "haymaker", "clap"];
+    const wanted = figure.dataset.primary
+      ? figure.dataset.primary.split(",")
+      : ["idle", "walk", ...SPECIALS, "attack"];
+    const primary = wanted.map((key) => clips.find((c) => c.key === key)).filter(Boolean).slice(0, 5);
+    const more = clips.filter((c) => !primary.includes(c));
+    for (const c of primary) {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "clip-tab";
@@ -409,6 +416,19 @@
       button.addEventListener("click", () => selectClip(c, true));
       clipButtons.set(c, button);
       controls.appendChild(button);
+    }
+    let moreSelect = null;
+    if (more.length) {
+      moreSelect = document.createElement("select");
+      moreSelect.className = "clip-more";
+      moreSelect.setAttribute("aria-label", "More clips");
+      moreSelect.add(new Option("More clips", ""));
+      for (const c of more) moreSelect.add(new Option(c.label, c.key));
+      moreSelect.addEventListener("change", () => {
+        const picked = more.find((c) => c.key === moreSelect.value);
+        if (picked) selectClip(picked, true);
+      });
+      controls.appendChild(moreSelect);
     }
     const spinButton = document.createElement("button");
     spinButton.type = "button";
@@ -425,6 +445,11 @@
 
     function syncButtons() {
       for (const [c, button] of clipButtons) button.setAttribute("aria-pressed", String(c === clip));
+      if (moreSelect) {
+        const inMenu = more.includes(clip);
+        moreSelect.value = inMenu ? clip.key : "";
+        moreSelect.classList.toggle("is-active", inMenu);
+      }
       playButton.textContent = playing ? "Pause" : "Play";
       playButton.setAttribute("aria-label", playing ? "Pause animation" : "Play animation");
     }

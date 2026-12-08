@@ -1793,8 +1793,9 @@ kbd {
   min-height: 2.75rem;
   border: 0;
   border-right: 1px solid var(--line);
-  background: var(--accent-solid);
-  color: #07110a;
+  background: var(--accent-tint);
+  box-shadow: inset 0 -2px 0 var(--accent-text);
+  color: var(--accent-text);
   font-family: var(--mono);
   font-size: 0.74rem;
   font-weight: 800;
@@ -1804,7 +1805,37 @@ kbd {
 }
 
 .viewer-play:hover {
-  background: #8cff9f;
+  background: rgba(57, 255, 104, 0.18);
+  color: var(--accent-text-hover);
+}
+
+.clip-more {
+  flex: 1 1 auto;
+  min-height: 2.75rem;
+  padding: 0 0.6rem;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.clip-more.is-active {
+  background: var(--accent-tint);
+  box-shadow: inset 0 -2px 0 var(--accent-text);
+  color: var(--accent-text);
+}
+
+.clip-more option {
+  background: var(--panel);
+  color: var(--ink);
+  text-transform: none;
 }
 
 .caption-3d {
