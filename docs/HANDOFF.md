@@ -12,6 +12,12 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 ## Done (newest first)
 
+### 2026-12-08: Wiki animated previews and refresh (#127), branch `t3/127-wiki-animated-previews`
+- `tools/alien-gen/animate.py` renders, for all 14 aliens, a turntable, idle, walk and the special clip (Fly for Heatblast and Stinkfly, Float for Ghostfreak, Run for XLR8, Roll for Cannonbolt, Combo for Four Arms) as animated WebP (360 px, 12.5 fps) plus a PNG poster, still and review sheet, into `tools/alien-gen/out/anim/` (gitignored, CI-generated). It samples the keyframes from `export.animations(model)` and poses them through `Scene.draw`; nothing is re-authored. Engine pose is `(-rx, ry, -rz)` of a clip value, and `engine.bone_transforms` gained a `_pos` key for bone translations. Clips shorter than 0.5 s are time-stretched (run x3, roll x2.5, Four Arms combo x1.4).
+- `wiki.yaml` runs `animate.py` before `build.py`. `build.py` copies the clips into `assets/aliens/`, shows a tabbed viewer on each alien page (`<picture>` serves the poster under `prefers-reduced-motion`; `site.js` swaps stills instead of clips for those users), and falls back to the static render if the clips were not generated. Alien counts in the copy now come from the data.
+- `wiki/style.css` refreshed (flat panels, no glow, mono labels, auto-fill alien cards). `tools/page-assets/generate.py` reads `ALIENS`; `docs/images/aliens.png` and `banner.png` regenerated for 14.
+- Not done: boss animations (`creatures.py`), an in-browser check on a real phone.
+
 ### 2026-12-08: Four Arms moveset (#120), branch `t3/120-four-arms-moveset`
 - Server logic is one class, `omnitrix/FourArmsMoves`: four-hit combo (arms upper right, lower right, upper left, then a haymaker x1.5 with extra knockback applied a tick later, because vanilla knockback runs after the damage hook and halves earlier velocity), one combo step per game tick, 30-tick pause or a swing with no hit resets it, guard (sneaking, frontal 70 degree arc, not for `BYPASSES_ARMOR` damage, x0.4), `thunderClap` (6-block 60 degree cone, 10 damage, knockback, slowness 7 for 2 s, breaks glass and leaves where `mayInteract`). Power damage goes through `hurtWithoutCombo` so it does not step the combo.
 - Damage hook: Forge `LivingHurtEvent` in `BenTenModForge`; Fabric has no amount-changing event, so `LivingEntityHurtMixin` and `PlayerHurtMixin` modify the `actuallyHurt` argument (Player overrides it without calling super). Both call `FourArmsMoves.onHurt`.
