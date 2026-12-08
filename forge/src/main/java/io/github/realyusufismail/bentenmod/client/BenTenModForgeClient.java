@@ -33,6 +33,7 @@ import io.github.realyusufismail.bentenmod.client.renderer.PrisonWardenRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.ZsSkayrRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.PlumberBoltRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.NullVoidPortalRenderer;
+import io.github.realyusufismail.bentenmod.client.omnitrix.AlienPanelHud;
 import io.github.realyusufismail.bentenmod.client.omnitrix.OmnitrixDialScreen;
 import io.github.realyusufismail.bentenmod.client.omnitrix.OmnitrixGuideScreen;
 import io.github.realyusufismail.bentenmod.client.omnitrix.PortalTravelEffect;
@@ -87,6 +88,8 @@ public final class BenTenModForgeClient {
             "key.bentenmod.use_alien_secondary_power", GLFW.GLFW_KEY_B, "key.categories.bentenmod");
     private static final KeyMapping REVERT_TO_HUMAN = new KeyMapping(
             "key.bentenmod.revert_to_human", GLFW.GLFW_KEY_H, "key.categories.bentenmod");
+    private static final KeyMapping TOGGLE_ALIEN_PANEL = new KeyMapping(
+            "key.bentenmod.toggle_alien_panel", GLFW.GLFW_KEY_J, "key.categories.bentenmod");
     private static boolean useWasDown;
     private static final PowerKeyRepeat POWER_REPEAT = new PowerKeyRepeat();
     private static final PowerKeyRepeat SECONDARY_POWER_REPEAT = new PowerKeyRepeat();
@@ -137,6 +140,8 @@ public final class BenTenModForgeClient {
         event.register(USE_ALIEN_POWER);
         event.register(USE_ALIEN_SECONDARY_POWER);
         event.register(REVERT_TO_HUMAN);
+        event.register(TOGGLE_ALIEN_PANEL);
+        AlienPanelHud.install(USE_ALIEN_POWER, USE_ALIEN_SECONDARY_POWER);
     }
 
     private static void onClientTick(TickEvent.ClientTickEvent event) {
@@ -158,6 +163,11 @@ public final class BenTenModForgeClient {
                 OmnitrixNetwork.requestTransform(null);
                 if (client.screen instanceof OmnitrixDialScreen) {
                     client.setScreen(null);
+                }
+            }
+            while (TOGGLE_ALIEN_PANEL.consumeClick()) {
+                if (client.screen == null) {
+                    AlienPanelHud.cycle(client);
                 }
             }
             boolean useDown = client.options.keyUse.isDown();

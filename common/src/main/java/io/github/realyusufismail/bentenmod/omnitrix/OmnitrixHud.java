@@ -17,6 +17,7 @@ package io.github.realyusufismail.bentenmod.omnitrix;
 
 import io.github.realyusufismail.bentenmod.client.alien.AlienFlightEffects;
 import io.github.realyusufismail.bentenmod.client.alien.ScreenShake;
+import io.github.realyusufismail.bentenmod.client.omnitrix.AlienPanelHud;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -58,6 +59,7 @@ public final class OmnitrixHud {
         if (client.player == null || client.level == null) {
             return;
         }
+        AlienPanelHud.render(graphics, client);
         OmnitrixSnapshot state = ClientOmnitrixState.get(client.player.getUUID());
         if (state == null || state.currentAlien() == null || state.timeoutDisabled()) {
             return;
@@ -95,6 +97,7 @@ public final class OmnitrixHud {
 
     public static void reset() {
         lastBeepSecond = -1;
+        AlienPanelHud.reset();
     }
 
     public static String formatTicks(long ticks) {

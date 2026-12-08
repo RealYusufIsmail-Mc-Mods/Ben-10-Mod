@@ -15,6 +15,7 @@
  */
 package io.github.realyusufismail.bentenmod;
 
+import io.github.realyusufismail.bentenmod.omnitrix.AlienHud;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixService;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixSnapshot;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
