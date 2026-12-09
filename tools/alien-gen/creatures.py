@@ -37,6 +37,18 @@ def ring_eye(color, hot, pupil="0a0a0c"):
 
 
 # ------------------------------------------------------------------ Vilgax (54 px)
+# Beard tentacles: x of each root and its length in px. Every tentacle is a chain of three bones
+# (vilgax_tentacle_bones) so the animation can ripple a wave down it.
+VILGAX_TENTACLES = ((-6.0, 7.5), (-4.1, 10.5), (-2.0, 13.0), (0.0, 14.5), (2.0, 13.0), (4.1, 10.5),
+                    (6.0, 7.5))
+TENTACLE_TOP = 43.0
+
+
+def vilgax_tentacle_bones():
+    """Bone names, outermost chain first: [(root, mid, tip), ...] for each beard tentacle."""
+    return [(f"tent{i}_a", f"tent{i}_b", f"tent{i}_c") for i in range(len(VILGAX_TENTACLES))]
+
+
 def vilgax():
     m = Model("vilgax", 256, 256)
     green = skin("5f9f3b", "386a22", "8fcb55", 0.3, 7)
@@ -44,62 +56,88 @@ def vilgax():
     black = metal("19181e", 0.8, 43)
     cloth = flat("27262d", 0.06)
     red = flat("b01a1a", 0.05)
+    red_glow = glow("ff3a22", "ffb09a")
     steel = metal("5a5b66", 0.9, 44)
-    for b, piv, par in (("body", (0, 21, 0), "root"), ("head", (0, 40, 0), "body"),
-                        ("tentacles", (0, 43, -4), "head"),
-                        ("right_arm", (9.2, 37.5, 0), "body"), ("left_arm", (-9.2, 37.5, 0), "body"),
-                        ("right_leg", (4.6, 21, 0), "root"), ("left_leg", (-4.6, 21, 0), "root")):
+    for b, piv, par in (("pelvis", (0, 21, 0), "root"), ("body", (0, 24, 0), "pelvis"),
+                        ("head", (0, 40, 0), "body"),
+                        ("right_arm", (12.4, 37.5, 0), "body"), ("left_arm", (-12.4, 37.5, 0), "body"),
+                        ("right_forearm", (12.6, 27.6, 0), "right_arm"),
+                        ("left_forearm", (-12.6, 27.6, 0), "left_arm"),
+                        ("right_leg", (5.0, 21, 0), "pelvis"), ("left_leg", (-5.0, 21, 0), "pelvis"),
+                        ("right_shin", (5.0, 11.5, 0), "right_leg"),
+                        ("left_shin", (-5.0, 11.5, 0), "left_leg")):
         m.bone(b, piv, par)
-    # legs: dark trousers, black greaves, red knee plates, heavy boots
-    m.sym("right_leg", "left_leg", (0.4, 9, -4.0), (8.4, 12.5, 8.0), cloth)
-    m.sym("right_leg", "left_leg", (0.2, 3.5, -4.4), (8.8, 7.5, 8.8), black)
-    m.sym("right_leg", "left_leg", (1.2, 8.2, -5.1), (6.4, 3.2, 1.0), red)  # knee plate
-    m.sym("right_leg", "left_leg", (0.0, 0, -6.4), (9.2, 4.2, 12.4), black)  # boot
-    m.sym("right_leg", "left_leg", (0.6, 3.2, -6.5), (8.0, 0.9, 0.2), red, ao=False)
-    # torso: green skin, black chest plate and back plate
-    m.box("body", (-9, 22, -4.6), (18, 17.6, 9.2), green)
-    m.box("body", (-9.6, 21, -5.0), (19.2, 4.2, 10.0), black)  # belt
-    buckle = m.box("body", (-2.6, 21.2, -5.6), (5.2, 3.8, 0.8), red)
-    m.decal(on(buckle, "north", stripe("19181e", 2.0, 3.2)))
-    plate = m.box("body", (-5.6, 25, -5.4), (11.2, 10.0, 1.0), black)
-    m.decal(on(plate, "north", stripe("b01a1a", 4.9, 6.3)))  # red centre stripe
-    m.decal(on(plate, "north", hband("b01a1a", 0.0, 0.9)))
-    m.decal(on(plate, "north", hband("b01a1a", 9.0, 10.0)))
-    m.box("body", (-5.6, 24.4, -5.5), (11.2, 0.9, 1.0), red)
-    m.box("body", (-6.4, 25, 4.4), (12.8, 11.0, 1.0), black)  # back plate
-    m.box("body", (-1.0, 24, 4.9), (2.0, 11, 0.6), red)
-    for x in (-6.5, 4.5):  # abs peeking beside the plate
-        m.box("body", (x, 26.0, -4.9), (2.0, 8.0, 0.4), green_d)
-    m.box("body", (-5.4, 38.2, -3.4), (10.8, 1.6, 6.8), black)  # collar
-    # shoulder pads with red trim and spikes, arms
-    for b, sgn in (("right_arm", 1), ("left_arm", -1)):
-        x = 6.6 if sgn > 0 else -12.2
-        pad = m.box(b, (x, 36.6, -5.0), (5.6, 3.6, 10.0), black)
-        m.decal(on(pad, "up", stripe("b01a1a", 0.0, 0.9)))
-        m.box(b, (x + 0.3, 40.2, -2.0), (5.0, 0.9, 4.0), red)
-        m.box(b, (x + 1.4, 41.1, -0.8), (2.8, 1.8, 1.6), black)  # spike
-        ax = 7.2 if sgn > 0 else -11.8
-        m.box(b, (ax, 27.5, -2.6), (4.6, 9.6, 5.2), green)  # upper arm
-        m.box(b, (ax - 0.4, 20.0, -3.0), (5.4, 8.0, 6.0), black)  # bracer
-        m.box(b, (ax - 0.5, 25.6, -3.1), (5.6, 1.0, 6.2), red)
-        m.box(b, (ax - 0.2, 15.6, -2.8), (5.0, 4.6, 5.6), green)  # fist
+    # legs: thigh in dark trousers with a red knee plate, black greave, heavy boot
+    m.sym("right_leg", "left_leg", (0.4, 11.5, -4.4), (9.2, 9.6, 8.8), cloth)
+    m.sym("right_leg", "left_leg", (0.8, 9.6, -5.3), (8.4, 3.6, 1.0), red)  # knee plate
+    m.sym("right_shin", "left_shin", (0.6, 4.2, -4.6), (8.8, 7.4, 9.2), black)  # greave
+    m.sym("right_shin", "left_shin", (1.8, 4.6, -5.0), (6.4, 0.9, 0.4), red, ao=False)
+    m.sym("right_shin", "left_shin", (0.0, 0, -7.0), (9.8, 4.4, 13.0), black)  # boot
+    m.sym("right_shin", "left_shin", (0.8, 3.4, -7.1), (8.2, 0.9, 0.2), red, ao=False)
+    # pelvis: belt, buckle and side hip plates
+    m.box("pelvis", (-10.2, 20.2, -5.2), (20.4, 4.4, 10.4), black)
+    buckle = m.box("pelvis", (-2.8, 20.6, -5.9), (5.6, 3.6, 0.8), red)
+    m.decal(on(buckle, "north", stripe("19181e", 2.2, 3.4)))
+    for sgn in (1, -1):
+        x = 9.6 if sgn > 0 else -10.8
+        m.box("pelvis", (x, 14.6, -3.4), (1.2, 7.0, 6.8), black)
+        m.box("pelvis", (x + (0.2 if sgn > 0 else 0.0), 14.6, -3.5), (1.0, 0.9, 7.0), red)
+    # torso: green skin, black chest plate with a red cross, back plate, raised back collar
+    m.box("body", (-9.6, 24.4, -4.8), (19.2, 15.4, 9.6), green)
+    plate = m.box("body", (-7.0, 25.4, -5.8), (14.0, 11.0, 1.0), black)
+    m.decal(on(plate, "north", stripe("b01a1a", 6.2, 7.8)))  # red centre stripe
+    m.decal(on(plate, "north", hband("b01a1a", 0.0, 1.0)))
+    m.decal(on(plate, "north", hband("b01a1a", 9.9, 11.0)))
+    m.box("body", (-7.0, 24.6, -5.9), (14.0, 1.0, 1.0), red)
+    m.box("body", (-1.4, 29.0, -6.15), (2.8, 2.8, 0.4), red_glow, ao=False)  # chest core
+    m.box("body", (-7.4, 25, 4.6), (14.8, 12.6, 1.0), black)  # back plate
+    m.box("body", (-1.0, 25, 5.1), (2.0, 12, 0.6), red)
+    for x in (-9.2, 6.8):  # abs showing at the flanks
+        m.box("body", (x, 26.0, -5.0), (2.4, 9.0, 0.4), green_d)
+    m.box("body", (-6.4, 38.4, -3.8), (12.8, 1.8, 7.6), black)  # collar
+    for x in (-5.6, 2.6):  # tall back collar plates behind the head
+        m.box("body", (x, 38.6, 3.0), (3.0, 7.4, 1.4), black)
+        m.box("body", (x + 0.2, 44.6, 3.0), (2.6, 0.8, 1.4), red)
+    # shoulders: layered pauldron, spikes and trim; upper arm. Forearm: bracer and claw fist
+    for b, fb, sgn in (("right_arm", "right_forearm", 1), ("left_arm", "left_forearm", -1)):
+        px = 9.4 if sgn > 0 else -17.0
+        pad = m.box(b, (px, 36.2, -5.6), (7.6, 3.8, 11.2), black)
+        m.decal(on(pad, "up", stripe("b01a1a", 0.0, 1.0)))
+        m.box(b, (px + 0.9, 40.0, -4.4), (5.8, 1.2, 8.8), steel)  # raised plate
+        m.box(b, (px + 0.9, 40.0, -4.4), (5.8, 0.5, 8.8), red, ao=False)
+        for z in (-2.8, 1.2):  # two spikes per shoulder
+            m.box(b, (px + 2.4, 41.2, z), (2.8, 2.6, 1.6), black)
+            m.box(b, (px + 3.0, 43.8, z + 0.3), (1.6, 2.2, 1.0), black)
+        ax = 10.2 if sgn > 0 else -15.6
+        m.box(b, (ax, 27.6, -2.9), (5.4, 9.6, 5.8), green)  # upper arm
+        m.box(fb, (ax - 0.4, 20.0, -3.4), (6.2, 8.2, 6.8), black)  # bracer
+        m.box(fb, (ax - 0.5, 25.8, -3.5), (6.4, 1.1, 7.0), red)
+        m.box(fb, (ax - 0.5, 20.0, -3.5), (6.4, 0.9, 7.0), red)
+        m.box(fb, (ax, 15.4, -3.1), (5.4, 4.8, 6.2), green)  # fist
         for i in range(3):
-            m.box(b, (ax + 0.4 + i * 1.5, 14.4, -3.3), (1.0, 1.6, 1.0), black)  # claws
-    # neck and head (taller torso, broad bald squid skull)
-    m.box("head", (-3.4, 39.6, -2.8), (6.8, 1.6, 5.6), green_d)
-    m.box("head", (-5.2, 40.4, -4.6), (10.4, 9.0, 9.2), green)
-    m.box("head", (-4.8, 49.4, -4.2), (9.6, 1.8, 8.4), green)  # dome
-    m.box("head", (-3.6, 51.2, -3.2), (7.2, 1.6, 6.4), green)
-    m.box("head", (-1.6, 52.8, -2.0), (3.2, 1.0, 4.0), green_d)  # crest
-    m.box("head", (-5.3, 46.2, -5.2), (10.6, 1.6, 1.0), green_d)  # brow ridge
-    m.sym("head", "head", (0.8, 43.0, -4.9), (3.2, 3.2, 0.4), flat("1f4214", 0.03))  # sockets
-    m.sym("head", "head", (1.1, 43.6, -5.15), (2.6, 1.8, 0.3), glow(RED, RED_HOT), ao=False)  # eyes
-    m.box("head", (-3.4, 41.4, -4.8), (6.8, 2.0, 0.3), flat("1a1410", 0.02))  # mouth hole
-    # squid beard: five tentacles hanging from the mouth, front-most in the middle
-    for x, ln in ((-4.4, 9.0), (-2.4, 12.0), (-0.1, 14.0), (2.1, 12.0), (4.2, 9.0)):
-        m.box("tentacles", (x - 0.2, 43.0 - ln * 0.5, -5.9), (2.2, ln * 0.5, 2.2), green_d)
-        m.box("tentacles", (x + 0.1, 43.0 - ln * 0.85, -5.7), (1.6, ln * 0.35 + 0.1, 1.8), green)
-        m.box("tentacles", (x + 0.3, 43.0 - ln - 0.9, -5.5), (1.1, ln * 0.15 + 1.0, 1.4), green_d)
+            m.box(fb, (ax + 0.4 + i * 1.7, 13.8, -3.7), (1.2, 2.0, 1.2), black)  # claws
+    # neck and head: broad bald squid skull, heavy brow, red slit eyes
+    m.box("head", (-3.6, 39.6, -3.0), (7.2, 1.6, 6.0), green_d)
+    m.box("head", (-5.4, 40.4, -4.8), (10.8, 9.0, 9.6), green)
+    m.box("head", (-5.0, 49.4, -4.4), (10.0, 1.8, 8.8), green)  # dome
+    m.box("head", (-3.8, 51.2, -3.4), (7.6, 1.6, 6.8), green)
+    m.box("head", (-1.6, 52.8, -2.2), (3.2, 1.0, 4.4), green_d)  # crest
+    m.box("head", (-5.6, 46.2, -5.5), (11.2, 1.8, 1.0), green_d)  # brow ridge
+    m.sym("head", "head", (0.8, 43.2, -5.1), (3.6, 3.4, 0.4), flat("1f4214", 0.03))  # sockets
+    m.sym("head", "head", (1.1, 43.8, -5.35), (3.0, 1.9, 0.3), glow(RED, RED_HOT), ao=False)  # eyes
+    m.box("head", (-4.4, 40.6, -5.2), (8.8, 2.8, 0.5), green_d)  # lip pad around the mouth
+    m.box("head", (-3.6, 41.4, -5.5), (7.2, 1.6, 0.3), flat("1a1410", 0.02))  # mouth hole
+    # squid beard: seven chained tentacles hanging from the mouth, longest in the middle
+    for i, (x, ln) in enumerate(VILGAX_TENTACLES):
+        seg = ln / 3.0
+        a, b, c = vilgax_tentacle_bones()[i]
+        m.bone(a, (x, TENTACLE_TOP, -5.6), "head")
+        m.bone(b, (x, TENTACLE_TOP - seg, -5.6), a)
+        m.bone(c, (x, TENTACLE_TOP - 2 * seg, -5.6), b)
+        w = 2.2 if abs(x) < 5 else 1.8
+        m.box(a, (x - w / 2, TENTACLE_TOP - seg, -6.6), (w, seg + 0.1, w), green_d)
+        m.box(b, (x - w * 0.4, TENTACLE_TOP - 2 * seg, -6.5), (w * 0.8, seg + 0.1, w * 0.8), green)
+        m.box(c, (x - w * 0.3, TENTACLE_TOP - 3 * seg - 0.8, -6.4), (w * 0.6, seg + 0.9, w * 0.6), green_d)
     return m
 
 
