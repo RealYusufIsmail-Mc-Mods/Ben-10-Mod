@@ -47,6 +47,15 @@ Run `gui_base.py` before `export.py` if the dial PNG doesn't exist yet. `export.
 
 The watch's item model is `builtin/entity`, so `client/renderer/OmnitrixWatchItemRenderer` (a `GeoItemRenderer`) draws a flat quad with `omnitrix_watch_icon.png` for the GUI, GROUND and FIXED contexts and the GeckoLib model for everything else. If the icon texture is missing it falls back to the 3D model. Both loaders create this renderer; no extra baked model is registered, so there is no loader-specific model loading code.
 
+## Tool textures (#140)
+
+`python3 tools/item-icons/tools.py` (numpy and Pillow) writes the 17 tool textures: ASCALON (`sword`), `heatblast_sword`, `axe`, and the black_diamond, imperium and infinitum sets. It is deterministic and re-runnable because it never reads its own output: the original 16x16 PNGs live in `tools/item-icons/tool-src/` and are the source of every silhouette and palette. To change a tool's design, edit its PNG in `tool-src/`, not the shipped one.
+
+- 15 tools stay 16x16. Their palette is snapped to a small ramp, orphan pixels are removed, edges facing up or left get a rim light and edges facing down or right a shade (light from the top-left), and every handle uses one shared brown ramp with a dark end cap.
+- ASCALON and the Heatblast Sword are 32x32. The blade comes from the upscaled source silhouette (Scale2x) and is shaded one diagonal line at a time: light edge, fuller groove, shaded edge. The guard, grip and pommel are drawn on the same layout as the source with rim light, shade, wrap lines and a gem, and a 1px outline is rebuilt around the whole sword. The Heatblast fuller runs hotter (yellow-orange) toward the guard.
+- The 32x32 swords are held about 1.4x larger. `ModItemModelProvider.bigTool` sets the four held transforms in the item model `display` block (scale is vanilla handheld times 1.4, translation shifted so the hilt stays in the hand); GUI, ground and fixed transforms come from `item/handheld`, so the icon still reads at 1x. Run `:forge:runData` after changing it. Check the hold in `runClient`, first and third person.
+- `python3 tools/item-icons/tools_sheet.py --out FILE` builds the before/after sheet (1x, 2x, 8x) for a PR.
+
 ## Bosses, mobs and boss-progression items
 
 Vilgax, the Vilgax drone, Zs'Skayr, the Null Void prisoner and the 2.1 Null Void mobs (Null Guardian, Lepidopterran scout, prison warden) use the same engine. Their models are in `tools/alien-gen/creatures.py` (`CREATURES`), their animations in `tools/alien-gen/export_creatures.py`. Paths and animation names follow the asset contract: `geo/entity/<id>.geo.json`, `animations/entity/<id>.animation.json`, `textures/entity/<id>.png` and `<id>_glowmask.png`. The aliens and Omnitrix files are never touched by this exporter.

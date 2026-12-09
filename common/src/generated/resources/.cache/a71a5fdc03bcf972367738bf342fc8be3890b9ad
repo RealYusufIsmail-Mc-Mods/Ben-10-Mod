@@ -1,4 +1,4 @@
-// 1.20.1	2026-10-14T23:41:17.955559	Item Models: bentenmod
+// 1.20.1	2026-12-09T10:04:25.528254	Item Models: bentenmod
 28a0aa00149acfbb2e0427267cd325dc8f8b34ce assets/bentenmod/models/item/axe.json
 e1374325b4dd1ef3765d0b62a69cc7dcb64c7245 assets/bentenmod/models/item/black_diamond.json
 4edc58fc2d6525b016e3fa31fd7f5adfbc78edfe assets/bentenmod/models/item/black_diamond_axe.json
@@ -27,7 +27,7 @@ c1cddd794487ead429d296bcaaf3034ed9258fae assets/bentenmod/models/item/heatblast_
 3c9dfbc46e039d6b23f20300c6c40bbeadba8bde assets/bentenmod/models/item/heatblast_chestplate.json
 9b9b7c366532c15f4dc67254880f436038f0f8f1 assets/bentenmod/models/item/heatblast_helmet.json
 1bdcd2d62a033fa84a57ed546c1b94b114a2ca13 assets/bentenmod/models/item/heatblast_leggings.json
-d77fc277c4354416ade1b5767268a0bd35589975 assets/bentenmod/models/item/heatblast_sword.json
+f0c3c9bf84b1d08c88c291894a96b5e2f22c6436 assets/bentenmod/models/item/heatblast_sword.json
 bcea948b5132fb03d753a14ce8074e271ebdd7e1 assets/bentenmod/models/item/helmet.json
 d7b66a4642afe12609682d04d6beee149e4558a0 assets/bentenmod/models/item/imperium.json
 c5b5c8ff43059747fd2f48ba2746f3d9f288baae assets/bentenmod/models/item/imperium_axe.json
@@ -73,7 +73,7 @@ efedca6e584ab9c86db9199db9c64d4b5e793ef5 assets/bentenmod/models/item/raw_imperi
 47360ce0e489b0764d6c5cdc6205ccc2e64c453a assets/bentenmod/models/item/ruby.json
 2c08774a9077cec3ce45a5f698659039bbbe35c0 assets/bentenmod/models/item/ruby_apple.json
 c89274d6eb7cb783e8fdcfcf73436b0d18db80e3 assets/bentenmod/models/item/speed.json
-a9012e5e8bf9169647dd9cf9d31fa0e48be26d52 assets/bentenmod/models/item/sword.json
+27e6654c7cf457d1461b4dc7fc97b598b9b4d9f8 assets/bentenmod/models/item/sword.json
 29472a1b3d3440cc0cdc7f8382e7f75f53de91ec assets/bentenmod/models/item/taydenite.json
 5b0cabb84f53a289c965cb7cbeb9da5c2e552577 assets/bentenmod/models/item/vilgax_beacon.json
 5a22087255b11538d7ae04084c3f1b85deb1a97c assets/bentenmod/models/item/vilgax_core.json
