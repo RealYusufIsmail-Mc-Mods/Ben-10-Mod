@@ -125,7 +125,7 @@ def vilgax():
     melee = {  # overhead right-fist smash: wind-up 0.5 s, strike 0.1 s, recovery 0.6 s
         "pelvis": {"position": kf((0, z3), (0.18, (0, -1.4, 0)), (0.5, (0, -1.0, 0)), (0.6, (0, -2.0, 0)),
                                   (0.75, (0, -1.6, 0)), (1.2, z3)),
-                   "rotation": rot((0, z3), (0.5, (0, -10, 0)), (0.6, (0, 12, 0)), (0.75, (0, 10, 0)), (1.2, z3))},
+                   "rotation": kf((0, z3), (0.5, (0, -10, 0)), (0.6, (0, 12, 0)), (0.75, (0, 10, 0)), (1.2, z3))},
         "body": rot((0, z3), (0.18, (3, -4, 0)), (0.46, (-12, -26, 0)), (0.5, (-13, -28, 0)),
                     (0.6, (22, 20, 0)), (0.75, (20, 18, 0)), (1.2, z3)),
         "head": rot((0, z3), (0.46, (-10, -8, 0)), (0.5, (-10, -8, 0)), (0.6, (16, 8, 0)), (0.75, (14, 6, 0)), (1.2, z3)),
@@ -814,10 +814,189 @@ def techadon():
             "stomp": (1.3, False, stomp), "hurt": (0.4, False, hurt)}
 
 
+def mutant_frog():
+    z3 = (0, 0, 0)
+    h3 = (1, 1, 1)
+    hide = (1, 1, 0.001)  # the tongue rests inside the mouth: scaled flat along Z
+    # Hop: a 0.6 s cycle (the entity hops every 12 ticks while it walks). The legs fold in the
+    # crouch at the end of the cycle, kick back to launch, then tuck for the landing.
+    H = 0.6
+
+    def leg(u):
+        return (5 + 30 * np.cos(2 * np.pi * (u - 0.3)), 0, 0)
+
+    hop = {
+        "body": {"position": track(H, lambda u: (0, 2.0 * np.sin(np.pi * u), 0)),
+                 "rotation": track(H, lambda u: (-12 * sw(u, 1, 0.0), 0, 1.5 * sw(u, 1, 0.25)))},
+        "head": {"rotation": track(H, lambda u: (6 * sw(u, 1, 0.0), 0, 0))},
+        "right_leg": {"rotation": track(H, leg)},
+        "left_leg": {"rotation": track(H, leg)},
+        "right_foot": {"rotation": track(H, lambda u: (20 * np.cos(2 * np.pi * (u - 0.55)), 0, 0))},
+        "left_foot": {"rotation": track(H, lambda u: (20 * np.cos(2 * np.pi * (u - 0.55)), 0, 0))},
+        "right_arm": {"rotation": track(H, lambda u: (-20 * np.cos(2 * np.pi * (u - 0.3)), 0, 0))},
+        "left_arm": {"rotation": track(H, lambda u: (-20 * np.cos(2 * np.pi * (u - 0.3)), 0, 0))},
+        "throat": {"scale": track(H, lambda u: (1, 1 + 0.15 * max(0.0, np.sin(2 * np.pi * u)), 1))},
+        "tongue": {"scale": kf((0, hide), (H, hide))},
+    }
+    L = 2.0
+    idle = {  # a slow breath, the throat sac pulsing, the head drifting
+        "body": {"position": track(L, lambda u: (0, 0.2 * sw(u, 1), 0)),
+                 "rotation": track(L, lambda u: (0.8 * sw(u, 1, 0.2), 1.5 * sw(u, 1), 0))},
+        "head": {"rotation": track(L, lambda u: (1.5 * sw(u, 1, 0.3), 5 * sw(u, 1, 0.05), 0))},
+        "throat": {"scale": track(L, lambda u: (1, 1 + 0.22 * (0.5 + 0.5 * sw(u, 2, -0.25)),
+                                                1 + 0.45 * (0.5 + 0.5 * sw(u, 2, -0.25))))},
+        "right_leg": {"rotation": track(L, lambda u: (-6, 0, 0))},
+        "left_leg": {"rotation": track(L, lambda u: (-6, 0, 0))},
+        "right_arm": {"rotation": track(L, lambda u: (0.6 * sw(u, 1, 0.1), 0, 0))},
+        "left_arm": {"rotation": track(L, lambda u: (0.6 * sw(u, 1, 0.6), 0, 0))},
+        "tongue": {"scale": kf((0, hide), (L, hide))},
+    }
+    # Leap: wind-up 0.6 s (a deep crouch, the arms swing back and the throat swells), strike at
+    # 0.6 s (the legs kick out and the body launches), flight and landing to 1.2 s, then recovery.
+    leap = {
+        "body": {"rotation": kf((0, z3), (0.55, (-8, 0, 0)), (0.6, (-8, 0, 0)), (0.7, (-26, 0, 0)),
+                                 (0.85, (-8, 0, 0)), (1.1, (14, 0, 0)), (1.2, (10, 0, 0)), (1.7, z3)),
+                 "position": kf((0, z3), (0.55, (0, -2.6, 0)), (0.6, (0, -2.6, 0)), (0.7, (0, 1.0, 0)),
+                                (0.85, (0, 2.2, 0)), (1.1, (0, 0.4, 0)), (1.2, (0, -2.0, 0)), (1.7, z3))},
+        "head": rot((0, z3), (0.6, (8, 0, 0)), (0.7, (-16, 0, 0)), (1.1, (10, 0, 0)), (1.7, z3)),
+        "right_leg": rot((0, z3), (0.5, (-50, 0, 0)), (0.6, (-52, 0, 0)), (0.68, (55, 0, 0)),
+                         (0.9, (40, 0, 0)), (1.1, (-10, 0, 0)), (1.2, (-40, 0, 0)), (1.7, z3)),
+        "left_leg": rot((0, z3), (0.5, (-50, 0, 0)), (0.6, (-52, 0, 0)), (0.68, (55, 0, 0)),
+                        (0.9, (40, 0, 0)), (1.1, (-10, 0, 0)), (1.2, (-40, 0, 0)), (1.7, z3)),
+        "right_foot": rot((0, z3), (0.6, (30, 0, 0)), (0.68, (-40, 0, 0)), (1.1, (10, 0, 0)),
+                          (1.2, (40, 0, 0)), (1.7, z3)),
+        "left_foot": rot((0, z3), (0.6, (30, 0, 0)), (0.68, (-40, 0, 0)), (1.1, (10, 0, 0)),
+                         (1.2, (40, 0, 0)), (1.7, z3)),
+        "right_arm": rot((0, z3), (0.55, (35, 0, 0)), (0.6, (35, 0, 0)), (0.7, (-60, 0, 0)),
+                         (0.95, (-30, 0, 0)), (1.15, (-50, 0, 0)), (1.2, (-30, 0, 0)), (1.7, z3)),
+        "left_arm": rot((0, z3), (0.55, (35, 0, 0)), (0.6, (35, 0, 0)), (0.7, (-60, 0, 0)),
+                        (0.95, (-30, 0, 0)), (1.15, (-50, 0, 0)), (1.2, (-30, 0, 0)), (1.7, z3)),
+        "throat": {"scale": kf((0, h3), (0.55, (1, 1.5, 1.8)), (0.62, (1, 1.2, 1.3)), (1.7, h3))},
+        "tongue": {"scale": kf((0, hide), (1.7, hide))},
+    }
+    # Tongue: wind-up 0.5 s (rears up, the throat swells, the mouth is still shut), strike at
+    # 0.5 s (the tongue shoots out along Z and the head snaps forward), retracts by 0.9 s.
+    tongue = {
+        "body": {"rotation": kf((0, z3), (0.4, (-10, 0, 0)), (0.5, (-12, 0, 0)), (0.58, (6, 0, 0)), (1.1, z3)),
+                 "position": kf((0, z3), (0.4, (0, -1.2, 0)), (0.5, (0, -1.2, 0)), (0.6, (0, -0.2, 0)),
+                                (1.1, z3))},
+        "head": rot((0, z3), (0.4, (-18, 0, 0)), (0.5, (-20, 0, 0)), (0.56, (4, 0, 0)), (1.1, z3)),
+        "right_leg": rot((0, z3), (0.4, (-12, 0, 0)), (0.6, (-12, 0, 0)), (1.1, z3)),
+        "left_leg": rot((0, z3), (0.4, (-12, 0, 0)), (0.6, (-12, 0, 0)), (1.1, z3)),
+        "right_arm": rot((0, z3), (0.5, (10, 0, 0)), (1.1, z3)),
+        "left_arm": rot((0, z3), (0.5, (10, 0, 0)), (1.1, z3)),
+        "throat": {"scale": kf((0, h3), (0.45, (1, 1.5, 1.6)), (0.58, (1, 0.7, 0.7)), (1.1, h3))},
+        "tongue": {"scale": kf((0, hide), (0.5, hide), (0.56, (1, 1, 6.0)), (0.66, (1, 1, 6.0)),
+                               (0.9, hide), (1.1, hide))},
+    }
+    hurt = {
+        "body": rot((0, z3), (0.08, (-8, 0, 3)), (0.4, z3)),
+        "head": rot((0, z3), (0.08, (-10, 6, 0)), (0.4, z3)),
+        "throat": {"scale": kf((0, h3), (0.08, (1, 1.3, 1.4)), (0.4, h3))},
+        "tongue": {"scale": kf((0, hide), (0.4, hide))},
+    }
+    return {"idle": (L, True, idle), "hop": (H, True, hop), "leap": (1.7, False, leap),
+            "tongue": (1.1, False, tongue), "hurt": (0.4, False, hurt)}
+
+
+def mutant_bat():
+    z3 = (0, 0, 0)
+
+    def flap(L, n, amp, tip=1.3, lag=0.1, steps=16):
+        """Both wings and tips beating n times across the clip (positive amp = up-stroke first)."""
+        return {
+            "right_wing": {"rotation": track(L, lambda u: (0, 0, -amp * sw(u, n, 0.0)), steps)},
+            "left_wing": {"rotation": track(L, lambda u: (0, 0, amp * sw(u, n, 0.0)), steps)},
+            "right_tip": {"rotation": track(L, lambda u: (0, 0, -amp * tip * sw(u, n, -lag)), steps)},
+            "left_tip": {"rotation": track(L, lambda u: (0, 0, amp * tip * sw(u, n, -lag)), steps)},
+        }
+    L = 1.2
+    idle = {  # hovering: a steady wingbeat, the body bobbing against it, the jaw twitching
+        "body": {"position": track(L, lambda u: (0, -0.6 * sw(u, 2, 0.0), 0)),
+                 "rotation": track(L, lambda u: (4 + 2 * sw(u, 2, 0.2), 0, 2 * sw(u, 1, 0.3)))},
+        "head": {"rotation": track(L, lambda u: (1.5 * sw(u, 2, 0.4), 8 * sw(u, 1, 0.1), 0))},
+        "jaw": {"rotation": track(L, lambda u: (3 + 3 * sw(u, 3, 0.0), 0, 0))},
+        "right_leg": {"rotation": track(L, lambda u: (-10 + 4 * sw(u, 2, 0.5), 0, 0))},
+        "left_leg": {"rotation": track(L, lambda u: (-10 + 4 * sw(u, 2, 0.5), 0, 0))},
+        **flap(L, 2, 26),
+    }
+    F = 0.5
+    fly = {  # fast flight: a nose-down body, quick full wingbeats, the claws tucked back
+        "body": {"position": track(F, lambda u: (0, -0.8 * sw(u, 1, 0.0), 0)),
+                 "rotation": track(F, lambda u: (12 + 2 * sw(u, 1, 0.25), 0, 1.5 * sw(u, 1, 0.1)))},
+        "head": {"rotation": track(F, lambda u: (-8 + 1.5 * sw(u, 1, 0.3), 0, 0))},
+        "jaw": {"rotation": kf((0, (2, 0, 0)), (F, (2, 0, 0)))},
+        "right_leg": {"rotation": kf((0, (45, 0, 0)), (F, (45, 0, 0)))},
+        "left_leg": {"rotation": kf((0, (45, 0, 0)), (F, (45, 0, 0)))},
+        **flap(F, 1, 38, tip=1.3, lag=0.12),
+    }
+    # Swoop: wind-up 0.5 s (the bat rears up, wings thrown high and fluttering, claws curled),
+    # strike at 0.5 s (a steep dive: nose down, wings swept back, claws thrown forward),
+    # recovery to 1.1 s.
+    swoop = {
+        "body": {"rotation": kf((0, (4, 0, 0)), (0.25, (-30, 0, 0)), (0.46, (-36, 0, 0)), (0.5, (-36, 0, 0)),
+                                 (0.6, (62, 0, 0)), (0.8, (40, 0, 0)), (1.1, (4, 0, 0))),
+                 "position": kf((0, z3), (0.46, (0, 2.0, 0)), (0.5, (0, 2.0, 0)), (0.6, (0, -2.0, 0)),
+                                (1.1, z3))},
+        "head": rot((0, z3), (0.46, (-12, 0, 0)), (0.5, (-12, 0, 0)), (0.6, (16, 0, 0)), (1.1, z3)),
+        "jaw": rot((0, (3, 0, 0)), (0.5, (3, 0, 0)), (0.6, (38, 0, 0)), (0.85, (20, 0, 0)), (1.1, (3, 0, 0))),
+        "right_leg": rot((0, (-10, 0, 0)), (0.46, (30, 0, 0)), (0.5, (30, 0, 0)), (0.6, (-70, 0, 0)),
+                         (0.85, (-50, 0, 0)), (1.1, (-10, 0, 0))),
+        "left_leg": rot((0, (-10, 0, 0)), (0.46, (30, 0, 0)), (0.5, (30, 0, 0)), (0.6, (-70, 0, 0)),
+                        (0.85, (-50, 0, 0)), (1.1, (-10, 0, 0))),
+        "right_wing": {"rotation": kf((0, z3), (0.12, (0, 0, -46)), (0.22, (0, 0, -20)), (0.32, (0, 0, -52)),
+                                      (0.42, (0, 0, -28)), (0.5, (0, 0, -52)), (0.6, (0, -34, 34)),
+                                      (0.85, (0, -20, 22)), (1.1, z3))},
+        "left_wing": {"rotation": kf((0, z3), (0.12, (0, 0, 46)), (0.22, (0, 0, 20)), (0.32, (0, 0, 52)),
+                                     (0.42, (0, 0, 28)), (0.5, (0, 0, 52)), (0.6, (0, 34, -34)),
+                                     (0.85, (0, 20, -22)), (1.1, z3))},
+        "right_tip": {"rotation": kf((0, z3), (0.12, (0, 0, -60)), (0.22, (0, 0, -24)), (0.32, (0, 0, -64)),
+                                     (0.42, (0, 0, -34)), (0.5, (0, 0, -64)), (0.6, (0, 0, 58)),
+                                     (0.85, (0, 0, 36)), (1.1, z3))},
+        "left_tip": {"rotation": kf((0, z3), (0.12, (0, 0, 60)), (0.22, (0, 0, 24)), (0.32, (0, 0, 64)),
+                                    (0.42, (0, 0, 34)), (0.5, (0, 0, 64)), (0.6, (0, 0, -58)),
+                                    (0.85, (0, 0, -36)), (1.1, z3))},
+    }
+    # Screech: wind-up 0.7 s (the head rears back, the jaw yawns, the wings flare wide), strike at
+    # 0.7 s (the head snaps forward, the jaw gapes and the whole body shudders), recovery to 1.4 s.
+    SC = 1.4
+
+    def ramp(t):
+        return min(1.0, t / 0.6) * (1 - max(0.0, (t - 1.1) / 0.3))
+
+    def quiver(t, amp, period):
+        return amp * np.sin(2 * np.pi * t / period) if 0.7 <= t < 1.1 else 0.0
+
+    screech = {
+        "body": {"rotation": kf((0, (4, 0, 0)), (0.6, (-16, 0, 0)), (0.7, (-16, 0, 0)), (0.78, (-6, 0, 0)),
+                                 (1.4, (4, 0, 0))),
+                 "position": tt(SC, lambda t: (quiver(t, 0.5, 0.07), quiver(t, 0.3, 0.09), 0), 28)},
+        "head": rot((0, z3), (0.6, (-30, 0, 0)), (0.7, (-32, 0, 0)), (0.78, (10, 0, 0)), (1.1, (4, 0, 0)), (1.4, z3)),
+        "jaw": rot((0, (3, 0, 0)), (0.3, (14, 0, 0)), (0.6, (36, 0, 0)), (0.7, (44, 0, 0)), (1.1, (40, 0, 0)),
+                   (1.4, (3, 0, 0))),
+        "right_leg": rot((0, (-10, 0, 0)), (0.7, (10, 0, 0)), (1.4, (-10, 0, 0))),
+        "left_leg": rot((0, (-10, 0, 0)), (0.7, (10, 0, 0)), (1.4, (-10, 0, 0))),
+        "right_wing": {"rotation": tt(SC, lambda t: (0, -8 * ramp(t), -(30 * ramp(t) + quiver(t, 7, 0.08))), 28)},
+        "left_wing": {"rotation": tt(SC, lambda t: (0, 8 * ramp(t), 30 * ramp(t) + quiver(t, 7, 0.08)), 28)},
+        "right_tip": {"rotation": tt(SC, lambda t: (0, 0, -24 * ramp(t)), 28)},
+        "left_tip": {"rotation": tt(SC, lambda t: (0, 0, 24 * ramp(t)), 28)},
+    }
+    hurt = {
+        "body": rot((0, (4, 0, 0)), (0.08, (-10, 0, 4)), (0.4, (4, 0, 0))),
+        "head": rot((0, z3), (0.08, (-12, 8, 0)), (0.4, z3)),
+        "jaw": rot((0, (3, 0, 0)), (0.08, (30, 0, 0)), (0.4, (3, 0, 0))),
+        "right_wing": rot((0, z3), (0.08, (0, 0, -30)), (0.4, z3)),
+        "left_wing": rot((0, z3), (0.08, (0, 0, 30)), (0.4, z3)),
+    }
+    return {"idle": (L, True, idle), "fly": (F, True, fly), "swoop": (1.1, False, swoop),
+            "screech": (SC, False, screech), "hurt": (0.4, False, hurt)}
+
+
 ANIMATIONS = {"kraab": kraab, "vilgax": vilgax, "vilgax_drone": vilgax_drone, "zs_skayr": zs_skayr,
               "null_void_prisoner": null_void_prisoner, "null_guardian": null_guardian,
               "lepidopterran": lepidopterran, "prison_warden": prison_warden,
-              "omnitrix_cow": omnitrix_cow, "forever_knight": forever_knight, "techadon": techadon}
+              "omnitrix_cow": omnitrix_cow, "forever_knight": forever_knight, "techadon": techadon,
+              "mutant_frog": mutant_frog, "mutant_bat": mutant_bat}
 
 
 def anim_json(name, spec):

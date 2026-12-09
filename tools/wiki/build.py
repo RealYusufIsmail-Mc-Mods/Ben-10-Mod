@@ -1265,6 +1265,7 @@ class WikiBuilder:
         content += self.render_omnitrix_cow()
         content += self.render_forever_knights()
         content += self.render_techadon()
+        content += self.render_animos_mutants()
         return self.page("Bosses", "Boss health, attacks, drops, and how to find or summon each encounter.", "bosses", content)
 
     def render_omnitrix_cow(self) -> str:
@@ -1309,6 +1310,32 @@ class WikiBuilder:
   <h2 class="section-heading">Techadon</h2>
   <p class="article-copy">A heavy combat robot with dark gunmetal plates and one red visor. It is slow ({health:g} health, {armor:g} armour, almost immune to knockback) and has two attacks, each with a clear wind-up. The <strong>arm cannon</strong> raises and charges for 0.8 seconds, then fires an energy bolt for about 8 damage at a target it can see, so break line of sight when the arm lifts. Within four blocks it uses the <strong>stomp</strong>: it lifts a foot for 0.7 seconds, then slams it down for 10 damage and a shove within 3.5 blocks, with cracked blocks flying. It shows a boss bar while you fight it.</p>
   <p class="article-copy"><strong>Drops:</strong> {escaped(self.boss_drop_text(drops))}. The Techadon Core is guaranteed.<br><strong>Find it:</strong> very rarely in the Null Void (spawn weight 1, so the wrecked Plumber outposts there are a good place to look), and as a single monster at night in {escaped(biome_text)}. The Techadon Spawn Egg is in the creative tab.</p>
+</section>'''
+
+    def render_animos_mutants(self) -> str:
+        """Animo's mutants: stats from the entity sources, drops from the loot tables, spawns from the biome modifiers."""
+        entity_dir = COMMON / "main" / "java" / "io" / "github" / "realyusufismail" / "bentenmod" / "entity"
+        frog_source = (entity_dir / "MutantFrogEntity.java").read_text(encoding="utf-8")
+        bat_source = (entity_dir / "MutantBatEntity.java").read_text(encoding="utf-8")
+        frog_drops = self.loot_entries(self.entity_loot.get("mutant_frog", {}))
+        bat_drops = self.loot_entries(self.entity_loot.get("mutant_bat", {}))
+        frog_modifier = read_json(BIOME_MODIFIER_DIR / "add_mutant_frog_spawns.json")
+        bat_modifier = read_json(BIOME_MODIFIER_DIR / "add_mutant_bat_spawns.json")
+
+        def biome_list(modifier):
+            names = [self.name(biome) for biome in modifier["biomes"]]
+            return ", ".join(names[:-1]) + f" and {names[-1]}"
+
+        frog_spawn, bat_spawn = frog_modifier["spawners"], bat_modifier["spawners"]
+        return f'''<section class="content-section casing casing-pad" data-entity-id="bentenmod:mutant_frog">
+  <h2 class="section-heading">Mutant Frog</h2>
+  <p class="article-copy">One of Animo's mutants: a big frog with warty green and purple skin, bulging glowing eyes and a tech headset. It has {self.java_attribute(frog_source, "MAX_HEALTH"):g} health and moves in hops. It has two attacks, each with a clear wind-up. The <strong>leap</strong> starts with a 0.6 second crouch, then it pounces at a target 3 to 8 blocks away and hits for {self.java_attribute(frog_source, "ATTACK_DAMAGE"):g} damage only if it lands next to you, so step aside while it crouches. The <strong>tongue</strong> winds up for 0.5 seconds, then pulls you in and hits for 4 damage at up to 5 blocks.</p>
+  <p class="article-copy"><strong>Drops:</strong> {escaped(self.boss_drop_text(frog_drops))}. The Animo Mutagen is a rare drop of about 8 percent.<br><strong>Find it:</strong> at night in groups of {frog_spawn['minCount']} to {frog_spawn['maxCount']} in {escaped(biome_list(frog_modifier))}. The Mutant Frog Spawn Egg is in the creative tab.</p>
+</section>
+<section class="content-section casing casing-pad" data-entity-id="bentenmod:mutant_bat">
+  <h2 class="section-heading">Mutant Bat</h2>
+  <p class="article-copy">One of Animo's mutants: a big bat with leathery purple wings, glowing eyes and a tech implant. It flies, has {self.java_attribute(bat_source, "MAX_HEALTH"):g} health, and has two attacks with a wind-up. The <strong>swoop</strong> hovers for 0.5 seconds, then dives for {self.java_attribute(bat_source, "ATTACK_DAMAGE"):g} damage if you are in reach. The <strong>screech</strong> is a sonic attack: after a 0.7 second wind-up, every player within 6 blocks gets Slowness I for 3 seconds. Keep moving, and put distance between you and the bat when its jaw opens.</p>
+  <p class="article-copy"><strong>Drops:</strong> {escaped(self.boss_drop_text(bat_drops))}. The Animo Mutagen is a rare drop of about 6 percent.<br><strong>Find it:</strong> at night in groups of {bat_spawn['minCount']} to {bat_spawn['maxCount']} in {escaped(biome_list(bat_modifier))}. The cave biomes (lush caves and dripstone caves) are underground, and the deep dark is left out. The Mutant Bat Spawn Egg is in the creative tab.</p>
 </section>'''
 
     def render_advancements(self) -> str:

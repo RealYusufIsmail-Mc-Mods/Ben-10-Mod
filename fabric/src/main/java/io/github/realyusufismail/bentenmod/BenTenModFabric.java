@@ -19,6 +19,8 @@ import io.github.realyusufismail.bentenmod.ability.AbilityTicker;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
 import io.github.realyusufismail.bentenmod.data.CodecJsonReloadListener;
 import io.github.realyusufismail.bentenmod.entity.ForeverKnightSpawns;
+import io.github.realyusufismail.bentenmod.entity.MutantBatSpawns;
+import io.github.realyusufismail.bentenmod.entity.MutantFrogSpawns;
 import io.github.realyusufismail.bentenmod.entity.TechadonSpawns;
 import io.github.realyusufismail.bentenmod.entity.OmnitrixCowSpawns;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixService;
@@ -164,6 +166,12 @@ public class BenTenModFabric implements ModInitializer {
         BiomeModifications.addSpawn(BiomeSelectors.includeByKey(TechadonSpawns.BIOMES),
                 net.minecraft.world.entity.MobCategory.MONSTER, EntityTypesInit.TECHADON.get(),
                 TechadonSpawns.WEIGHT, TechadonSpawns.MIN_GROUP, TechadonSpawns.MAX_GROUP);
+        BiomeModifications.addSpawn(BiomeSelectors.includeByKey(MutantFrogSpawns.BIOMES),
+                net.minecraft.world.entity.MobCategory.MONSTER, EntityTypesInit.MUTANT_FROG.get(),
+                MutantFrogSpawns.WEIGHT, MutantFrogSpawns.MIN_GROUP, MutantFrogSpawns.MAX_GROUP);
+        BiomeModifications.addSpawn(BiomeSelectors.includeByKey(MutantBatSpawns.BIOMES),
+                net.minecraft.world.entity.MobCategory.MONSTER, EntityTypesInit.MUTANT_BAT.get(),
+                MutantBatSpawns.WEIGHT, MutantBatSpawns.MIN_GROUP, MutantBatSpawns.MAX_GROUP);
         BiomeModifications.addFeature(BiomeSelectors.tag(OmnitrixCrashSiteWorldgen.BIOMES),
                 GenerationStep.Decoration.SURFACE_STRUCTURES,
                 OmnitrixCrashSiteWorldgen.PLACED_FEATURE);

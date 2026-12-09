@@ -78,6 +78,9 @@ public class ItemInit {
     /** The guaranteed drop of Techadon, the robot mini-boss. */
     public static final RegistryObject<Item> TECHADON_CORE = ITEMS.register("techadon_core",
             () -> new Item(new Item.Properties().rarity(Rarity.RARE)));
+    /** The rare drop of Animo's mutants (the mutant frog and the mutant bat). */
+    public static final RegistryObject<Item> ANIMO_MUTAGEN = ITEMS.register("animo_mutagen",
+            () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
     public static final RegistryObject<Item> CELL_KEY = register("cell_key");
     public static final RegistryObject<Item> PLUMBER_BADGE =
             ITEMS.register("plumber_badge", () -> new PlumberBadgeItem(new Item.Properties()));

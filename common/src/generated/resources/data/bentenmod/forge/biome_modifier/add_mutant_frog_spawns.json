@@ -1,0 +1,13 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": [
+    "minecraft:swamp",
+    "minecraft:mangrove_swamp"
+  ],
+  "spawners": {
+    "type": "bentenmod:mutant_frog",
+    "maxCount": 2,
+    "minCount": 1,
+    "weight": 5
+  }
+}

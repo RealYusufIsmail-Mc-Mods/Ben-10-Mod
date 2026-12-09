@@ -22,6 +22,8 @@ import io.github.realyusufismail.bentenmod.entity.DittoCloneEntity;
 import io.github.realyusufismail.bentenmod.entity.NullVoidPrisonerEntity;
 import io.github.realyusufismail.bentenmod.entity.NullGuardianEntity;
 import io.github.realyusufismail.bentenmod.entity.ForeverKnightEntity;
+import io.github.realyusufismail.bentenmod.entity.MutantBatEntity;
+import io.github.realyusufismail.bentenmod.entity.MutantFrogEntity;
 import io.github.realyusufismail.bentenmod.entity.TechadonEntity;
 import io.github.realyusufismail.bentenmod.entity.OmnitrixCowEntity;
 import io.github.realyusufismail.bentenmod.entity.LepidopterranEntity;
@@ -120,6 +122,18 @@ public class EntityTypesInit {
                         .sized(1.4F, 3.2F)
                         .clientTrackingRange(10)
                         .build(BenTenMod.MOD_ID + ":techadon"));
+    public static final RegistryObject<EntityType<MutantFrogEntity>> MUTANT_FROG =
+            ENTITY_TYPES.register("mutant_frog",
+                    () -> EntityType.Builder.of(MutantFrogEntity::new, MobCategory.MONSTER)
+                        .sized(1.2F, 1.0F)
+                        .clientTrackingRange(8)
+                        .build(BenTenMod.MOD_ID + ":mutant_frog"));
+    public static final RegistryObject<EntityType<MutantBatEntity>> MUTANT_BAT =
+            ENTITY_TYPES.register("mutant_bat",
+                    () -> EntityType.Builder.of(MutantBatEntity::new, MobCategory.MONSTER)
+                        .sized(1.0F, 0.9F)
+                        .clientTrackingRange(8)
+                        .build(BenTenMod.MOD_ID + ":mutant_bat"));
     private static final Item.Properties spawn_egg_props = new Item.Properties();
 
     // register spawn eggs
@@ -143,6 +157,14 @@ public class EntityTypesInit {
     public static final RegistryObject<Item> FOREVER_KNIGHT_SPAWN_EGG =
             ItemInit.ITEMS.register("forever_knight_spawn_egg",
                     () -> new ModSpawnEggItem(FOREVER_KNIGHT, 0x3A3F4A, 0xB81C1C, spawn_egg_props));
+
+    public static final RegistryObject<Item> MUTANT_FROG_SPAWN_EGG =
+            ItemInit.ITEMS.register("mutant_frog_spawn_egg",
+                    () -> new ModSpawnEggItem(MUTANT_FROG, 0x5C8A3C, 0x8A4FB0, spawn_egg_props));
+
+    public static final RegistryObject<Item> MUTANT_BAT_SPAWN_EGG =
+            ItemInit.ITEMS.register("mutant_bat_spawn_egg",
+                    () -> new ModSpawnEggItem(MUTANT_BAT, 0x3A2A4A, 0xFF4FD8, spawn_egg_props));
 
     private EntityTypesInit() {
         throw new IllegalStateException("Entity gen class");
