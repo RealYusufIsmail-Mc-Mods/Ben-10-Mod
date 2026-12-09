@@ -65,7 +65,10 @@ public class VilgaxEntity extends Monster implements GeoEntity {
             RawAnimation.begin().thenPlay("animation.vilgax.summon");
     private static final RawAnimation HURT = RawAnimation.begin().thenPlay("animation.vilgax.hurt");
 
-    /** Blocks per tick the walk and run clips were authored for (measured in a GameTest: 0.17 in phase one, about 0.24 with phase two's Speed). */
+    /**
+     * Blocks per tick the walk and run clips were authored for (measured in a GameTest: 0.17 in
+     * phase one, about 0.24 with phase two's Speed).
+     */
     private static final double WALK_CLIP_SPEED = 0.17;
     private static final double RUN_CLIP_SPEED = 0.24;
     /** Above this horizontal speed (blocks per tick) the run clip replaces the walk clip. */
