@@ -27,6 +27,7 @@ import net.minecraftforge.common.data.ExistingFileHelper;
 import io.github.realyusufismail.bentenmod.platform.registry.RegistryObject;
 
 import static io.github.realyusufismail.bentenmod.core.init.EntityTypesInit.CRAB_SPAWN_EGG;
+import static io.github.realyusufismail.bentenmod.core.init.EntityTypesInit.OMNITRIX_COW_SPAWN_EGG;
 import static io.github.realyusufismail.bentenmod.core.init.EntityTypesInit.VILGAX_DRONE_SPAWN_EGG;
 import static io.github.realyusufismail.bentenmod.core.init.EntityTypesInit.VILGAX_SPAWN_EGG;
 import static io.github.realyusufismail.bentenmod.core.init.ItemInit.*;
@@ -126,6 +127,8 @@ public class ModItemModelProvider extends ItemModelProvider {
             spawnEgg(VILGAX_SPAWN_EGG.get().toString());
         else if (itemAsAsString.equals(VILGAX_DRONE_SPAWN_EGG.get().toString()))
             spawnEgg(VILGAX_DRONE_SPAWN_EGG.get().toString());
+        else if (itemAsAsString.equals(OMNITRIX_COW_SPAWN_EGG.get().toString()))
+            spawnEgg(OMNITRIX_COW_SPAWN_EGG.get().toString());
         else if (itemAsAsString.equals(RAW_LEGENDARY.get().toString()))
             item(RAW_LEGENDARY.get().toString());
         else if (itemAsAsString.equals(RAW_IMPERIUM.get().toString()))

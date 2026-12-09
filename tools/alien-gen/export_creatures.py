@@ -327,9 +327,37 @@ def prison_warden():
             "summon": (1.5, False, summon)}
 
 
+def omnitrix_cow():
+    idle = {
+        "body": {"position": loop(4.0, 0.15, axis=1)},
+        "head": {"rotation": loop(4.0, 3.0, axis=1)},
+        "tail": {"rotation": loop(2.0, 7.0, axis=2)},
+    }
+    swing = 24
+    walk = {
+        "right_front_leg": {"rotation": loop(1.0, swing, axis=0, phase=0.0)},
+        "left_front_leg": {"rotation": loop(1.0, swing, axis=0, phase=0.5)},
+        "right_hind_leg": {"rotation": loop(1.0, swing, axis=0, phase=0.5)},
+        "left_hind_leg": {"rotation": loop(1.0, swing, axis=0, phase=0.0)},
+        "body": {"position": cycles(1.0, 2, 0.25, axis=1), "rotation": loop(1.0, 1.5, axis=2)},
+        "head": {"rotation": loop(1.0, 3.0, axis=0, phase=0.25)},
+        "tail": {"rotation": loop(1.0, 10.0, axis=2)},
+    }
+    # lowers the head to the grass, chews with small head bobs, then lifts it again
+    graze = {
+        "head": rot((0, (0, 0, 0)), (0.6, (62, 0, 0)), (0.9, (66, 0, 0)), (1.2, (62, 0, 0)),
+                    (1.5, (66, 0, 0)), (1.8, (62, 0, 0)), (2.1, (66, 0, 0)), (2.4, (62, 0, 0)),
+                    (3.0, (0, 0, 0))),
+        "body": rot((0, (0, 0, 0)), (0.6, (4, 0, 0)), (2.4, (4, 0, 0)), (3.0, (0, 0, 0))),
+        "tail": {"rotation": loop(3.0, 8.0, axis=2, steps=6)},
+    }
+    return {"idle": (4.0, True, idle), "walk": (1.0, True, walk), "graze": (3.0, False, graze)}
+
+
 ANIMATIONS = {"vilgax": vilgax, "vilgax_drone": vilgax_drone, "zs_skayr": zs_skayr,
               "null_void_prisoner": null_void_prisoner, "null_guardian": null_guardian,
-              "lepidopterran": lepidopterran, "prison_warden": prison_warden}
+              "lepidopterran": lepidopterran, "prison_warden": prison_warden,
+              "omnitrix_cow": omnitrix_cow}
 
 
 def anim_json(name, spec):

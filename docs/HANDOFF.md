@@ -12,6 +12,15 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 ## Done (newest first)
 
+### 2026-12-09: Omnitrix cow (#134), branch `t3/134-omnitrix-cow`
+
+- Entity `omnitrix_cow` (`OmnitrixCowEntity extends Cow`, GeckoLib), so bucket milking and wheat breeding are vanilla; `getBreedOffspring` gives an Omnitrix calf. Type is `CREATURE`, 0.9 x 1.4. Random `GrazeGoal` (about 1 in 1000 ticks, only on dirt-tag blocks) stops it and plays the `graze` clip. Model, texture and clips (`idle`, `walk`, `graze`) come from `creatures.py` / `export_creatures.py` (`omnitrix_cow`): black hide, noise-driven green patches, an Omnitrix hourglass plate on each flank, glowing green eyes. Renderer `OmnitrixCowRenderer` (calves drawn at half size) is registered in both client entry points.
+- Loot (Forge data run): Omnitrix Apple 0-2 plus looting, Enchanted Omnitrix Apple 1% (+1% per looting level), leather and beef like a cow.
+- Spawns: `OmnitrixCowSpawns` holds the biomes (plains, sunflower plains, meadow), weight 4, groups 2-3. Forge: generated `forge:add_spawns` biome modifier `add_omnitrix_cow_spawns`. Fabric: `BiomeModifications.addSpawn` in `BenTenModFabric.addOres`. Spawn placement (on ground, `Animal.checkAnimalSpawnRules`) registers through `BenTenMod.registerSpawnPlacements` with a small registrar interface: Forge via `SpawnPlacementRegisterEvent`, Fabric via `SpawnPlacements.register` (public there), so no new `IPlatformHelper` method.
+- Spawn egg (black and green) in the creative tab, lang, a new Field Guide chapter `omnitrix_cow`, and an "Omnitrix Cow" section on the wiki Bosses page (read from the loot table and biome modifier JSON).
+- GameTests on both loaders: `omnitrixCowHasAttributes`, `omnitrixCowLootDropsApples`, `omnitrixCowSpawnRulesAreRegistered` (placement type and heightmap, stone floor refused, spawner entry with weight and group size in the three biomes, absent in desert). Forge 105 and Fabric 99 tests pass.
+- Not verified: how the model, texture and the three clips look and play in game (needs `runClient` on each loader), real natural spawning rates, calf scale, and the new Field Guide page layout.
+
 ### 2026-12-09: Tool polish (#140), branch `t3/140-tool-polish`
 
 - Textures: `tools/item-icons/tools.py` regenerates all 17 tool PNGs from the originals kept in `tools/item-icons/tool-src/` (documented in docs/assets.md). 15 tools stay 16x16 with a tidier ramp, no orphan pixels, top-left light and a shared handle ramp. ASCALON and the Heatblast Sword are redrawn at 32x32 on the same silhouette, with a bevelled blade and fuller, a drawn guard, grip and pommel, and a 1px outline. `tools_sheet.py` builds the before/after sheet.
