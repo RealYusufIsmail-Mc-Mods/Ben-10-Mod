@@ -270,7 +270,8 @@ public final class GameTestChecks {
     /** A noAI Vilgax and a noAI golem two blocks apart: the golem is only hurt by the swing. */
     private static VilgaxEntity[] vilgaxAndDummy(GameTestHelper helper,
             net.minecraft.world.entity.animal.IronGolem[] dummyOut) {
-        VilgaxEntity vilgax = spawn(helper, EntityTypesInit.VILGAX_ENTITY.get(), new BlockPos(1, 2, 1));
+        VilgaxEntity vilgax =
+                spawn(helper, EntityTypesInit.VILGAX_ENTITY.get(), new BlockPos(1, 2, 1));
         var dummy = spawn(helper, EntityType.IRON_GOLEM, new BlockPos(1, 2, 3));
         vilgax.setNoAi(true);
         dummy.setNoAi(true);
@@ -283,7 +284,8 @@ public final class GameTestChecks {
         VilgaxEntity vilgax = vilgaxAndDummy(helper, dummyBox)[0];
         var dummy = dummyBox[0];
         float full = dummy.getHealth();
-        helper.assertTrue(vilgax.startMelee(dummy), "Vilgax did not start a swing at a close target");
+        helper.assertTrue(vilgax.startMelee(dummy),
+                "Vilgax did not start a swing at a close target");
         helper.assertTrue(vilgax.getAttackKind() == VilgaxEntity.AttackKind.MELEE,
                 "the melee swing is not the current attack");
         helper.assertFalse(vilgax.startMelee(dummy), "Vilgax started a second swing mid-attack");
@@ -303,8 +305,10 @@ public final class GameTestChecks {
         VilgaxEntity vilgax = vilgaxAndDummy(helper, dummyBox)[0];
         var dummy = dummyBox[0];
         float full = dummy.getHealth();
-        helper.assertTrue(vilgax.startMelee(dummy), "Vilgax did not start a swing at a close target");
-        helper.runAfterDelay(3, () -> dummy.setPos(dummy.getX() + 12.0, dummy.getY(), dummy.getZ()));
+        helper.assertTrue(vilgax.startMelee(dummy),
+                "Vilgax did not start a swing at a close target");
+        helper.runAfterDelay(3,
+                () -> dummy.setPos(dummy.getX() + 12.0, dummy.getY(), dummy.getZ()));
         helper.runAfterDelay(VilgaxEntity.AttackKind.MELEE.windUpTicks + 6, () -> {
             helper.assertTrue(dummy.getHealth() == full,
                     "the swing hurt a target that had left reach");

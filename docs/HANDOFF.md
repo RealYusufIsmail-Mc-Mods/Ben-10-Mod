@@ -12,6 +12,14 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 ## Done (newest first)
 
+### 2026-12-09: Vilgax rework (#133 part 1), branch `t3/133-vilgax-animation`
+
+- Model: Vilgax redesigned in `tools/alien-gen/creatures.py` (broader armour, layered spiked pauldrons, chest core, raised back collar, seven squid-beard tentacles). Bone hierarchy: `pelvis` > `body` > `head`, `right_arm`/`left_arm` > `*_forearm`, legs > `*_shin`, and each beard tentacle is a chain `tent<i>_a/_b/_c`. Hitbox untouched (1.4 x 3.4).
+- Clips (export_creatures.py, never hand-edited): `idle`, `walk` (0.86 s), `run` (0.84 s), `melee`, `slam`, `summon`, `hurt`. Walk and run cycles are sized to the speeds measured in a GameTest (0.17 blocks/tick phase one, about 0.24 with phase two Speed); the client scales the clip speed by real speed.
+- Attacks are a state machine in `VilgaxEntity` (`AttackKind`): melee 10 ticks wind-up + 14 recovery (damage on tick 10 only if the target is still within 3.8 blocks), slam 16 + 24 (area damage at tick 16), summon 14 + 16 (drones appear at tick 14). The server calls `triggerAnim("attack", ...)` when the wind-up starts, so the clip plays before the damage. `VilgaxAttackGoal` replaces `MeleeAttackGoal`. Three GeckoLib controllers: `move` (locomotion, speed-scaled), `attack` (triggered, layers over movement), `reaction` (hurt flinch).
+- GameTests: `vilgaxMeleeDamagesOnlyAfterWindUp`, `vilgaxMeleeCancelsWhenTargetLeavesReach`, `vilgaxSlamLandsAfterWindUp` on both loaders.
+- Not verified: how it looks and feels in game (needs `runClient` on both loaders), and the custom death clip (Vilgax still uses the vanilla death tip-over). Part 2 (other mobs) is still to do.
+
 ### 2026-12-08: Wiki animated previews and refresh (#127), branch `t3/127-wiki-animated-previews`
 - `tools/alien-gen/animate.py` renders, for all 14 aliens, a turntable, idle, walk and the special clip (Fly for Heatblast and Stinkfly, Float for Ghostfreak, Run for XLR8, Roll for Cannonbolt, Combo for Four Arms) as animated WebP (360 px, 12.5 fps) plus a PNG poster, still and review sheet, into `tools/alien-gen/out/anim/` (gitignored, CI-generated). It samples the keyframes from `export.animations(model)` and poses them through `Scene.draw`; nothing is re-authored. Engine pose is `(-rx, ry, -rz)` of a clip value, and `engine.bone_transforms` gained a `_pos` key for bone translations. Clips shorter than 0.5 s are time-stretched (run x3, roll x2.5, Four Arms combo x1.4).
 - `wiki.yaml` runs `animate.py` before `build.py`. `build.py` copies the clips into `assets/aliens/`, shows a tabbed viewer on each alien page (`<picture>` serves the poster under `prefers-reduced-motion`; `site.js` swaps stills instead of clips for those users), and falls back to the static render if the clips were not generated. Alien counts in the copy now come from the data.

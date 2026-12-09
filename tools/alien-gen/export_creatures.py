@@ -113,8 +113,10 @@ def vilgax():
         }
         clip.update(tentacle_chain(length, 2, 4.0 + lean * 0.3, 0.12, base=tent_base, sway=1.5))
         return clip
-    walk = walk_clip(1.1, 34, 36, 24, 6, 0.9, 2.5, 4)
-    run = walk_clip(0.7, 50, 52, 44, 16, 1.5, 3.0, 22)
+    # Cycle lengths: two steps of 2*1.31*sin(stride) blocks at the measured speeds (0.17 blocks/tick
+    # in phase one, 0.24 with phase two's Speed), so the feet do not slide at those speeds.
+    walk = walk_clip(0.86, 34, 36, 24, 6, 0.9, 2.5, 4)
+    run = walk_clip(0.84, 50, 52, 44, 16, 1.5, 3.0, 22)
 
     # Attacks: wind-up (anticipation) -> strike -> recovery. Timings match VilgaxEntity.
     z3 = (0, 0, 0)
@@ -170,7 +172,7 @@ def vilgax():
         "body": rot((0, z3), (0.08, (-5, 0, 0)), (0.4, z3)),
     }
     hurt.update(pose_tentacles(0.4, ((0, 0), (0.08, 22), (0.4, 0))))
-    return {"idle": (L, True, idle), "walk": (1.1, True, walk), "run": (0.7, True, run),
+    return {"idle": (L, True, idle), "walk": (0.86, True, walk), "run": (0.84, True, run),
             "melee": (1.2, False, melee), "slam": (1.6, False, slam), "summon": (1.5, False, summon),
             "hurt": (0.4, False, hurt)}
 

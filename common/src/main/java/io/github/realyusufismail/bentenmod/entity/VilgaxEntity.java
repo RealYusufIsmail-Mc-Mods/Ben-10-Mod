@@ -65,11 +65,11 @@ public class VilgaxEntity extends Monster implements GeoEntity {
             RawAnimation.begin().thenPlay("animation.vilgax.summon");
     private static final RawAnimation HURT = RawAnimation.begin().thenPlay("animation.vilgax.hurt");
 
-    /** Blocks per tick the walk and run clips were authored for (feet stop sliding at these). */
-    private static final double WALK_CLIP_SPEED = 0.2;
-    private static final double RUN_CLIP_SPEED = 0.3;
+    /** Blocks per tick the walk and run clips were authored for (measured in a GameTest: 0.17 in phase one, about 0.24 with phase two's Speed). */
+    private static final double WALK_CLIP_SPEED = 0.17;
+    private static final double RUN_CLIP_SPEED = 0.24;
     /** Above this horizontal speed (blocks per tick) the run clip replaces the walk clip. */
-    private static final double RUN_THRESHOLD = 0.25;
+    private static final double RUN_THRESHOLD = 0.2;
 
     /** Gap between the two hitboxes that starts a melee swing, and that still lets it land. */
     public static final double MELEE_START_REACH = 2.6;
@@ -83,7 +83,10 @@ public class VilgaxEntity extends Monster implements GeoEntity {
      * The wind-up and recovery lengths match the clips from tools/alien-gen/export_creatures.py.
      */
     public enum AttackKind {
-        NONE(0, 0), MELEE(10, 14), SLAM(16, 24), SUMMON(14, 16);
+        NONE(0, 0),
+        MELEE(10, 14),
+        SLAM(16, 24),
+        SUMMON(14, 16);
 
         public final int windUpTicks;
         public final int recoveryTicks;
@@ -266,12 +269,16 @@ public class VilgaxEntity extends Monster implements GeoEntity {
         return this.attackTicks;
     }
 
-    /** True when the target is close enough to start a swing (or, with a bigger reach, still hit). */
+    /**
+     * True when the target is close enough to start a swing (or, with a bigger reach, still hit).
+     */
     public boolean isInMeleeReach(LivingEntity target, double reach) {
         return getBoundingBox().inflate(reach, 0.8, reach).intersects(target.getBoundingBox());
     }
 
-    /** Starts a melee swing at the target if Vilgax is free, off cooldown and the target is close. */
+    /**
+     * Starts a melee swing at the target if Vilgax is free, off cooldown and the target is close.
+     */
     public boolean startMelee(LivingEntity target) {
         if (isAttacking() || this.meleeCooldown > 0 || target == null || !target.isAlive()
                 || !isInMeleeReach(target, MELEE_START_REACH)) {
@@ -281,7 +288,9 @@ public class VilgaxEntity extends Monster implements GeoEntity {
         return startAttack(AttackKind.MELEE);
     }
 
-    /** Begins an attack: the clip starts now on every client, the effect lands after the wind-up. */
+    /**
+     * Begins an attack: the clip starts now on every client, the effect lands after the wind-up.
+     */
     public boolean startAttack(AttackKind kind) {
         if (isAttacking() || kind == AttackKind.NONE || this.level().isClientSide
                 || this.beaconSummonDelay > 0) {
@@ -513,7 +522,9 @@ public class VilgaxEntity extends Monster implements GeoEntity {
         }
     }
 
-    /** Chases the target and starts melee swings; the swing itself is the entity's state machine. */
+    /**
+     * Chases the target and starts melee swings; the swing itself is the entity's state machine.
+     */
     private static final class VilgaxAttackGoal extends Goal {
         private final VilgaxEntity vilgax;
         private int repath;
