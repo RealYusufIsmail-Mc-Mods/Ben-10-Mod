@@ -15,6 +15,7 @@
  */
 package io.github.realyusufismail.bentenmod.omnitrix;
 
+import io.github.realyusufismail.bentenmod.advancement.OmnitrixTriggers;
 import io.github.realyusufismail.bentenmod.alien.AlienDefinition;
 import io.github.realyusufismail.bentenmod.alien.power.AlienPower;
 import io.github.realyusufismail.bentenmod.alien.power.PowerTypes;
@@ -119,6 +120,7 @@ public final class OmnitrixPowerService {
         }
         cooldowns.put(player.getUUID(), now + power.cooldownTicks());
         LAST_READY_MESSAGE.remove(player.getUUID());
+        OmnitrixTriggers.POWER_USED.trigger(player, power.type());
         return true;
     }
 

@@ -15,6 +15,7 @@
  */
 package io.github.realyusufismail.bentenmod;
 
+import io.github.realyusufismail.bentenmod.advancement.OmnitrixTriggers;
 import io.github.realyusufismail.bentenmod.alien.Aliens;
 import io.github.realyusufismail.bentenmod.armorset.ArmorSets;
 import io.github.realyusufismail.bentenmod.core.init.*;
@@ -69,6 +70,7 @@ public final class BenTenMod {
     /** Runs after registration: things that need the registered objects. */
     public static void commonSetup() {
         ModSpawnEggItem.initSpawnEggs();
+        OmnitrixTriggers.register();
     }
 
     /** Data-pack reload listeners. Each loader registers these for server data. */

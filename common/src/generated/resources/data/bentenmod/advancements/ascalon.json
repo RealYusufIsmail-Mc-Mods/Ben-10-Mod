@@ -19,7 +19,7 @@
     "description": {
       "translate": "advancements.bentenmod.ascalon.description"
     },
-    "frame": "goal",
+    "frame": "challenge",
     "hidden": false,
     "icon": {
       "item": "bentenmod:sword",
@@ -35,5 +35,8 @@
       "ascalon"
     ]
   ],
+  "rewards": {
+    "experience": 100
+  },
   "sends_telemetry_event": true
 }

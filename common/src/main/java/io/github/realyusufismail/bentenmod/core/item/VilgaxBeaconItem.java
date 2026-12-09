@@ -15,12 +15,14 @@
  */
 package io.github.realyusufismail.bentenmod.core.item;
 
+import io.github.realyusufismail.bentenmod.advancement.OmnitrixTriggers;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
@@ -73,6 +75,9 @@ public class VilgaxBeaconItem extends Item {
                 0.8, 0.2);
         level.playSound(null, spawnPos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.0F,
                 0.7F);
+        if (context.getPlayer() instanceof ServerPlayer summoner) {
+            OmnitrixTriggers.EVENT.trigger(summoner, OmnitrixTriggers.EVENT_VILGAX_SUMMONED);
+        }
         if (context.getPlayer() != null && !context.getPlayer().getAbilities().instabuild) {
             context.getItemInHand().shrink(1);
         }

@@ -1,0 +1,35 @@
+{
+  "parent": "bentenmod:story/enter_null_void",
+  "criteria": {
+    "return": {
+      "conditions": {
+        "event": "null_void_return"
+      },
+      "trigger": "bentenmod:event"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancements.bentenmod.story.return_home.description"
+    },
+    "frame": "goal",
+    "hidden": false,
+    "icon": {
+      "item": "minecraft:recovery_compass"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancements.bentenmod.story.return_home.title"
+    }
+  },
+  "requirements": [
+    [
+      "return"
+    ]
+  ],
+  "rewards": {
+    "experience": 50
+  },
+  "sends_telemetry_event": true
+}

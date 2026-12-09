@@ -35,5 +35,8 @@
       "heatblast_sword"
     ]
   ],
+  "rewards": {
+    "experience": 50
+  },
   "sends_telemetry_event": true
 }

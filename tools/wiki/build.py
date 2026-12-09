@@ -24,6 +24,7 @@ ARMOR_DIR = MAIN_RESOURCES / "data" / "bentenmod" / "armor_sets"
 LOOT_DIR = GENERATED_RESOURCES / "data" / "bentenmod" / "loot_tables"
 PLACED_DIR = GENERATED_RESOURCES / "data" / "bentenmod" / "worldgen" / "placed_feature"
 CONFIGURED_DIR = GENERATED_RESOURCES / "data" / "bentenmod" / "worldgen" / "configured_feature"
+ADVANCEMENT_DIR = GENERATED_RESOURCES / "data" / "bentenmod" / "advancements"
 WIKI_SOURCE = ROOT / "wiki"
 OUTPUT = ROOT / "build" / "wiki"
 
@@ -46,6 +47,7 @@ NAV_REFERENCE = [
     ("recipes.html", "Recipes", "recipes"),
     ("ores-and-armour.html", "Ores & armour", "ores"),
     ("null-void.html", "Null Void", "null-void"),
+    ("advancements.html", "Advancements", "advancements"),
 ]
 
 FOOTER_LINKS = [
@@ -1261,6 +1263,63 @@ class WikiBuilder:
 </section>'''
         return self.page("Bosses", "Boss health, attacks, drops, and how to find or summon each encounter.", "bosses", content)
 
+    def render_advancements(self) -> str:
+        """Both advancement tabs, read from the generated advancement JSON and the lang file."""
+        entries = {}
+        for file in sorted(ADVANCEMENT_DIR.rglob("*.json")):
+            relative = file.relative_to(ADVANCEMENT_DIR).with_suffix("").as_posix()
+            if relative.startswith("recipes/"):
+                continue
+            entries[relative] = read_json(file)
+
+        def text(component) -> str:
+            return self.lang.get(component.get("translate", ""), "") if isinstance(component, dict) else ""
+
+        def tab_of(relative: str) -> str:
+            return "story" if relative.startswith("story/") else "tech"
+
+        frame_labels = {"task": "Advancement", "goal": "Goal", "challenge": "Challenge"}
+        tabs = [
+            ("story", "Ben 10", "The Omnitrix story, from the first watch to the Null Void."),
+            ("tech", "Alien Tech", "Ores, ingots, blocks and gear, one chain per metal."),
+        ]
+        content = self.page_heading("Progress", "Advancements",
+                                    f"{len(entries)} advancements in two tabs. Challenges and goals give experience.")
+        for key, name, blurb in tabs:
+            cards = []
+            for relative, data in entries.items():
+                if tab_of(relative) != key or "display" not in data:
+                    continue
+                display = data["display"]
+                title = text(display.get("title"))
+                if not title:
+                    continue
+                frame = display.get("frame", "task")
+                details = [frame_labels.get(frame, frame.capitalize())]
+                xp = data.get("rewards", {}).get("experience", 0)
+                if xp:
+                    details.append(f"{xp} XP")
+                if display.get("hidden"):
+                    details.append("hidden until earned")
+                parent = data.get("parent")
+                if parent:
+                    parent_key = parent.split(":", 1)[-1]
+                    parent_display = entries.get(parent_key, {}).get("display", {})
+                    parent_title = text(parent_display.get("title"))
+                    if parent_title and parent_key not in ("root", "story/root"):
+                        details.append(f"after {parent_title}")
+                cards.append(f'''<article class="boss-card" data-advancement-id="bentenmod:{escaped(relative)}">
+  <h3>{escaped(title)}</h3>
+  <p>{escaped(text(display.get("description")))}</p>
+  <p class="boss-stats">{escaped(" · ".join(details))}</p>
+</article>''')
+            content += f'''<section class="content-section" id="{key}-advancements">
+  {self.section_heading(name)}
+  <p class="article-copy">{escaped(blurb)}</p>
+  <div class="boss-grid">{"".join(cards)}</div>
+</section>'''
+        return self.page("Advancements", "Every advancement in the Ben 10 and Alien Tech tabs, with what to do and the reward.", "advancements", content)
+
     def render_null_void(self) -> str:
         guide = self.lang.get("guide.bentenmod.chapter.null_void.body", "")
         fortress = self.placed.get("null_void_fortress", {})
@@ -1371,6 +1430,7 @@ class WikiBuilder:
             "ores-and-armour.html": self.render_ores_armour(),
             "bosses.html": self.render_bosses(),
             "null-void.html": self.render_null_void(),
+            "advancements.html": self.render_advancements(),
             "roadmap.html": self.render_roadmap(),
         }
         for slug, data in sorted(self.aliens.items()):

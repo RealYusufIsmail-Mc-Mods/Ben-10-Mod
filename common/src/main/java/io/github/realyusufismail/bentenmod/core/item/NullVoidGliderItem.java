@@ -15,7 +15,9 @@
  */
 package io.github.realyusufismail.bentenmod.core.item;
 
+import io.github.realyusufismail.bentenmod.advancement.OmnitrixTriggers;
 import io.github.realyusufismail.bentenmod.core.init.ItemInit;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -47,6 +49,9 @@ public class NullVoidGliderItem extends Item {
         Vec3 velocity = player.getDeltaMovement();
         player.setDeltaMovement(velocity.add(look.x * 0.014, 0.0, look.z * 0.014));
         if (player.tickCount % 20 == 0) {
+            if (player instanceof ServerPlayer serverPlayer) {
+                OmnitrixTriggers.EVENT.trigger(serverPlayer, OmnitrixTriggers.EVENT_GLIDE);
+            }
             InteractionHand hand = player.getMainHandItem() == stack ? InteractionHand.MAIN_HAND
                     : InteractionHand.OFF_HAND;
             stack.hurtAndBreak(1, player, broken -> broken.broadcastBreakEvent(hand));

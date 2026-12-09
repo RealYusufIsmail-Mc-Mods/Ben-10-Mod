@@ -76,6 +76,9 @@ public interface IPlatformHelper {
     /** Sends the owner-only screen transition that precedes Null Void dimension travel. */
     void sendPortalTravelEffect(ServerPlayer player);
 
+    /** Registers an advancement trigger. Vanilla's register method is private in common. */
+    void registerCriterion(net.minecraft.advancements.CriterionTrigger<?> trigger);
+
     /**
      * Tells the player and everyone tracking them which Four Arms move to animate (see
      * {@code FourArmsMoves.ACTION_*}).

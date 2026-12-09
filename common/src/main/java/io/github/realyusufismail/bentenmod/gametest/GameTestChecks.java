@@ -2262,6 +2262,279 @@ public final class GameTestChecks {
         helper.succeed();
     }
 
+    // ---- advancements (#141) ----
+
+    /** The 42 ids from before the overhaul, which must stay so earned progress survives. */
+    private static final String[] OLD_ADVANCEMENT_IDS = {"root", "ascalon", "black_diamond_armour",
+            "black_diamond_block", "black_diamond_ingot", "black_diamond_scrap",
+            "black_diamond_tools", "copper_block", "copper_ingot", "enchanted_omnitrix_apple",
+            "fire_apple", "fire_block", "fire_ingot", "fire_ore", "heatblast_armour",
+            "heatblast_sword", "imperium_block", "imperium_ingot", "imperium_ore", "imperium_tools",
+            "infinitum_armour", "infinitum_block", "infinitum_ingot", "infinitum_scrap",
+            "infinitum_tools", "knight_armour", "legendary_block", "legendary_ingot",
+            "legendary_ore", "omnitrix_apple", "omnitrix_block", "omnitrix_ingot", "omnitrix_ore",
+            "ruby_apple", "ruby_axe", "ruby_block", "ruby_ingot", "ruby_ore", "speed_block",
+            "speed_ingot", "upgraded_imperium_pickaxe", "xlr8_armour"};
+
+    private static final String[] STORY_ADVANCEMENT_IDS = {"story/root", "story/get_omnitrix",
+            "story/first_transformation", "story/first_scan", "story/five_aliens",
+            "story/all_aliens", "story/haymaker", "story/thunder_clap", "story/cannonbolt_roll",
+            "story/fail_safe", "story/defeat_kraab", "story/summon_vilgax", "story/defeat_vilgax",
+            "story/enter_null_void", "story/null_void_glider", "story/return_home",
+            "story/defeat_zs_skayr", "story/master_control"};
+
+    private static net.minecraft.advancements.Advancement advancement(GameTestHelper helper,
+            String path) {
+        return helper.getLevel()
+            .getServer()
+            .getAdvancements()
+            .getAdvancement(BenTenMod.getModIdAndName(path));
+    }
+
+    private static boolean advancementDone(ServerPlayer player, String path) {
+        var advancement = player.getServer()
+            .getAdvancements()
+            .getAdvancement(BenTenMod.getModIdAndName(path));
+        return advancement != null
+                && player.getAdvancements().getOrStartProgress(advancement).isDone();
+    }
+
+    private static void assertAdvancement(GameTestHelper helper, ServerPlayer player, String path) {
+        helper.assertTrue(advancement(helper, path) != null, path + " advancement is missing");
+        helper.assertTrue(advancementDone(player, path), path + " was not granted");
+    }
+
+    /** Both tabs load, every id is present, and the pre-overhaul ids are all still there. */
+    public static void advancementTreesLoad(GameTestHelper helper) {
+        for (String path : OLD_ADVANCEMENT_IDS) {
+            helper.assertTrue(advancement(helper, path) != null,
+                    "pre-overhaul advancement " + path + " is gone");
+        }
+        for (String path : STORY_ADVANCEMENT_IDS) {
+            helper.assertTrue(advancement(helper, path) != null,
+                    "story advancement " + path + " did not load");
+        }
+        for (String root : new String[] {"root", "story/root"}) {
+            var advancement = advancement(helper, root);
+            helper.assertTrue(
+                    advancement.getParent() == null && advancement.getDisplay() != null
+                            && advancement.getDisplay().getBackground() != null,
+                    root + " is not a tab root with a background");
+        }
+        for (String path : OLD_ADVANCEMENT_IDS) {
+            var advancement = advancement(helper, path);
+            if (!path.equals("root")) {
+                helper.assertTrue(advancement.getParent() != null,
+                        path + " lost its parent and became a tab root");
+            }
+        }
+        long total = helper.getLevel()
+            .getServer()
+            .getAdvancements()
+            .getAllAdvancements()
+            .stream()
+            .filter(a -> a.getId().getNamespace().equals(BenTenMod.MOD_ID)
+                    && !a.getId().getPath().startsWith("recipes/"))
+            .count();
+        helper.assertTrue(total == OLD_ADVANCEMENT_IDS.length + STORY_ADVANCEMENT_IDS.length,
+                "expected " + (OLD_ADVANCEMENT_IDS.length + STORY_ADVANCEMENT_IDS.length)
+                        + " advancements, found " + total);
+        helper.succeed();
+    }
+
+    /** Every advancement has a title and a description in the shipped en_us lang file. */
+    public static void advancementsHaveText(GameTestHelper helper) {
+        com.google.gson.JsonObject lang;
+        try (var stream =
+                GameTestChecks.class.getResourceAsStream("/assets/bentenmod/lang/en_us.json")) {
+            helper.assertTrue(stream != null, "en_us.json is not on the classpath");
+            lang = net.minecraft.util.GsonHelper.parse(
+                    new java.io.InputStreamReader(stream, java.nio.charset.StandardCharsets.UTF_8));
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+        var advancements = helper.getLevel().getServer().getAdvancements().getAllAdvancements();
+        int checked = 0;
+        for (var advancement : advancements) {
+            if (!advancement.getId().getNamespace().equals(BenTenMod.MOD_ID)
+                    || advancement.getId().getPath().startsWith("recipes/")) {
+                continue;
+            }
+            helper.assertTrue(advancement.getDisplay() != null,
+                    advancement.getId() + " has no display");
+            for (var component : new net.minecraft.network.chat.Component[] {
+                    advancement.getDisplay().getTitle(),
+                    advancement.getDisplay().getDescription()}) {
+                String key = ((net.minecraft.network.chat.contents.TranslatableContents) component
+                    .getContents()).getKey();
+                helper.assertTrue(lang.has(key) && !lang.get(key).getAsString().isBlank(),
+                        advancement.getId() + " is missing lang key " + key);
+                String text = lang.get(key).getAsString();
+                helper.assertTrue(!text.contains("  ") && !text.endsWith(" "),
+                        key + " has stray spaces");
+                if (key.endsWith(".title")) {
+                    int words = text.trim().split("\\s+").length;
+                    helper.assertTrue(words >= 1 && words <= 5,
+                            key + " should be 2-5 words, got '" + text + "'");
+                }
+            }
+            checked++;
+        }
+        helper.assertTrue(checked == OLD_ADVANCEMENT_IDS.length + STORY_ADVANCEMENT_IDS.length,
+                "checked " + checked + " advancements");
+        helper.succeed();
+    }
+
+    /** The Omnitrix hooks grant the story advancements they feed. */
+    public static void storyAdvancementsFromOmnitrixHooks(GameTestHelper helper,
+            ServerPlayer player) {
+        equipWithWatch(player);
+        ItemStack watch = new ItemStack(ItemInit.OMNITRIX_WATCH.get());
+        player.getInventory().add(watch.copy());
+        net.minecraft.advancements.CriteriaTriggers.INVENTORY_CHANGED.trigger(player,
+                player.getInventory(), watch);
+        assertAdvancement(helper, player, "story/get_omnitrix");
+
+        helper.assertFalse(advancementDone(player, "story/first_transformation"),
+                "first transformation was granted early");
+        Wolf wolf = spawn(helper, EntityType.WOLF, new BlockPos(1, 2, 1));
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.setShiftKeyDown(true);
+        OmnitrixInteractions.scanEntity(player, wolf);
+        player.setShiftKeyDown(false);
+        assertAdvancement(helper, player, "story/first_scan");
+
+        helper.assertTrue(OmnitrixService.transform(player, BenTenMod.getModIdAndName("fourarms")),
+                "Four Arms transformation failed");
+        assertAdvancement(helper, player, "story/first_transformation");
+
+        FourArmsMoves.forget(player);
+        Zombie zombie = spawn(helper, EntityType.ZOMBIE, new BlockPos(1, 2, 1));
+        zombie.setNoAi(true);
+        var hit = player.damageSources().playerAttack(player);
+        for (int i = 0; i < 4; i++) {
+            helper.assertFalse(advancementDone(player, "story/haymaker"),
+                    "haymaker granted before the fourth hit");
+            FourArmsMoves.onHurt(zombie, hit, 4.0F, 1000 + i * 10L);
+        }
+        assertAdvancement(helper, player, "story/haymaker");
+
+        helper.assertFalse(advancementDone(player, "story/thunder_clap"),
+                "thunder clap granted early");
+        helper.assertTrue(OmnitrixService.useSecondaryPower(player),
+                "Four Arms thunder clap was refused");
+        assertAdvancement(helper, player, "story/thunder_clap");
+
+        helper.assertFalse(advancementDone(player, "story/five_aliens"),
+                "five aliens granted before they were unlocked");
+        helper.assertTrue(OmnitrixService.applyMasterControl(player), "Master Control failed");
+        assertAdvancement(helper, player, "story/five_aliens");
+        assertAdvancement(helper, player, "story/all_aliens");
+        assertAdvancement(helper, player, "story/master_control");
+
+        helper.assertTrue(OmnitrixService.revert(player), "revert failed");
+        helper.assertTrue(
+                OmnitrixService.transform(player, BenTenMod.getModIdAndName("cannonbolt")),
+                "Cannonbolt transformation failed");
+        helper.assertFalse(advancementDone(player, "story/cannonbolt_roll"),
+                "cannonbolt roll granted early");
+        helper.assertTrue(OmnitrixService.usePower(player), "Cannonbolt roll was refused");
+        assertAdvancement(helper, player, "story/cannonbolt_roll");
+        OmnitrixPowerService.cancelRoll(player);
+
+        helper.assertTrue(OmnitrixService.revert(player), "revert failed");
+        helper.assertTrue(OmnitrixService.transform(player, BenTenMod.getModIdAndName("heatblast")),
+                "Heatblast transformation failed");
+        helper.assertFalse(advancementDone(player, "story/fail_safe"), "fail-safe granted early");
+        helper.assertTrue(OmnitrixService.tryFailSafe(player, player.damageSources().generic()),
+                "fail-safe did not fire");
+        assertAdvancement(helper, player, "story/fail_safe");
+        finish(helper);
+    }
+
+    /** Kills a mob through a real player hit so the kill credit and vanilla triggers run. */
+    private static void killAs(net.minecraft.world.entity.LivingEntity victim,
+            ServerPlayer player) {
+        victim.hurt(player.damageSources().playerAttack(player), victim.getMaxHealth() * 10.0F);
+        if (victim.isAlive()) {
+            victim.setLastHurtByMob(player);
+            victim.die(player.damageSources().playerAttack(player));
+        }
+    }
+
+    /** Boss kills, the beacon, the glider and the Null Void trip grant their advancements. */
+    public static void storyAdvancementsFromWorldHooks(GameTestHelper helper, ServerPlayer player,
+            boolean nullVoidDimensionLoaded) {
+        var kraab = spawn(helper, EntityTypesInit.CRAB_ENTITY.get(), new BlockPos(1, 2, 1));
+        helper.assertFalse(advancementDone(player, "story/defeat_kraab"),
+                "Kraab kill granted early");
+        killAs(kraab, player);
+        assertAdvancement(helper, player, "story/defeat_kraab");
+
+        var vilgax = spawn(helper, EntityTypesInit.VILGAX_ENTITY.get(), new BlockPos(1, 2, 1));
+        killAs(vilgax, player);
+        assertAdvancement(helper, player, "story/defeat_vilgax");
+
+        var zsSkayr = spawn(helper, EntityTypesInit.ZS_SKAYR_ENTITY.get(), new BlockPos(1, 2, 1));
+        killAs(zsSkayr, player);
+        assertAdvancement(helper, player, "story/defeat_zs_skayr");
+
+        // the beacon: needs solid ground in the Overworld
+        testFloor(helper);
+        BlockPos ground = helper.absolutePos(new BlockPos(1, 1, 1));
+        ItemStack beacon = new ItemStack(ItemInit.VILGAX_BEACON.get());
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, beacon);
+        helper.assertFalse(advancementDone(player, "story/summon_vilgax"), "summon granted early");
+        var summon = ItemInit.VILGAX_BEACON.get()
+            .useOn(new net.minecraft.world.item.context.UseOnContext(player,
+                    net.minecraft.world.InteractionHand.MAIN_HAND,
+                    new BlockHitResult(Vec3.atCenterOf(ground), Direction.UP, ground, false)));
+        helper.assertTrue(summon.consumesAction(), "Vilgax beacon was refused: " + summon);
+        assertAdvancement(helper, player, "story/summon_vilgax");
+        helper.getLevel()
+            .getEntitiesOfClass(VilgaxEntity.class,
+                    new net.minecraft.world.phys.AABB(ground).inflate(8.0))
+            .forEach(net.minecraft.world.entity.Entity::discard);
+
+        // the glider: falling with it in hand
+        ItemStack glider = new ItemStack(ItemInit.NULL_VOID_GLIDER.get());
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, glider);
+        player.setOnGround(false);
+        player.setDeltaMovement(0.0, -0.5, 0.0);
+        helper.assertFalse(advancementDone(player, "story/null_void_glider"),
+                "glider granted early");
+        glider.inventoryTick(helper.getLevel(), player, 0, true);
+        assertAdvancement(helper, player, "story/null_void_glider");
+
+        // the Null Void trip: the player has to be in the level to change dimension
+        BlockPos feet = helper.absolutePos(new BlockPos(1, 2, 1));
+        player.moveTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, 0.0F, 0.0F);
+        helper.getLevel().addNewPlayer(player);
+        helper.assertFalse(advancementDone(player, "story/enter_null_void"),
+                "Null Void entry granted early");
+        helper.assertFalse(advancementDone(player, "story/return_home"),
+                "return home granted early");
+        if (nullVoidDimensionLoaded) {
+            helper.assertTrue(NullVoidProjectorItem.transferPlayer(player),
+                    "could not enter the Null Void");
+            assertAdvancement(helper, player, "story/enter_null_void");
+            helper.assertTrue(NullVoidProjectorItem.transferPlayer(player),
+                    "could not return from the Null Void");
+        } else {
+            // Fabric's GameTest server doesn't load datapack dimensions, so fire vanilla's
+            // trigger the way the teleport does, and return through the no-return-point path
+            // (Overworld spawn).
+            net.minecraft.advancements.CriteriaTriggers.CHANGED_DIMENSION.trigger(player,
+                    net.minecraft.world.level.Level.OVERWORLD, NullVoidWorldgen.DIMENSION);
+            assertAdvancement(helper, player, "story/enter_null_void");
+            helper.assertTrue(NullVoidProjectorItem.returnPlayer(player,
+                    OmnitrixSavedData.get(helper.getLevel())), "could not return home");
+        }
+        assertAdvancement(helper, player, "story/return_home");
+        player.discard();
+        finish(helper);
+    }
+
     /**
      * Armour tests need a real server player. Vanilla's mock player doesn't work on Forge, so each
      * loader passes its own fake player (one per test, so tests can't affect each other).
