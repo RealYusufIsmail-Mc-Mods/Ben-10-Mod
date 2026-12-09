@@ -15,31 +15,29 @@
  */
 package io.github.realyusufismail.bentenmod.client.renderer;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.realyusufismail.bentenmod.BenTenMod;
-import io.github.realyusufismail.bentenmod.client.ModModelLayers;
-import io.github.realyusufismail.bentenmod.client.model.KraabModel;
 import io.github.realyusufismail.bentenmod.entity.CrabEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.ResourceLocation;
+import software.bernie.geckolib.model.DefaultedEntityGeoModel;
+import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
-public class KraabRenderer extends MobRenderer<CrabEntity, KraabModel> {
-
-    private static final ResourceLocation TEXTURES =
+/**
+ * The Kraab is a GeckoLib model (geo/entity/kraab.geo.json, written by tools/alien-gen) painted
+ * with its original hand-drawn texture.
+ */
+public class KraabRenderer extends GeoEntityRenderer<CrabEntity> {
+    private static final ResourceLocation TEXTURE =
             new ResourceLocation(BenTenMod.MOD_ID, "textures/model/entities/kraab.png");
 
-    public KraabRenderer(EntityRendererProvider.Context renderManagerIn) {
-        super(renderManagerIn, new KraabModel(renderManagerIn.bakeLayer(ModModelLayers.KRAAB)),
-                0.7f);
+    public KraabRenderer(EntityRendererProvider.Context context) {
+        super(context,
+                new DefaultedEntityGeoModel<>(new ResourceLocation(BenTenMod.MOD_ID, "kraab")) {
+                    @Override
+                    public ResourceLocation getTextureResource(CrabEntity animatable) {
+                        return TEXTURE;
+                    }
+                });
+        this.shadowRadius = 0.7F;
     }
-
-    @Override
-    public ResourceLocation getTextureLocation(CrabEntity entity) {
-        return TEXTURES;
-    }
-
-    @Override
-    protected void setupRotations(CrabEntity p_225621_1_, PoseStack p_225621_2_, float p_225621_3_,
-            float p_225621_4_, float p_225621_5_) {}
 }

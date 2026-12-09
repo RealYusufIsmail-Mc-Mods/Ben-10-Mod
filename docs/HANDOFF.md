@@ -18,6 +18,14 @@ Read this first when you start, resume, or come back from a context compaction. 
 - Models: `ModItemModelProvider.bigTool` gives the two swords 1.19x (third person) and 0.95x (first person) held scale, 1.4x vanilla, with the translation shifted to keep the hilt in the hand. The generated model JSON changed only for `sword` and `heatblast_sword`.
 - Not verified: how the hold looks in game (hilt position and size in first and third person, both hands) needs `runClient`; the translation was computed, not eyeballed.
 
+### 2026-12-09: Mob animation pass A (#133 part 2A: Kraab, drone, Zs'Skayr), branch `t3/133-mob-animation-a`
+
+- Kraab is now a GeckoLib entity: `tools/alien-gen/kraab.py` converts the old Tabula part tree (`KraabModel`, deleted along with `ModModelLayers`) to `geo/entity/kraab.geo.json` with box UVs into the original hand-drawn `textures/model/entities/kraab.png` (kept in place; `KraabRenderer` points at it). Clips: `idle`, `walk` (0.3 s scuttle, speed-scaled), `claw`, `shoot`, `hurt`.
+- Drone: new `antenna` bone (cubes and texture unchanged). Clips `idle`, `fly` (speed-scaled), `strike`, `dash`. Zs'Skayr: new `cloak` and `shawl` bones for follow-through. Clips `idle`, `fly`, `bolt` (replaces `attack`), `summon`.
+- Attack state machines (`AttackKind`, server triggers the clip at wind-up start, effect on the last wind-up tick): Kraab claw 8 + 12 ticks (damage only if still in reach, vanilla reach times 1.2), Kraab bolt 14 + 10 (bolt leaves at tick 14, aimed at the target then); drone strike 8 + 8 and dash 8 + 10 (the lunge impulse at tick 8); Zs'Skayr bolt 12 + 8 and summon 14 + 16 (prisoners appear at tick 14). Damage numbers, ranges and cooldowns are unchanged; `MeleeAttackGoal` is kept on the Kraab and drone but its swing now starts the state machine.
+- GameTests on both loaders: `kraabAttacksOnlyAfterWindUp`, `kraabBoltLeavesOnlyAfterWindUp`, `droneStrikesOnlyAfterWindUp`, `zsSkayrBoltLeavesOnlyAfterWindUp`.
+- Not verified: the look in game (needs `runClient` on both loaders): especially the Kraab geo conversion (rest-rotation signs, UVs) and the leg gait, which is a scuttle that cannot match the 0.16 blocks/tick estimate exactly. The Kraab walk speed is an estimate, not measured. The Null Void mobs are still stiff (another PR). Regenerating textures here changes the unmodified creature PNGs byte-wise (different numpy/Pillow), so the committed PNGs were kept.
+
 ### 2026-12-09: Vilgax rework (#133 part 1), branch `t3/133-vilgax-animation`
 
 - Model: Vilgax redesigned in `tools/alien-gen/creatures.py` (broader armour, layered spiked pauldrons, chest core, raised back collar, seven squid-beard tentacles). Bone hierarchy: `pelvis` > `body` > `head`, `right_arm`/`left_arm` > `*_forearm`, legs > `*_shin`, and each beard tentacle is a chain `tent<i>_a/_b/_c`. Hitbox untouched (1.4 x 3.4).

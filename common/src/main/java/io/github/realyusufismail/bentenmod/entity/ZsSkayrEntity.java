@@ -56,14 +56,38 @@ import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
+import java.util.Locale;
+
 public class ZsSkayrEntity extends Monster implements GeoEntity {
     private static final RawAnimation IDLE =
             RawAnimation.begin().thenLoop("animation.zs_skayr.idle");
     private static final RawAnimation FLY = RawAnimation.begin().thenLoop("animation.zs_skayr.fly");
-    private static final RawAnimation ATTACK =
-            RawAnimation.begin().thenPlay("animation.zs_skayr.attack");
+    private static final RawAnimation BOLT =
+            RawAnimation.begin().thenPlay("animation.zs_skayr.bolt");
     private static final RawAnimation SUMMON =
             RawAnimation.begin().thenPlay("animation.zs_skayr.summon");
+
+    /** Blocks per tick the fly clip was authored for; the clip speed follows the real speed. */
+    private static final double FLY_CLIP_SPEED = 0.12;
+
+    /**
+     * An attack is a short state machine: wind-up (the client plays the anticipation clip, nothing
+     * is fired or summoned yet), the strike on the last wind-up tick, then recovery. Lengths match
+     * the clips from tools/alien-gen/export_creatures.py.
+     */
+    public enum AttackKind {
+        NONE(0, 0),
+        BOLT(12, 8),
+        SUMMON(14, 16);
+
+        public final int windUpTicks;
+        public final int recoveryTicks;
+
+        AttackKind(int windUpTicks, int recoveryTicks) {
+            this.windUpTicks = windUpTicks;
+            this.recoveryTicks = recoveryTicks;
+        }
+    }
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final ServerBossEvent bossEvent =
@@ -72,6 +96,8 @@ public class ZsSkayrEntity extends Monster implements GeoEntity {
     private int boltCooldown = 35;
     private int summonCooldown = 600;
     private int blinkCooldown = 400;
+    private AttackKind attackKind = AttackKind.NONE;
+    private int attackTicks;
     private boolean firstSightLineSpoken;
     private boolean summonLineSpoken;
     private boolean blinkLineSpoken;
@@ -111,13 +137,92 @@ public class ZsSkayrEntity extends Monster implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "controller", 5, this::movementAnimation)
-            .triggerableAnim("attack", ATTACK)
+        controllers.add(new AnimationController<>(this, "move", 6, this::movementAnimation)
+            .setAnimationSpeedHandler(ZsSkayrEntity::locomotionSpeed));
+        controllers.add(new AnimationController<>(this, "attack", 3, state -> PlayState.STOP)
+            .triggerableAnim("bolt", BOLT)
             .triggerableAnim("summon", SUMMON));
     }
 
+    private static double speed(ZsSkayrEntity skayr) {
+        return skayr.position().distanceTo(new Vec3(skayr.xo, skayr.yo, skayr.zo));
+    }
+
+    private static double locomotionSpeed(ZsSkayrEntity skayr) {
+        double speed = speed(skayr);
+        if (speed < 0.01) {
+            return 1.0;
+        }
+        return Math.max(0.6, Math.min(1.8, speed / FLY_CLIP_SPEED));
+    }
+
     private PlayState movementAnimation(AnimationState<ZsSkayrEntity> state) {
-        return state.setAndContinue(state.isMoving() ? FLY : IDLE);
+        return state.setAndContinue(speed(this) < 0.02 ? IDLE : FLY);
+    }
+
+    public AttackKind getAttackKind() {
+        return this.attackKind;
+    }
+
+    public boolean isAttacking() {
+        return this.attackKind != AttackKind.NONE;
+    }
+
+    /**
+     * Begins an attack: the clip starts now on every client, the effect lands after the wind-up.
+     */
+    public boolean startAttack(AttackKind kind) {
+        if (isAttacking() || kind == AttackKind.NONE || this.level().isClientSide) {
+            return false;
+        }
+        this.attackKind = kind;
+        this.attackTicks = 0;
+        getNavigation().stop();
+        triggerAnim("attack", kind.name().toLowerCase(Locale.ROOT));
+        return true;
+    }
+
+    /** Starts a shadow bolt at the target: it leaves after the wind-up, not on this tick. */
+    public boolean startShadowBolt(LivingEntity target) {
+        if (isAttacking() || target == null || !target.isAlive()) {
+            return false;
+        }
+        setTarget(target);
+        return startAttack(AttackKind.BOLT);
+    }
+
+    private void tickAttack() {
+        if (this.attackKind == AttackKind.NONE) {
+            return;
+        }
+        LivingEntity target = getTarget();
+        this.attackTicks++;
+        getNavigation().stop();
+        if (this.attackKind == AttackKind.BOLT && target != null) {
+            getLookControl().setLookAt(target, 40.0F, 40.0F);
+        }
+        if (this.attackTicks == this.attackKind.windUpTicks) {
+            resolveAttack(target);
+        }
+        if (this.attackTicks >= this.attackKind.windUpTicks + this.attackKind.recoveryTicks) {
+            this.attackKind = AttackKind.NONE;
+            this.attackTicks = 0;
+        }
+    }
+
+    /** The wind-up is over: fire or summon, but a bolt only at a target that is still in sight. */
+    private void resolveAttack(LivingEntity target) {
+        switch (this.attackKind) {
+            case BOLT -> {
+                if (target != null && target.isAlive() && distanceToSqr(target) <= 1_024.0
+                        && hasLineOfSight(target)) {
+                    shootShadowBolt(target);
+                }
+            }
+            case SUMMON -> summonPrisoners();
+            default -> {
+            }
+        }
     }
 
     @Override
@@ -140,18 +245,20 @@ public class ZsSkayrEntity extends Monster implements GeoEntity {
                         "zsskayr.sighting", 2, nearest.getName());
             }
         }
-        if (--this.boltCooldown <= 0) {
+        tickAttack();
+        if (!isAttacking() && --this.boltCooldown <= 0) {
             LivingEntity target = getTarget();
             if (target != null && target.isAlive() && distanceToSqr(target) <= 1_024.0
-                    && hasLineOfSight(target)) {
-                shootShadowBolt(target);
+                    && hasLineOfSight(target) && startAttack(AttackKind.BOLT)) {
                 this.boltCooldown = 35;
             } else {
                 this.boltCooldown = 10;
             }
         }
-        if (--this.summonCooldown <= 0) {
-            summonPrisoners();
+        if (!isAttacking() && --this.summonCooldown <= 0) {
+            if (prisonerCount() < 6) {
+                startAttack(AttackKind.SUMMON);
+            }
             this.summonCooldown = 600;
         }
         if (--this.blinkCooldown <= 0) {
@@ -171,25 +278,30 @@ public class ZsSkayrEntity extends Monster implements GeoEntity {
         bolt.shoot(target.getX() - origin.x, target.getEyeY() - origin.y, target.getZ() - origin.z,
                 0.8F, 1.0F);
         this.level().addFreshEntity(bolt);
-        triggerAnim("controller", "attack");
         this.level()
             .playSound(null, blockPosition(), SoundEvents.BLAZE_SHOOT, SoundSource.HOSTILE, 0.8F,
                     0.65F);
+    }
+
+    private int prisonerCount() {
+        if (!(this.level() instanceof ServerLevel serverLevel)) {
+            return 0;
+        }
+        return (int) serverLevel
+            .getEntitiesOfClass(NullVoidPrisonerEntity.class, getBoundingBox().inflate(32))
+            .stream()
+            .filter(Entity::isAlive)
+            .count();
     }
 
     private void summonPrisoners() {
         if (!(this.level() instanceof ServerLevel serverLevel)) {
             return;
         }
-        int existing = (int) serverLevel
-            .getEntitiesOfClass(NullVoidPrisonerEntity.class, getBoundingBox().inflate(32))
-            .stream()
-            .filter(Entity::isAlive)
-            .count();
+        int existing = prisonerCount();
         if (existing >= 6) {
             return;
         }
-        triggerAnim("controller", "summon");
         if (!this.summonLineSpoken) {
             this.summonLineSpoken =
                     BossChatter.sayVariant(this, ChatFormatting.DARK_PURPLE, "zsskayr.summon", 2);

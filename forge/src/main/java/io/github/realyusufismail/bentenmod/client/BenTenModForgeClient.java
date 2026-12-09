@@ -21,7 +21,6 @@ import io.github.realyusufismail.bentenmod.omnitrix.ClientOmnitrixState;
 import io.github.realyusufismail.bentenmod.omnitrix.PowerKeyRepeat;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixFlash;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixHud;
-import io.github.realyusufismail.bentenmod.client.model.KraabModel;
 import io.github.realyusufismail.bentenmod.client.renderer.KraabRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.VilgaxDroneRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.VilgaxRenderer;
@@ -289,12 +288,6 @@ public final class BenTenModForgeClient {
         event.registerEntityRenderer(EntityTypesInit.PLUMBER_BOLT.get(), PlumberBoltRenderer::new);
         event.registerEntityRenderer(EntityTypesInit.NULL_VOID_PORTAL.get(),
                 NullVoidPortalRenderer::new);
-    }
-
-    @SubscribeEvent
-    public static void onRegisterLayerDefinitions(
-            EntityRenderersEvent.RegisterLayerDefinitions event) {
-        event.registerLayerDefinition(ModModelLayers.KRAAB, KraabModel::createLayer);
     }
 
     @SubscribeEvent

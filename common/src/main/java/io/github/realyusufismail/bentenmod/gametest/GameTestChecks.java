@@ -24,6 +24,8 @@ import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
 import io.github.realyusufismail.bentenmod.core.init.ItemInit;
 import io.github.realyusufismail.bentenmod.core.init.RecipeTypeInit;
 import io.github.realyusufismail.bentenmod.entity.DittoCloneEntity;
+import io.github.realyusufismail.bentenmod.entity.CrabEntity;
+import io.github.realyusufismail.bentenmod.entity.VilgaxDroneEntity;
 import io.github.realyusufismail.bentenmod.entity.VilgaxEntity;
 import io.github.realyusufismail.bentenmod.entity.ZsSkayrEntity;
 import io.github.realyusufismail.bentenmod.entity.BossChatter;
@@ -303,6 +305,91 @@ public final class GameTestChecks {
             helper.assertTrue(dummy.getHealth() < full, "the swing never landed after the wind-up");
             finish(helper);
         });
+    }
+
+    /**
+     * A noAI mob, and a noAI golem `dummyZ` blocks along +Z: the golem is only hurt by the attack.
+     */
+    private static <T extends net.minecraft.world.entity.Mob> T mobAndDummy(GameTestHelper helper,
+            EntityType<T> type, int dummyZ,
+            net.minecraft.world.entity.animal.IronGolem[] dummyOut) {
+        prepareArena(helper, -1, -1, 3, dummyZ + 1, 4);
+        T mob = spawn(helper, type, new BlockPos(1, 2, 1));
+        var dummy = spawn(helper, EntityType.IRON_GOLEM, new BlockPos(1, 2, dummyZ));
+        mob.setNoAi(true);
+        dummy.setNoAi(true);
+        dummyOut[0] = dummy;
+        return mob;
+    }
+
+    /**
+     * The golem is untouched until the wind-up is over, then it is hurt (`flight` ticks later at
+     * most).
+     */
+    private static void assertHurtOnlyAfterWindUp(GameTestHelper helper,
+            net.minecraft.world.entity.animal.IronGolem dummy, int windUp, int flight,
+            String what) {
+        float full = dummy.getHealth();
+        helper.runAfterDelay(1, () -> helper.assertTrue(dummy.getHealth() == full,
+                what + " hurt the target on the first tick, with no wind-up"));
+        helper.runAfterDelay(windUp - 3, () -> helper.assertTrue(dummy.getHealth() == full,
+                what + " hurt the target before the wind-up finished"));
+        helper.runAfterDelay(windUp + flight, () -> {
+            helper.assertTrue(dummy.getHealth() < full, what + " never landed after the wind-up");
+            finish(helper);
+        });
+    }
+
+    public static void kraabAttacksOnlyAfterWindUp(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        CrabEntity crab = mobAndDummy(helper, EntityTypesInit.CRAB_ENTITY.get(), 3, dummyBox);
+        var dummy = dummyBox[0];
+        helper.assertTrue(crab.startClaw(dummy), "the Kraab did not start a claw swing");
+        helper.assertTrue(crab.getAttackKind() == CrabEntity.AttackKind.CLAW,
+                "the claw swing is not the current attack");
+        helper.assertFalse(crab.startClaw(dummy), "the Kraab started a second swing mid-attack");
+        assertHurtOnlyAfterWindUp(helper, dummy, CrabEntity.AttackKind.CLAW.windUpTicks, 4,
+                "the claw swing");
+    }
+
+    public static void kraabBoltLeavesOnlyAfterWindUp(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        CrabEntity crab = mobAndDummy(helper, EntityTypesInit.CRAB_ENTITY.get(), 4, dummyBox);
+        var dummy = dummyBox[0];
+        crab.performRangedAttack(dummy, 1.0F);
+        helper.assertTrue(crab.getAttackKind() == CrabEntity.AttackKind.SHOOT,
+                "the ranged attack did not start a shot");
+        // the bolt leaves after the wind-up and then needs a few ticks to cross the arena
+        assertHurtOnlyAfterWindUp(helper, dummy, CrabEntity.AttackKind.SHOOT.windUpTicks, 6,
+                "the bolt");
+    }
+
+    public static void droneStrikesOnlyAfterWindUp(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        VilgaxDroneEntity drone =
+                mobAndDummy(helper, EntityTypesInit.VILGAX_DRONE_ENTITY.get(), 2, dummyBox);
+        var dummy = dummyBox[0];
+        helper.assertTrue(drone.startStrike(dummy), "the drone did not start a strike");
+        helper.assertTrue(drone.getAttackKind() == VilgaxDroneEntity.AttackKind.STRIKE,
+                "the strike is not the current attack");
+        helper.assertFalse(drone.startStrike(dummy),
+                "the drone started a second strike mid-attack");
+        assertHurtOnlyAfterWindUp(helper, dummy, VilgaxDroneEntity.AttackKind.STRIKE.windUpTicks, 4,
+                "the strike");
+    }
+
+    public static void zsSkayrBoltLeavesOnlyAfterWindUp(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        ZsSkayrEntity skayr =
+                mobAndDummy(helper, EntityTypesInit.ZS_SKAYR_ENTITY.get(), 3, dummyBox);
+        var dummy = dummyBox[0];
+        helper.assertTrue(skayr.startShadowBolt(dummy), "Zs'Skayr did not start a shadow bolt");
+        helper.assertTrue(skayr.getAttackKind() == ZsSkayrEntity.AttackKind.BOLT,
+                "the shadow bolt is not the current attack");
+        helper.assertFalse(skayr.startShadowBolt(dummy),
+                "Zs'Skayr started a second bolt mid-attack");
+        assertHurtOnlyAfterWindUp(helper, dummy, ZsSkayrEntity.AttackKind.BOLT.windUpTicks, 6,
+                "the shadow bolt");
     }
 
     public static void vilgaxMeleeCancelsWhenTargetLeavesReach(GameTestHelper helper) {
