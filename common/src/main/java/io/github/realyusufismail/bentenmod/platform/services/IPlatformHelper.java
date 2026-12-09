@@ -79,9 +79,6 @@ public interface IPlatformHelper {
     /** Registers an advancement trigger. Vanilla's register method is private in common. */
     void registerCriterion(net.minecraft.advancements.CriterionTrigger<?> trigger);
 
-    /** Registers an advancement trigger. Vanilla's register method is private in common. */
-    void registerCriterion(net.minecraft.advancements.CriterionTrigger<?> trigger);
-
     /**
      * Tells the player and everyone tracking them which Four Arms move to animate (see
      * {@code FourArmsMoves.ACTION_*}).

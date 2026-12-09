@@ -405,7 +405,25 @@ public final class GameTestChecks {
         mob.setNoAi(true);
         dummy.setNoAi(true);
         dummyOut[0] = dummy;
+        DUMMY_ATTACKER.put(dummy, mob);
         return mob;
+    }
+
+    /** Which mob each wind-up dummy belongs to, so damage from neighbouring tests is ignored. */
+    private static final java.util.Map<net.minecraft.world.entity.Entity, net.minecraft.world.entity.Entity> DUMMY_ATTACKER =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /**
+     * True while the dummy hasn't been hurt by its own attacker (other tests' stray bolts don't
+     * count).
+     */
+    private static boolean untouchedByAttacker(net.minecraft.world.entity.animal.IronGolem dummy,
+            float full) {
+        if (dummy.getHealth() == full) {
+            return true;
+        }
+        var attacker = DUMMY_ATTACKER.get(dummy);
+        return attacker != null && dummy.getLastHurtByMob() != attacker;
     }
 
     /**
@@ -416,9 +434,9 @@ public final class GameTestChecks {
             net.minecraft.world.entity.animal.IronGolem dummy, int windUp, int flight,
             String what) {
         float full = dummy.getHealth();
-        helper.runAfterDelay(1, () -> helper.assertTrue(dummy.getHealth() == full,
+        helper.runAfterDelay(1, () -> helper.assertTrue(untouchedByAttacker(dummy, full),
                 what + " hurt the target on the first tick, with no wind-up"));
-        helper.runAfterDelay(windUp - 3, () -> helper.assertTrue(dummy.getHealth() == full,
+        helper.runAfterDelay(windUp - 3, () -> helper.assertTrue(untouchedByAttacker(dummy, full),
                 what + " hurt the target before the wind-up finished"));
         helper.runAfterDelay(windUp + flight, () -> {
             helper.assertTrue(dummy.getHealth() < full, what + " never landed after the wind-up");
@@ -497,7 +515,9 @@ public final class GameTestChecks {
 
     public static void foreverKnightSlashesOnlyAfterWindUp(GameTestHelper helper) {
         var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
-        var knight = mobAndDummy(helper, EntityTypesInit.FOREVER_KNIGHT.get(), 3, dummyBox);
+        // 2 blocks apart sat right at the strike's reach (about 2.13 blocks), so any drift made
+        // the slash miss; 1 block keeps the target well inside it.
+        var knight = mobAndDummy(helper, EntityTypesInit.FOREVER_KNIGHT.get(), 2, dummyBox);
         var dummy = dummyBox[0];
         helper.assertTrue(knight.startSlash(dummy), "the knight did not start a slash");
         helper.assertTrue(knight.getAttackKind() == ForeverKnightEntity.AttackKind.SLASH,
