@@ -21,6 +21,12 @@ Read this first when you start, resume, or come back from a context compaction. 
 - GameTests on both loaders: `omnitrixCowHasAttributes`, `omnitrixCowLootDropsApples`, `omnitrixCowSpawnRulesAreRegistered` (placement type and heightmap, stone floor refused, spawner entry with weight and group size in the three biomes, absent in desert). Forge 105 and Fabric 99 tests pass.
 - Not verified: how the model, texture and the three clips look and play in game (needs `runClient` on each loader), real natural spawning rates, calf scale, and the new Field Guide page layout.
 
+### 2026-12-09: Tool polish (#140), branch `t3/140-tool-polish`
+
+- Textures: `tools/item-icons/tools.py` regenerates all 17 tool PNGs from the originals kept in `tools/item-icons/tool-src/` (documented in docs/assets.md). 15 tools stay 16x16 with a tidier ramp, no orphan pixels, top-left light and a shared handle ramp. ASCALON and the Heatblast Sword are redrawn at 32x32 on the same silhouette, with a bevelled blade and fuller, a drawn guard, grip and pommel, and a 1px outline. `tools_sheet.py` builds the before/after sheet.
+- Models: `ModItemModelProvider.bigTool` gives the two swords 1.19x (third person) and 0.95x (first person) held scale, 1.4x vanilla, with the translation shifted to keep the hilt in the hand. The generated model JSON changed only for `sword` and `heatblast_sword`.
+- Not verified: how the hold looks in game (hilt position and size in first and third person, both hands) needs `runClient`; the translation was computed, not eyeballed.
+
 ### 2026-12-09: Vilgax rework (#133 part 1), branch `t3/133-vilgax-animation`
 
 - Model: Vilgax redesigned in `tools/alien-gen/creatures.py` (broader armour, layered spiked pauldrons, chest core, raised back collar, seven squid-beard tentacles). Bone hierarchy: `pelvis` > `body` > `head`, `right_arm`/`left_arm` > `*_forearm`, legs > `*_shin`, and each beard tentacle is a chain `tent<i>_a/_b/_c`. Hitbox untouched (1.4 x 3.4).

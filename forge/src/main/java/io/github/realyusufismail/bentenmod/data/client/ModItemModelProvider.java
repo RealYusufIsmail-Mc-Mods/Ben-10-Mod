@@ -19,6 +19,8 @@ package io.github.realyusufismail.bentenmod.data.client;
 import io.github.realyusufismail.bentenmod.BenTenMod;
 import net.minecraft.data.DataGenerator;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraftforge.client.model.generators.ItemModelBuilder;
 import net.minecraftforge.client.model.generators.ItemModelProvider;
 import net.minecraftforge.client.model.generators.ModelFile;
 import net.minecraftforge.common.data.ExistingFileHelper;
@@ -158,9 +160,9 @@ public class ModItemModelProvider extends ItemModelProvider {
         else if (itemAsAsString.equals(AXE.get().toString()))
             tool(AXE.get().toString());
         else if (itemAsAsString.equals(SWORD.get().toString()))
-            tool(SWORD.get().toString());
+            bigTool(SWORD.get().toString());
         else if (itemAsAsString.equals(HEATBLAST_SWORD.get().toString()))
-            tool(HEATBLAST_SWORD.get().toString());
+            bigTool(HEATBLAST_SWORD.get().toString());
         else if (itemAsAsString.equals(IMPERIUM_AXE.get().toString()))
             tool(IMPERIUM_AXE.get().toString());
         else if (itemAsAsString.equals(IMPERIUM_PICKAXE.get().toString()))
@@ -239,6 +241,28 @@ public class ModItemModelProvider extends ItemModelProvider {
     private void tool(String name) {
         getBuilder(name).parent(getExistingFile(mcLoc("item/handheld")))
             .texture("layer0", "item/" + name);
+    }
+
+    /**
+     * A handheld tool drawn at 32x32 and held about 1.4x larger than vanilla (#140). The scale is
+     * the vanilla handheld scale times 1.4, and the translation is shifted so the hilt stays in the
+     * hand instead of sliding outwards with the bigger blade. GUI, ground and fixed transforms are
+     * inherited from item/handheld, so the icon still reads at 1x.
+     */
+    private void bigTool(String name) {
+        ItemModelBuilder.TransformsBuilder t =
+                getBuilder(name).parent(getExistingFile(mcLoc("item/handheld")))
+                    .texture("layer0", "item/" + name)
+                    .transforms();
+        held(t, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, 0, -90, 55, -1.39f, 4.98f, 2.2f, 1.19f);
+        held(t, ItemDisplayContext.THIRD_PERSON_LEFT_HAND, 0, 90, -55, 1.39f, 4.98f, -1.2f, 1.19f);
+        held(t, ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, 0, -90, 25, 0.56f, 4.43f, 2.49f, 0.95f);
+        held(t, ItemDisplayContext.FIRST_PERSON_LEFT_HAND, 0, 90, -25, 1.7f, 4.43f, -0.23f, 0.95f);
+    }
+
+    private static void held(ItemModelBuilder.TransformsBuilder t, ItemDisplayContext ctx, float rx,
+            float ry, float rz, float tx, float ty, float tz, float scale) {
+        t.transform(ctx).rotation(rx, ry, rz).translation(tx, ty, tz).scale(scale).end();
     }
 
     private void item(String name) {

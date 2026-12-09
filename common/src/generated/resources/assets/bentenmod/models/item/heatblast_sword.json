@@ -1,5 +1,75 @@
 {
   "parent": "minecraft:item/handheld",
+  "display": {
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        90,
+        -25
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ],
+      "translation": [
+        1.7,
+        4.43,
+        -0.23
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        -90,
+        25
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ],
+      "translation": [
+        0.56,
+        4.43,
+        2.49
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        0,
+        90,
+        -55
+      ],
+      "scale": [
+        1.19,
+        1.19,
+        1.19
+      ],
+      "translation": [
+        1.39,
+        4.98,
+        -1.2
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        0,
+        -90,
+        55
+      ],
+      "scale": [
+        1.19,
+        1.19,
+        1.19
+      ],
+      "translation": [
+        -1.39,
+        4.98,
+        2.2
+      ]
+    }
+  },
   "textures": {
     "layer0": "bentenmod:item/heatblast_sword"
   }
