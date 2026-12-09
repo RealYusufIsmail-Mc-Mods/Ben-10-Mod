@@ -327,14 +327,19 @@ def ascalon_decorate(out, hilt, is_hilt):
 
 def heat_decorate(out, hilt, is_hilt):
     put_gem(out, 10, 20, (76, 255, 0), (190, 255, 150), (20, 130, 0))
-    # Green inlay along the guard arms (the source guard has a green line).
+    # Guard: the source's green and black checker. Each source pixel is a 2x2 cell here, so cells run
+    # along the guard (cu) and across it (cv); a cell is green when cu + cv is even, black otherwise.
+    guard_len = ((GUARD_B[0] - GUARD_A[0]) ** 2 + (GUARD_B[1] - GUARD_A[1]) ** 2) ** 0.5
     for y in range(32):
         for x in range(32):
-            if hilt[y, x] != 1:
+            if hilt[y, x] != 1 or (x - 10) ** 2 + (y - 20) ** 2 <= 5:
                 continue
-            d, t = dist_seg(x + 0.5, y + 0.5, *GUARD_A, *GUARD_B)
-            if d < 0.75 and 0.12 < t < 0.88 and (x - 10) ** 2 + (y - 20) ** 2 > 5:
-                out[y, x] = [76, 255, 0, 255]
+            px, py = x + 0.5, y + 0.5
+            _, t = dist_seg(px, py, *GUARD_A, *GUARD_B)
+            across = (px - GUARD_C[0]) * 0.707 - (py - GUARD_C[1]) * 0.707
+            cu = int(t * guard_len // 2)
+            cv = int((across + 4.0) // 2)
+            out[y, x] = [76, 255, 0, 255] if (cu + cv) % 2 == 0 else [0, 0, 0, 255]
     out[28, 3] = [255, 106, 0, 255]  # the orange spark on the pommel
 
 
