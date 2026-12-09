@@ -86,6 +86,21 @@ public class ForgeGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void vilgaxMeleeDamagesOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.vilgaxMeleeDamagesOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void vilgaxMeleeCancelsWhenTargetLeavesReach(GameTestHelper helper) {
+        GameTestChecks.vilgaxMeleeCancelsWhenTargetLeavesReach(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void vilgaxSlamLandsAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.vilgaxSlamLandsAfterWindUp(helper);
+    }
+
+    @GameTest(template = "empty")
     public static void kraabLootDropsClaw(GameTestHelper helper) {
         GameTestChecks.kraabLootDropsClaw(helper);
     }

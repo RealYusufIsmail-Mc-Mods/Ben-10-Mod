@@ -37,34 +37,144 @@ def walk_legs(length, swing):
     }
 
 
+def track(length, fn, steps=16):
+    """Keyframes sampled from fn(u) -> (x, y, z), with u running 0..1 across the clip."""
+    return kf(*[(length * i / steps, tuple(round(float(v), 3) for v in fn(i / steps)))
+                for i in range(steps + 1)])
+
+
+def sw(u, n=1, phase=0.0):
+    return float(np.sin(2 * np.pi * (n * u + phase)))
+
+
+def tentacle_chain(length, n, amp, lag, base=0.0, sway=0.0, steps=16):
+    """Rotation tracks for every beard tentacle: each segment follows the one above with a phase lag.
+
+    n is the number of wave cycles across the clip (the clip must loop cleanly), amp the swing of
+    the first segment in degrees (later segments swing more), base a constant backward streaming.
+    """
+    out = {}
+    for i, (a, b, c) in enumerate(creatures.vilgax_tentacle_bones()):
+        side = np.sign(creatures.VILGAX_TENTACLES[i][0])
+        for j, bone in enumerate((a, b, c)):
+            k = 1.0 + 0.55 * j
+            ph = -(lag * j) + 0.04 * i
+            out[bone] = {"rotation": track(length, lambda u, k=k, ph=ph, side=side: (
+                base * (0.6 if j else 1.0) + amp * k * sw(u, n, ph), 0.0,
+                sway * k * side * sw(u, n, ph + 0.25)), steps)}
+    return out
+
+
+def pose_tentacles(length, keys):
+    """Tentacle keyframes from (time, x_degrees) pairs, with a small per-segment lag in angle."""
+    out = {}
+    for i, chain in enumerate(creatures.vilgax_tentacle_bones()):
+        for j, bone in enumerate(chain):
+            out[bone] = rot(*[(t, (x * (1.0 + 0.5 * j), 0, 0)) for t, x in keys])
+    return out
+
+
 def vilgax():
+    L = 4.0
     idle = {
-        "body": {"position": loop(3.2, 0.35, axis=1)},
-        "right_arm": {"rotation": loop(3.2, 3, axis=2)},
-        "left_arm": {"rotation": loop(3.2, -3, axis=2)},
-        "head": {"rotation": loop(3.2, 3, axis=1)},
-        "tentacles": {"rotation": loop(3.2, 5, axis=0, phase=0.25)},
+        "pelvis": {"position": track(L, lambda u: (0, 0.25 * sw(u, 1), 0)),
+                   "rotation": track(L, lambda u: (0, 0, 1.2 * sw(u, 1)))},
+        "body": {"rotation": track(L, lambda u: (1.5 + 1.0 * sw(u, 1), 0, -1.0 * sw(u, 1)))},
+        "head": {"rotation": track(L, lambda u: (2 + 2.0 * sw(u, 1, 0.1), 12 * sw(u, 1) + 4 * sw(u, 2, 0.3), 0))},
+        "right_arm": {"rotation": track(L, lambda u: (-2 * sw(u, 1, 0.15), 0, 3 + 1.5 * sw(u, 1)))},
+        "left_arm": {"rotation": track(L, lambda u: (-2 * sw(u, 1, 0.15), 0, -3 - 1.5 * sw(u, 1)))},
+        "right_forearm": {"rotation": track(L, lambda u: (-10 - 3 * sw(u, 1, 0.3), 0, 0))},
+        "left_forearm": {"rotation": track(L, lambda u: (-10 - 3 * sw(u, 1, 0.3), 0, 0))},
     }
-    walk = walk_legs(1.0, 28)
-    walk["body"] = {"position": loop(0.5, 0.5, axis=1, steps=4)}
-    walk["tentacles"] = {"rotation": loop(1.0, 6, axis=0)}
-    attack = {  # overhead slam with the right fist
-        "right_arm": rot((0, (0, 0, 0)), (0.15, (-140, 0, -10)), (0.28, (25, 0, 0)), (0.5, (0, 0, 0))),
-        "left_arm": rot((0, (0, 0, 0)), (0.15, (-30, 0, 0)), (0.5, (0, 0, 0))),
-        "body": rot((0, (0, 0, 0)), (0.15, (-8, -14, 0)), (0.28, (14, 12, 0)), (0.5, (0, 0, 0))),
-        "head": rot((0, (0, 0, 0)), (0.15, (-10, 0, 0)), (0.28, (14, 0, 0)), (0.5, (0, 0, 0))),
-        "tentacles": rot((0, (0, 0, 0)), (0.28, (20, 0, 0)), (0.5, (0, 0, 0))),
+    idle.update(tentacle_chain(L, 1, 3.0, 0.1, base=2, sway=1.5))
+
+    def walk_clip(length, stride, shin, arm, lean, bob, sway_deg, tent_base):
+        def leg(phase):
+            return track(length, lambda u: (stride * sw(u, 1, phase), 0, 0))
+
+        def knee(phase):
+            return track(length, lambda u: (shin * max(0.0, sw(u, 1, phase - 0.25)) + 4, 0, 0))
+
+        def swing(phase):
+            return track(length, lambda u: (arm * sw(u, 1, phase), 0, 0))
+
+        def elbow(phase):
+            return track(length, lambda u: (-14 + 0.0 - 0.7 * arm * max(0.0, -sw(u, 1, phase)), 0, 0))
+        clip = {
+            "right_leg": {"rotation": leg(0.0)}, "left_leg": {"rotation": leg(0.5)},
+            "right_shin": {"rotation": knee(0.0)}, "left_shin": {"rotation": knee(0.5)},
+            "right_arm": {"rotation": swing(0.5)}, "left_arm": {"rotation": swing(0.0)},
+            "right_forearm": {"rotation": elbow(0.5)}, "left_forearm": {"rotation": elbow(0.0)},
+            "pelvis": {"position": track(length, lambda u: (0.7 * sw(u, 1), bob * 0.4 * sw(u, 2, 0.25), 0)),
+                       "rotation": track(length, lambda u: (0, sway_deg * 1.6 * sw(u, 1, 0.25), sway_deg * sw(u, 1)))},
+            "body": {"position": track(length, lambda u: (0, bob * sw(u, 2, 0.25), 0)),
+                     "rotation": track(length, lambda u: (lean, -sway_deg * 1.4 * sw(u, 1, 0.25), -sway_deg * 0.6 * sw(u, 1)))},
+            "head": {"rotation": track(length, lambda u: (-lean * 0.5 + 1.5 * sw(u, 2, 0.1), sway_deg * 0.8 * sw(u, 1, 0.25), 0))},
+        }
+        clip.update(tentacle_chain(length, 2, 4.0 + lean * 0.3, 0.12, base=tent_base, sway=1.5))
+        return clip
+    # Cycle lengths: two steps of 2*1.31*sin(stride) blocks at the measured speeds (0.17 blocks/tick
+    # in phase one, 0.24 with phase two's Speed), so the feet do not slide at those speeds.
+    walk = walk_clip(0.86, 34, 36, 24, 6, 0.9, 2.5, 4)
+    run = walk_clip(0.84, 50, 52, 44, 16, 1.5, 3.0, 22)
+
+    # Attacks: wind-up (anticipation) -> strike -> recovery. Timings match VilgaxEntity.
+    z3 = (0, 0, 0)
+    melee_tent = pose_tentacles(1.2, ((0, 0), (0.3, 6), (0.5, 12), (0.6, -14), (0.75, -4), (1.2, 0)))
+    melee = {  # overhead right-fist smash: wind-up 0.5 s, strike 0.1 s, recovery 0.6 s
+        "pelvis": {"position": kf((0, z3), (0.18, (0, -1.4, 0)), (0.5, (0, -1.0, 0)), (0.6, (0, -2.0, 0)),
+                                  (0.75, (0, -1.6, 0)), (1.2, z3)),
+                   "rotation": rot((0, z3), (0.5, (0, -10, 0)), (0.6, (0, 12, 0)), (0.75, (0, 10, 0)), (1.2, z3))},
+        "body": rot((0, z3), (0.18, (3, -4, 0)), (0.46, (-12, -26, 0)), (0.5, (-13, -28, 0)),
+                    (0.6, (22, 20, 0)), (0.75, (20, 18, 0)), (1.2, z3)),
+        "head": rot((0, z3), (0.46, (-10, -8, 0)), (0.5, (-10, -8, 0)), (0.6, (16, 8, 0)), (0.75, (14, 6, 0)), (1.2, z3)),
+        "right_arm": rot((0, z3), (0.18, (-35, 0, -4)), (0.46, (-168, 0, -12)), (0.5, (-170, 0, -12)),
+                         (0.6, (18, 0, 0)), (0.75, (14, 0, 0)), (1.2, z3)),
+        "right_forearm": rot((0, z3), (0.46, (-55, 0, 0)), (0.5, (-55, 0, 0)), (0.6, (-4, 0, 0)), (1.2, z3)),
+        "left_arm": rot((0, z3), (0.46, (-40, 0, 14)), (0.5, (-40, 0, 14)), (0.6, (-10, 0, 4)), (1.2, z3)),
+        "left_forearm": rot((0, z3), (0.46, (-50, 0, 0)), (0.6, (-20, 0, 0)), (1.2, z3)),
+        "right_leg": rot((0, z3), (0.5, (-6, 0, 0)), (0.6, (-18, 0, 0)), (0.75, (-16, 0, 0)), (1.2, z3)),
+        "left_leg": rot((0, z3), (0.5, (14, 0, 0)), (0.6, (10, 0, 0)), (1.2, z3)),
+        "right_shin": rot((0, z3), (0.5, (8, 0, 0)), (0.6, (18, 0, 0)), (1.2, z3)),
+        "left_shin": rot((0, z3), (0.5, (14, 0, 0)), (0.6, (10, 0, 0)), (1.2, z3)),
     }
-    summon = {  # both arms raised, head back, a rumble in the body
-        "right_arm": rot((0, (0, 0, 0)), (0.5, (-165, 0, 15)), (1.1, (-165, 0, 15)), (1.5, (0, 0, 0))),
-        "left_arm": rot((0, (0, 0, 0)), (0.5, (-165, 0, -15)), (1.1, (-165, 0, -15)), (1.5, (0, 0, 0))),
-        "head": rot((0, (0, 0, 0)), (0.5, (-25, 0, 0)), (1.1, (-25, 0, 0)), (1.5, (0, 0, 0))),
-        "body": {"position": kf((0, (0, 0, 0)), (0.5, (0, 1.5, 0)), (0.7, (0, 1.0, 0)), (0.9, (0, 1.6, 0)),
-                                (1.1, (0, 1.0, 0)), (1.5, (0, 0, 0)))},
-        "tentacles": rot((0, (0, 0, 0)), (0.5, (-18, 0, 0)), (1.1, (18, 0, 0)), (1.5, (0, 0, 0))),
+    melee.update(melee_tent)
+    slam_tent = pose_tentacles(1.6, ((0, 0), (0.5, 8), (0.8, 14), (0.9, -18), (1.1, -5), (1.6, 0)))
+    slam = {  # ground slam: crouch and raise both fists (0.8 s), smash down, recover
+        "pelvis": {"position": kf((0, z3), (0.5, (0, -2.6, 0)), (0.8, (0, -3.2, 0)), (0.9, (0, -1.4, 0)),
+                                  (1.05, (0, -2.0, 0)), (1.6, z3))},
+        "body": rot((0, z3), (0.5, (-8, 0, 0)), (0.78, (-16, 0, 0)), (0.9, (28, 0, 0)), (1.05, (24, 0, 0)), (1.6, z3)),
+        "head": rot((0, z3), (0.5, (-14, 0, 0)), (0.78, (-18, 0, 0)), (0.9, (18, 0, 0)), (1.05, (14, 0, 0)), (1.6, z3)),
+        "right_arm": rot((0, z3), (0.5, (-120, 0, 8)), (0.78, (-172, 0, 14)), (0.9, (12, 0, 4)), (1.05, (10, 0, 4)), (1.6, z3)),
+        "left_arm": rot((0, z3), (0.5, (-120, 0, -8)), (0.78, (-172, 0, -14)), (0.9, (12, 0, -4)), (1.05, (10, 0, -4)), (1.6, z3)),
+        "right_forearm": rot((0, z3), (0.78, (-35, 0, 0)), (0.9, (-4, 0, 0)), (1.6, z3)),
+        "left_forearm": rot((0, z3), (0.78, (-35, 0, 0)), (0.9, (-4, 0, 0)), (1.6, z3)),
+        "right_leg": rot((0, z3), (0.78, (-30, 0, 0)), (0.9, (-34, 0, 0)), (1.05, (-30, 0, 0)), (1.6, z3)),
+        "left_leg": rot((0, z3), (0.78, (-30, 0, 0)), (0.9, (-34, 0, 0)), (1.05, (-30, 0, 0)), (1.6, z3)),
+        "right_shin": rot((0, z3), (0.78, (44, 0, 0)), (0.9, (48, 0, 0)), (1.05, (44, 0, 0)), (1.6, z3)),
+        "left_shin": rot((0, z3), (0.78, (44, 0, 0)), (0.9, (48, 0, 0)), (1.05, (44, 0, 0)), (1.6, z3)),
     }
-    return {"idle": (3.2, True, idle), "walk": (1.0, True, walk), "attack": (0.5, False, attack),
-            "summon": (1.5, False, summon)}
+    slam.update(slam_tent)
+    summon_tent = pose_tentacles(1.5, ((0, 0), (0.5, -10), (1.1, 12), (1.5, 0)))
+    summon = {  # both arms raised, head back, a rumble in the body; drones appear at 0.7 s
+        "right_arm": rot((0, z3), (0.5, (-165, 0, 18)), (1.1, (-165, 0, 18)), (1.5, z3)),
+        "left_arm": rot((0, z3), (0.5, (-165, 0, -18)), (1.1, (-165, 0, -18)), (1.5, z3)),
+        "right_forearm": rot((0, z3), (0.5, (-20, 0, 0)), (1.1, (-20, 0, 0)), (1.5, z3)),
+        "left_forearm": rot((0, z3), (0.5, (-20, 0, 0)), (1.1, (-20, 0, 0)), (1.5, z3)),
+        "head": rot((0, z3), (0.5, (-25, 0, 0)), (1.1, (-25, 0, 0)), (1.5, z3)),
+        "body": rot((0, z3), (0.5, (-8, 0, 0)), (1.1, (-8, 0, 0)), (1.5, z3)),
+        "pelvis": {"position": kf((0, z3), (0.5, (0, 1.5, 0)), (0.7, (0, 1.0, 0)), (0.9, (0, 1.6, 0)),
+                                  (1.1, (0, 1.0, 0)), (1.5, z3))},
+    }
+    summon.update(summon_tent)
+    hurt = {  # flinch: head snaps back, beard flares (separate controller, head and beard only)
+        "head": rot((0, z3), (0.08, (-16, 6, 0)), (0.4, z3)),
+        "body": rot((0, z3), (0.08, (-5, 0, 0)), (0.4, z3)),
+    }
+    hurt.update(pose_tentacles(0.4, ((0, 0), (0.08, 22), (0.4, 0))))
+    return {"idle": (L, True, idle), "walk": (0.86, True, walk), "run": (0.84, True, run),
+            "melee": (1.2, False, melee), "slam": (1.6, False, slam), "summon": (1.5, False, summon),
+            "hurt": (0.4, False, hurt)}
 
 
 def vilgax_drone():

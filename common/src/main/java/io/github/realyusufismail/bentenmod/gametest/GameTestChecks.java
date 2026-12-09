@@ -270,6 +270,73 @@ public final class GameTestChecks {
         helper.succeed();
     }
 
+    /** A noAI Vilgax and a noAI golem two blocks apart: the golem is only hurt by the swing. */
+    private static VilgaxEntity[] vilgaxAndDummy(GameTestHelper helper,
+            net.minecraft.world.entity.animal.IronGolem[] dummyOut) {
+        VilgaxEntity vilgax =
+                spawn(helper, EntityTypesInit.VILGAX_ENTITY.get(), new BlockPos(1, 2, 1));
+        var dummy = spawn(helper, EntityType.IRON_GOLEM, new BlockPos(1, 2, 3));
+        vilgax.setNoAi(true);
+        dummy.setNoAi(true);
+        dummyOut[0] = dummy;
+        return new VilgaxEntity[] {vilgax};
+    }
+
+    public static void vilgaxMeleeDamagesOnlyAfterWindUp(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        VilgaxEntity vilgax = vilgaxAndDummy(helper, dummyBox)[0];
+        var dummy = dummyBox[0];
+        float full = dummy.getHealth();
+        helper.assertTrue(vilgax.startMelee(dummy),
+                "Vilgax did not start a swing at a close target");
+        helper.assertTrue(vilgax.getAttackKind() == VilgaxEntity.AttackKind.MELEE,
+                "the melee swing is not the current attack");
+        helper.assertFalse(vilgax.startMelee(dummy), "Vilgax started a second swing mid-attack");
+        helper.runAfterDelay(1, () -> helper.assertTrue(dummy.getHealth() == full,
+                "the swing hurt the target on the first tick, with no wind-up"));
+        int windUp = VilgaxEntity.AttackKind.MELEE.windUpTicks;
+        helper.runAfterDelay(windUp - 3, () -> helper.assertTrue(dummy.getHealth() == full,
+                "the swing hurt the target before the wind-up finished"));
+        helper.runAfterDelay(windUp + 4, () -> {
+            helper.assertTrue(dummy.getHealth() < full, "the swing never landed after the wind-up");
+            finish(helper);
+        });
+    }
+
+    public static void vilgaxMeleeCancelsWhenTargetLeavesReach(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        VilgaxEntity vilgax = vilgaxAndDummy(helper, dummyBox)[0];
+        var dummy = dummyBox[0];
+        float full = dummy.getHealth();
+        helper.assertTrue(vilgax.startMelee(dummy),
+                "Vilgax did not start a swing at a close target");
+        helper.runAfterDelay(3,
+                () -> dummy.setPos(dummy.getX() + 12.0, dummy.getY(), dummy.getZ()));
+        helper.runAfterDelay(VilgaxEntity.AttackKind.MELEE.windUpTicks + 6, () -> {
+            helper.assertTrue(dummy.getHealth() == full,
+                    "the swing hurt a target that had left reach");
+            helper.assertTrue(vilgax.isAttacking(),
+                    "a missed swing should still play out its recovery");
+            finish(helper);
+        });
+    }
+
+    public static void vilgaxSlamLandsAfterWindUp(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        VilgaxEntity vilgax = vilgaxAndDummy(helper, dummyBox)[0];
+        var dummy = dummyBox[0];
+        float full = dummy.getHealth();
+        helper.assertTrue(vilgax.startAttack(VilgaxEntity.AttackKind.SLAM),
+                "Vilgax did not start the ground slam");
+        int windUp = VilgaxEntity.AttackKind.SLAM.windUpTicks;
+        helper.runAfterDelay(windUp - 3, () -> helper.assertTrue(dummy.getHealth() == full,
+                "the slam hurt the target before the wind-up finished"));
+        helper.runAfterDelay(windUp + 4, () -> {
+            helper.assertTrue(dummy.getHealth() < full, "the slam never landed after the wind-up");
+            finish(helper);
+        });
+    }
+
     public static void kraabLootDropsClaw(GameTestHelper helper) {
         var kraab = helper.spawn(EntityTypesInit.CRAB_ENTITY.get(), new BlockPos(1, 2, 1));
         LootTable table = entityLootTable(helper, "entities/crab");

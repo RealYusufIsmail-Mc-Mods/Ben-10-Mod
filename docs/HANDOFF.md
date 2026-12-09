@@ -12,6 +12,14 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 ## Done (newest first)
 
+### 2026-12-09: Vilgax rework (#133 part 1), branch `t3/133-vilgax-animation`
+
+- Model: Vilgax redesigned in `tools/alien-gen/creatures.py` (broader armour, layered spiked pauldrons, chest core, raised back collar, seven squid-beard tentacles). Bone hierarchy: `pelvis` > `body` > `head`, `right_arm`/`left_arm` > `*_forearm`, legs > `*_shin`, and each beard tentacle is a chain `tent<i>_a/_b/_c`. Hitbox untouched (1.4 x 3.4).
+- Clips (export_creatures.py, never hand-edited): `idle`, `walk` (0.86 s), `run` (0.84 s), `melee`, `slam`, `summon`, `hurt`. Walk and run cycles are sized to the speeds measured in a GameTest (0.17 blocks/tick phase one, about 0.24 with phase two Speed); the client scales the clip speed by real speed.
+- Attacks are a state machine in `VilgaxEntity` (`AttackKind`): melee 10 ticks wind-up + 14 recovery (damage on tick 10 only if the target is still within 3.8 blocks), slam 16 + 24 (area damage at tick 16), summon 14 + 16 (drones appear at tick 14). The server calls `triggerAnim("attack", ...)` when the wind-up starts, so the clip plays before the damage. `VilgaxAttackGoal` replaces `MeleeAttackGoal`. Three GeckoLib controllers: `move` (locomotion, speed-scaled), `attack` (triggered, layers over movement), `reaction` (hurt flinch).
+- GameTests: `vilgaxMeleeDamagesOnlyAfterWindUp`, `vilgaxMeleeCancelsWhenTargetLeavesReach`, `vilgaxSlamLandsAfterWindUp` on both loaders.
+- Not verified: how it looks and feels in game (needs `runClient` on both loaders), and the custom death clip (Vilgax still uses the vanilla death tip-over). Part 2 (other mobs) is still to do.
+
 ### 2026-12-08: Alien HUD panel (#132), branch `t3/132-alien-hud-panel`
 - Top-right panel while transformed: alien name, up to 4 passive lines, the primary and secondary power with the live key name (`KeyMapping.getTranslatedKeyMessage()`, so rebinding is followed) and Ready or seconds left, then move hints. Dark translucent box with an Omnitrix green edge. `client/omnitrix/AlienPanelHud` draws it from `OmnitrixHud.render`, so neither loader's render hook changed.
 - Sync choice: the display data rides in `OmnitrixSnapshot` as a new last field `AlienHud` (power ids, ability lang keys with args, hint lang keys), built on the server by `AlienHud.of(definition)` and written and read by `AlienHud.write/read` in common, called from both loaders' snapshot encode and decode. Chosen over syncing alien definitions because it is a few strings sent only to the owner, with no new packet, no reload hook and no client-side `Aliens.DATA`. Tracking snapshots carry `AlienHud.EMPTY`. Forge protocol bumped 6 to 7. All older snapshot constructors still work.

@@ -80,6 +80,21 @@ public class FabricGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void vilgaxMeleeDamagesOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.vilgaxMeleeDamagesOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void vilgaxMeleeCancelsWhenTargetLeavesReach(GameTestHelper helper) {
+        GameTestChecks.vilgaxMeleeCancelsWhenTargetLeavesReach(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void vilgaxSlamLandsAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.vilgaxSlamLandsAfterWindUp(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void kraabLootDropsClaw(GameTestHelper helper) {
         GameTestChecks.kraabLootDropsClaw(helper);
     }
