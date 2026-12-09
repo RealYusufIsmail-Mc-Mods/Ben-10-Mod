@@ -231,6 +231,7 @@ public final class GameTestChecks {
     }
 
     public static void prisonWardenRespectsPrisonerCap(GameTestHelper helper) {
+        prepareArena(helper, 1, 1, 7, 7, 4);
         var warden = helper.spawn(EntityTypesInit.PRISON_WARDEN.get(), new BlockPos(4, 2, 4));
         helper.spawn(EntityTypesInit.NULL_VOID_PRISONER.get(), new BlockPos(2, 2, 2));
         helper.spawn(EntityTypesInit.NULL_VOID_PRISONER.get(), new BlockPos(6, 2, 2));
@@ -273,6 +274,7 @@ public final class GameTestChecks {
     /** A noAI Vilgax and a noAI golem two blocks apart: the golem is only hurt by the swing. */
     private static VilgaxEntity[] vilgaxAndDummy(GameTestHelper helper,
             net.minecraft.world.entity.animal.IronGolem[] dummyOut) {
+        prepareArena(helper, -1, -1, 3, 4, 4);
         VilgaxEntity vilgax =
                 spawn(helper, EntityTypesInit.VILGAX_ENTITY.get(), new BlockPos(1, 2, 1));
         var dummy = spawn(helper, EntityType.IRON_GOLEM, new BlockPos(1, 2, 3));
@@ -310,6 +312,8 @@ public final class GameTestChecks {
         float full = dummy.getHealth();
         helper.assertTrue(vilgax.startMelee(dummy),
                 "Vilgax did not start a swing at a close target");
+        // the dummy is moved 12 blocks along +X, so that spot needs ground and air as well
+        prepareArena(helper, 12, 2, 14, 4, 4);
         helper.runAfterDelay(3,
                 () -> dummy.setPos(dummy.getX() + 12.0, dummy.getY(), dummy.getZ()));
         helper.runAfterDelay(VilgaxEntity.AttackKind.MELEE.windUpTicks + 6, () -> {
@@ -1271,6 +1275,7 @@ public final class GameTestChecks {
     }
 
     public static void heatblastFireballDamagesVilgax(GameTestHelper helper, ServerPlayer player) {
+        prepareArena(helper, 4, 0, 6, 2, 4);
         VilgaxEntity vilgax =
                 helper.spawn(EntityTypesInit.VILGAX_ENTITY.get(), new BlockPos(5, 2, 1));
         vilgax.setNoAi(true);
@@ -1287,6 +1292,7 @@ public final class GameTestChecks {
     }
 
     public static void fourArmsSlamDamagesVilgax(GameTestHelper helper, ServerPlayer player) {
+        prepareArena(helper, 0, 0, 4, 2, 4);
         BlockPos playerFeet = helper.absolutePos(new BlockPos(1, 2, 1));
         player.setPos(playerFeet.getX() + 0.5, playerFeet.getY(), playerFeet.getZ() + 0.5);
         VilgaxEntity vilgax =
@@ -1376,6 +1382,7 @@ public final class GameTestChecks {
 
     /** Guarding cuts damage from the front only, and only while sneaking. */
     public static void fourArmsGuardCutsFrontalDamage(GameTestHelper helper, ServerPlayer player) {
+        prepareArena(helper, 0, -1, 2, 3, 3);
         BlockPos feet = helper.absolutePos(new BlockPos(1, 2, 1));
         player.setPos(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5);
         player.setYRot(0.0F);
@@ -1409,6 +1416,7 @@ public final class GameTestChecks {
      * through the real {@code hurt} path, so each loader's damage hook is what applies the guard.
      */
     public static void fourArmsGuardRealHurt(GameTestHelper helper) {
+        prepareArena(helper, 0, 0, 2, 3, 3);
         var level = helper.getLevel();
         // A real survival ServerPlayer with an unconnected listener: damage broadcasts need
         // player.connection, and Forge's mock-player helper can't be used (no netty channel).
@@ -1467,6 +1475,7 @@ public final class GameTestChecks {
 
     /** The second power has its own cooldown and the clap pushes, stuns and breaks glass. */
     public static void fourArmsThunderClap(GameTestHelper helper, ServerPlayer player) {
+        prepareArena(helper, -1, -2, 3, 5, 3);
         BlockPos feet = helper.absolutePos(new BlockPos(1, 2, 1));
         player.setPos(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5);
         player.setYRot(0.0F);
@@ -1590,9 +1599,32 @@ public final class GameTestChecks {
 
     /** Stone floor under the test area: the empty structure has no floor of its own. */
     private static void testFloor(GameTestHelper helper) {
-        for (int x = -3; x <= 8; x++) {
-            for (int z = -3; z <= 12; z++) {
+        floor(helper, -3, -3, 8, 12);
+    }
+
+    private static void floor(GameTestHelper helper, int minX, int minZ, int maxX, int maxZ) {
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) {
                 helper.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+            }
+        }
+    }
+
+    /**
+     * Makes the footprint a known place: stone at y=1 and air from y=2 up to {@code 1 + height}.
+     * The test grid only clears each structure's own 3x3x3 box, so anything a test spawns, rays
+     * through or pushes outside it would otherwise depend on natural terrain and on what other
+     * tests left behind. Keep the footprint to what the test uses, since neighbouring tests run at
+     * the same time. Build walls and other fixtures after calling this.
+     */
+    private static void prepareArena(GameTestHelper helper, int minX, int minZ, int maxX, int maxZ,
+            int height) {
+        floor(helper, minX, minZ, maxX, maxZ);
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) {
+                for (int y = 2; y <= 1 + height; y++) {
+                    helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+                }
             }
         }
     }
@@ -1653,6 +1685,7 @@ public final class GameTestChecks {
     public static void cannonRollMovesPlayerAndHitsMobs(GameTestHelper helper,
             ServerPlayer player) {
         testFloor(helper);
+        prepareArena(helper, -1, -1, 3, 6, 3);
         transformAtOrigin(helper, player, "cannonbolt");
         AbilityTicker.tick(player);
         helper.assertTrue(player.getAttributeValue(Attributes.ARMOR) >= 8.0,
@@ -1682,6 +1715,7 @@ public final class GameTestChecks {
 
     public static void cannonRollStopsAtWall(GameTestHelper helper, ServerPlayer player) {
         testFloor(helper);
+        prepareArena(helper, -1, -1, 3, 4, 4);
         for (int y = 2; y <= 5; y++) {
             for (int x = -1; x <= 3; x++) {
                 helper.setBlock(new BlockPos(x, y, 3), Blocks.STONE);
@@ -1708,16 +1742,8 @@ public final class GameTestChecks {
 
     public static void vineGrabPullsMobCloser(GameTestHelper helper, ServerPlayer player) {
         testFloor(helper);
+        prepareArena(helper, 0, 0, 2, 8, 3);
         transformAtOrigin(helper, player, "wildvine");
-        // The zombie stands outside the 3x3x3 test structure, where the Forge test world can
-        // have natural terrain depending on the grid slot. Clear the line of sight to it.
-        for (int x = 0; x <= 2; x++) {
-            for (int y = 2; y <= 4; y++) {
-                for (int z = 3; z <= 8; z++) {
-                    helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
-                }
-            }
-        }
         Zombie zombie = spawn(helper, EntityType.ZOMBIE, new BlockPos(1, 2, 7));
         lookAtCentreOf(player, zombie);
         double before = zombie.distanceTo(player);
@@ -1735,6 +1761,7 @@ public final class GameTestChecks {
 
     public static void vineGrabPullsPlayerToBlock(GameTestHelper helper, ServerPlayer player) {
         testFloor(helper);
+        prepareArena(helper, 0, 0, 2, 8, 4);
         transformAtOrigin(helper, player, "wildvine");
         BlockPos anchor = new BlockPos(1, 5, 8);
         helper.setBlock(anchor, Blocks.STONE);
@@ -1750,6 +1777,7 @@ public final class GameTestChecks {
     public static void vineGrabWithNothingInRangeKeepsCooldown(GameTestHelper helper,
             ServerPlayer player) {
         testFloor(helper);
+        prepareArena(helper, 1, 1, 1, 1, 20);
         transformAtOrigin(helper, player, "wildvine");
         player.setXRot(-90.0F);
         helper.assertFalse(OmnitrixService.usePower(player), "Vine Grab fired at the sky");
@@ -1761,6 +1789,7 @@ public final class GameTestChecks {
     public static void dittoSplitSpawnsClonesThatExpire(GameTestHelper helper,
             ServerPlayer player) {
         testFloor(helper);
+        prepareArena(helper, -1, -1, 7, 8, 3);
         transformAtOrigin(helper, player, "ditto");
         helper.assertTrue(
                 net.minecraft.world.entity.ai.attributes.DefaultAttributes
@@ -1798,6 +1827,7 @@ public final class GameTestChecks {
 
     public static void eyeBeamDamagesAndIgnitesTarget(GameTestHelper helper, ServerPlayer player) {
         testFloor(helper);
+        prepareArena(helper, 0, 0, 2, 8, 3);
         transformAtOrigin(helper, player, "eyeguy");
         AbilityTicker.tick(player);
         helper.assertTrue(player.hasEffect(MobEffects.NIGHT_VISION),
@@ -1816,6 +1846,7 @@ public final class GameTestChecks {
     public static void vineGrabRefusesBossesAndOwnClones(GameTestHelper helper,
             ServerPlayer player) {
         testFloor(helper);
+        prepareArena(helper, -1, 0, 3, 9, 4);
         transformAtOrigin(helper, player, "wildvine");
         var vilgax = spawn(helper, EntityTypesInit.VILGAX_ENTITY.get(), new BlockPos(1, 2, 7));
         vilgax.setNoAi(true);
@@ -1841,6 +1872,7 @@ public final class GameTestChecks {
 
     public static void vineGrabIgnoresGrassInTheWay(GameTestHelper helper, ServerPlayer player) {
         testFloor(helper);
+        prepareArena(helper, 0, 0, 2, 8, 3);
         transformAtOrigin(helper, player, "wildvine");
         helper.setBlock(new BlockPos(1, 2, 3), Blocks.TALL_GRASS);
         Zombie zombie = spawn(helper, EntityType.ZOMBIE, new BlockPos(1, 2, 7));
@@ -1855,6 +1887,7 @@ public final class GameTestChecks {
 
     public static void cannonRollEndsOnRevert(GameTestHelper helper, ServerPlayer player) {
         testFloor(helper);
+        prepareArena(helper, -1, -1, 3, 5, 3);
         transformAtOrigin(helper, player, "cannonbolt");
         helper.assertTrue(OmnitrixService.usePower(player), "Cannon Roll was refused");
         helper.assertTrue(OmnitrixService.revert(player), "could not revert");
@@ -1869,6 +1902,7 @@ public final class GameTestChecks {
 
     public static void cannonRollEndsWhenPowerIsGone(GameTestHelper helper, ServerPlayer player) {
         testFloor(helper);
+        prepareArena(helper, -1, -1, 3, 5, 3);
         transformAtOrigin(helper, player, "cannonbolt");
         helper.assertTrue(OmnitrixService.usePower(player), "Cannon Roll was refused");
         // change form without going through revert()
@@ -1886,6 +1920,7 @@ public final class GameTestChecks {
 
     public static void cannonRollClimbsSlabs(GameTestHelper helper, ServerPlayer player) {
         testFloor(helper);
+        prepareArena(helper, -1, -1, 3, 5, 3);
         helper.setBlock(new BlockPos(1, 2, 3),
                 Blocks.STONE_SLAB.defaultBlockState()
                     .setValue(net.minecraft.world.level.block.SlabBlock.TYPE,
@@ -1902,6 +1937,7 @@ public final class GameTestChecks {
 
     public static void eyeBeamSkipsOwnersClone(GameTestHelper helper, ServerPlayer player) {
         testFloor(helper);
+        prepareArena(helper, 0, 0, 2, 6, 3);
         transformAtOrigin(helper, player, "eyeguy");
         DittoCloneEntity clone =
                 spawn(helper, EntityTypesInit.DITTO_CLONE.get(), new BlockPos(1, 2, 5));
@@ -1917,6 +1953,7 @@ public final class GameTestChecks {
 
     public static void eyeBeamIsBlockedByWalls(GameTestHelper helper, ServerPlayer player) {
         testFloor(helper);
+        prepareArena(helper, -1, 0, 3, 8, 6);
         for (int y = 2; y <= 7; y++) {
             for (int x = -1; x <= 3; x++) {
                 helper.setBlock(new BlockPos(x, y, 4), Blocks.STONE);
@@ -1957,6 +1994,7 @@ public final class GameTestChecks {
     }
 
     public static void plumberBoltDealsFixedDamage(GameTestHelper helper, ServerPlayer player) {
+        prepareArena(helper, 4, 0, 6, 2, 3);
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(5, 2, 1));
         zombie.setNoAi(true);
         zombie.getAttribute(Attributes.ARMOR).setBaseValue(0.0);
@@ -2005,6 +2043,7 @@ public final class GameTestChecks {
     }
 
     public static void nullVoidPortalPullsZombie(GameTestHelper helper) {
+        prepareArena(helper, 1, 1, 7, 3, 4);
         helper.spawn(EntityTypesInit.NULL_VOID_PORTAL.get(), new BlockPos(2, 2, 2));
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(6, 2, 2));
         zombie.setNoAi(true);
@@ -2017,6 +2056,7 @@ public final class GameTestChecks {
     }
 
     public static void nullVoidPortalResistsBosses(GameTestHelper helper) {
+        prepareArena(helper, -1, -1, 7, 7, 4);
         NullVoidPortalEntity portal =
                 helper.spawn(EntityTypesInit.NULL_VOID_PORTAL.get(), new BlockPos(2, 2, 2));
         VilgaxEntity vilgax =
