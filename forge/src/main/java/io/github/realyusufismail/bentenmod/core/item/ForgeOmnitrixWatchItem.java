@@ -20,7 +20,7 @@ import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import software.bernie.geckolib.animatable.GeoItem;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.renderer.GeoItemRenderer;
+import io.github.realyusufismail.bentenmod.client.renderer.OmnitrixWatchItemRenderer;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.function.Consumer;
@@ -47,12 +47,12 @@ public final class ForgeOmnitrixWatchItem extends OmnitrixWatchItem implements G
     @Override
     public void initializeClient(Consumer<IClientItemExtensions> consumer) {
         consumer.accept(new IClientItemExtensions() {
-            private GeoItemRenderer<ForgeOmnitrixWatchItem> renderer;
+            private OmnitrixWatchItemRenderer<ForgeOmnitrixWatchItem> renderer;
 
             @Override
             public BlockEntityWithoutLevelRenderer getCustomRenderer() {
                 if (renderer == null) {
-                    renderer = new GeoItemRenderer<>(new OmnitrixWatchModel<>());
+                    renderer = new OmnitrixWatchItemRenderer<>();
                 }
                 return renderer;
             }

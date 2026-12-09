@@ -12,6 +12,12 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 ## Done (newest first)
 
+### 2026-12-08: Omnitrix item icons (#131), branch `t3/131-omnitrix-item-icons`
+- New generator `tools/item-icons/generate.py` redraws `omnitrix` (Ingot, vanilla ingot silhouette, gunmetal with a green inlay), `raw_omnitrix` (raw_iron silhouette, dark stone, green flecks), `omnitrix_core` (hexagon casing with a green crystal) and adds `omnitrix_watch_icon` (strap, bezel, hourglass). `tools/item-icons/sheet.py` builds the before/after sheet. Documented in `docs/assets.md`.
+- The watch keeps its `builtin/entity` model. `client/renderer/OmnitrixWatchItemRenderer` (shared by `ForgeOmnitrixWatchItem` and `FabricOmnitrixWatchItem`) draws a flat quad of the icon in GUI, GROUND (half size) and FIXED, and the GeckoLib model otherwise; it falls back to the 3D model if the texture is missing. No loader-specific model registration.
+- Creative tab icon is now the watch (`BenTenModItemGroup`).
+- Not checked in game: the flat icon's size, position and lighting in the slot, the ground and item-frame look, on both loaders (needs `runClient`).
+
 ### 2026-12-08: Wiki interactive 3D viewer and home cleanup (#139), branch `t3/139-wiki-3d-viewer`
 - `wiki/viewer.js` (new) draws each alien from the mod's real assets: `geo/alien/<id>.geo.json`, `textures/entity/alien/<id>.png` (+ `_glowmask.png` as the emission map) and `animations/<id>.animation.json`, copied by `build.py` into `assets/models/`. three.js r128 from cdnjs with an SRI hash, loaded only when a viewer scrolls within 300 px. No build step.
 - Conventions match `tools/alien-gen`: geo x negated, per-face uv with signed `uv_size`, face table copied from `engine.py`, pose `(-rx, ry, -rz)` Z*Y*X about the pivot, position `(-px, py, pz)`. Linear and catmullrom keyframes, `loop`, scale channel (the root scale in `transform`). Non-looping clips play once, hold 0.7 s, replay.
