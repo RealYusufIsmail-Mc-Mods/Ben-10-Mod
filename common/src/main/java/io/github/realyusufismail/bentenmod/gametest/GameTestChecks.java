@@ -1642,6 +1642,15 @@ public final class GameTestChecks {
     public static void vineGrabPullsMobCloser(GameTestHelper helper, ServerPlayer player) {
         testFloor(helper);
         transformAtOrigin(helper, player, "wildvine");
+        // The zombie stands outside the 3x3x3 test structure, where the Forge test world can
+        // have natural terrain depending on the grid slot. Clear the line of sight to it.
+        for (int x = 0; x <= 2; x++) {
+            for (int y = 2; y <= 4; y++) {
+                for (int z = 3; z <= 8; z++) {
+                    helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+                }
+            }
+        }
         Zombie zombie = spawn(helper, EntityType.ZOMBIE, new BlockPos(1, 2, 7));
         lookAtCentreOf(player, zombie);
         double before = zombie.distanceTo(player);
