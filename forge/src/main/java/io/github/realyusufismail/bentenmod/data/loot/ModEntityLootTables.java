@@ -116,6 +116,23 @@ public class ModEntityLootTables extends EntityLootSubProvider {
                             .hasProperties(LootContext.EntityTarget.THIS, ENTITY_ON_FIRE)))
                     .apply(LootingEnchantFunction
                         .lootingMultiplier(UniformGenerator.between(0.0F, 1.0F))))));
+        add(EntityTypesInit.FOREVER_KNIGHT.get(), LootTable.lootTable()
+            .withPool(LootPool.lootPool()
+                .setRolls(ConstantValue.exactly(1))
+                .add(LootItem.lootTableItem(Items.IRON_NUGGET)
+                    .apply(SetItemCountFunction.setCount(UniformGenerator.between(0.0F, 2.0F)))
+                    .apply(LootingEnchantFunction
+                        .lootingMultiplier(UniformGenerator.between(0.0F, 1.0F)))))
+            .withPool(LootPool.lootPool()
+                .setRolls(ConstantValue.exactly(1))
+                .when(LootItemRandomChanceWithLootingCondition.randomChanceAndLootingBoost(0.3F,
+                        0.05F))
+                .add(LootItem.lootTableItem(Items.IRON_INGOT)))
+            .withPool(LootPool.lootPool()
+                .setRolls(ConstantValue.exactly(1))
+                .when(LootItemRandomChanceWithLootingCondition.randomChanceAndLootingBoost(0.05F,
+                        0.02F))
+                .add(LootItem.lootTableItem(ItemInit.FOREVER_KNIGHT_SWORD.get()))));
         add(EntityTypesInit.ZS_SKAYR_ENTITY.get(),
                 LootTable.lootTable()
                     .withPool(LootPool.lootPool()

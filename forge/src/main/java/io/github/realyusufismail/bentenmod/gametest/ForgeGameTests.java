@@ -59,6 +59,31 @@ public class ForgeGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void foreverKnightHasAttributes(GameTestHelper helper) {
+        GameTestChecks.foreverKnightHasAttributes(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void foreverKnightSlashesOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.foreverKnightSlashesOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void foreverKnightBlockCutsFrontalDamage(GameTestHelper helper) {
+        GameTestChecks.foreverKnightBlockCutsFrontalDamage(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void foreverKnightLootDropsIron(GameTestHelper helper) {
+        GameTestChecks.foreverKnightLootDropsIron(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void foreverKnightSpawnRulesAreRegistered(GameTestHelper helper) {
+        GameTestChecks.foreverKnightSpawnRulesAreRegistered(helper);
+    }
+
+    @GameTest(template = "empty")
     public static void flyingMobsCanFly(GameTestHelper helper) {
         GameTestChecks.flyingMobsCanFly(helper);
     }

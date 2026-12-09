@@ -38,6 +38,31 @@ public class FabricGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void foreverKnightHasAttributes(GameTestHelper helper) {
+        GameTestChecks.foreverKnightHasAttributes(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void foreverKnightSlashesOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.foreverKnightSlashesOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void foreverKnightBlockCutsFrontalDamage(GameTestHelper helper) {
+        GameTestChecks.foreverKnightBlockCutsFrontalDamage(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void foreverKnightLootDropsIron(GameTestHelper helper) {
+        GameTestChecks.foreverKnightLootDropsIron(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void foreverKnightSpawnRulesAreRegistered(GameTestHelper helper) {
+        GameTestChecks.foreverKnightSpawnRulesAreRegistered(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void flyingMobsCanFly(GameTestHelper helper) {
         GameTestChecks.flyingMobsCanFly(helper);
     }

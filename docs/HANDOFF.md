@@ -12,6 +12,17 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 ## Done (newest first)
 
+### 2026-12-09: Forever Knights (#135 part 1), branch `t3/135-forever-knights`
+
+- Entity `forever_knight` (`ForeverKnightEntity extends Monster`, GeckoLib), 0.6 x 1.95, 30 health, 4 armour, speed 0.23, 6 damage. Model, texture, glow mask and clips (`idle`, `walk`, `run`, `slash`, `block`, `hurt`) come from `tools/alien-gen` (`creatures.py`, `export_creatures.py`).
+- `AttackKind` state machine: SLASH 10 ticks wind-up + 10 recovery (damage lands on tick 10 if the target is still in reach), BLOCK 30 ticks with no recovery. While the shield is up (`isShieldUp()`, not `isBlocking()`, which vanilla reads), frontal melee and projectile damage is multiplied by 0.4 in `hurt`; a 100-tick cooldown follows each block. A knight starts a block at random (1 in 30 ticks) when a target is within 6 blocks and it is free.
+- Patrol: the first knight of a spawn group leads (`PatrolGroup` spawn data); the others follow it (`FollowLeaderGoal`) when they have no target.
+- Spawns: `ForeverKnightSpawns` (plains, forest, birch forest, dark forest; weight 6; groups 2-3; `Monster.checkMonsterSpawnRules`, so night or darkness only). Forge: generated `add_forever_knight_spawns` modifier. Fabric: `BiomeModifications` in `BenTenModFabric`.
+- Loot (`ModEntityLootTables`): 0-2 iron nuggets (looting), an iron ingot at 30%, `forever_knight_sword` at 5% (looting +2% a level). The sword is an iron-tier `SwordItem` (-2.2 attack speed), 16x16 texture from `tools/item-icons/forever_knight_source.py` plus `tools.py --only forever_knight_sword`.
+- Spawn egg, lang, a Field Guide chapter `forever_knights`, a wiki section on the Bosses page. Five GameTests on both loaders: `foreverKnightHasAttributes`, `foreverKnightSlashesOnlyAfterWindUp`, `foreverKnightBlockCutsFrontalDamage`, `foreverKnightLootDropsIron`, `foreverKnightSpawnRulesAreRegistered`.
+- Gotcha (solved 2026-12-09): the duplicated lines in `OmnitrixTriggers`, `IPlatformHelper` and both `*PlatformHelper` files were not Spotless. A leftover helper script named `platform.py` in the shared session scratchpad shadowed Python's `platform` module, so any scratchpad script that imported numpy or Pillow re-ran it and re-inserted `registerCriterion` into the current worktree. Never name helper scripts after standard modules, and run scratchpad Python with `-I`.
+- Not verified: `runClient` on each loader (model, animation timing, shield pose), a real night spawn, the guard-start frequency. The block pose tilts the shield across the chest; check it in game.
+
 ### 2026-12-09: Omnitrix cow (#134), branch `t3/134-omnitrix-cow`
 
 - Entity `omnitrix_cow` (`OmnitrixCowEntity extends Cow`, GeckoLib), so bucket milking and wheat breeding are vanilla; `getBreedOffspring` gives an Omnitrix calf. Type is `CREATURE`, 0.9 x 1.4. Random `GrazeGoal` (about 1 in 1000 ticks, only on dirt-tag blocks) stops it and plays the `graze` clip. Model, texture and clips (`idle`, `walk`, `graze`) come from `creatures.py` / `export_creatures.py` (`omnitrix_cow`): black hide, noise-driven green patches, an Omnitrix hourglass plate on each flank, glowing green eyes. Renderer `OmnitrixCowRenderer` (calves drawn at half size) is registered in both client entry points.

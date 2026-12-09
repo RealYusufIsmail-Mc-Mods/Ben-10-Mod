@@ -30,6 +30,7 @@ import io.github.realyusufismail.bentenmod.entity.VilgaxEntity;
 import io.github.realyusufismail.bentenmod.entity.ZsSkayrEntity;
 import io.github.realyusufismail.bentenmod.entity.BossChatter;
 import io.github.realyusufismail.bentenmod.entity.LepidopterranEntity;
+import io.github.realyusufismail.bentenmod.entity.ForeverKnightEntity;
 import io.github.realyusufismail.bentenmod.entity.NullGuardianEntity;
 import io.github.realyusufismail.bentenmod.entity.NullVoidPortalEntity;
 import io.github.realyusufismail.bentenmod.entity.NullVoidPrisonerEntity;
@@ -404,7 +405,25 @@ public final class GameTestChecks {
         mob.setNoAi(true);
         dummy.setNoAi(true);
         dummyOut[0] = dummy;
+        DUMMY_ATTACKER.put(dummy, mob);
         return mob;
+    }
+
+    /** Which mob each wind-up dummy belongs to, so damage from neighbouring tests is ignored. */
+    private static final java.util.Map<net.minecraft.world.entity.Entity, net.minecraft.world.entity.Entity> DUMMY_ATTACKER =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /**
+     * True while the dummy hasn't been hurt by its own attacker (other tests' stray bolts don't
+     * count).
+     */
+    private static boolean untouchedByAttacker(net.minecraft.world.entity.animal.IronGolem dummy,
+            float full) {
+        if (dummy.getHealth() == full) {
+            return true;
+        }
+        var attacker = DUMMY_ATTACKER.get(dummy);
+        return attacker != null && dummy.getLastHurtByMob() != attacker;
     }
 
     /**
@@ -415,9 +434,9 @@ public final class GameTestChecks {
             net.minecraft.world.entity.animal.IronGolem dummy, int windUp, int flight,
             String what) {
         float full = dummy.getHealth();
-        helper.runAfterDelay(1, () -> helper.assertTrue(dummy.getHealth() == full,
+        helper.runAfterDelay(1, () -> helper.assertTrue(untouchedByAttacker(dummy, full),
                 what + " hurt the target on the first tick, with no wind-up"));
-        helper.runAfterDelay(windUp - 3, () -> helper.assertTrue(dummy.getHealth() == full,
+        helper.runAfterDelay(windUp - 3, () -> helper.assertTrue(untouchedByAttacker(dummy, full),
                 what + " hurt the target before the wind-up finished"));
         helper.runAfterDelay(windUp + flight, () -> {
             helper.assertTrue(dummy.getHealth() < full, what + " never landed after the wind-up");
@@ -475,6 +494,154 @@ public final class GameTestChecks {
                 "Zs'Skayr started a second bolt mid-attack");
         assertHurtOnlyAfterWindUp(helper, dummy, ZsSkayrEntity.AttackKind.BOLT.windUpTicks, 6,
                 "the shadow bolt");
+    }
+
+    // ------------------------------------------------------------------ Forever Knight (#135)
+
+    public static void foreverKnightHasAttributes(GameTestHelper helper) {
+        var knight = helper.spawn(EntityTypesInit.FOREVER_KNIGHT.get(), new BlockPos(1, 2, 1));
+        helper.assertTrue(knight instanceof net.minecraft.world.entity.monster.Monster,
+                "the Forever Knight should be a hostile monster");
+        helper.assertTrue(knight.getMaxHealth() == 30.0F, "Forever Knight should have 30 health");
+        helper.assertTrue(knight.getAttributeValue(Attributes.ARMOR) == 4.0,
+                "Forever Knight should have 4 armour");
+        helper.assertTrue(
+                Math.abs(knight.getAttributeValue(Attributes.MOVEMENT_SPEED) - 0.23) < 1.0E-6,
+                "Forever Knight should walk at zombie speed");
+        helper.assertTrue(knight.getAttributeValue(Attributes.ATTACK_DAMAGE) == 6.0,
+                "Forever Knight should slash for 6");
+        helper.succeed();
+    }
+
+    public static void foreverKnightSlashesOnlyAfterWindUp(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        // 2 blocks apart sat right at the strike's reach (about 2.13 blocks), so any drift made
+        // the slash miss; 1 block keeps the target well inside it.
+        var knight = mobAndDummy(helper, EntityTypesInit.FOREVER_KNIGHT.get(), 2, dummyBox);
+        var dummy = dummyBox[0];
+        helper.assertTrue(knight.startSlash(dummy), "the knight did not start a slash");
+        helper.assertTrue(knight.getAttackKind() == ForeverKnightEntity.AttackKind.SLASH,
+                "the slash is not the current attack");
+        helper.assertFalse(knight.startSlash(dummy),
+                "the knight started a second slash mid-attack");
+        helper.assertFalse(knight.startBlock(), "the knight raised its shield mid-slash");
+        assertHurtOnlyAfterWindUp(helper, dummy, ForeverKnightEntity.AttackKind.SLASH.windUpTicks,
+                4, "the slash");
+    }
+
+    public static void foreverKnightBlockCutsFrontalDamage(GameTestHelper helper) {
+        prepareArena(helper, -1, -1, 8, 5, 4);
+        var frontBlocker =
+                spawn(helper, EntityTypesInit.FOREVER_KNIGHT.get(), new BlockPos(1, 2, 1));
+        var free = spawn(helper, EntityTypesInit.FOREVER_KNIGHT.get(), new BlockPos(4, 2, 1));
+        var rearBlocker =
+                spawn(helper, EntityTypesInit.FOREVER_KNIGHT.get(), new BlockPos(7, 2, 1));
+        var frontGolem = spawn(helper, EntityType.IRON_GOLEM, new BlockPos(1, 2, 3));
+        var freeGolem = spawn(helper, EntityType.IRON_GOLEM, new BlockPos(4, 2, 3));
+        var rearGolem = spawn(helper, EntityType.IRON_GOLEM, new BlockPos(7, 2, -1));
+        for (var mob : java.util.List.of(frontBlocker, free, rearBlocker, frontGolem, freeGolem,
+                rearGolem)) {
+            mob.setNoAi(true);
+        }
+        helper.assertTrue(frontBlocker.startBlock() && rearBlocker.startBlock(),
+                "the knights did not raise their shields");
+        helper.assertTrue(frontBlocker.isShieldUp() && !free.isShieldUp(),
+                "only the knights that started a block should be blocking");
+        helper.assertFalse(frontBlocker.startSlash(frontGolem),
+                "the knight slashed while its shield was up");
+        helper.runAfterDelay(2, () -> {
+            float full = free.getHealth();
+            free.hurt(free.damageSources().mobAttack(freeGolem), 10.0F);
+            frontBlocker.hurt(frontBlocker.damageSources().mobAttack(frontGolem), 10.0F);
+            rearBlocker.hurt(rearBlocker.damageSources().mobAttack(rearGolem), 10.0F);
+            float lostFree = full - free.getHealth();
+            float lostFront = frontBlocker.getMaxHealth() - frontBlocker.getHealth();
+            float lostRear = rearBlocker.getMaxHealth() - rearBlocker.getHealth();
+            helper.assertTrue(lostFree > 0.0F, "an unguarded knight took no damage");
+            helper.assertTrue(lostFront > 0.0F && lostFront < lostFree * 0.6F,
+                    "a raised shield should cut frontal damage by about 60%: lost " + lostFront
+                            + " against " + lostFree + " unguarded");
+            helper.assertTrue(Math.abs(lostRear - lostFree) < 0.01F,
+                    "a raised shield should not stop a hit from behind: lost " + lostRear
+                            + " against " + lostFree);
+        });
+        helper.runAfterDelay(ForeverKnightEntity.AttackKind.BLOCK.windUpTicks + 3, () -> {
+            helper.assertFalse(frontBlocker.isShieldUp(), "the shield stayed up past its 30 ticks");
+            finish(helper);
+        });
+    }
+
+    public static void foreverKnightLootDropsIron(GameTestHelper helper) {
+        var knight = helper.spawn(EntityTypesInit.FOREVER_KNIGHT.get(), new BlockPos(1, 2, 1));
+        assertLootExists(helper, "entities/forever_knight", knight, Items.IRON_NUGGET, 100);
+        assertLootExists(helper, "entities/forever_knight", knight, Items.IRON_INGOT, 200);
+        assertLootExists(helper, "entities/forever_knight", knight,
+                ItemInit.FOREVER_KNIGHT_SWORD.get(), 4000);
+        // the sword is rare (about 5%): far fewer than 15% of 2000 kills may drop one
+        LootTable table = entityLootTable(helper, "entities/forever_knight");
+        LootParams params = new LootParams.Builder(helper.getLevel())
+            .withParameter(LootContextParams.THIS_ENTITY, knight)
+            .withParameter(LootContextParams.ORIGIN, knight.position())
+            .withParameter(LootContextParams.DAMAGE_SOURCE, knight.damageSources().generic())
+            .create(LootContextParamSets.ENTITY);
+        int swords = 0;
+        for (long seed = 0; seed < 2000; seed++) {
+            if (table.getRandomItems(params, seed)
+                .stream()
+                .anyMatch(stack -> stack.is(ItemInit.FOREVER_KNIGHT_SWORD.get()))) {
+                swords++;
+            }
+        }
+        helper.assertTrue(swords > 0 && swords < 300,
+                "the Forever Knight sword dropped " + swords + " times in 2000 kills");
+        helper.succeed();
+    }
+
+    public static void foreverKnightSpawnRulesAreRegistered(GameTestHelper helper) {
+        var type = EntityTypesInit.FOREVER_KNIGHT.get();
+        helper.assertTrue(
+                net.minecraft.world.entity.SpawnPlacements.getPlacementType(
+                        type) == net.minecraft.world.entity.SpawnPlacements.Type.ON_GROUND,
+                "the Forever Knight has no on-ground spawn placement on this loader");
+        helper.assertTrue(net.minecraft.world.entity.SpawnPlacements.getHeightmapType(
+                type) == net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                "the Forever Knight spawn placement uses the wrong heightmap");
+        var biomes = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        for (var key : io.github.realyusufismail.bentenmod.entity.ForeverKnightSpawns.BIOMES) {
+            var spawns = biomes.getOrThrow(key)
+                .getMobSettings()
+                .getMobs(net.minecraft.world.entity.MobCategory.MONSTER)
+                .unwrap();
+            var entry = spawns.stream().filter(data -> data.type == type).findFirst();
+            helper.assertTrue(entry.isPresent(),
+                    "Forever Knights are missing from the spawns of " + key.location());
+            entry.ifPresent(data -> helper.assertTrue(data.getWeight()
+                .asInt() == io.github.realyusufismail.bentenmod.entity.ForeverKnightSpawns.WEIGHT
+                    && data.minCount == 2 && data.maxCount == 3,
+                    "wrong Forever Knight spawn weight or group size in " + key.location()));
+        }
+        for (var key : java.util.List.of(net.minecraft.world.level.biome.Biomes.PLAINS,
+                net.minecraft.world.level.biome.Biomes.FOREST,
+                net.minecraft.world.level.biome.Biomes.BIRCH_FOREST,
+                net.minecraft.world.level.biome.Biomes.DARK_FOREST)) {
+            helper.assertTrue(
+                    biomes.getOrThrow(key)
+                        .getMobSettings()
+                        .getMobs(net.minecraft.world.entity.MobCategory.MONSTER)
+                        .unwrap()
+                        .stream()
+                        .anyMatch(data -> data.type == type),
+                    "Forever Knights should spawn in " + key.location());
+        }
+        var desert = biomes.getOrThrow(net.minecraft.world.level.biome.Biomes.DESERT);
+        helper.assertTrue(
+                desert.getMobSettings()
+                    .getMobs(net.minecraft.world.entity.MobCategory.MONSTER)
+                    .unwrap()
+                    .stream()
+                    .noneMatch(data -> data.type == type),
+                "Forever Knights should not spawn in deserts");
+        helper.succeed();
     }
 
     public static void prisonerSwingsOnlyAfterWindUp(GameTestHelper helper) {

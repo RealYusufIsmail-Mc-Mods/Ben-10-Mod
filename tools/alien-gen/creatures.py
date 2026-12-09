@@ -535,7 +535,105 @@ def omnitrix_cow():
     return m
 
 
+# ------------------------------------------------------------------ Forever Knight (1.9 blocks, ~34 px)
+def crest(color="b81c1c", edge="0b0b0e", cy=5.2):
+    """The Forever Knight crest: a red diamond with a dark bar, painted on a tabard face."""
+    c, e = hexrgb(color), hexrgb(edge)
+
+    def painter(x, y, w, h):
+        dx, dy = np.abs(x - w / 2), np.abs(y - cy)
+        d = dx * 1.05 + dy * 0.8
+        disc = soft(d - 2.7, 0.14)
+        ring = soft(d - 2.9, 0.14) - soft(d - 2.0, 0.14)
+        bar = soft(np.maximum(dx - 0.35, dy - 1.7), 0.1)
+        col = c * (1 - ring[:, None]) + e * ring[:, None]
+        col = col * (1 - bar[:, None]) + e * bar[:, None]
+        # inner fill stays red, ring is dark
+        col = np.where((disc > 0.5)[:, None] & (ring < 0.5)[:, None] & (bar < 0.5)[:, None], c, col)
+        return np.maximum(disc, ring), col, 0.0
+    return painter
+
+
+def forever_knight():
+    m = Model("forever_knight", 256, 256)
+    steel = metal("8d929d", 0.9, 231)
+    steel_d = metal("4f5360", 0.9, 232)
+    dark = metal("23252c", 0.8, 233)
+    blade = metal("c9ced8", 0.9, 234)
+    cloth = skin("2a2d36", "17181d", "3d414d", 0.4, 235)
+    red = flat("a8191b", 0.06)
+    leather = flat("3a2a1c", 0.08)
+    for b, piv, par in (("body", (0, 15, 0), "root"), ("head", (0, 26, 0), "body"),
+                        ("right_arm", (6.4, 25, 0), "body"), ("left_arm", (-6.4, 25, 0), "body"),
+                        ("right_forearm", (6.4, 18.5, 0), "right_arm"),
+                        ("left_forearm", (-6.4, 18.5, 0), "left_arm"),
+                        ("right_leg", (2.3, 15, 0), "root"), ("left_leg", (-2.3, 15, 0), "root"),
+                        ("sword", (6.4, 11.4, 0), "right_forearm"),
+                        ("shield", (-8.0, 14.0, -3.8), "left_forearm")):
+        m.bone(b, piv, par)
+    # legs: cuisse and greave in plate, knee cop, solleret boots
+    m.sym("right_leg", "left_leg", (0.2, 8.0, -2.2), (4.4, 7.2, 4.4), steel_d)
+    m.sym("right_leg", "left_leg", (0.3, 6.6, -3.1), (3.8, 2.4, 1.2), steel)  # knee cop
+    m.sym("right_leg", "left_leg", (0.1, 2.4, -2.3), (4.6, 5.0, 4.6), steel)  # greave
+    m.sym("right_leg", "left_leg", (0.0, 0.0, -3.4), (4.8, 2.6, 6.6), dark)  # boot
+    # hips: leather belt with a buckle, plate faulds
+    m.box("body", (-4.8, 13.4, -2.9), (9.6, 1.8, 5.8), leather)
+    m.box("body", (-1.0, 13.5, -3.2), (2.0, 1.6, 0.5), steel, ao=False)
+    m.box("body", (-4.6, 11.8, -2.7), (9.2, 2.0, 5.4), steel_d)  # fauld
+    # torso: breastplate, back plate, gorget
+    m.box("body", (-4.6, 15.2, -2.7), (9.2, 10.4, 5.4), steel)
+    m.box("body", (-4.9, 21.6, -2.9), (9.8, 2.4, 5.8), steel_d)  # upper chest band
+    m.box("body", (-3.6, 24.6, -2.4), (7.2, 1.8, 4.8), dark)  # gorget
+    # tabard over the plate: dark steel cloth, a red crest on the chest, trim at the hem
+    front = m.box("body", (-3.3, 7.4, -3.4), (6.6, 17.2, 0.7), cloth)
+    m.decal(on(front, "north", crest()))
+    m.decal(on(front, "north", stripe("a8191b", 0.0, 0.5)))
+    m.decal(on(front, "north", stripe("a8191b", 6.1, 6.6)))
+    m.decal(on(front, "north", lambda x, y, w, h: (soft((h - 0.9) - y, 0.12), hexrgb("a8191b"), 0.0)))
+    back = m.box("body", (-3.3, 7.4, 2.7), (6.6, 17.2, 0.7), cloth)
+    m.decal(on(back, "south", crest(cy=5.6)))
+    m.decal(on(back, "south", lambda x, y, w, h: (soft((h - 0.9) - y, 0.12), hexrgb("a8191b"), 0.0)))
+    # head: closed great helm, glowing red slit, vertical breaths, crimson plume
+    m.box("head", (-1.9, 25.2, -1.9), (3.8, 1.2, 3.8), dark)  # neck
+    m.box("head", (-3.5, 26.0, -3.5), (7.0, 8.0, 7.0), steel)
+    m.box("head", (-3.9, 26.0, -3.9), (7.8, 1.4, 7.8), steel_d)  # rim
+    m.box("head", (-3.2, 29.3, -3.9), (6.4, 1.6, 0.5), dark)  # visor channel
+    m.box("head", (-2.7, 29.6, -4.3), (5.4, 0.8, 0.3), glow("ff2a1a", "ffc0b0"), ao=False)  # eye slit
+    m.box("head", (-0.45, 26.8, -3.9), (0.9, 2.4, 0.4), dark)  # breaths
+    for x in (-2.2, 1.3):
+        m.box("head", (x, 27.0, -3.9), (0.9, 1.8, 0.4), dark)
+    m.box("head", (-0.6, 34.0, -3.2), (1.2, 1.6, 6.4), steel_d)  # crest ridge
+    m.box("head", (-0.7, 35.4, -2.6), (1.4, 1.2, 5.2), red)  # plume
+    # shoulders: layered pauldrons. Right arm: mail sleeve, vambrace, gauntlet
+    for b, fb, sgn in (("right_arm", "right_forearm", 1), ("left_arm", "left_forearm", -1)):
+        px = 4.4 if sgn > 0 else -9.4
+        m.box(b, (px, 23.6, -3.1), (5.0, 2.6, 6.2), steel)
+        m.box(b, (px + (0.5 if sgn > 0 else 0.1), 25.6, -2.7), (4.4, 1.0, 5.4), steel_d)
+        ax = 4.8 if sgn > 0 else -8.4
+        m.box(b, (ax, 18.7, -1.9), (3.6, 5.2, 3.8), steel_d)  # arm
+        m.box(fb, (ax - 0.2, 12.6, -2.2), (4.0, 6.0, 4.4), steel)  # vambrace
+        m.box(fb, (ax - 0.3, 17.3, -2.4), (4.2, 1.4, 4.8), steel_d)  # elbow cop
+        m.box(fb, (ax - 0.1, 10.4, -2.0), (3.8, 2.3, 4.0), dark)  # gauntlet
+    # sword: held forward from the right fist
+    m.box("sword", (5.9, 10.5, -1.2), (1.2, 1.2, 3.2), leather)  # grip
+    m.box("sword", (5.7, 10.3, 1.9), (1.6, 1.6, 1.0), steel_d)  # pommel
+    m.box("sword", (4.7, 10.1, -1.9), (3.6, 1.6, 0.8), dark)  # crossguard
+    m.box("sword", (6.0, 10.2, -16.4), (0.9, 1.9, 14.5), blade)
+    m.box("sword", (6.1, 10.5, -18.0), (0.7, 1.3, 1.8), blade)  # tip
+    fuller = m.box("sword", (6.15, 10.9, -13.4), (0.6, 0.7, 10.0), steel_d, ao=False)
+    # shield: a heater shield on the left forearm, face to the front
+    face = m.box("shield", (-11.6, 6.4, -4.8), (7.2, 12.4, 1.2), steel_d)
+    m.box("shield", (-11.0, 4.6, -4.6), (6.0, 1.8, 0.9), steel_d)
+    m.box("shield", (-10.0, 3.2, -4.4), (4.0, 1.4, 0.8), steel_d)
+    m.box("shield", (-8.8, 2.4, -4.3), (1.6, 0.9, 0.7), steel_d)
+    m.box("shield", (-11.9, 6.2, -5.0), (7.8, 0.8, 1.6), steel)  # rim top
+    m.box("shield", (-11.9, 6.2, -5.0), (0.8, 12.8, 1.6), steel)  # rim left
+    m.box("shield", (-4.7, 6.2, -5.0), (0.8, 12.8, 1.6), steel)  # rim right
+    m.decal(on(face, "north", crest(cy=4.2)))
+    return m
+
+
 CREATURES = {"vilgax": vilgax, "vilgax_drone": vilgax_drone, "zs_skayr": zs_skayr,
              "null_void_prisoner": null_void_prisoner, "null_guardian": null_guardian,
              "lepidopterran": lepidopterran, "prison_warden": prison_warden,
-             "omnitrix_cow": omnitrix_cow}
+             "omnitrix_cow": omnitrix_cow, "forever_knight": forever_knight}

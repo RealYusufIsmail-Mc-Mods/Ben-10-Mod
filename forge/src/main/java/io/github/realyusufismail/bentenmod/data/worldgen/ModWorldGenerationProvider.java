@@ -17,6 +17,7 @@ package io.github.realyusufismail.bentenmod.data.worldgen;
 
 import io.github.realyusufismail.bentenmod.BenTenMod;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
+import io.github.realyusufismail.bentenmod.entity.ForeverKnightSpawns;
 import io.github.realyusufismail.bentenmod.entity.OmnitrixCowSpawns;
 import io.github.realyusufismail.bentenmod.worldgen.ModOreFeatures;
 import io.github.realyusufismail.bentenmod.worldgen.ModOrePlacements;
@@ -73,6 +74,7 @@ public class ModWorldGenerationProvider extends DatapackBuiltinEntriesProvider {
                 ModOrePlacements.OVERWORLD_ORES);
         addOres(context, "add_nether_ores", BiomeTags.IS_NETHER, ModOrePlacements.NETHER_ORES);
         addCowSpawns(context);
+        addForeverKnightSpawns(context);
         var biomeLookup = context.lookup(Registries.BIOME);
         var featureLookup = context.lookup(Registries.PLACED_FEATURE);
         context.register(
@@ -96,6 +98,21 @@ public class ModWorldGenerationProvider extends DatapackBuiltinEntriesProvider {
                         new MobSpawnSettings.SpawnerData(EntityTypesInit.OMNITRIX_COW.get(),
                                 OmnitrixCowSpawns.WEIGHT, OmnitrixCowSpawns.MIN_GROUP,
                                 OmnitrixCowSpawns.MAX_GROUP)));
+    }
+
+    /**
+     * Night patrols of 2-3 knights in plains and forests. Fabric does the same in BenTenModFabric.
+     */
+    private static void addForeverKnightSpawns(BootstapContext<BiomeModifier> context) {
+        var biomeLookup = context.lookup(Registries.BIOME);
+        context.register(
+                ResourceKey.create(ForgeRegistries.Keys.BIOME_MODIFIERS,
+                        BenTenMod.getModIdAndName("add_forever_knight_spawns")),
+                ForgeBiomeModifiers.AddSpawnsBiomeModifier.singleSpawn(HolderSet.direct(
+                        ForeverKnightSpawns.BIOMES.stream().map(biomeLookup::getOrThrow).toList()),
+                        new MobSpawnSettings.SpawnerData(EntityTypesInit.FOREVER_KNIGHT.get(),
+                                ForeverKnightSpawns.WEIGHT, ForeverKnightSpawns.MIN_GROUP,
+                                ForeverKnightSpawns.MAX_GROUP)));
     }
 
     private static void addOres(BootstapContext<BiomeModifier> context, String name,

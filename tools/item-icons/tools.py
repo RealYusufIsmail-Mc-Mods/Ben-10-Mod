@@ -33,6 +33,7 @@ SMALL = (
     "black_diamond_axe", "black_diamond_hoe", "black_diamond_pickaxe", "black_diamond_shovel", "black_diamond_sword",
     "imperium_axe", "imperium_pickaxe", "imperium_pickaxe_upgraded", "imperium_sword",
     "infinitum_axe", "infinitum_hoe", "infinitum_pickaxe", "infinitum_shovel", "infinitum_sword",
+    "forever_knight_sword",
 )
 
 # One handle ramp for every tool: dark end cap, shade, base, light.
@@ -400,8 +401,11 @@ SPECS = {"sword": ASCALON, "heatblast_sword": HEATBLAST}
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true", help="list outputs without writing")
+    ap.add_argument("--only", nargs="+", metavar="NAME", help="polish just these tools")
     args = ap.parse_args()
     for name in SMALL + BIG:
+        if args.only and name not in args.only:
+            continue
         src = load(SRC / f"{name}.png")
         out = build_big(src, SPECS[name]) if name in BIG else polish_small(src)
         path = OUT / f"{name}.png"

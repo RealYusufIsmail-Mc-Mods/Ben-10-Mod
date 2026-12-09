@@ -1,4 +1,4 @@
-// 1.20.1	2026-12-09T10:19:42.626114	Item Models: bentenmod
+// 1.20.1	2026-12-09T12:28:56.733123	Item Models: bentenmod
 28a0aa00149acfbb2e0427267cd325dc8f8b34ce assets/bentenmod/models/item/axe.json
 e1374325b4dd1ef3765d0b62a69cc7dcb64c7245 assets/bentenmod/models/item/black_diamond.json
 4edc58fc2d6525b016e3fa31fd7f5adfbc78edfe assets/bentenmod/models/item/black_diamond_axe.json
@@ -19,6 +19,8 @@ c2868d5b99b02bb5e13390e9e063a0e3a11ae4d1 assets/bentenmod/models/item/cell_key.j
 6ec6cbde9f7d1675e78077b423619536ac58f62a assets/bentenmod/models/item/enchanted_omnitrix_apple.json
 5471219ec798d29cd86168cd582145ec7816e25e assets/bentenmod/models/item/fire.json
 69d289ac591d5fe736c0c6d6a91c20231e393a98 assets/bentenmod/models/item/fire_apple.json
+63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/bentenmod/models/item/forever_knight_spawn_egg.json
+fffb4b0a3e44e1ca066bd337d1908a47a43e9bf2 assets/bentenmod/models/item/forever_knight_sword.json
 5e66ce17d91de247a96de1cc5a10e909cbf939d6 assets/bentenmod/models/item/fourarms_boot.json
 3ff0c9d96973caccf81bddf3d498aaf34bd82cf6 assets/bentenmod/models/item/fourarms_chestplate.json
 92940c67de3cce5a1663f4374ba3ea2cb70b3dcb assets/bentenmod/models/item/fourarms_helmet.json
