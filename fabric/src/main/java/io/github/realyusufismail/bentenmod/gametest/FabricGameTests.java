@@ -100,6 +100,26 @@ public class FabricGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void kraabAttacksOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.kraabAttacksOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void kraabBoltLeavesOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.kraabBoltLeavesOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void droneStrikesOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.droneStrikesOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void zsSkayrBoltLeavesOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.zsSkayrBoltLeavesOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void vilgaxMeleeCancelsWhenTargetLeavesReach(GameTestHelper helper) {
         GameTestChecks.vilgaxMeleeCancelsWhenTargetLeavesReach(helper);
     }

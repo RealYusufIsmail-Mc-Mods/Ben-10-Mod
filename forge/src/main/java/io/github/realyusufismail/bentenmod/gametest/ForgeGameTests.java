@@ -106,6 +106,26 @@ public class ForgeGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void kraabAttacksOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.kraabAttacksOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void kraabBoltLeavesOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.kraabBoltLeavesOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void droneStrikesOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.droneStrikesOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void zsSkayrBoltLeavesOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.zsSkayrBoltLeavesOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = "empty")
     public static void vilgaxMeleeCancelsWhenTargetLeavesReach(GameTestHelper helper) {
         GameTestChecks.vilgaxMeleeCancelsWhenTargetLeavesReach(helper);
     }
