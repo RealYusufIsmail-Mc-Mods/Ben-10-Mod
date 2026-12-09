@@ -16,8 +16,8 @@ Opus (the session root) **does not write feature code** in this repo. It plans, 
 | Build | Sonnet 5.5, `medium` (`high` for networking, saved data, new keybinds/packets or a dimension) | `Agent` with `model: "sonnet"`, `isolation: "worktree"`, `run_in_background: false`. One builder at a time. |
 | Diff check | Haiku 5.5, `low` | Checks the builder's diff against the brief's acceptance list, item by item. |
 | Review | Opus, `high`, fresh read-only agent | For anything touching `IPlatformHelper`, networking, saved data, death/damage hooks or both loader entry points. |
-| Cross-family review | Gemini (`antigravity` / `gemini-4-neon`, `thinking_level: high`) | Optional second opinion on a risky diff, run after the Opus review. Use the Gemini recipe below. |
-| Image review | Gemini, `thinking_level: medium` | One alien preview PNG or in-game screenshot per run, checked against the character brief. |
+| Cross-family review | Gemini (`antigravity` / `gemini-4-neon`, `thought_level: high`) | Optional second opinion on a risky diff, run after the Opus review. Use the Gemini recipe below. |
+| Image review | Gemini, `thought_level: medium` | One alien preview PNG or in-game screenshot per run, checked against the character brief. |
 
 Build Sonnet escalations once: one targeted follow-up, then Opus `high` as the builder.
 
