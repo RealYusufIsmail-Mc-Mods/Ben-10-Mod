@@ -43,6 +43,21 @@ public class FabricGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void omnitrixCowHasAttributes(GameTestHelper helper) {
+        GameTestChecks.omnitrixCowHasAttributes(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void omnitrixCowLootDropsApples(GameTestHelper helper) {
+        GameTestChecks.omnitrixCowLootDropsApples(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void omnitrixCowSpawnRulesAreRegistered(GameTestHelper helper) {
+        GameTestChecks.omnitrixCowSpawnRulesAreRegistered(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void livingNullVoidMobsHaveAttributes(GameTestHelper helper) {
         GameTestChecks.livingNullVoidMobsHaveAttributes(helper);
     }

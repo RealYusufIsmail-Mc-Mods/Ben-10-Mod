@@ -133,6 +133,88 @@ public final class GameTestChecks {
         helper.succeed();
     }
 
+    public static void omnitrixCowHasAttributes(GameTestHelper helper) {
+        var cow = helper.spawn(EntityTypesInit.OMNITRIX_COW.get(), new BlockPos(1, 2, 1));
+        helper.assertTrue(cow instanceof net.minecraft.world.entity.animal.Cow,
+                "the Omnitrix cow should be a cow, so milking and wheat breeding work");
+        helper.assertTrue(cow.getMaxHealth() == 10.0F, "Omnitrix cow should have 10 health");
+        helper.assertTrue(Math.abs(cow.getAttributeValue(Attributes.MOVEMENT_SPEED) - 0.2) < 1.0E-6,
+                "Omnitrix cow should walk at cow speed");
+        var calf = cow.getBreedOffspring(helper.getLevel(), cow);
+        helper.assertTrue(
+                calf instanceof io.github.realyusufismail.bentenmod.entity.OmnitrixCowEntity,
+                "breeding two Omnitrix cows should give an Omnitrix calf");
+        helper.succeed();
+    }
+
+    public static void omnitrixCowLootDropsApples(GameTestHelper helper) {
+        var cow = helper.spawn(EntityTypesInit.OMNITRIX_COW.get(), new BlockPos(1, 2, 1));
+        assertLootExists(helper, "entities/omnitrix_cow", cow, ItemInit.OMNITRIX_APPLE.get(), 100);
+        assertLootExists(helper, "entities/omnitrix_cow", cow,
+                ItemInit.ENCHANTED_OMNITRIX_APPLE.get(), 5000);
+        assertLootExists(helper, "entities/omnitrix_cow", cow, Items.BEEF, 100);
+        // the enchanted apple is rare: far fewer than half of 200 kills may drop one
+        LootTable table = entityLootTable(helper, "entities/omnitrix_cow");
+        LootParams params = new LootParams.Builder(helper.getLevel())
+            .withParameter(LootContextParams.THIS_ENTITY, cow)
+            .withParameter(LootContextParams.ORIGIN, cow.position())
+            .withParameter(LootContextParams.DAMAGE_SOURCE, cow.damageSources().generic())
+            .create(LootContextParamSets.ENTITY);
+        int enchanted = 0;
+        for (long seed = 0; seed < 2000; seed++) {
+            if (table.getRandomItems(params, seed)
+                .stream()
+                .anyMatch(stack -> stack.is(ItemInit.ENCHANTED_OMNITRIX_APPLE.get()))) {
+                enchanted++;
+            }
+        }
+        helper.assertTrue(enchanted < 100,
+                "the enchanted Omnitrix apple dropped " + enchanted + " times in 2000 kills");
+        helper.succeed();
+    }
+
+    public static void omnitrixCowSpawnRulesAreRegistered(GameTestHelper helper) {
+        var type = EntityTypesInit.OMNITRIX_COW.get();
+        helper.assertTrue(
+                net.minecraft.world.entity.SpawnPlacements.getPlacementType(
+                        type) == net.minecraft.world.entity.SpawnPlacements.Type.ON_GROUND,
+                "the Omnitrix cow has no on-ground spawn placement on this loader");
+        helper.assertTrue(net.minecraft.world.entity.SpawnPlacements.getHeightmapType(
+                type) == net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                "the Omnitrix cow spawn placement uses the wrong heightmap");
+        // an animal spawn rule needs a grass block underneath, so bare stone must be refused
+        BlockPos floor = new BlockPos(1, 1, 1);
+        helper.setBlock(floor, net.minecraft.world.level.block.Blocks.STONE);
+        helper.assertTrue(
+                !net.minecraft.world.entity.SpawnPlacements.checkSpawnRules(type, helper.getLevel(),
+                        net.minecraft.world.entity.MobSpawnType.NATURAL,
+                        helper.absolutePos(new BlockPos(1, 2, 1)), helper.getLevel().getRandom()),
+                "the Omnitrix cow spawned on bare stone");
+        var biomes = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        for (var key : io.github.realyusufismail.bentenmod.entity.OmnitrixCowSpawns.BIOMES) {
+            var spawns = biomes.getOrThrow(key)
+                .getMobSettings()
+                .getMobs(net.minecraft.world.entity.MobCategory.CREATURE)
+                .unwrap();
+            var entry = spawns.stream().filter(data -> data.type == type).findFirst();
+            helper.assertTrue(entry.isPresent(),
+                    "Omnitrix cows are missing from the spawns of " + key.location());
+            entry.ifPresent(data -> helper.assertTrue(data.getWeight()
+                .asInt() == io.github.realyusufismail.bentenmod.entity.OmnitrixCowSpawns.WEIGHT
+                    && data.minCount == 2 && data.maxCount == 3,
+                    "wrong Omnitrix cow spawn weight or group size in " + key.location()));
+        }
+        var desert = biomes.getOrThrow(net.minecraft.world.level.biome.Biomes.DESERT);
+        helper.assertTrue(
+                desert.getMobSettings()
+                    .getMobs(net.minecraft.world.entity.MobCategory.CREATURE)
+                    .unwrap()
+                    .stream()
+                    .noneMatch(data -> data.type == type),
+                "Omnitrix cows should not spawn in deserts");
+        helper.succeed();
+    }
+
     public static void flyingMobsCanFly(GameTestHelper helper) {
         var flyers = java.util.List.of(EntityTypesInit.NULL_GUARDIAN.get(),
                 EntityTypesInit.LEPIDOPTERAN.get(), EntityTypesInit.ZS_SKAYR_ENTITY.get(),

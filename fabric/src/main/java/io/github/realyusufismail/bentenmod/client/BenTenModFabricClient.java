@@ -22,6 +22,7 @@ import io.github.realyusufismail.bentenmod.client.renderer.DittoCloneRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.NullVoidPrisonerRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.NullGuardianRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.LepidopterranRenderer;
+import io.github.realyusufismail.bentenmod.client.renderer.OmnitrixCowRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.PrisonWardenRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.ZsSkayrRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.PlumberBoltRenderer;
@@ -213,6 +214,8 @@ public class BenTenModFabricClient implements ClientModInitializer {
                 NullGuardianRenderer::new);
         EntityRendererRegistry.register(EntityTypesInit.LEPIDOPTERAN.get(),
                 LepidopterranRenderer::new);
+        EntityRendererRegistry.register(EntityTypesInit.OMNITRIX_COW.get(),
+                OmnitrixCowRenderer::new);
         EntityRendererRegistry.register(EntityTypesInit.PRISON_WARDEN.get(),
                 PrisonWardenRenderer::new);
         EntityRendererRegistry.register(EntityTypesInit.LEPIDOPTERAN_SLIME.get(),

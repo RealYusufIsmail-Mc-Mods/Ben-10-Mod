@@ -22,6 +22,7 @@ ALIEN_DIR = MAIN_RESOURCES / "data" / "bentenmod" / "aliens"
 RECIPE_DIR = GENERATED_RESOURCES / "data" / "bentenmod" / "recipes"
 ARMOR_DIR = MAIN_RESOURCES / "data" / "bentenmod" / "armor_sets"
 LOOT_DIR = GENERATED_RESOURCES / "data" / "bentenmod" / "loot_tables"
+BIOME_MODIFIER_DIR = GENERATED_RESOURCES / "data" / "bentenmod" / "forge" / "biome_modifier"
 PLACED_DIR = GENERATED_RESOURCES / "data" / "bentenmod" / "worldgen" / "placed_feature"
 CONFIGURED_DIR = GENERATED_RESOURCES / "data" / "bentenmod" / "worldgen" / "configured_feature"
 ADVANCEMENT_DIR = GENERATED_RESOURCES / "data" / "bentenmod" / "advancements"
@@ -1261,7 +1262,20 @@ class WikiBuilder:
   <p class="article-copy">The Beacon recipe uses a Kraab Claw, Black Diamond, Infinitum and a Redstone Block. <a href="recipes.html#recipe-vilgax_beacon">View the recipe</a>. The summon starts after a short beacon animation. Vilgax's loot table lists a Vilgax Core, used with Infinitum to craft the Null Void Projector.</p>
   <p class="article-copy">Vilgax Drones have {drone_row['health']:g} health and {drone_row['damage']:g} attack damage. The Vilgax entity removes its own drones when it dies.</p>
 </section>'''
+        content += self.render_omnitrix_cow()
         return self.page("Bosses", "Boss health, attacks, drops, and how to find or summon each encounter.", "bosses", content)
+
+    def render_omnitrix_cow(self) -> str:
+        """The Omnitrix cow: a peaceful source of Omnitrix Apples, read from its loot table and spawn modifier."""
+        drops = self.loot_entries(self.entity_loot.get("omnitrix_cow", {}))
+        spawn = read_json(BIOME_MODIFIER_DIR / "add_omnitrix_cow_spawns.json")["spawners"]
+        biomes = [self.name(biome) for biome in read_json(BIOME_MODIFIER_DIR / "add_omnitrix_cow_spawns.json")["biomes"]]
+        biome_text = ", ".join(biomes[:-1]) + f" and {biomes[-1]}"
+        return f'''<section class="content-section casing casing-pad" data-entity-id="bentenmod:omnitrix_cow">
+  <h2 class="section-heading">Omnitrix Cow</h2>
+  <p class="article-copy">A peaceful green and black cow. It can be milked with a bucket and bred with wheat, like a vanilla cow. It stands with its head down now and then to graze.</p>
+  <p class="article-copy"><strong>Drops:</strong> {escaped(self.boss_drop_text(drops))}. Looting raises the Omnitrix Apple count, and the Enchanted Omnitrix Apple is a rare extra drop of about 1 percent.<br><strong>Find it:</strong> it spawns in groups of {spawn['minCount']} to {spawn['maxCount']} in {escaped(biome_text)}. Spawn weight is {spawn['weight']}, so it is much rarer than a vanilla cow. The Omnitrix Cow Spawn Egg is in the creative tab.</p>
+</section>'''
 
     def render_advancements(self) -> str:
         """Both advancement tabs, read from the generated advancement JSON and the lang file."""

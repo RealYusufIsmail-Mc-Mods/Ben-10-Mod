@@ -16,7 +16,9 @@
 package io.github.realyusufismail.bentenmod;
 
 import io.github.realyusufismail.bentenmod.ability.AbilityTicker;
+import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
 import io.github.realyusufismail.bentenmod.data.CodecJsonReloadListener;
+import io.github.realyusufismail.bentenmod.entity.OmnitrixCowSpawns;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixService;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixInteractions;
 import io.github.realyusufismail.bentenmod.worldgen.ModOrePlacements;
@@ -54,6 +56,17 @@ public class BenTenModFabric implements ModInitializer {
     public void onInitialize() {
         BenTenMod.init();
         BenTenMod.registerEntityAttributes(FabricDefaultAttributeRegistry::register);
+        BenTenMod.registerSpawnPlacements(new OmnitrixCowSpawns.SpawnPlacementRegistrar() {
+            @Override
+            public <T extends net.minecraft.world.entity.Mob> void register(
+                    net.minecraft.world.entity.EntityType<T> type,
+                    net.minecraft.world.entity.SpawnPlacements.Type placement,
+                    net.minecraft.world.level.levelgen.Heightmap.Types heightmap,
+                    net.minecraft.world.entity.SpawnPlacements.SpawnPredicate<T> predicate) {
+                net.minecraft.world.entity.SpawnPlacements.register(type, placement, heightmap,
+                        predicate);
+            }
+        });
         BenTenMod.commonSetup();
         addOres();
         OmnitrixNetwork.register();
@@ -139,6 +152,9 @@ public class BenTenModFabric implements ModInitializer {
         ModOrePlacements.NETHER_ORES
             .forEach(ore -> BiomeModifications.addFeature(BiomeSelectors.foundInTheNether(),
                     GenerationStep.Decoration.UNDERGROUND_ORES, ore));
+        BiomeModifications.addSpawn(BiomeSelectors.includeByKey(OmnitrixCowSpawns.BIOMES),
+                net.minecraft.world.entity.MobCategory.CREATURE, EntityTypesInit.OMNITRIX_COW.get(),
+                OmnitrixCowSpawns.WEIGHT, OmnitrixCowSpawns.MIN_GROUP, OmnitrixCowSpawns.MAX_GROUP);
         BiomeModifications.addFeature(BiomeSelectors.tag(OmnitrixCrashSiteWorldgen.BIOMES),
                 GenerationStep.Decoration.SURFACE_STRUCTURES,
                 OmnitrixCrashSiteWorldgen.PLACED_FEATURE);

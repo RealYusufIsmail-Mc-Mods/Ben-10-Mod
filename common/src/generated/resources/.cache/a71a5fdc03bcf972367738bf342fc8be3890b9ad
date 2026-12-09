@@ -1,4 +1,4 @@
-// 1.20.1	2026-12-09T10:04:25.528254	Item Models: bentenmod
+// 1.20.1	2026-12-09T10:19:42.626114	Item Models: bentenmod
 28a0aa00149acfbb2e0427267cd325dc8f8b34ce assets/bentenmod/models/item/axe.json
 e1374325b4dd1ef3765d0b62a69cc7dcb64c7245 assets/bentenmod/models/item/black_diamond.json
 4edc58fc2d6525b016e3fa31fd7f5adfbc78edfe assets/bentenmod/models/item/black_diamond_axe.json
@@ -58,6 +58,7 @@ d35c034a7a92ced0e4b0e9cde14c909b3c035d41 assets/bentenmod/models/item/null_guard
 03b5f05edfa8e48246ba874f3e83e51ac4d5e2c0 assets/bentenmod/models/item/omnitrix.json
 23337affc9718db607d05bfe2112947e594df621 assets/bentenmod/models/item/omnitrix_apple.json
 e95c6e0851be902ebe8c957694613f13f4d67a53 assets/bentenmod/models/item/omnitrix_core.json
+63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/bentenmod/models/item/omnitrix_cow_spawn_egg.json
 3978b349b18ba59139b782be2837730cdd1b4614 assets/bentenmod/models/item/omnitrix_guide.json
 e0f7b66a84e6588f01abbbce75b1803ffe5d46e2 assets/bentenmod/models/item/omnitrix_watch.json
 09ecbc9e78dcf3be9bca22f355d723147ff6cc1e assets/bentenmod/models/item/plumber_badge.json

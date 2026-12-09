@@ -21,6 +21,7 @@ import io.github.realyusufismail.bentenmod.entity.CrabEntity;
 import io.github.realyusufismail.bentenmod.entity.DittoCloneEntity;
 import io.github.realyusufismail.bentenmod.entity.NullVoidPrisonerEntity;
 import io.github.realyusufismail.bentenmod.entity.NullGuardianEntity;
+import io.github.realyusufismail.bentenmod.entity.OmnitrixCowEntity;
 import io.github.realyusufismail.bentenmod.entity.LepidopterranEntity;
 import io.github.realyusufismail.bentenmod.entity.NullVoidPortalEntity;
 import io.github.realyusufismail.bentenmod.entity.PlumberBoltEntity;
@@ -99,6 +100,12 @@ public class EntityTypesInit {
                         .sized(0.6F, 1.2F)
                         .clientTrackingRange(8)
                         .build(BenTenMod.MOD_ID + ":ditto_clone"));
+    public static final RegistryObject<EntityType<OmnitrixCowEntity>> OMNITRIX_COW =
+            ENTITY_TYPES.register("omnitrix_cow",
+                    () -> EntityType.Builder.of(OmnitrixCowEntity::new, MobCategory.CREATURE)
+                        .sized(0.9F, 1.4F)
+                        .clientTrackingRange(10)
+                        .build(BenTenMod.MOD_ID + ":omnitrix_cow"));
     private static final Item.Properties spawn_egg_props = new Item.Properties();
 
     // register spawn eggs
@@ -111,6 +118,9 @@ public class EntityTypesInit {
     public static final RegistryObject<Item> VILGAX_DRONE_SPAWN_EGG = ItemInit.ITEMS.register(
             "vilgax_drone_spawn_egg",
             () -> new ModSpawnEggItem(VILGAX_DRONE_ENTITY, 0x383838, 0xD23A3A, spawn_egg_props));
+    public static final RegistryObject<Item> OMNITRIX_COW_SPAWN_EGG =
+            ItemInit.ITEMS.register("omnitrix_cow_spawn_egg",
+                    () -> new ModSpawnEggItem(OMNITRIX_COW, 0x15171B, 0x2FBF4A, spawn_egg_props));
 
     private EntityTypesInit() {
         throw new IllegalStateException("Entity gen class");

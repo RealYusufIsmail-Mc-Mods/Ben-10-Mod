@@ -44,6 +44,21 @@ public class ForgeGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void omnitrixCowHasAttributes(GameTestHelper helper) {
+        GameTestChecks.omnitrixCowHasAttributes(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void omnitrixCowLootDropsApples(GameTestHelper helper) {
+        GameTestChecks.omnitrixCowLootDropsApples(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void omnitrixCowSpawnRulesAreRegistered(GameTestHelper helper) {
+        GameTestChecks.omnitrixCowSpawnRulesAreRegistered(helper);
+    }
+
+    @GameTest(template = "empty")
     public static void flyingMobsCanFly(GameTestHelper helper) {
         GameTestChecks.flyingMobsCanFly(helper);
     }
