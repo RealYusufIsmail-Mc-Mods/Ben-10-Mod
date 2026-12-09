@@ -22,6 +22,7 @@ import io.github.realyusufismail.bentenmod.entity.DittoCloneEntity;
 import io.github.realyusufismail.bentenmod.entity.NullVoidPrisonerEntity;
 import io.github.realyusufismail.bentenmod.entity.NullGuardianEntity;
 import io.github.realyusufismail.bentenmod.entity.ForeverKnightEntity;
+import io.github.realyusufismail.bentenmod.entity.TechadonEntity;
 import io.github.realyusufismail.bentenmod.entity.OmnitrixCowEntity;
 import io.github.realyusufismail.bentenmod.entity.LepidopterranEntity;
 import io.github.realyusufismail.bentenmod.entity.NullVoidPortalEntity;
@@ -113,6 +114,12 @@ public class EntityTypesInit {
                         .sized(0.6F, 1.95F)
                         .clientTrackingRange(8)
                         .build(BenTenMod.MOD_ID + ":forever_knight"));
+    public static final RegistryObject<EntityType<TechadonEntity>> TECHADON =
+            ENTITY_TYPES.register("techadon",
+                    () -> EntityType.Builder.of(TechadonEntity::new, MobCategory.MONSTER)
+                        .sized(1.4F, 3.2F)
+                        .clientTrackingRange(10)
+                        .build(BenTenMod.MOD_ID + ":techadon"));
     private static final Item.Properties spawn_egg_props = new Item.Properties();
 
     // register spawn eggs
@@ -128,6 +135,10 @@ public class EntityTypesInit {
     public static final RegistryObject<Item> OMNITRIX_COW_SPAWN_EGG =
             ItemInit.ITEMS.register("omnitrix_cow_spawn_egg",
                     () -> new ModSpawnEggItem(OMNITRIX_COW, 0x15171B, 0x2FBF4A, spawn_egg_props));
+
+    public static final RegistryObject<Item> TECHADON_SPAWN_EGG =
+            ItemInit.ITEMS.register("techadon_spawn_egg",
+                    () -> new ModSpawnEggItem(TECHADON, 0x3A3F46, 0xE02020, spawn_egg_props));
 
     public static final RegistryObject<Item> FOREVER_KNIGHT_SPAWN_EGG =
             ItemInit.ITEMS.register("forever_knight_spawn_egg",

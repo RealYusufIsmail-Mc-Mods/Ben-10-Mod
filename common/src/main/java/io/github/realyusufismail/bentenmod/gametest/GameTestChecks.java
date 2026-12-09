@@ -24,6 +24,7 @@ import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
 import io.github.realyusufismail.bentenmod.core.init.ItemInit;
 import io.github.realyusufismail.bentenmod.core.init.RecipeTypeInit;
 import io.github.realyusufismail.bentenmod.entity.DittoCloneEntity;
+import io.github.realyusufismail.bentenmod.entity.CrabBoltEntity;
 import io.github.realyusufismail.bentenmod.entity.CrabEntity;
 import io.github.realyusufismail.bentenmod.entity.VilgaxDroneEntity;
 import io.github.realyusufismail.bentenmod.entity.VilgaxEntity;
@@ -31,6 +32,7 @@ import io.github.realyusufismail.bentenmod.entity.ZsSkayrEntity;
 import io.github.realyusufismail.bentenmod.entity.BossChatter;
 import io.github.realyusufismail.bentenmod.entity.LepidopterranEntity;
 import io.github.realyusufismail.bentenmod.entity.ForeverKnightEntity;
+import io.github.realyusufismail.bentenmod.entity.TechadonEntity;
 import io.github.realyusufismail.bentenmod.entity.NullGuardianEntity;
 import io.github.realyusufismail.bentenmod.entity.NullVoidPortalEntity;
 import io.github.realyusufismail.bentenmod.entity.NullVoidPrisonerEntity;
@@ -494,6 +496,119 @@ public final class GameTestChecks {
                 "Zs'Skayr started a second bolt mid-attack");
         assertHurtOnlyAfterWindUp(helper, dummy, ZsSkayrEntity.AttackKind.BOLT.windUpTicks, 6,
                 "the shadow bolt");
+    }
+
+    // ------------------------------------------------------------------ Techadon (#135)
+
+    public static void techadonHasAttributes(GameTestHelper helper) {
+        var robot = helper.spawn(EntityTypesInit.TECHADON.get(), new BlockPos(1, 2, 1));
+        helper.assertTrue(robot.getMaxHealth() == 120.0F, "Techadon should have 120 health");
+        helper.assertTrue(robot.getAttributeValue(Attributes.ARMOR) == 10.0,
+                "Techadon should have 10 armour");
+        helper.assertTrue(robot.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) >= 0.8,
+                "Techadon should barely be knocked back");
+        helper.assertTrue(
+                Math.abs(robot.getAttributeValue(Attributes.MOVEMENT_SPEED) - 0.2) < 1.0E-6,
+                "Techadon should walk slowly, at 0.2");
+        helper.assertTrue(
+                Math.abs(robot.getBbWidth() - 1.4F) < 1.0E-4
+                        && Math.abs(robot.getBbHeight() - 3.2F) < 1.0E-4,
+                "Techadon should be 1.4 wide and 3.2 tall");
+        helper.succeed();
+    }
+
+    public static void techadonCannonFiresOnlyAfterWindUp(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        var robot = mobAndDummy(helper, EntityTypesInit.TECHADON.get(), 5, dummyBox);
+        var dummy = dummyBox[0];
+        helper.assertTrue(robot.startCannon(dummy), "Techadon did not start its cannon");
+        helper.assertTrue(robot.getAttackKind() == TechadonEntity.AttackKind.CANNON,
+                "the cannon is not the current attack");
+        helper.assertFalse(robot.startCannon(dummy), "Techadon started a second shot mid-attack");
+        helper.assertFalse(robot.startStomp(dummy), "Techadon stomped mid-cannon");
+        int windUp = TechadonEntity.AttackKind.CANNON.windUpTicks;
+        helper.runAfterDelay(windUp - 2,
+                () -> helper.assertTrue(helper.getLevel()
+                    .getEntitiesOfClass(CrabBoltEntity.class, robot.getBoundingBox().inflate(16.0),
+                            bolt -> bolt.getOwner() == robot)
+                    .isEmpty(), "a bolt left the cannon before the wind-up finished"));
+        assertHurtOnlyAfterWindUp(helper, dummy, windUp, 8, "the cannon bolt");
+    }
+
+    public static void techadonStompHurtsOnlyAfterWindUp(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        var robot = mobAndDummy(helper, EntityTypesInit.TECHADON.get(), 3, dummyBox);
+        var dummy = dummyBox[0];
+        helper.assertTrue(robot.startStomp(dummy), "Techadon did not start a stomp");
+        helper.assertTrue(robot.getAttackKind() == TechadonEntity.AttackKind.STOMP,
+                "the stomp is not the current attack");
+        helper.assertFalse(robot.startStomp(dummy), "Techadon started a second stomp mid-attack");
+        helper.assertFalse(robot.startCannon(dummy), "Techadon fired mid-stomp");
+        assertHurtOnlyAfterWindUp(helper, dummy, TechadonEntity.AttackKind.STOMP.windUpTicks, 2,
+                "the stomp");
+    }
+
+    public static void techadonLootAlwaysDropsCore(GameTestHelper helper) {
+        var robot = helper.spawn(EntityTypesInit.TECHADON.get(), new BlockPos(1, 2, 1));
+        LootTable table = entityLootTable(helper, "entities/techadon");
+        helper.assertTrue(table != null, "Missing entity loot table: entities/techadon");
+        LootParams params = new LootParams.Builder(helper.getLevel())
+            .withParameter(LootContextParams.THIS_ENTITY, robot)
+            .withParameter(LootContextParams.ORIGIN, robot.position())
+            .withParameter(LootContextParams.DAMAGE_SOURCE, robot.damageSources().generic())
+            .create(LootContextParamSets.ENTITY);
+        boolean taydenite = false;
+        for (long seed = 0; seed < 200; seed++) {
+            var drops = table.getRandomItems(params, seed);
+            helper.assertTrue(drops.stream().anyMatch(s -> s.is(ItemInit.TECHADON_CORE.get())),
+                    "Techadon did not drop a Techadon Core (seed " + seed + ")");
+            int iron = drops.stream()
+                .filter(s -> s.is(Items.IRON_INGOT))
+                .mapToInt(ItemStack::getCount)
+                .sum();
+            helper.assertTrue(iron >= 1 && iron <= 3,
+                    "Techadon dropped " + iron + " iron ingots, expected 1 to 3");
+            taydenite |= drops.stream().anyMatch(s -> s.is(ItemInit.TAYDENITE.get()));
+        }
+        helper.assertTrue(taydenite, "Techadon never dropped Taydenite in 200 kills");
+        helper.succeed();
+    }
+
+    public static void techadonSpawnRulesAreRegistered(GameTestHelper helper) {
+        var type = EntityTypesInit.TECHADON.get();
+        helper.assertTrue(
+                net.minecraft.world.entity.SpawnPlacements.getPlacementType(
+                        type) == net.minecraft.world.entity.SpawnPlacements.Type.ON_GROUND,
+                "Techadon has no on-ground spawn placement on this loader");
+        helper.assertTrue(net.minecraft.world.entity.SpawnPlacements.getHeightmapType(
+                type) == net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                "the Techadon spawn placement uses the wrong heightmap");
+        var biomes = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        var keys = new java.util.ArrayList<>(
+                io.github.realyusufismail.bentenmod.entity.TechadonSpawns.BIOMES);
+        keys.add(net.minecraft.resources.ResourceKey.create(Registries.BIOME,
+                BenTenMod.getModIdAndName("null_void")));
+        for (var key : keys) {
+            var entry = biomes.getOrThrow(key)
+                .getMobSettings()
+                .getMobs(net.minecraft.world.entity.MobCategory.MONSTER)
+                .unwrap()
+                .stream()
+                .filter(data -> data.type == type)
+                .findFirst();
+            helper.assertTrue(entry.isPresent(),
+                    "Techadon is missing from the spawns of " + key.location());
+            entry.ifPresent(data -> helper.assertTrue(
+                    data.getWeight().asInt() == 1 && data.minCount == 1 && data.maxCount == 1,
+                    "Techadon should be a weight 1 single spawn in " + key.location()));
+        }
+        helper.assertFalse(biomes.getOrThrow(net.minecraft.world.level.biome.Biomes.PLAINS)
+            .getMobSettings()
+            .getMobs(net.minecraft.world.entity.MobCategory.MONSTER)
+            .unwrap()
+            .stream()
+            .anyMatch(data -> data.type == type), "Techadon should not spawn in plains");
+        helper.succeed();
     }
 
     // ------------------------------------------------------------------ Forever Knight (#135)

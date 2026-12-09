@@ -12,6 +12,16 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 ## Done (newest first)
 
+### 2026-12-09: Techadon robot (#135 part 2), branch `t3/135-techadon` (built on `t3/135-forever-knights`)
+
+- Entity `techadon` (`TechadonEntity extends Monster`, GeckoLib), 1.4 x 3.2, 120 health, 10 armour, 0.9 knockback resistance, speed 0.2, 10 attack damage attribute. Boss bar (`ServerBossEvent`, white, notched) like Kraab. Model, texture, glow mask (visor, cannon muzzle, charge cube) and clips (`idle`, `walk`, `cannon`, `stomp`, `hurt`) come from `tools/alien-gen` (`creatures.techadon`, `export_creatures.techadon`). No death clip: a mob only lives 20 ticks after dying.
+- `AttackKind` state machine: CANNON 16 ticks wind-up + 12 recovery (charge particles during the wind-up; on tick 16 a `CrabBoltEntity` with base damage 8 at speed 1.0 leaves the muzzle, only if the target is within 24 blocks and in line of sight), STOMP 14 + 12 (on tick 14 the target and any player within 3.5 blocks take 10 damage and knockback 1.4, with block-crack particles). Attacks are started from `tick()` (stomp within 4 blocks, 50 tick cooldown; cannon between 5 and 24 blocks, 70 tick cooldown); the melee goal only walks the robot to its target.
+- Spawns (`TechadonSpawns`): Overworld desert and the three badlands, weight 1, single, `Monster.checkMonsterSpawnRules` (night or dark); Null Void through `worldgen/biome/null_void.json` at weight 1, same placement but `checkAnyLightMonsterSpawnRules` there. Wrecked Plumber outposts are a Null Void feature (`bentenmod:plumber_outpost`), so the Null Void entry covers them; no Overworld structure spawn. Forge: generated `add_techadon_spawns` modifier; Fabric: `BiomeModifications`.
+- Loot: a guaranteed `techadon_core` (new item, 16x16 icon from `tools/item-icons/techadon_core.py`), 1-3 iron ingots (looting), Taydenite at 30%. Spawn egg, lang, Field Guide chapter `techadon`, a Techadon section on the wiki Bosses page (`render_techadon`).
+- Five GameTests on both loaders: `techadonHasAttributes`, `techadonCannonFiresOnlyAfterWindUp`, `techadonStompHurtsOnlyAfterWindUp`, `techadonLootAlwaysDropsCore`, `techadonSpawnRulesAreRegistered`.
+- Known: `tools/wiki/check_links.py` fails on `bentenmod:forever_knight` (the Forever Knight wiki section from #154 is not in `build.py`); not caused by this branch.
+- Not verified: `runClient` on each loader (model, muzzle charge scale, clip timing), a real night spawn, the boss bar, the cannon's muzzle position against the raised arm.
+
 ### 2026-12-09: Forever Knights (#135 part 1), branch `t3/135-forever-knights`
 
 - Entity `forever_knight` (`ForeverKnightEntity extends Monster`, GeckoLib), 0.6 x 1.95, 30 health, 4 armour, speed 0.23, 6 damage. Model, texture, glow mask and clips (`idle`, `walk`, `run`, `slash`, `block`, `hurt`) come from `tools/alien-gen` (`creatures.py`, `export_creatures.py`).

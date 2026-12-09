@@ -19,6 +19,7 @@ import io.github.realyusufismail.bentenmod.ability.AbilityTicker;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
 import io.github.realyusufismail.bentenmod.data.CodecJsonReloadListener;
 import io.github.realyusufismail.bentenmod.entity.ForeverKnightSpawns;
+import io.github.realyusufismail.bentenmod.entity.TechadonSpawns;
 import io.github.realyusufismail.bentenmod.entity.OmnitrixCowSpawns;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixService;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixInteractions;
@@ -160,6 +161,9 @@ public class BenTenModFabric implements ModInitializer {
                 net.minecraft.world.entity.MobCategory.MONSTER,
                 EntityTypesInit.FOREVER_KNIGHT.get(), ForeverKnightSpawns.WEIGHT,
                 ForeverKnightSpawns.MIN_GROUP, ForeverKnightSpawns.MAX_GROUP);
+        BiomeModifications.addSpawn(BiomeSelectors.includeByKey(TechadonSpawns.BIOMES),
+                net.minecraft.world.entity.MobCategory.MONSTER, EntityTypesInit.TECHADON.get(),
+                TechadonSpawns.WEIGHT, TechadonSpawns.MIN_GROUP, TechadonSpawns.MAX_GROUP);
         BiomeModifications.addFeature(BiomeSelectors.tag(OmnitrixCrashSiteWorldgen.BIOMES),
                 GenerationStep.Decoration.SURFACE_STRUCTURES,
                 OmnitrixCrashSiteWorldgen.PLACED_FEATURE);

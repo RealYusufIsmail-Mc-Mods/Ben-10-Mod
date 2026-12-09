@@ -29,6 +29,7 @@ import io.github.realyusufismail.bentenmod.client.renderer.NullVoidPrisonerRende
 import io.github.realyusufismail.bentenmod.client.renderer.NullGuardianRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.LepidopterranRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.ForeverKnightRenderer;
+import io.github.realyusufismail.bentenmod.client.renderer.TechadonRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.OmnitrixCowRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.PrisonWardenRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.ZsSkayrRenderer;
@@ -286,6 +287,7 @@ public final class BenTenModForgeClient {
         event.registerEntityRenderer(EntityTypesInit.OMNITRIX_COW.get(), OmnitrixCowRenderer::new);
         event.registerEntityRenderer(EntityTypesInit.FOREVER_KNIGHT.get(),
                 ForeverKnightRenderer::new);
+        event.registerEntityRenderer(EntityTypesInit.TECHADON.get(), TechadonRenderer::new);
         event.registerEntityRenderer(EntityTypesInit.PRISON_WARDEN.get(),
                 PrisonWardenRenderer::new);
         event.registerEntityRenderer(EntityTypesInit.LEPIDOPTERAN_SLIME.get(),

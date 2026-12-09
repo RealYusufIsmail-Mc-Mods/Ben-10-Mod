@@ -1,4 +1,4 @@
-// 1.20.1	2026-12-09T12:28:56.731123	Loot Tables
+// 1.20.1	2026-12-09T12:52:10.956886	Loot Tables
 e91e16bd84a70365fbdcf1d71834581484e7ed52 data/bentenmod/loot_tables/blocks/black_diamond_block.json
 0e100a9720eea013cb941a3a69a6ad70a43016cf data/bentenmod/loot_tables/blocks/black_diamond_ore.json
 e9430687e0f356e135cd68e5e1eb4bed1f6831ba data/bentenmod/loot_tables/blocks/deepslate_black_diamond_ore.json
@@ -42,6 +42,7 @@ c04a5f3e3c087635b98bc728ba35ff2713309d71 data/bentenmod/loot_tables/chests/priso
 8a71100f3c67c9f185e5b793c8a442ae3337ba27 data/bentenmod/loot_tables/entities/null_void_prisoner.json
 2a56ca566bbf4959acc689b6e48f845c9ab2fd79 data/bentenmod/loot_tables/entities/omnitrix_cow.json
 f551de361c24ce0183c8f13f2970d17430764c5b data/bentenmod/loot_tables/entities/prison_warden.json
+e7cb19dbda0dba2d91945ceca5d7ebfe3a64ee99 data/bentenmod/loot_tables/entities/techadon.json
 835adb37c1aae8555ac73b122c6332e6a543655d data/bentenmod/loot_tables/entities/vilgax.json
 256ef00590839bd4f81d0d3c1e97e9be41db6c96 data/bentenmod/loot_tables/entities/vilgax_drone.json
 eaf7d22df03c95967cf3a3efe65a6642cdaa0086 data/bentenmod/loot_tables/entities/zs_skayr.json
