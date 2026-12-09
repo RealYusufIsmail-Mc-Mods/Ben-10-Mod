@@ -5,8 +5,8 @@ Same authoring API as aliens.py. A player is 32 px tall; hitboxes are in the ass
 """
 import numpy as np
 
-from aliens import eye, on, soft, stripe
-from engine import Model, flat, glow, hexrgb, metal, skin
+from aliens import eye, omnitrix_symbol, on, soft, stripe
+from engine import Model, fbm, flat, glow, hexrgb, metal, mix, skin, vnoise
 
 RED = "ff2a1a"
 RED_HOT = "ffc0b0"
@@ -464,6 +464,68 @@ def prison_warden():
     return m
 
 
+
+# ------------------------------------------------------------------ Omnitrix cow (1.4 blocks, ~22 px)
+def omnitrix_hide(black="15171b", green="2fbf4a", green_d="1f8a36", threshold=0.6, seed=221):
+    """Black hide with large green patches: the same noise field drives every body part."""
+    b, g, gd = hexrgb(black), hexrgb(green), hexrgb(green_d)
+
+    def m(s):
+        n = fbm(s.P, 0.14, 3, seed)
+        patch = soft(n - threshold, 0.05)[:, None]  # 1 on black, 0 on green
+        edge = np.clip((n - threshold) * 9.0, 0, 1)
+        grain = 1 + 0.07 * (vnoise(s.P * 1.7, seed + 4) - 0.5)
+        green_c = mix(gd, g, edge)
+        rgb = (b * patch + green_c * (1 - patch)) * grain[:, None]
+        return rgb, np.zeros(len(s.P))
+    return m
+
+
+def omnitrix_cow():
+    m = Model("omnitrix_cow", 128, 128)
+    hide = omnitrix_hide()
+    pale = skin("c9efc9", "8fc79a", "eaffea", 0.5, 222)
+    dark = flat("0c0d10", 0.04)
+    horn = flat("e8e2c4", 0.05)
+    hoof = flat("101114", 0.04)
+    for b, piv, par in (("body", (0, 12, 0), "root"), ("head", (0, 19, -9), "body"),
+                        ("tail", (0, 21, 9), "body"),
+                        ("right_front_leg", (4.0, 12, -5.0), "body"), ("left_front_leg", (-4.0, 12, -5.0), "body"),
+                        ("right_hind_leg", (4.0, 12, 7.0), "body"), ("left_hind_leg", (-4.0, 12, 7.0), "body")):
+        m.bone(b, piv, par)
+    # barrel body with a small hump, pale udder underneath
+    m.box("body", (-6.0, 12.0, -9.0), (12.0, 10.0, 18.0), hide)
+    m.box("body", (-5.0, 22.0, -6.0), (10.0, 1.0, 12.0), hide)
+    m.box("body", (-3.0, 11.0, 4.0), (6.0, 1.2, 4.0), pale)  # udder
+    # the Omnitrix hourglass on each flank: a thin plate with the shared faceplate painter
+    plate_r = m.box("body", (6.0, 14.2, -2.8), (0.4, 5.6, 5.6), dark, ao=False)
+    plate_l = m.box("body", (-6.4, 14.2, -2.8), (0.4, 5.6, 5.6), dark, ao=False)
+    m.decal(on(plate_r, "east", omnitrix_symbol()))
+    m.decal(on(plate_l, "west", omnitrix_symbol()))
+    # legs: patchy hide with dark hooves
+    for b, x, z in (("right_front_leg", 2.0, -7.0), ("left_front_leg", -6.0, -7.0),
+                    ("right_hind_leg", 2.0, 5.0), ("left_hind_leg", -6.0, 5.0)):
+        m.box(b, (x, 2.0, z), (4.0, 10.0, 4.0), hide)
+        m.box(b, (x - 0.1, 0.0, z - 0.1), (4.2, 2.0, 4.2), hoof)
+    # head: boxy skull, pale green muzzle with nostrils, glowing green eyes, little horns, ears
+    m.box("head", (-4.0, 15.0, -15.0), (8.0, 8.0, 6.0), hide)
+    m.box("head", (-3.0, 15.0, -15.8), (6.0, 3.6, 1.0), pale)
+    m.box("head", (-2.4, 16.4, -16.0), (1.0, 1.0, 0.4), dark, ao=False)
+    m.box("head", (1.4, 16.4, -16.0), (1.0, 1.0, 0.4), dark, ao=False)
+    for x in (-3.2, 1.7):
+        m.box("head", (x, 19.8, -15.15), (1.5, 1.5, 0.3), glow("2dff5a", "d8ffe0"), ao=False)
+    for x in (-5.0, 3.8):
+        m.box("head", (x, 21.4, -11.0), (1.2, 2.4, 1.2), horn)
+        m.box("head", (x + (-0.4 if x < 0 else 0.4), 23.4, -11.0), (0.8, 1.6, 1.2), horn)
+    for x in (-6.0, 4.0):
+        m.box("head", (x, 19.0, -11.2), (2.0, 1.2, 2.0), hide)  # ears
+    # tail with a green tuft
+    m.box("tail", (-0.6, 11.0, 9.0), (1.2, 10.0, 1.2), hide)
+    m.box("tail", (-1.2, 9.4, 8.7), (2.4, 2.4, 1.8), flat("2fbf4a", 0.08))
+    return m
+
+
 CREATURES = {"vilgax": vilgax, "vilgax_drone": vilgax_drone, "zs_skayr": zs_skayr,
              "null_void_prisoner": null_void_prisoner, "null_guardian": null_guardian,
-             "lepidopterran": lepidopterran, "prison_warden": prison_warden}
+             "lepidopterran": lepidopterran, "prison_warden": prison_warden,
+             "omnitrix_cow": omnitrix_cow}

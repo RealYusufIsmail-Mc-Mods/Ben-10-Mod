@@ -27,6 +27,8 @@ import io.github.realyusufismail.bentenmod.entity.DittoCloneEntity;
 import io.github.realyusufismail.bentenmod.entity.NullVoidPrisonerEntity;
 import io.github.realyusufismail.bentenmod.entity.NullGuardianEntity;
 import io.github.realyusufismail.bentenmod.entity.LepidopterranEntity;
+import io.github.realyusufismail.bentenmod.entity.OmnitrixCowEntity;
+import io.github.realyusufismail.bentenmod.entity.OmnitrixCowSpawns;
 import io.github.realyusufismail.bentenmod.entity.PrisonWardenEntity;
 import io.github.realyusufismail.bentenmod.entity.VilgaxDroneEntity;
 import io.github.realyusufismail.bentenmod.entity.VilgaxEntity;
@@ -99,6 +101,14 @@ public final class BenTenMod {
                 ZsSkayrEntity.registerAttributes().build());
         registrar.accept(EntityTypesInit.DITTO_CLONE.get(),
                 DittoCloneEntity.registerAttributes().build());
+        registrar.accept(EntityTypesInit.OMNITRIX_COW.get(),
+                OmnitrixCowEntity.registerAttributes().build());
+    }
+
+    /** Spawn placements for the mod's natural spawns. Each loader registers them its own way. */
+    public static void registerSpawnPlacements(
+            OmnitrixCowSpawns.SpawnPlacementRegistrar registrar) {
+        OmnitrixCowSpawns.registerPlacements(registrar);
     }
 
     public static ModResourceLocation getId(@NotNull String path) {

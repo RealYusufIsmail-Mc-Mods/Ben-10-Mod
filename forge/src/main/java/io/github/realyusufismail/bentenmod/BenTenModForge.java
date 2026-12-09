@@ -28,6 +28,12 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.AddReloadListenerEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.SpawnPlacementRegisterEvent;
+import io.github.realyusufismail.bentenmod.entity.OmnitrixCowSpawns;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.event.entity.EntityEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
@@ -55,6 +61,7 @@ public class BenTenModForge {
 
         bus.addListener(this::commonSetup);
         bus.addListener(this::onEntityAttributes);
+        bus.addListener(this::onSpawnPlacements);
         bus.addListener(DataGenerators::gatherData);
 
         MinecraftForge.EVENT_BUS.addListener(this::onAddReloadListeners);
@@ -183,6 +190,17 @@ public class BenTenModForge {
 
     private void onEntityAttributes(EntityAttributeCreationEvent event) {
         BenTenMod.registerEntityAttributes(event::put);
+    }
+
+    private void onSpawnPlacements(SpawnPlacementRegisterEvent event) {
+        BenTenMod.registerSpawnPlacements(new OmnitrixCowSpawns.SpawnPlacementRegistrar() {
+            @Override
+            public <T extends Mob> void register(EntityType<T> type, SpawnPlacements.Type placement,
+                    Heightmap.Types heightmap, SpawnPlacements.SpawnPredicate<T> predicate) {
+                event.register(type, placement, heightmap, predicate,
+                        SpawnPlacementRegisterEvent.Operation.REPLACE);
+            }
+        });
     }
 
     private void onEntitySize(EntityEvent.Size event) {

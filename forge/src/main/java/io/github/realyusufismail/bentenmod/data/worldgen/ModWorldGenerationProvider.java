@@ -16,6 +16,8 @@
 package io.github.realyusufismail.bentenmod.data.worldgen;
 
 import io.github.realyusufismail.bentenmod.BenTenMod;
+import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
+import io.github.realyusufismail.bentenmod.entity.OmnitrixCowSpawns;
 import io.github.realyusufismail.bentenmod.worldgen.ModOreFeatures;
 import io.github.realyusufismail.bentenmod.worldgen.ModOrePlacements;
 import io.github.realyusufismail.bentenmod.worldgen.OmnitrixCrashSiteWorldgen;
@@ -26,6 +28,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.MobSpawnSettings;
 import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraftforge.common.world.BiomeModifier;
@@ -69,6 +72,7 @@ public class ModWorldGenerationProvider extends DatapackBuiltinEntriesProvider {
         addOres(context, "add_overworld_ores", BiomeTags.IS_OVERWORLD,
                 ModOrePlacements.OVERWORLD_ORES);
         addOres(context, "add_nether_ores", BiomeTags.IS_NETHER, ModOrePlacements.NETHER_ORES);
+        addCowSpawns(context);
         var biomeLookup = context.lookup(Registries.BIOME);
         var featureLookup = context.lookup(Registries.PLACED_FEATURE);
         context.register(
@@ -79,6 +83,19 @@ public class ModWorldGenerationProvider extends DatapackBuiltinEntriesProvider {
                         HolderSet.direct(List.of(featureLookup
                             .getOrThrow(OmnitrixCrashSiteWorldgen.PLACED_FEATURE))),
                         GenerationStep.Decoration.SURFACE_STRUCTURES));
+    }
+
+    /** Plains-like biomes get Omnitrix cows. Fabric does the same in BenTenModFabric#addOres. */
+    private static void addCowSpawns(BootstapContext<BiomeModifier> context) {
+        var biomeLookup = context.lookup(Registries.BIOME);
+        context.register(
+                ResourceKey.create(ForgeRegistries.Keys.BIOME_MODIFIERS,
+                        BenTenMod.getModIdAndName("add_omnitrix_cow_spawns")),
+                ForgeBiomeModifiers.AddSpawnsBiomeModifier.singleSpawn(HolderSet.direct(
+                        OmnitrixCowSpawns.BIOMES.stream().map(biomeLookup::getOrThrow).toList()),
+                        new MobSpawnSettings.SpawnerData(EntityTypesInit.OMNITRIX_COW.get(),
+                                OmnitrixCowSpawns.WEIGHT, OmnitrixCowSpawns.MIN_GROUP,
+                                OmnitrixCowSpawns.MAX_GROUP)));
     }
 
     private static void addOres(BootstapContext<BiomeModifier> context, String name,

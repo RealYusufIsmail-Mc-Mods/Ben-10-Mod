@@ -332,6 +332,9 @@ public class ModEnLangProvider extends LanguageProvider {
         add("guide.bentenmod.chapter.ores_and_armour.title", "Ores and armour");
         add("guide.bentenmod.chapter.ores_and_armour.body",
                 "Mine Speed, Ruby, Black Diamond, Imperium, Omnitrix and Legendary ores in the Overworld. Fire and Infinitum ores are in the Nether. Smelt ores into ingots, then use the Crafter for Ben 10 tools, the Omnitrix parts and alien armour sets.");
+        add("guide.bentenmod.chapter.omnitrix_cow.title", "Omnitrix cows");
+        add("guide.bentenmod.chapter.omnitrix_cow.body",
+                "Green and black Omnitrix cows graze in plains, sunflower plains and meadows. They are gentle, give milk for a bucket and breed with wheat. Each one drops up to two Omnitrix Apples, and very rarely an Enchanted Omnitrix Apple. Looting raises both.");
         add("guide.bentenmod.chapter.bosses.title", "Bosses");
         add("guide.bentenmod.chapter.bosses.body",
                 "Kraab is a bounty hunter that can track an equipped Omnitrix. Defeat him for a claw. Craft the Vilgax Beacon from the claw and rare materials to summon Vilgax; his second phase calls in drones.");
@@ -344,6 +347,7 @@ public class ModEnLangProvider extends LanguageProvider {
         item(EntityTypesInit.CRAB_SPAWN_EGG, "Crab Spawn Egg");
         item(EntityTypesInit.VILGAX_SPAWN_EGG, "Vilgax Spawn Egg");
         item(EntityTypesInit.VILGAX_DRONE_SPAWN_EGG, "Vilgax Drone Spawn Egg");
+        item(EntityTypesInit.OMNITRIX_COW_SPAWN_EGG, "Omnitrix Cow Spawn Egg");
         add("message.bentenmod.vilgax_beacon_failed",
                 "The beacon can only summon Vilgax in a clear space in the Overworld.");
         add("creativetab.bentenmod", "Ben Ten Item Group");
@@ -359,6 +363,7 @@ public class ModEnLangProvider extends LanguageProvider {
         entity(EntityTypesInit.LEPIDOPTERAN.get(), "Lepidopterran Scout");
         entity(EntityTypesInit.PRISON_WARDEN.get(), "Prison Warden");
         entity(EntityTypesInit.DITTO_CLONE.get(), "Ditto Clone");
+        entity(EntityTypesInit.OMNITRIX_COW.get(), "Omnitrix Cow");
 
         // advancements: the Alien Tech tab (bentenmod:<name>), then the Ben 10 story tab
         advancement("root", "Alien Tech", "Mine the metals behind the Omnitrix.");
