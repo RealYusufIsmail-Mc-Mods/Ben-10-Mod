@@ -21,6 +21,7 @@ import io.github.realyusufismail.bentenmod.entity.CrabEntity;
 import io.github.realyusufismail.bentenmod.entity.DittoCloneEntity;
 import io.github.realyusufismail.bentenmod.entity.NullVoidPrisonerEntity;
 import io.github.realyusufismail.bentenmod.entity.NullGuardianEntity;
+import io.github.realyusufismail.bentenmod.entity.ForeverKnightEntity;
 import io.github.realyusufismail.bentenmod.entity.OmnitrixCowEntity;
 import io.github.realyusufismail.bentenmod.entity.LepidopterranEntity;
 import io.github.realyusufismail.bentenmod.entity.NullVoidPortalEntity;
@@ -106,6 +107,12 @@ public class EntityTypesInit {
                         .sized(0.9F, 1.4F)
                         .clientTrackingRange(10)
                         .build(BenTenMod.MOD_ID + ":omnitrix_cow"));
+    public static final RegistryObject<EntityType<ForeverKnightEntity>> FOREVER_KNIGHT =
+            ENTITY_TYPES.register("forever_knight",
+                    () -> EntityType.Builder.of(ForeverKnightEntity::new, MobCategory.MONSTER)
+                        .sized(0.6F, 1.95F)
+                        .clientTrackingRange(8)
+                        .build(BenTenMod.MOD_ID + ":forever_knight"));
     private static final Item.Properties spawn_egg_props = new Item.Properties();
 
     // register spawn eggs
@@ -121,6 +128,10 @@ public class EntityTypesInit {
     public static final RegistryObject<Item> OMNITRIX_COW_SPAWN_EGG =
             ItemInit.ITEMS.register("omnitrix_cow_spawn_egg",
                     () -> new ModSpawnEggItem(OMNITRIX_COW, 0x15171B, 0x2FBF4A, spawn_egg_props));
+
+    public static final RegistryObject<Item> FOREVER_KNIGHT_SPAWN_EGG =
+            ItemInit.ITEMS.register("forever_knight_spawn_egg",
+                    () -> new ModSpawnEggItem(FOREVER_KNIGHT, 0x3A3F4A, 0xB81C1C, spawn_egg_props));
 
     private EntityTypesInit() {
         throw new IllegalStateException("Entity gen class");

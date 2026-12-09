@@ -655,10 +655,86 @@ def omnitrix_cow():
     return {"idle": (4.0, True, idle), "walk": (1.0, True, walk), "graze": (3.0, False, graze)}
 
 
+def forever_knight():
+    z3 = (0, 0, 0)
+    # Guard stance, shared by idle, walk and the first frame of every attack clip so the layers
+    # blend without a pop: sword forward and low, shield forward on the left.
+    G_RA, G_RF, G_SW = (-18, 0, 4), (-38, 0, 0), (34, 0, 0)
+    G_LA, G_LF = (-20, 0, -6), (-46, 0, 0)
+    L = 3.2
+    idle = {  # a steady breath, the helm scanning slowly, the blade ticking in the guard
+        "body": {"position": track(L, lambda u: (0, 0.18 * sw(u, 1), 0)),
+                 "rotation": track(L, lambda u: (1.0 + 0.6 * sw(u, 1, 0.1), 3 * sw(u, 1), 0))},
+        "head": {"rotation": track(L, lambda u: (1.0 * sw(u, 1, 0.3), 12 * sw(u, 1, 0.05), 0))},
+        "right_arm": {"rotation": track(L, lambda u: (G_RA[0] - 1.5 * sw(u, 1, 0.2), 0, G_RA[2] + 1.0 * sw(u, 1)))},
+        "right_forearm": {"rotation": track(L, lambda u: (G_RF[0] - 2 * sw(u, 1, 0.35), 0, 0))},
+        "sword": {"rotation": track(L, lambda u: (G_SW[0] + 3 * sw(u, 2, 0.1), 0, 0))},
+        "left_arm": {"rotation": track(L, lambda u: (G_LA[0] - 1.0 * sw(u, 1, 0.4), 0, G_LA[2] - 1.0 * sw(u, 1)))},
+        "left_forearm": {"rotation": track(L, lambda u: (G_LF[0] - 1.5 * sw(u, 1, 0.5), 0, 0))},
+        "shield": {"rotation": track(L, lambda u: (60, 0, 0))},
+    }
+
+    def gait(W, swing, lean, bob, arm):
+        return {
+            "right_leg": {"rotation": track(W, lambda u: (swing * sw(u, 1, 0.0), 0, 0))},
+            "left_leg": {"rotation": track(W, lambda u: (swing * sw(u, 1, 0.5), 0, 0))},
+            "right_arm": {"rotation": track(W, lambda u: (G_RA[0] + arm * sw(u, 1, 0.5), 0, G_RA[2]))},
+            "left_arm": {"rotation": track(W, lambda u: (G_LA[0] + arm * 0.7 * sw(u, 1, 0.0), 0, G_LA[2]))},
+            "right_forearm": {"rotation": track(W, lambda u: (G_RF[0] - 4 * max(0.0, sw(u, 1, 0.3)), 0, 0))},
+            "left_forearm": {"rotation": track(W, lambda u: (G_LF[0], 0, 0))},
+            "sword": {"rotation": track(W, lambda u: (G_SW[0] + 4 * sw(u, 2, 0.1), 0, 0))},
+            "shield": {"rotation": track(W, lambda u: (60, 0, 0))},
+            "body": {"position": track(W, lambda u: (0, -bob * abs(sw(u, 1, 0.0)) + bob * 0.5, 0)),
+                     "rotation": track(W, lambda u: (lean + 1.0 * sw(u, 2, 0.1), -4 * sw(u, 1, 0.25), 2.0 * sw(u, 1)))},
+            "head": {"rotation": track(W, lambda u: (-lean * 0.6 + 1.0 * sw(u, 2, 0.3), 4 * sw(u, 1, 0.25), -2 * sw(u, 1)))},
+        }
+    # Walk: two steps of 2 * 0.81 blocks * sin(30 deg) per cycle at the estimated 0.138 blocks/tick
+    # (speed 0.23 * 0.6). Run: sin(42 deg) at 0.16 blocks/tick (chase speed 1.15 x 0.23 * 0.6).
+    walk = gait(0.6, 30, 3, 0.5, 8)
+    run = gait(0.68, 42, 10, 0.9, 14)
+    # Slash: wind-up 0.5 s (the sword rises overhead behind the head, the body coils back, the
+    # shield stays up), strike at 0.5 s (a chopping diagonal downward), recovery to 1.0 s.
+    slash = {
+        "right_arm": rot((0, G_RA), (0.2, (-96, 0, 8)), (0.46, (-148, 0, 10)), (0.5, (-150, 0, 10)),
+                         (0.58, (-24, 0, -4)), (0.7, (-34, 0, 0)), (1.0, G_RA)),
+        "right_forearm": rot((0, G_RF), (0.3, (-60, 0, 0)), (0.5, (-46, 0, 0)), (0.58, (-12, 0, 0)),
+                             (0.75, (-20, 0, 0)), (1.0, G_RF)),
+        "sword": rot((0, G_SW), (0.46, (62, 0, 0)), (0.5, (64, 0, 0)), (0.58, (50, 0, 0)), (0.75, (38, 0, 0)),
+                     (1.0, G_SW)),
+        "body": {"rotation": kf((0, (1, 0, 0)), (0.3, (-6, -12, 0)), (0.46, (-12, -22, 0)), (0.5, (-12, -22, 0)),
+                                (0.58, (18, 16, 0)), (0.75, (14, 12, 0)), (1.0, (1, 0, 0))),
+                 "position": kf((0, z3), (0.46, (0, -0.3, 0)), (0.58, (0, -0.9, 0)), (1.0, z3))},
+        "head": rot((0, z3), (0.46, (-8, -6, 0)), (0.58, (10, 8, 0)), (0.75, (8, 6, 0)), (1.0, z3)),
+        "right_leg": rot((0, z3), (0.5, (10, 0, 0)), (0.58, (-12, 0, 0)), (1.0, z3)),
+        "left_leg": rot((0, z3), (0.5, (-14, 0, 0)), (0.58, (12, 0, 0)), (1.0, z3)),
+    }
+    # Block: the shield swings up across the chest in 0.2 s, holds, and drops over the last 0.25 s.
+    B_LA, B_LF, B_LY = (-30, 0, -60), (-30, 0, 0), (60, 0, 0)
+    block = {
+        "left_arm": rot((0, G_LA), (0.2, B_LA), (1.25, B_LA), (1.5, G_LA)),
+        "left_forearm": rot((0, G_LF), (0.2, B_LF), (1.25, B_LF), (1.5, G_LF)),
+        "shield": rot((0, (60, 0, 0)), (0.2, B_LY), (1.25, B_LY), (1.5, (60, 0, 0))),
+        "right_arm": rot((0, G_RA), (0.2, (-26, 0, 6)), (1.25, (-26, 0, 6)), (1.5, G_RA)),
+        "right_forearm": rot((0, G_RF), (0.2, (-44, 0, 0)), (1.25, (-44, 0, 0)), (1.5, G_RF)),
+        "body": rot((0, (1, 0, 0)), (0.2, (4, 8, 0)), (1.25, (4, 8, 0)), (1.5, (1, 0, 0))),
+        "head": rot((0, z3), (0.2, (-2, -6, 0)), (1.25, (-2, -6, 0)), (1.5, z3)),
+        "right_leg": rot((0, z3), (0.2, (-12, 0, 0)), (1.25, (-12, 0, 0)), (1.5, z3)),
+        "left_leg": rot((0, z3), (0.2, (12, 0, 0)), (1.25, (12, 0, 0)), (1.5, z3)),
+    }
+    hurt = {  # a quick flinch: head and chest snap back, the guard drops a little
+        "body": rot((0, (1, 0, 0)), (0.08, (-14, 4, 0)), (0.4, (1, 0, 0))),
+        "head": rot((0, z3), (0.08, (-18, 6, 0)), (0.4, z3)),
+        "right_arm": rot((0, G_RA), (0.08, (-4, 0, 14)), (0.4, G_RA)),
+        "left_arm": rot((0, G_LA), (0.08, (-8, 0, -12)), (0.4, G_LA)),
+    }
+    return {"idle": (L, True, idle), "walk": (0.6, True, walk), "run": (0.68, True, run),
+            "slash": (1.0, False, slash), "block": (1.5, False, block), "hurt": (0.4, False, hurt)}
+
+
 ANIMATIONS = {"kraab": kraab, "vilgax": vilgax, "vilgax_drone": vilgax_drone, "zs_skayr": zs_skayr,
               "null_void_prisoner": null_void_prisoner, "null_guardian": null_guardian,
               "lepidopterran": lepidopterran, "prison_warden": prison_warden,
-              "omnitrix_cow": omnitrix_cow}
+              "omnitrix_cow": omnitrix_cow, "forever_knight": forever_knight}
 
 
 def anim_json(name, spec):

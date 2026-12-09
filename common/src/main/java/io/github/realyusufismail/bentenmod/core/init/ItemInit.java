@@ -149,6 +149,11 @@ public class ItemInit {
             ITEMS.register("infinitum_hoe", () -> new ModTools.Hoe(CustomToolMaterial.INFINITUM_HOE,
                     0, 7f, new Item.Properties().stacksTo(1).durability(600)));
 
+    /** Iron tier, a little quicker than a vanilla iron sword (-2.2 against -2.4). */
+    public static final RegistryObject<SwordItem> FOREVER_KNIGHT_SWORD =
+            ITEMS.register("forever_knight_sword", () -> new SwordItem(Tiers.IRON, 3, -2.2F,
+                    new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
+
     public static final RegistryObject<SwordItem> IMPERIUM_SWORD =
             ITEMS.register("imperium_sword", () -> new SwordItem(CustomToolMaterial.IMPERIUM_SWORD,
                     0, 7f, new Item.Properties().stacksTo(1).durability(600)));

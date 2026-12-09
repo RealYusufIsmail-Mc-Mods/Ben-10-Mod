@@ -115,6 +115,7 @@ public class ModEnLangProvider extends LanguageProvider {
         item(ItemInit.INFINITUM_SHOVEL, "Infinitum Shovel");
         item(ItemInit.INFINITUM_HOE, "Infinitum Hoe");
         item(ItemInit.IMPERIUM_SWORD, "Imperium Sword");
+        item(ItemInit.FOREVER_KNIGHT_SWORD, "Forever Knight Sword");
         item(ItemInit.IMPERIUM_PICKAXE, "Imperium Pickaxe");
         item(ItemInit.IMPERIUM_PICKAXE_UPGRADED, "Ultamte Imperium Pickaxe");
         item(ItemInit.IMPERIUM_AXE, "Imperium Axe");
@@ -335,6 +336,9 @@ public class ModEnLangProvider extends LanguageProvider {
         add("guide.bentenmod.chapter.omnitrix_cow.title", "Omnitrix cows");
         add("guide.bentenmod.chapter.omnitrix_cow.body",
                 "Green and black Omnitrix cows graze in plains, sunflower plains and meadows. They are gentle, give milk for a bucket and breed with wheat. Each one drops up to two Omnitrix Apples, and very rarely an Enchanted Omnitrix Apple. Looting raises both.");
+        add("guide.bentenmod.chapter.forever_knights.title", "Forever Knights");
+        add("guide.bentenmod.chapter.forever_knights.body",
+                "Armoured knights patrol plains and forests at night in groups of two or three, led by one of them. They slash after a short wind-up, so step back when the sword rises. Now and then a knight raises its shield and takes far less frontal damage from blows and arrows: hit from the side or wait for the shield to drop. They drop iron and, rarely, a Forever Knight Sword.");
         add("guide.bentenmod.chapter.bosses.title", "Bosses");
         add("guide.bentenmod.chapter.bosses.body",
                 "Kraab is a bounty hunter that can track an equipped Omnitrix. Defeat him for a claw. Craft the Vilgax Beacon from the claw and rare materials to summon Vilgax; his second phase calls in drones.");
@@ -348,6 +352,7 @@ public class ModEnLangProvider extends LanguageProvider {
         item(EntityTypesInit.VILGAX_SPAWN_EGG, "Vilgax Spawn Egg");
         item(EntityTypesInit.VILGAX_DRONE_SPAWN_EGG, "Vilgax Drone Spawn Egg");
         item(EntityTypesInit.OMNITRIX_COW_SPAWN_EGG, "Omnitrix Cow Spawn Egg");
+        item(EntityTypesInit.FOREVER_KNIGHT_SPAWN_EGG, "Forever Knight Spawn Egg");
         add("message.bentenmod.vilgax_beacon_failed",
                 "The beacon can only summon Vilgax in a clear space in the Overworld.");
         add("creativetab.bentenmod", "Ben Ten Item Group");
@@ -364,6 +369,7 @@ public class ModEnLangProvider extends LanguageProvider {
         entity(EntityTypesInit.PRISON_WARDEN.get(), "Prison Warden");
         entity(EntityTypesInit.DITTO_CLONE.get(), "Ditto Clone");
         entity(EntityTypesInit.OMNITRIX_COW.get(), "Omnitrix Cow");
+        entity(EntityTypesInit.FOREVER_KNIGHT.get(), "Forever Knight");
 
         // advancements: the Alien Tech tab (bentenmod:<name>), then the Ben 10 story tab
         advancement("root", "Alien Tech", "Mine the metals behind the Omnitrix.");

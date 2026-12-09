@@ -116,6 +116,11 @@ public class FabricPlatformHelper implements IPlatformHelper {
     }
 
     @Override
+    public void registerCriterion(net.minecraft.advancements.CriterionTrigger<?> trigger) {
+        net.fabricmc.fabric.api.object.builder.v1.advancement.CriterionRegistry.register(trigger);
+    }
+
+    @Override
     public void sendPortalTravelEffect(ServerPlayer player) {
         if (player.connection != null) {
             OmnitrixNetwork.sendPortalTravelEffect(player);
