@@ -121,6 +121,31 @@ public class ForgeGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void prisonerSwingsOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.prisonerSwingsOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void wardenBatonLandsOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.wardenBatonLandsOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void wardenGuardsAppearOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.wardenGuardsAppearOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void lepidopterranSpitLeavesOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.lepidopterranSpitLeavesOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void guardianBeamPullsOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.guardianBeamPullsOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = "empty")
     public static void zsSkayrBoltLeavesOnlyAfterWindUp(GameTestHelper helper) {
         GameTestChecks.zsSkayrBoltLeavesOnlyAfterWindUp(helper);
     }

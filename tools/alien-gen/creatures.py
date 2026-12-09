@@ -245,7 +245,9 @@ def null_void_prisoner():
     dark = flat("1d1a22", 0.04)
     for b, piv, par in (("body", (0, 13, 0), "root"), ("head", (0, 24, -2), "body"),
                         ("right_arm", (4.4, 23, -2.0), "body"), ("left_arm", (-4.4, 23, -2.0), "body"),
-                        ("right_leg", (2.0, 13, 0), "root"), ("left_leg", (-2.0, 13, 0), "root")):
+                        ("right_leg", (2.0, 13, 0), "root"), ("left_leg", (-2.0, 13, 0), "root"),
+                        ("right_forearm", (5.3, 15.0, -2.1), "right_arm"),
+                        ("left_forearm", (-5.3, 15.0, -2.1), "left_arm")):
         m.bone(b, piv, par)
     # bent legs, ragged shorts, ankle cuffs
     m.sym("right_leg", "left_leg", (0.1, 6.6, -2.0), (3.8, 7.4, 4.0), rags)
@@ -270,13 +272,14 @@ def null_void_prisoner():
     # long arms hanging forward with cuffs
     for b, sgn in (("right_arm", 1), ("left_arm", -1)):
         x = 3.8 if sgn > 0 else -6.8
+        f = b.replace("_arm", "_forearm")  # the forearm swings from the elbow, so the hands lag the arm
         m.box(b, (x, 15.0, -3.6), (3.0, 8.4, 3.0), purple)
-        m.box(b, (x + 0.1, 8.6, -3.7), (2.8, 6.6, 2.8), purple_d)
-        m.box(b, (x - 0.3, 9.4, -4.0), (3.6, 1.8, 3.6), orange)  # wrist cuff
-        m.box(b, (x + 0.6, 7.4, -3.2), (1.0, 1.6, 1.0), dark)  # broken chain stub
-        m.box(b, (x - 0.1, 6.0, -4.0), (3.2, 2.2, 3.4), purple)  # hand
+        m.box(f, (x + 0.1, 8.6, -3.7), (2.8, 6.6, 2.8), purple_d)
+        m.box(f, (x - 0.3, 9.4, -4.0), (3.6, 1.8, 3.6), orange)  # wrist cuff
+        m.box(f, (x + 0.6, 7.4, -3.2), (1.0, 1.6, 1.0), dark)  # broken chain stub
+        m.box(f, (x - 0.1, 6.0, -4.0), (3.2, 2.2, 3.4), purple)  # hand
         for i in range(3):
-            m.box(b, (x + 0.1 + i * 1.0, 4.4, -3.6), (0.6, 1.8, 0.6), dark)
+            m.box(f, (x + 0.1 + i * 1.0, 4.4, -3.6), (0.6, 1.8, 0.6), dark)
     return m
 
 
@@ -367,7 +370,8 @@ def lepidopterran():
                         ("tail", (0, 7.6, 2.4), "body"),
                         ("right_wing", (1.6, 11.0, 2.5), "body"), ("left_wing", (-1.6, 11.0, 2.5), "body"),
                         ("right_arm", (3.0, 11.4, -1.6), "body"), ("left_arm", (-3.0, 11.4, -1.6), "body"),
-                        ("right_leg", (1.4, 5.0, 0.0), "root"), ("left_leg", (-1.4, 5.0, 0.0), "root")):
+                        ("right_leg", (1.4, 5.0, 0.0), "root"), ("left_leg", (-1.4, 5.0, 0.0), "root"),
+                        ("stalks", (-0.5, 16.4, -4.5), "head")):
         m.bone(b, piv, par)
     # thorax with a yellow belly band
     m.box("body", (-3.0, 5.2, -2.4), (6.0, 7.2, 4.8), green)
@@ -383,8 +387,8 @@ def lepidopterran():
     m.box("head", (-2.6, 12.0, -6.0), (5.2, 4.6, 4.8), green)
     m.box("head", (-1.9, 11.5, -6.9), (3.8, 1.0, 1.0), dark)
     for x, h, z in ((1.0, 2.2, -5.0), (-2.0, 2.2, -5.0), (2.4, 1.4, -4.4), (-3.4, 1.4, -4.4)):
-        m.box("head", (x, 16.6, z), (1.0, h, 1.0), green)
-        m.box("head", (x - 0.5, 16.6 + h, z - 0.5), (2.0, 2.0, 2.0), glow(amber, amber_hot), ao=False)
+        m.box("stalks", (x, 16.6, z), (1.0, h, 1.0), green)
+        m.box("stalks", (x - 0.5, 16.6 + h, z - 0.5), (2.0, 2.0, 2.0), glow(amber, amber_hot), ao=False)
     m.box("head", (-1.6, 14.4, -6.15), (3.2, 0.9, 0.3), dark)  # brow shadow
     # forelimbs and legs
     for b, sgn in (("right_arm", 1), ("left_arm", -1)):
@@ -412,7 +416,10 @@ def prison_warden():
     orange_d = metal("a8500e", 0.9, 225)
     for b, piv, par in (("body", (0, 17, 0), "root"), ("head", (0, 36, 0), "body"),
                         ("right_arm", (10.4, 34, 0), "body"), ("left_arm", (-10.4, 34, 0), "body"),
-                        ("right_leg", (4.4, 17, 0), "root"), ("left_leg", (-4.4, 17, 0), "root")):
+                        ("right_leg", (4.4, 17, 0), "root"), ("left_leg", (-4.4, 17, 0), "root"),
+                        ("right_forearm", (10.4, 25.0, 0), "right_arm"),
+                        ("left_forearm", (-10.4, 25.0, 0), "left_arm"),
+                        ("baton", (9.9, 15.7, -4.0), "right_forearm")):
         m.bone(b, piv, par)
     # legs: grey thigh, orange shin plate, dark boot
     m.sym("right_leg", "left_leg", (0.4, 9.5, -3.6), (7.2, 7.8, 7.2), grey)
@@ -454,15 +461,16 @@ def prison_warden():
         m.box(b, (x - 0.4 * sgn, 33.2, -5.4), (4.8, 4.4, 10.8), orange)
         m.box(b, (x + (0.2 if sgn > 0 else 0.0), 37.6, -4.4), (4.4, 0.9, 8.8), orange_d)
         m.box(b, (x + 0.2, 25.0, -3.4), (4.4, 8.4, 6.8), grey)
-        m.box(b, (x - 0.2, 17.6, -4.0), (5.2, 7.6, 8.0), orange)
-        m.box(b, (x - 0.2, 20.2, -4.2), (5.2, 1.2, 8.4), dark)
-        m.box(b, (x + 0.2, 13.4, -3.4), (4.4, 4.2, 6.8), dark)  # fist
+        f = b.replace("_arm", "_forearm")  # elbow bone: the bracer and fist swing from the upper arm
+        m.box(f, (x - 0.2, 17.6, -4.0), (5.2, 7.6, 8.0), orange)
+        m.box(f, (x - 0.2, 20.2, -4.2), (5.2, 1.2, 8.4), dark)
+        m.box(f, (x + 0.2, 13.4, -3.4), (4.4, 4.2, 6.8), dark)  # fist
     # shock baton in the right fist, pointing forward
-    m.box("right_arm", (8.8, 14.6, -14.8), (2.2, 2.2, 12.0), grey_d)  # shaft
+    m.box("baton", (8.8, 14.6, -14.8), (2.2, 2.2, 12.0), grey_d)  # shaft
     for z in (-13.0, -10.0):
-        m.box("right_arm", (8.5, 14.3, z), (2.8, 2.8, 1.0), orange)
-    m.box("right_arm", (8.4, 14.2, -19.4), (3.0, 3.0, 5.0), orange)  # head
-    m.box("right_arm", (8.9, 14.7, -21.4), (2.0, 2.0, 2.2), glow("6ae0ff", "e8fbff"), ao=False)  # shock tip
+        m.box("baton", (8.5, 14.3, z), (2.8, 2.8, 1.0), orange)
+    m.box("baton", (8.4, 14.2, -19.4), (3.0, 3.0, 5.0), orange)  # head
+    m.box("baton", (8.9, 14.7, -21.4), (2.0, 2.0, 2.2), glow("6ae0ff", "e8fbff"), ao=False)  # shock tip
     return m
 
 

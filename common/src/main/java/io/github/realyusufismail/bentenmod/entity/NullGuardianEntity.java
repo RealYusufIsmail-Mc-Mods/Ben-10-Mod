@@ -23,8 +23,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.FlyingMoveControl;
-import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
@@ -46,14 +46,49 @@ import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
+import java.util.Locale;
+
 public class NullGuardianEntity extends Monster implements GeoEntity {
     private static final RawAnimation IDLE =
             RawAnimation.begin().thenLoop("animation.null_guardian.idle");
     private static final RawAnimation FLY =
             RawAnimation.begin().thenLoop("animation.null_guardian.fly");
-    private static final RawAnimation ATTACK =
-            RawAnimation.begin().thenPlay("animation.null_guardian.attack");
+    private static final RawAnimation BUMP =
+            RawAnimation.begin().thenPlay("animation.null_guardian.bump");
+    private static final RawAnimation BEAM =
+            RawAnimation.begin().thenPlay("animation.null_guardian.beam");
+
+    /** Blocks per tick the fly clip was authored for (an estimate: the pulse rate follows it). */
+    private static final double FLY_CLIP_SPEED = 0.1;
+    private static final double STRIKE_REACH_FACTOR = 1.44;
+    /** Ticks of the beam clip's wind-up, before the pull starts. */
+    private static final int BEAM_WIND_UP = 12;
+    private static final int BEAM_PULL = 40;
+    private static final int BEAM_COOLDOWN = 100;
+
+    /**
+     * An attack is a short state machine: wind-up (the client plays the anticipation clip, nothing
+     * happens yet), the strike on the last wind-up tick (the bump lands, or the tractor pull
+     * begins), then recovery. Lengths match the clips from tools/alien-gen/export_creatures.py. The
+     * beam's recovery is its 2 s pull hold plus the release.
+     */
+    public enum AttackKind {
+        NONE(0, 0),
+        BUMP(8, 12),
+        BEAM(BEAM_WIND_UP, BEAM_PULL + 12);
+
+        public final int windUpTicks;
+        public final int recoveryTicks;
+
+        AttackKind(int windUpTicks, int recoveryTicks) {
+            this.windUpTicks = windUpTicks;
+            this.recoveryTicks = recoveryTicks;
+        }
+    }
+
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+    private AttackKind attackKind = AttackKind.NONE;
+    private int attackTicks;
     private int beamTicks;
     private int beamCooldown;
     private BlockPos patrolOrigin;
@@ -115,11 +150,83 @@ public class NullGuardianEntity extends Monster implements GeoEntity {
         return hurt;
     }
 
-    private void startBeam(LivingEntity target) {
+    /** Starts the tractor beam: the pull begins after the wind-up, not on this tick. */
+    public boolean startBeam(LivingEntity target) {
         setTarget(target);
-        if (this.beamTicks <= 0 && this.beamCooldown <= 0) {
-            this.beamTicks = 40;
-            triggerAnim("controller", "attack");
+        if (isAttacking() || this.beamTicks > 0 || this.beamCooldown > 0
+                || this.level().isClientSide) {
+            return false;
+        }
+        return startAttack(AttackKind.BEAM);
+    }
+
+    /** Starts a bump at the target if the guardian is free. */
+    public boolean startBump(LivingEntity target) {
+        if (isAttacking() || this.beamTicks > 0 || target == null || !target.isAlive()
+                || this.level().isClientSide) {
+            return false;
+        }
+        setTarget(target);
+        return startAttack(AttackKind.BUMP);
+    }
+
+    public AttackKind getAttackKind() {
+        return this.attackKind;
+    }
+
+    public boolean isAttacking() {
+        return this.attackKind != AttackKind.NONE;
+    }
+
+    /**
+     * Begins an attack: the clip starts now on every client, the effect lands after the wind-up.
+     */
+    private boolean startAttack(AttackKind kind) {
+        if (isAttacking() || kind == AttackKind.NONE || this.level().isClientSide) {
+            return false;
+        }
+        this.attackKind = kind;
+        this.attackTicks = 0;
+        getNavigation().stop();
+        triggerAnim("attack", kind.name().toLowerCase(Locale.ROOT));
+        return true;
+    }
+
+    private void tickAttack(LivingEntity target) {
+        if (this.attackKind == AttackKind.NONE) {
+            return;
+        }
+        this.attackTicks++;
+        if (target != null) {
+            getLookControl().setLookAt(target, 40.0F, 40.0F);
+        }
+        if (this.attackKind == AttackKind.BUMP) {
+            getNavigation().stop();
+        }
+        if (this.attackTicks == this.attackKind.windUpTicks) {
+            resolveAttack(target);
+        }
+        if (this.attackTicks >= this.attackKind.windUpTicks + this.attackKind.recoveryTicks) {
+            this.attackKind = AttackKind.NONE;
+            this.attackTicks = 0;
+        }
+    }
+
+    /** The wind-up is over: the bump lands on what is still in reach, or the pull begins. */
+    private void resolveAttack(LivingEntity target) {
+        if (target == null || !target.isAlive()) {
+            return;
+        }
+        switch (this.attackKind) {
+            case BUMP -> {
+                double reach = getBbWidth() * 2.0F * getBbWidth() * 2.0F + target.getBbWidth();
+                if (distanceToSqr(target) <= reach * STRIKE_REACH_FACTOR) {
+                    doHurtTarget(target);
+                }
+            }
+            case BEAM -> this.beamTicks = BEAM_PULL;
+            default -> {
+            }
         }
     }
 
@@ -137,18 +244,20 @@ public class NullGuardianEntity extends Monster implements GeoEntity {
             this.beamCooldown--;
         }
         LivingEntity target = getTarget();
+        tickAttack(target);
         if (target == null || !target.isAlive()) {
             this.beamTicks = 0;
             return;
         }
-        if (this.beamTicks <= 0 && this.beamCooldown <= 0 && distanceToSqr(target) <= 400.0) {
+        if (!isAttacking() && this.beamTicks <= 0 && this.beamCooldown <= 0
+                && distanceToSqr(target) <= 400.0) {
             startBeam(target);
         }
         if (this.beamTicks > 0) {
             pullWithBeam(target);
             this.beamTicks--;
             if (this.beamTicks == 0) {
-                this.beamCooldown = 100;
+                this.beamCooldown = BEAM_COOLDOWN;
             }
         }
     }
@@ -175,21 +284,32 @@ public class NullGuardianEntity extends Monster implements GeoEntity {
         if (this.beamTicks > 0) {
             return false;
         }
-        boolean hit = super.doHurtTarget(target);
-        if (hit) {
-            triggerAnim("controller", "attack");
-        }
-        return hit;
+        return super.doHurtTarget(target);
     }
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "controller", 5, this::movementAnimation)
-            .triggerableAnim("attack", ATTACK));
+        controllers.add(new AnimationController<>(this, "move", 6, this::movementAnimation)
+            .setAnimationSpeedHandler(NullGuardianEntity::locomotionSpeed));
+        controllers.add(new AnimationController<>(this, "attack", 3, state -> PlayState.STOP)
+            .triggerableAnim("bump", BUMP)
+            .triggerableAnim("beam", BEAM));
+    }
+
+    private static double speed(NullGuardianEntity guardian) {
+        return guardian.position().distanceTo(new Vec3(guardian.xo, guardian.yo, guardian.zo));
+    }
+
+    private static double locomotionSpeed(NullGuardianEntity guardian) {
+        double speed = speed(guardian);
+        if (speed < 0.01) {
+            return 1.0;
+        }
+        return Math.max(0.7, Math.min(1.8, speed / FLY_CLIP_SPEED));
     }
 
     private PlayState movementAnimation(AnimationState<NullGuardianEntity> state) {
-        return state.setAndContinue(state.isMoving() ? FLY : IDLE);
+        return state.setAndContinue(speed(this) < 0.02 ? IDLE : FLY);
     }
 
     @Override
@@ -200,6 +320,14 @@ public class NullGuardianEntity extends Monster implements GeoEntity {
     private final class DelayedMeleeAttackGoal extends MeleeAttackGoal {
         private DelayedMeleeAttackGoal() {
             super(NullGuardianEntity.this, 1.0, false);
+        }
+
+        @Override
+        protected void checkAndPerformAttack(LivingEntity target, double distToTargetSqr) {
+            // the bump starts here; the damage lands after the wind-up (tickAttack)
+            if (distToTargetSqr <= getAttackReachSqr(target)) {
+                startBump(target);
+            }
         }
 
         @Override

@@ -115,6 +115,31 @@ public class FabricGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void prisonerSwingsOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.prisonerSwingsOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void wardenBatonLandsOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.wardenBatonLandsOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void wardenGuardsAppearOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.wardenGuardsAppearOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void lepidopterranSpitLeavesOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.lepidopterranSpitLeavesOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void guardianBeamPullsOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.guardianBeamPullsOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void zsSkayrBoltLeavesOnlyAfterWindUp(GameTestHelper helper) {
         GameTestChecks.zsSkayrBoltLeavesOnlyAfterWindUp(helper);
     }

@@ -374,100 +374,257 @@ def kraab():
             "shoot": (1.2, False, shoot), "hurt": (0.4, False, hurt)}
 
 
+def tt(length, fn, steps=16):
+    """Keyframes sampled from fn(t) -> (x, y, z) in seconds; like track() but the function takes time."""
+    return track(length, lambda u: fn(u * length), steps)
+
+
 def null_void_prisoner():
-    idle = {
-        "body": {"position": loop(2.4, 0.25, axis=1), "rotation": loop(2.4, 2, axis=0)},
-        "right_arm": {"rotation": loop(2.4, 4, axis=0)},
-        "left_arm": {"rotation": loop(2.4, 4, axis=0, phase=0.5)},
-        "head": {"rotation": loop(2.4, 8, axis=1)},
+    z3 = (0, 0, 0)
+    L = 2.4
+    idle = {  # hunched breathing; the forearms hang and lag a beat behind the arms
+        "body": {"position": track(L, lambda u: (0, 0.25 * sw(u, 1), 0)),
+                 "rotation": track(L, lambda u: (3 + 1.6 * sw(u, 1, 0.1), 0, 1.2 * sw(u, 1, 0.3)))},
+        "head": {"rotation": track(L, lambda u: (4 + 2.0 * sw(u, 1, 0.3), 9 * sw(u, 1), 3 * sw(u, 1, 0.5)))},
+        "right_arm": {"rotation": track(L, lambda u: (-4 * sw(u, 1, 0.1), 0, 2 + 1.5 * sw(u, 1)))},
+        "left_arm": {"rotation": track(L, lambda u: (-4 * sw(u, 1, 0.6), 0, -2 - 1.5 * sw(u, 1)))},
+        "right_forearm": {"rotation": track(L, lambda u: (-12 - 5 * sw(u, 1, 0.3), 0, 0))},
+        "left_forearm": {"rotation": track(L, lambda u: (-12 - 5 * sw(u, 1, 0.8), 0, 0))},
     }
-    walk = walk_legs(0.8, 32)
-    walk["body"] = {"position": loop(0.4, 0.4, axis=1, steps=4), "rotation": loop(0.8, 5, axis=2)}
+    # Walk: a shambling lurch. Cycle sized to two steps of 2 * 0.81 blocks * sin(32 deg) at the
+    # estimated 0.15 blocks/tick (speed 0.25 * 0.6), so the feet keep pace with the ground.
+    W = 0.56
+    walk = {
+        "right_leg": {"rotation": track(W, lambda u: (32 * sw(u, 1, 0.0), 0, 0))},
+        "left_leg": {"rotation": track(W, lambda u: (32 * sw(u, 1, 0.5), 0, 0))},
+        "right_arm": {"rotation": track(W, lambda u: (26 * sw(u, 1, 0.5), 0, 3))},
+        "left_arm": {"rotation": track(W, lambda u: (26 * sw(u, 1, 0.0), 0, -3))},
+        "right_forearm": {"rotation": track(W, lambda u: (-16 - 12 * max(0.0, -sw(u, 1, 0.4)), 0, 0))},
+        "left_forearm": {"rotation": track(W, lambda u: (-16 - 12 * max(0.0, -sw(u, 1, 0.9)), 0, 0))},
+        "body": {"position": track(W, lambda u: (0, 0.5 * sw(u, 2, 0.25), 0)),
+                 "rotation": track(W, lambda u: (8 + 2 * sw(u, 2, 0.1), -6 * sw(u, 1, 0.25), 3 * sw(u, 1)))},
+        "head": {"rotation": track(W, lambda u: (-4 + 2 * sw(u, 2, 0.35), 6 * sw(u, 1, 0.25), -3 * sw(u, 1)))},
+    }
+    # Attack: wind-up 0.4 s (rears back, right arm cocked overhead, left hand claws), strike at 0.4 s
+    # (a raking slash down and across), recovery to 1.0 s.
     attack = {
-        "right_arm": rot((0, (0, 0, 0)), (0.12, (-100, 0, 0)), (0.26, (-10, 0, -20)), (0.5, (0, 0, 0))),
-        "left_arm": rot((0, (0, 0, 0)), (0.22, (-100, 0, 0)), (0.36, (-10, 0, 20)), (0.5, (0, 0, 0))),
-        "body": rot((0, (0, 0, 0)), (0.12, (12, 0, 0)), (0.5, (0, 0, 0))),
-        "head": rot((0, (0, 0, 0)), (0.12, (-12, 0, 0)), (0.5, (0, 0, 0))),
+        "right_arm": rot((0, z3), (0.18, (-70, 0, -8)), (0.36, (-128, 0, -16)), (0.4, (-130, 0, -16)),
+                         (0.5, (-6, 0, 24)), (0.64, (4, 0, 14)), (1.0, z3)),
+        "right_forearm": rot((0, z3), (0.36, (-70, 0, 0)), (0.4, (-70, 0, 0)), (0.5, (-6, 0, 0)), (0.64, (-14, 0, 0)),
+                             (1.0, z3)),
+        "left_arm": rot((0, z3), (0.36, (-48, 0, 8)), (0.4, (-48, 0, 8)), (0.5, (-30, 0, 4)),
+                        (0.56, (-14, 0, -18)), (0.8, (-6, 0, -4)), (1.0, z3)),
+        "left_forearm": rot((0, z3), (0.36, (-50, 0, 0)), (0.5, (-40, 0, 0)), (0.56, (-8, 0, 0)), (1.0, z3)),
+        "body": rot((0, z3), (0.18, (-4, -8, 0)), (0.36, (-12, -24, 0)), (0.4, (-12, -24, 0)),
+                    (0.5, (26, 20, 0)), (0.64, (22, 14, 0)), (1.0, z3)),
+        "head": rot((0, z3), (0.36, (-16, -8, 0)), (0.4, (-16, -8, 0)), (0.5, (14, 8, 0)), (0.64, (10, 6, 0)), (1.0, z3)),
+        "right_leg": rot((0, z3), (0.4, (-14, 0, 0)), (0.5, (-22, 0, 0)), (1.0, z3)),
+        "left_leg": rot((0, z3), (0.4, (16, 0, 0)), (0.5, (10, 0, 0)), (1.0, z3)),
     }
-    return {"idle": (2.4, True, idle), "walk": (0.8, True, walk), "attack": (0.5, False, attack)}
+    return {"idle": (L, True, idle), "walk": (W, True, walk), "attack": (1.0, False, attack)}
 
 
 def null_guardian():
     spots = 12
+    z3 = (0, 0, 0)
 
-    def sway(length, amp):
-        return {f"tentacle_{i}": {"rotation": loop(length, amp, axis=i % 2 * 2, phase=(i % 4) / 4)}
-                for i in range(spots)}
+    def ripple(length, fn):
+        """Per-tentacle rotation keyframes fn(t, i) -> (x, y, z)."""
+        return {f"tentacle_{i}": {"rotation": tt(length, lambda t, i=i: fn(t, i), 24)} for i in range(spots)}
 
-    idle = {"body": {"position": loop(3.2, 1.2, axis=1),
-                     "scale": kf((0, (1, 1, 1)), (1.6, (1.03, 0.97, 1.03)), (3.2, (1, 1, 1)))}, **sway(3.2, 7)}
-    fly = {"body": {"position": loop(1.2, 1.6, axis=1), "rotation": kf((0, (10, 0, 0)), (1.2, (10, 0, 0))),
-                    "scale": kf((0, (1, 1, 1)), (0.3, (1.07, 0.9, 1.07)), (0.7, (0.97, 1.05, 0.97)), (1.2, (1, 1, 1)))}}
-    for i in range(spots):  # tentacles stream out behind the bell and ripple
-        fly[f"tentacle_{i}"] = {"rotation": kf(*[
-            (1.2 * k / 8, (14 + 9 * np.sin(2 * np.pi * (k / 8 + (i % 4) / 4)), 0,
-                           6 * np.sin(2 * np.pi * (k / 8 + (i % 3) / 3))))
-            for k in range(9)])}
-    attack = {"body": {**rot((0, (0, 0, 0)), (0.12, (-8, 0, 0)), (0.28, (18, 0, 0)), (0.5, (0, 0, 0))),
-                       "scale": kf((0, (1, 1, 1)), (0.28, (1.1, 0.94, 1.1)), (0.5, (1, 1, 1)))}}
-    for i in range(spots):  # tractor beam: every tentacle flares forward
-        attack[f"tentacle_{i}"] = rot((0, (0, 0, 0)), (0.12, (10, 0, 0)), (0.28, (-62, 0, 0)), (0.5, (0, 0, 0)))
-    return {"idle": (3.2, True, idle), "fly": (1.2, True, fly), "attack": (0.5, False, attack)}
+    L = 3.2
+    idle = {"body": {"position": track(L, lambda u: (0, 1.2 * sw(u, 1), 0)),
+                     "rotation": track(L, lambda u: (1.5 * sw(u, 1, 0.1), 0, 1.5 * sw(u, 1, 0.35))),
+                     "scale": track(L, lambda u: (1 + 0.03 * sw(u, 1), 1 - 0.03 * sw(u, 1), 1 + 0.03 * sw(u, 1)))}}
+    idle.update(ripple(L, lambda t, i: (7 * np.sin(2 * np.pi * (t / L - (i % 4) / 4)) * (1 if i % 2 == 0 else 0.5),
+                                        0, 7 * np.sin(2 * np.pi * (t / L - (i % 3) / 3)))))
+    # Fly: the bell pulses (squash on the thrust, stretch on the recovery) and the tentacles trail
+    # behind with a travelling wave, each one lagging the bell.
+    F = 1.2
+    fly = {"body": {"position": track(F, lambda u: (0, 1.6 * sw(u, 1), 0)),
+                    "rotation": track(F, lambda u: (10 + 2 * sw(u, 1, 0.25), 0, 2 * sw(u, 1, 0.5))),
+                    "scale": track(F, lambda u: (1 + 0.07 * sw(u, 1, 0.25), 1 - 0.1 * sw(u, 1, 0.25),
+                                                 1 + 0.07 * sw(u, 1, 0.25)))}}
+    fly.update(ripple(F, lambda t, i: (14 + 10 * np.sin(2 * np.pi * (t / F - 0.15 - (i % 4) / 4)), 0,
+                                       6 * np.sin(2 * np.pi * (t / F - (i % 3) / 3)))))
+    # Bump (melee): wind-up 0.4 s (bell tilts back and squashes, tentacles gather), strike at 0.4 s
+    # (the bell lunges, tentacles whip back), recovery to 1.0 s.
+    bump = {"body": {"rotation": kf((0, z3), (0.2, (-8, 0, 0)), (0.36, (-16, 0, 0)), (0.4, (-16, 0, 0)),
+                                    (0.5, (24, 0, 0)), (0.7, (10, 0, 0)), (1.0, z3)),
+                     "position": kf((0, z3), (0.36, (0, 1.0, 1.2)), (0.4, (0, 1.0, 1.2)), (0.5, (0, -0.6, -4.5)),
+                                    (0.7, (0, 0, -1.5)), (1.0, z3)),
+                     "scale": kf((0, (1, 1, 1)), (0.36, (1.08, 0.9, 1.08)), (0.4, (1.08, 0.9, 1.08)),
+                                 (0.5, (0.94, 1.1, 0.94)), (0.7, (1.02, 0.98, 1.02)), (1.0, (1, 1, 1)))}}
+    for i in range(spots):
+        bump[f"tentacle_{i}"] = rot((0, z3), (0.36, (-18, 0, 0)), (0.4, (-18, 0, 0)), (0.5, (38 + 3 * (i % 3), 0, 0)),
+                                    (0.7, (12, 0, 0)), (1.0, z3))
+    # Beam (tractor pull): wind-up 0.6 s (bell rears back, tentacles curl in, the rim charges), then
+    # the strike at 0.6 s flares every tentacle forward; held for the 2 s pull, then released by 3.2 s.
+    B = 3.2
+
+    def release(t):
+        return max(0.0, 1 - (t - 2.6) / 0.6)
+
+    def beam_body(t):
+        if t < 0.46:
+            return (-14 * t / 0.46, 0, 0)
+        if t < 0.62:
+            return (-14 + 36 * (t - 0.46) / 0.16, 0, 0)
+        if t < 2.6:
+            return (22 + 1.5 * np.sin(2 * np.pi * (t - 0.62) / 0.9), 0, 0)
+        return (22 * release(t), 0, 0)
+
+    def beam_scale(t):
+        if t < 0.5:
+            k = t / 0.5
+            return (1 + 0.1 * k, 1 - 0.1 * k, 1 + 0.1 * k)
+        if t < 0.62:
+            k = (t - 0.5) / 0.12
+            return (1.1 - 0.17 * k, 0.9 + 0.22 * k, 1.1 - 0.17 * k)
+        if t < 2.6:
+            p = 0.03 * np.sin(2 * np.pi * (t - 0.62) / 0.45)
+            return (0.93 + p, 1.12 - p, 0.93 + p)
+        k = min(1.0, (t - 2.6) / 0.6)
+        return (0.93 + 0.07 * k, 1.12 - 0.12 * k, 0.93 + 0.07 * k)
+
+    beam = {"body": {"rotation": tt(B, beam_body, 31), "scale": tt(B, beam_scale, 31),
+                     "position": tt(B, lambda t: (0, 1.2 * min(1.0, t / 0.5) * (1 if t < 2.6 else release(t)), 0), 31)}}
+
+    def beam_tent(t, i):
+        if t < 0.46:
+            return (24 * t / 0.46, 0, 0)  # curl in
+        if t < 0.62:
+            return (24 - 92 * (t - 0.46) / 0.16, 0, 0)  # flare forward
+        if t < 2.6:
+            return (-68 + 6 * np.sin(2 * np.pi * (t - 0.62) / 0.6 - (i % 4) * 0.6), 0,
+                    4 * np.sin(2 * np.pi * (t - 0.62) / 0.8 + i))
+        return (-68 * release(t), 0, 0)
+    beam.update(ripple(B, beam_tent))
+    return {"idle": (L, True, idle), "fly": (F, True, fly), "bump": (1.0, False, bump), "beam": (B, False, beam)}
 
 
 def lepidopterran():
-    idle = {
-        "body": {"position": loop(1.6, 0.35, axis=1)},
-        "right_wing": {"rotation": cycles(1.6, 3, 14, axis=1)},
-        "left_wing": {"rotation": cycles(1.6, 3, -14, axis=1)},
-        "tail": {"rotation": loop(1.6, 6, axis=1)},
-        "head": {"rotation": loop(1.6, 5, axis=1)},
-        "right_arm": {"rotation": loop(1.6, 5, axis=0)},
-        "left_arm": {"rotation": loop(1.6, 5, axis=0, phase=0.5)},
+    z3 = (0, 0, 0)
+    L = 1.6
+    idle = {  # hovers: wings beat slowly, the abdomen and eyestalks drift
+        "body": {"position": track(L, lambda u: (0, 0.35 * sw(u, 1), 0)),
+                 "rotation": track(L, lambda u: (3 + 2 * sw(u, 1, 0.2), 0, 2 * sw(u, 1, 0.4)))},
+        "right_wing": {"rotation": cycles(L, 3, 14, axis=1)},
+        "left_wing": {"rotation": cycles(L, 3, -14, axis=1)},
+        "tail": {"rotation": track(L, lambda u: (8 + 7 * sw(u, 1, 0.25), 6 * sw(u, 1), 0))},
+        "head": {"rotation": track(L, lambda u: (2 * sw(u, 1, 0.1), 7 * sw(u, 1), 0))},
+        "stalks": {"rotation": track(L, lambda u: (7 * sw(u, 1, 0.3), 0, 6 * sw(u, 1, 0.55)))},
+        "right_arm": {"rotation": track(L, lambda u: (-12 + 6 * sw(u, 1, 0.1), 0, 0))},
+        "left_arm": {"rotation": track(L, lambda u: (-12 + 6 * sw(u, 1, 0.6), 0, 0))},
+        "right_leg": {"rotation": track(L, lambda u: (14 + 4 * sw(u, 1, 0.2), 0, 0))},
+        "left_leg": {"rotation": track(L, lambda u: (14 + 4 * sw(u, 1, 0.7), 0, 0))},
     }
-    fly = {
-        "body": {"position": loop(0.4, 0.4, axis=1, steps=4), "rotation": kf((0, (16, 0, 0)), (0.4, (16, 0, 0)))},
-        "right_wing": {"rotation": cycles(0.4, 3, 40, axis=1)},
-        "left_wing": {"rotation": cycles(0.4, 3, -40, axis=1)},
-        "tail": {"rotation": loop(0.4, 9, axis=0, steps=4)},
-        "right_leg": {"rotation": kf((0, (50, 0, 0)), (0.4, (50, 0, 0)))},
-        "left_leg": {"rotation": kf((0, (50, 0, 0)), (0.4, (50, 0, 0)))},
-        "right_arm": {"rotation": kf((0, (-30, 0, 0)), (0.4, (-30, 0, 0)))},
-        "left_arm": {"rotation": kf((0, (-30, 0, 0)), (0.4, (-30, 0, 0)))},
+    F = 0.4
+    fly = {  # nose-down flight: a fast wingbeat, the abdomen streaming behind, the stalks trailing
+        "body": {"position": track(F, lambda u: (0, 0.4 * sw(u, 1), 0)),
+                 "rotation": track(F, lambda u: (16 + 2 * sw(u, 1, 0.25), 0, 2 * sw(u, 1)))},
+        "right_wing": {"rotation": cycles(F, 1, 40, axis=1, steps_per=8)},
+        "left_wing": {"rotation": cycles(F, 1, -40, axis=1, steps_per=8)},
+        "tail": {"rotation": track(F, lambda u: (-6 + 9 * sw(u, 1, 0.1), 0, 0))},
+        "head": {"rotation": track(F, lambda u: (-8 + 1.5 * sw(u, 1, 0.3), 0, 0))},
+        "stalks": {"rotation": track(F, lambda u: (-22 + 6 * sw(u, 1, 0.4), 0, 4 * sw(u, 1, 0.1)))},
+        "right_leg": {"rotation": kf((0, (50, 0, 0)), (F, (50, 0, 0)))},
+        "left_leg": {"rotation": kf((0, (50, 0, 0)), (F, (50, 0, 0)))},
+        "right_arm": {"rotation": kf((0, (-30, 0, 0)), (F, (-30, 0, 0)))},
+        "left_arm": {"rotation": kf((0, (-30, 0, 0)), (F, (-30, 0, 0)))},
     }
-    attack = {  # dive at the target, then rear back and spit
-        "body": rot((0, (0, 0, 0)), (0.18, (58, 0, 0)), (0.34, (-14, 0, 0)), (0.5, (0, 0, 0))),
-        "head": rot((0, (0, 0, 0)), (0.18, (-10, 0, 0)), (0.34, (-26, 0, 0)), (0.5, (0, 0, 0))),
-        "tail": rot((0, (0, 0, 0)), (0.18, (-35, 0, 0)), (0.34, (30, 0, 0)), (0.5, (0, 0, 0))),
-        "right_wing": {"rotation": cycles(0.5, 4, 40, axis=1)},
-        "left_wing": {"rotation": cycles(0.5, 4, -40, axis=1)},
+
+    def wings(length, amp_fn):
+        return {"right_wing": {"rotation": tt(length, lambda t: (0, amp_fn(t) * np.sin(2 * np.pi * t / 0.36), 0), 24)},
+                "left_wing": {"rotation": tt(length, lambda t: (0, -amp_fn(t) * np.sin(2 * np.pi * t / 0.36), 0), 24)}}
+    # Bite: wind-up 0.3 s (rears back, mandibles open, wings flare), strike at 0.3 s (the head snaps
+    # forward and the abdomen whips), recovery to 1.0 s.
+    bite = {
+        "body": rot((0, z3), (0.26, (-20, 0, 0)), (0.3, (-20, 0, 0)), (0.4, (34, 0, 0)), (0.6, (12, 0, 0)), (1.0, z3)),
+        "head": rot((0, z3), (0.26, (-18, 0, 0)), (0.3, (-18, 0, 0)), (0.4, (28, 0, 0)), (0.6, (8, 0, 0)), (1.0, z3)),
+        "tail": rot((0, z3), (0.26, (22, 0, 0)), (0.3, (22, 0, 0)), (0.4, (-40, 0, 0)), (0.6, (-8, 0, 0)), (1.0, z3)),
+        "stalks": rot((0, z3), (0.3, (-14, 0, 0)), (0.4, (30, 0, 0)), (0.7, (-6, 0, 0)), (1.0, z3)),
+        "right_arm": rot((0, z3), (0.3, (-60, 0, 8)), (0.4, (-10, 0, 0)), (1.0, z3)),
+        "left_arm": rot((0, z3), (0.3, (-60, 0, -8)), (0.4, (-10, 0, 0)), (1.0, z3)),
     }
-    return {"idle": (1.6, True, idle), "fly": (0.4, True, fly), "attack": (0.5, False, attack)}
+    bite.update(wings(1.0, lambda t: 55 if t < 0.3 else 38))
+    # Spit: wind-up 0.5 s (rears up, the abdomen curls forward to pump, wings spread), strike at
+    # 0.5 s (the head lunges and the spit leaves), recovery to 1.1 s.
+    spit = {
+        "body": rot((0, z3), (0.46, (-30, 0, 0)), (0.5, (-30, 0, 0)), (0.6, (10, 0, 0)), (0.8, (2, 0, 0)), (1.1, z3)),
+        "head": rot((0, z3), (0.46, (-26, 0, 0)), (0.5, (-26, 0, 0)), (0.6, (22, 0, 0)), (0.8, (4, 0, 0)), (1.1, z3)),
+        "tail": rot((0, z3), (0.46, (40, 0, 0)), (0.5, (40, 0, 0)), (0.6, (-20, 0, 0)), (0.8, (-6, 0, 0)), (1.1, z3)),
+        "stalks": rot((0, z3), (0.46, (-20, 0, 0)), (0.5, (-20, 0, 0)), (0.6, (26, 0, 0)), (0.9, (-4, 0, 0)), (1.1, z3)),
+        "right_arm": rot((0, z3), (0.46, (-50, 0, 14)), (0.5, (-50, 0, 14)), (0.6, (-16, 0, 0)), (1.1, z3)),
+        "left_arm": rot((0, z3), (0.46, (-50, 0, -14)), (0.5, (-50, 0, -14)), (0.6, (-16, 0, 0)), (1.1, z3)),
+    }
+    spit.update(wings(1.1, lambda t: 60 if t < 0.5 else 38))
+    return {"idle": (L, True, idle), "fly": (F, True, fly), "bite": (1.0, False, bite), "spit": (1.1, False, spit)}
 
 
 def prison_warden():
-    idle = {
-        "body": {"position": loop(6.0, 0.3, axis=1)},
-        "right_arm": {"rotation": loop(6.0, 2.5, axis=2)},
-        "left_arm": {"rotation": loop(6.0, -2.5, axis=2)},
-        "head": {"rotation": loop(6.0, 4, axis=1)},
+    z3 = (0, 0, 0)
+    L = 4.0
+    idle = {  # heavy breathing, a slow scan of the room, the baton ticking against the leg
+        "body": {"position": track(L, lambda u: (0, 0.3 * sw(u, 1), 0)),
+                 "rotation": track(L, lambda u: (1.0 * sw(u, 1, 0.1), 3 * sw(u, 1), 0))},
+        "head": {"rotation": track(L, lambda u: (1.5 * sw(u, 1, 0.3), 10 * sw(u, 1, 0.05), 0))},
+        "right_arm": {"rotation": track(L, lambda u: (-3 - 1.5 * sw(u, 1, 0.2), 0, 3 + 1.5 * sw(u, 1)))},
+        "left_arm": {"rotation": track(L, lambda u: (-2 * sw(u, 1, 0.2), 0, -3 - 1.5 * sw(u, 1)))},
+        "right_forearm": {"rotation": track(L, lambda u: (-24 - 3 * sw(u, 1, 0.35), 0, 0))},
+        "left_forearm": {"rotation": track(L, lambda u: (-12 - 3 * sw(u, 1, 0.45), 0, 0))},
+        "baton": {"rotation": track(L, lambda u: (-8 + 5 * sw(u, 2, 0.1), 0, 0))},
     }
-    walk = walk_legs(1.1, 22)
-    walk["body"] = {"position": cycles(1.1, 2, 0.5, axis=1), "rotation": loop(1.1, 2.5, axis=2)}
-    walk["head"] = {"rotation": loop(1.1, 2, axis=1)}
-    attack = {  # overhead baton strike
-        "right_arm": rot((0, (0, 0, 0)), (0.15, (-135, 0, 0)), (0.28, (-20, 0, 0)), (0.5, (0, 0, 0))),
-        "left_arm": rot((0, (0, 0, 0)), (0.15, (-25, 0, 0)), (0.5, (0, 0, 0))),
-        "body": rot((0, (0, 0, 0)), (0.15, (-8, 0, 0)), (0.28, (14, 0, 0)), (0.5, (0, 0, 0))),
-        "head": rot((0, (0, 0, 0)), (0.15, (-8, 0, 0)), (0.28, (10, 0, 0)), (0.5, (0, 0, 0))),
+    # Walk: a heavy stomp. Two steps of 2 * 1.06 blocks * sin(26 deg) at the estimated 0.145
+    # blocks/tick (speed 0.24 * 0.6), so the boots keep pace with the floor.
+    W = 0.64
+    walk = {
+        "right_leg": {"rotation": track(W, lambda u: (26 * sw(u, 1, 0.0), 0, 0))},
+        "left_leg": {"rotation": track(W, lambda u: (26 * sw(u, 1, 0.5), 0, 0))},
+        "right_arm": {"rotation": track(W, lambda u: (-3 + 14 * sw(u, 1, 0.5), 0, 3))},
+        "left_arm": {"rotation": track(W, lambda u: (18 * sw(u, 1, 0.0), 0, -3))},
+        "right_forearm": {"rotation": track(W, lambda u: (-24 - 6 * max(0.0, -sw(u, 1, 0.45)), 0, 0))},
+        "left_forearm": {"rotation": track(W, lambda u: (-14 - 8 * max(0.0, -sw(u, 1, 0.95)), 0, 0))},
+        "baton": {"rotation": track(W, lambda u: (-8 + 7 * sw(u, 1, 0.65), 0, 0))},
+        "body": {"position": track(W, lambda u: (0, -0.7 * abs(sw(u, 1, 0.0)) + 0.35, 0)),
+                 "rotation": track(W, lambda u: (3 + 1.2 * sw(u, 2, 0.1), -4 * sw(u, 1, 0.25), 2.5 * sw(u, 1)))},
+        "head": {"rotation": track(W, lambda u: (-1.5 + 1.2 * sw(u, 2, 0.3), 4 * sw(u, 1, 0.25), -2.5 * sw(u, 1)))},
     }
-    summon = {  # raises the baton, slams it down to call guards; a rumble in the body
-        "right_arm": rot((0, (0, 0, 0)), (0.5, (-160, 0, 8)), (1.0, (-160, 0, 8)), (1.15, (-10, 0, 0)), (1.5, (0, 0, 0))),
-        "left_arm": rot((0, (0, 0, 0)), (0.5, (-120, 0, -12)), (1.0, (-120, 0, -12)), (1.5, (0, 0, 0))),
-        "head": rot((0, (0, 0, 0)), (0.5, (-22, 0, 0)), (1.0, (-22, 0, 0)), (1.15, (12, 0, 0)), (1.5, (0, 0, 0))),
-        "body": rot((0, (0, 0, 0)), (0.5, (-6, 0, 0)), (1.0, (-6, 0, 0)), (1.15, (10, 0, 0)), (1.5, (0, 0, 0))),
+    # Baton strike: wind-up 0.6 s (the baton rises overhead, body leans back), strike at 0.6 s
+    # (a heavy downswing; the baton snaps through a beat late), recovery to 1.0 s.
+    attack = {
+        "right_arm": rot((0, z3), (0.3, (-90, 0, 4)), (0.56, (-152, 0, 6)), (0.6, (-154, 0, 6)),
+                         (0.7, (14, 0, 0)), (0.82, (8, 0, 0)), (1.0, z3)),
+        "right_forearm": rot((0, z3), (0.56, (-48, 0, 0)), (0.6, (-48, 0, 0)), (0.7, (-6, 0, 0)), (1.0, z3)),
+        "baton": rot((0, z3), (0.56, (-18, 0, 0)), (0.6, (-18, 0, 0)), (0.7, (16, 0, 0)), (0.85, (-6, 0, 0)), (1.0, z3)),
+        "left_arm": rot((0, z3), (0.56, (-34, 0, -10)), (0.7, (-14, 0, -6)), (1.0, z3)),
+        "left_forearm": rot((0, z3), (0.56, (-30, 0, 0)), (1.0, z3)),
+        "body": {"rotation": kf((0, z3), (0.3, (-4, -4, 0)), (0.56, (-12, -10, 0)), (0.6, (-12, -10, 0)),
+                                (0.7, (16, 8, 0)), (0.85, (12, 6, 0)), (1.0, z3)),
+                 "position": kf((0, z3), (0.56, (0, -0.8, 0)), (0.7, (0, -1.2, 0)), (1.0, z3))},
+        "head": rot((0, z3), (0.56, (-10, -4, 0)), (0.7, (12, 4, 0)), (1.0, z3)),
+        "right_leg": rot((0, z3), (0.6, (-8, 0, 0)), (0.7, (-14, 0, 0)), (1.0, z3)),
+        "left_leg": rot((0, z3), (0.6, (10, 0, 0)), (0.7, (8, 0, 0)), (1.0, z3)),
     }
-    return {"idle": (6.0, True, idle), "walk": (1.1, True, walk), "attack": (0.5, False, attack),
+    # Summon: wind-up 1.15 s (baton raised high, the other arm beckons, head back), strike at
+    # 1.15 s (the baton slams down and the prisoners appear), recovery to 1.5 s.
+    summon = {
+        "right_arm": rot((0, z3), (0.5, (-158, 0, 8)), (1.0, (-162, 0, 10)), (1.15, (-150, 0, 8)),
+                         (1.25, (10, 0, 0)), (1.5, z3)),
+        "right_forearm": rot((0, z3), (0.5, (-40, 0, 0)), (1.0, (-44, 0, 0)), (1.25, (-6, 0, 0)), (1.5, z3)),
+        "baton": rot((0, z3), (0.5, (-16, 0, 0)), (1.0, (-20, 0, 0)), (1.15, (-20, 0, 0)), (1.28, (18, 0, 0)),
+                     (1.5, z3)),
+        "left_arm": rot((0, z3), (0.5, (-110, 0, -16)), (1.0, (-116, 0, -20)), (1.15, (-104, 0, -18)),
+                        (1.3, (-20, 0, -4)), (1.5, z3)),
+        "left_forearm": rot((0, z3), (0.5, (-30, 0, 0)), (1.0, (-30, 0, 0)), (1.3, (-6, 0, 0)), (1.5, z3)),
+        "head": rot((0, z3), (0.5, (-20, 0, 0)), (1.0, (-24, 0, 0)), (1.15, (-24, 0, 0)), (1.28, (12, 0, 0)),
+                    (1.5, z3)),
+        "body": {"rotation": kf((0, z3), (0.5, (-6, 0, 0)), (1.0, (-8, 0, 0)), (1.15, (-8, 0, 0)),
+                                (1.28, (12, 0, 0)), (1.5, z3)),
+                 "position": kf((0, z3), (0.5, (0, 1.0, 0)), (1.0, (0, 1.4, 0)), (1.15, (0, 1.4, 0)),
+                                (1.28, (0, -1.2, 0)), (1.5, z3))},
+    }
+    return {"idle": (L, True, idle), "walk": (W, True, walk), "attack": (1.0, False, attack),
             "summon": (1.5, False, summon)}
 
 

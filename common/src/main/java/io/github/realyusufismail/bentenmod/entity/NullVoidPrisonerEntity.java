@@ -15,7 +15,6 @@
  */
 package io.github.realyusufismail.bentenmod.entity;
 
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -39,6 +38,7 @@ import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.EnumSet;
+import java.util.Locale;
 
 public class NullVoidPrisonerEntity extends Monster implements GeoEntity {
     private static final RawAnimation IDLE =
@@ -48,7 +48,32 @@ public class NullVoidPrisonerEntity extends Monster implements GeoEntity {
     private static final RawAnimation ATTACK =
             RawAnimation.begin().thenPlay("animation.null_void_prisoner.attack");
 
+    /** Blocks per tick the walk clip was authored for (speed 0.25 * the 0.6 ground factor). */
+    private static final double WALK_CLIP_SPEED = 0.15;
+    /** A swing may land a little beyond the distance that started it. */
+    private static final double STRIKE_REACH_FACTOR = 1.44;
+
+    /**
+     * An attack is a short state machine: wind-up (the client plays the anticipation clip, nothing
+     * is hurt yet), the strike on the last wind-up tick, then recovery. Lengths match the clips
+     * from tools/alien-gen/export_creatures.py.
+     */
+    public enum AttackKind {
+        NONE(0, 0),
+        MELEE(8, 12);
+
+        public final int windUpTicks;
+        public final int recoveryTicks;
+
+        AttackKind(int windUpTicks, int recoveryTicks) {
+            this.windUpTicks = windUpTicks;
+            this.recoveryTicks = recoveryTicks;
+        }
+    }
+
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+    private AttackKind attackKind = AttackKind.NONE;
+    private int attackTicks;
     private boolean fleeing;
     private boolean retreatedAtLowHealth;
 
@@ -77,7 +102,15 @@ public class NullVoidPrisonerEntity extends Monster implements GeoEntity {
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FleeRegroupGoal());
         this.goalSelector.addGoal(1, new FlankGoal());
-        this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.0, false));
+        this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.0, false) {
+            @Override
+            protected void checkAndPerformAttack(LivingEntity target, double distToTargetSqr) {
+                // the swing starts here; the damage lands after the wind-up (tickAttack)
+                if (distToTargetSqr <= getAttackReachSqr(target)) {
+                    startMelee(target);
+                }
+            }
+        });
         this.goalSelector.addGoal(3, new LookAtPlayerGoal(this, Player.class, 8.0F));
         this.goalSelector.addGoal(4, new RandomLookAroundGoal(this));
         this.targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, true));
@@ -90,6 +123,7 @@ public class NullVoidPrisonerEntity extends Monster implements GeoEntity {
         if (this.level().isClientSide) {
             return;
         }
+        tickAttack();
         if (getHealth() > getMaxHealth() * 0.3F) {
             this.retreatedAtLowHealth = false;
         }
@@ -120,21 +154,87 @@ public class NullVoidPrisonerEntity extends Monster implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "controller", 5, this::movementAnimation)
-            .triggerableAnim("attack", ATTACK));
+        controllers.add(new AnimationController<>(this, "move", 5, this::movementAnimation)
+            .setAnimationSpeedHandler(NullVoidPrisonerEntity::locomotionSpeed));
+        controllers.add(new AnimationController<>(this, "attack", 2, state -> PlayState.STOP)
+            .triggerableAnim("melee", ATTACK));
+    }
+
+    private static double horizontalSpeed(NullVoidPrisonerEntity prisoner) {
+        return Math.hypot(prisoner.getX() - prisoner.xo, prisoner.getZ() - prisoner.zo);
+    }
+
+    private static double locomotionSpeed(NullVoidPrisonerEntity prisoner) {
+        double speed = horizontalSpeed(prisoner);
+        if (speed < 0.01) {
+            return 1.0;
+        }
+        return Math.max(0.5, Math.min(2.2, speed / WALK_CLIP_SPEED));
     }
 
     private PlayState movementAnimation(AnimationState<NullVoidPrisonerEntity> state) {
-        return state.setAndContinue(state.isMoving() ? WALK : IDLE);
+        return state.setAndContinue(horizontalSpeed(this) < 0.01 ? IDLE : WALK);
     }
 
-    @Override
-    public boolean doHurtTarget(Entity target) {
-        boolean hit = super.doHurtTarget(target);
-        if (hit) {
-            triggerAnim("controller", "attack");
+    public AttackKind getAttackKind() {
+        return this.attackKind;
+    }
+
+    public boolean isAttacking() {
+        return this.attackKind != AttackKind.NONE;
+    }
+
+    /** Starts a swing at the target if the prisoner is free. */
+    public boolean startMelee(LivingEntity target) {
+        if (isAttacking() || target == null || !target.isAlive() || this.level().isClientSide) {
+            return false;
         }
-        return hit;
+        setTarget(target);
+        return startAttack(AttackKind.MELEE);
+    }
+
+    /**
+     * Begins an attack: the clip starts now on every client, the damage lands after the wind-up.
+     */
+    private boolean startAttack(AttackKind kind) {
+        if (isAttacking() || kind == AttackKind.NONE || this.level().isClientSide) {
+            return false;
+        }
+        this.attackKind = kind;
+        this.attackTicks = 0;
+        getNavigation().stop();
+        triggerAnim("attack", kind.name().toLowerCase(Locale.ROOT));
+        return true;
+    }
+
+    private void tickAttack() {
+        if (this.attackKind == AttackKind.NONE) {
+            return;
+        }
+        LivingEntity target = getTarget();
+        this.attackTicks++;
+        getNavigation().stop();
+        if (target != null) {
+            getLookControl().setLookAt(target, 40.0F, 40.0F);
+        }
+        if (this.attackTicks == this.attackKind.windUpTicks) {
+            resolveAttack(target);
+        }
+        if (this.attackTicks >= this.attackKind.windUpTicks + this.attackKind.recoveryTicks) {
+            this.attackKind = AttackKind.NONE;
+            this.attackTicks = 0;
+        }
+    }
+
+    /** The wind-up is over: land the strike, but only on what is still within reach. */
+    private void resolveAttack(LivingEntity target) {
+        if (target == null || !target.isAlive()) {
+            return;
+        }
+        double reach = getBbWidth() * 2.0F * getBbWidth() * 2.0F + target.getBbWidth();
+        if (distanceToSqr(target) <= reach * STRIKE_REACH_FACTOR) {
+            doHurtTarget(target);
+        }
     }
 
     @Override
