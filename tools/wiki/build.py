@@ -1263,6 +1263,7 @@ class WikiBuilder:
   <p class="article-copy">Vilgax Drones have {drone_row['health']:g} health and {drone_row['damage']:g} attack damage. The Vilgax entity removes its own drones when it dies.</p>
 </section>'''
         content += self.render_omnitrix_cow()
+        content += self.render_forever_knights()
         content += self.render_techadon()
         return self.page("Bosses", "Boss health, attacks, drops, and how to find or summon each encounter.", "bosses", content)
 
@@ -1276,6 +1277,23 @@ class WikiBuilder:
   <h2 class="section-heading">Omnitrix Cow</h2>
   <p class="article-copy">A peaceful green and black cow. It can be milked with a bucket and bred with wheat, like a vanilla cow. It stands with its head down now and then to graze.</p>
   <p class="article-copy"><strong>Drops:</strong> {escaped(self.boss_drop_text(drops))}. Looting raises the Omnitrix Apple count, and the Enchanted Omnitrix Apple is a rare extra drop of about 1 percent.<br><strong>Find it:</strong> it spawns in groups of {spawn['minCount']} to {spawn['maxCount']} in {escaped(biome_text)}. Spawn weight is {spawn['weight']}, so it is much rarer than a vanilla cow. The Omnitrix Cow Spawn Egg is in the creative tab.</p>
+</section>'''
+
+    def render_forever_knights(self) -> str:
+        """Forever Knights: stats from the entity source, drops from its loot table, spawns from the biome modifier."""
+        source = (COMMON / "main" / "java" / "io" / "github" / "realyusufismail" / "bentenmod" / "entity" / "ForeverKnightEntity.java").read_text(encoding="utf-8")
+        health = self.java_attribute(source, "MAX_HEALTH")
+        armor = self.java_attribute(source, "ARMOR")
+        damage = self.java_attribute(source, "ATTACK_DAMAGE")
+        drops = self.loot_entries(self.entity_loot.get("forever_knight", {}))
+        modifier = read_json(BIOME_MODIFIER_DIR / "add_forever_knight_spawns.json")
+        spawn = modifier["spawners"]
+        biomes = [self.name(biome) for biome in modifier["biomes"]]
+        biome_text = ", ".join(biomes[:-1]) + f" and {biomes[-1]}"
+        return f'''<section class="content-section casing casing-pad" data-entity-id="bentenmod:forever_knight">
+  <h2 class="section-heading">Forever Knight</h2>
+  <p class="article-copy">An armoured human knight in steel plate with a sword, a shield and a red crest. It has {health:g} health, {armor:g} armour and slashes for {damage:g}. The slash has a short wind-up, so step back when the sword rises. Now and then it raises its shield, which cuts melee and projectile hits from the front but not from behind. Knights follow the first one of their patrol.</p>
+  <p class="article-copy"><strong>Drops:</strong> {escaped(self.boss_drop_text(drops))}. The Forever Knight Sword is a rare drop of about 5 percent, an iron-tier sword that swings a little faster than a vanilla iron sword.<br><strong>Find it:</strong> at night in patrols of {spawn['minCount']} to {spawn['maxCount']} in {escaped(biome_text)}. The Forever Knight Spawn Egg is in the creative tab.</p>
 </section>'''
 
     def render_techadon(self) -> str:
