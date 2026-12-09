@@ -29,6 +29,10 @@ import io.github.realyusufismail.bentenmod.entity.NullGuardianEntity;
 import io.github.realyusufismail.bentenmod.entity.LepidopterranEntity;
 import io.github.realyusufismail.bentenmod.entity.ForeverKnightEntity;
 import io.github.realyusufismail.bentenmod.entity.ForeverKnightSpawns;
+import io.github.realyusufismail.bentenmod.entity.MutantBatEntity;
+import io.github.realyusufismail.bentenmod.entity.MutantBatSpawns;
+import io.github.realyusufismail.bentenmod.entity.MutantFrogEntity;
+import io.github.realyusufismail.bentenmod.entity.MutantFrogSpawns;
 import io.github.realyusufismail.bentenmod.entity.TechadonEntity;
 import io.github.realyusufismail.bentenmod.entity.TechadonSpawns;
 import io.github.realyusufismail.bentenmod.entity.OmnitrixCowEntity;
@@ -111,6 +115,10 @@ public final class BenTenMod {
                 ForeverKnightEntity.registerAttributes().build());
         registrar.accept(EntityTypesInit.TECHADON.get(),
                 TechadonEntity.registerAttributes().build());
+        registrar.accept(EntityTypesInit.MUTANT_FROG.get(),
+                MutantFrogEntity.registerAttributes().build());
+        registrar.accept(EntityTypesInit.MUTANT_BAT.get(),
+                MutantBatEntity.registerAttributes().build());
     }
 
     /** Spawn placements for the mod's natural spawns. Each loader registers them its own way. */
@@ -119,6 +127,8 @@ public final class BenTenMod {
         OmnitrixCowSpawns.registerPlacements(registrar);
         ForeverKnightSpawns.registerPlacements(registrar);
         TechadonSpawns.registerPlacements(registrar);
+        MutantFrogSpawns.registerPlacements(registrar);
+        MutantBatSpawns.registerPlacements(registrar);
     }
 
     public static ModResourceLocation getId(@NotNull String path) {

@@ -694,7 +694,141 @@ def techadon():
     return m
 
 
+def warty(green, purple, wart, seed=601):
+    """Mutated amphibian skin: green with large purple patches and raised pale warts."""
+    g, p, w = hexrgb(green), hexrgb(purple), hexrgb(wart)
+
+    def m(s):
+        n = fbm(s.P, 0.13, 3, seed)
+        patch = np.clip((n - 0.5) * 6.0, 0, 1)
+        rgb = mix(g, p, patch) * (1 + 0.1 * (vnoise(s.P * 1.1, seed + 5) - 0.5))[:, None]
+        blob = np.clip((vnoise(s.P * 1.35, seed + 9) - 0.74) * 9.0, 0, 1)
+        return mix(rgb, w, blob * 0.7), np.zeros(len(s.P))
+    return m
+
+
+TECH = "30e0ff"
+TECH_HOT = "d8fbff"
+
+
+# ------------------------------------------------------------------ Animo's mutant frog (1.2 x 1.0 blocks)
+def mutant_frog():
+    m = Model("mutant_frog", 128, 128)
+    skin_m = warty("4f8a3a", "6c3f93", "c8dc7a")
+    skin_d = warty("3a6a2c", "4d2c70", "9fb85a", seed=611)
+    belly = skin("d3d98c", "a3a95e", "eef0b8", 0.5, 612)
+    dark = flat("16121c", 0.05)
+    pink = flat("d9607f", 0.08)
+    steel = metal("5b6470", 0.9, 613)
+    for b, piv, par in (("body", (0, 6, 0), "root"), ("head", (0, 9, -6), "body"),
+                        ("throat", (0, 5.5, -6), "body"), ("tongue", (0, 8.4, -11.5), "head"),
+                        ("right_arm", (4.6, 7, -5), "body"), ("left_arm", (-4.6, 7, -5), "body"),
+                        ("right_leg", (5.4, 7, 5), "body"), ("left_leg", (-5.4, 7, 5), "body"),
+                        ("right_foot", (6.8, 2.6, 9), "right_leg"), ("left_foot", (-6.8, 2.6, 9), "left_leg")):
+        m.bone(b, piv, par)
+    # squat barrel body with a warty hump and a pale belly
+    m.box("body", (-6.0, 4.0, -6.0), (12.0, 7.0, 13.0), skin_m)
+    m.box("body", (-5.0, 10.8, -4.0), (10.0, 1.6, 9.0), skin_d)
+    m.box("body", (-4.4, 3.4, -5.0), (8.8, 1.0, 11.0), belly)
+    for x, z in ((-4.5, 1.0), (2.6, 3.0), (-1.0, 6.0)):
+        m.box("body", (x, 12.0, z), (1.6, 1.0, 1.6), skin_d)  # a few raised warts
+    # throat sac: pulses in idle, swells before the leap and the tongue
+    m.box("throat", (-3.4, 3.6, -9.6), (6.8, 3.4, 4.2), belly)
+    # head: broad and flat, a wide dark mouth line, bulging glowing eyes
+    m.box("head", (-5.0, 7.0, -12.0), (10.0, 4.6, 7.0), skin_m)
+    m.box("head", (-4.4, 7.9, -12.25), (8.8, 0.6, 0.4), dark)  # mouth line
+    m.box("head", (-0.6, 9.4, -12.15), (0.5, 0.5, 0.3), dark, ao=False)  # nostrils
+    m.box("head", (0.2, 9.4, -12.15), (0.5, 0.5, 0.3), dark, ao=False)
+    for x in (-5.8, 2.2):
+        m.box("head", (x, 11.4, -10.6), (3.6, 3.4, 3.8), skin_d)  # eye bulge
+        m.box("head", (x + 0.4, 11.9, -10.95), (2.8, 2.4, 0.5),
+              glow("e4ff2e", "faffb0"), ao=False)
+        m.box("head", (x + 1.2, 12.3, -11.1), (1.2, 1.5, 0.3), dark, ao=False)  # slit pupil
+    # Animo's tech: a headset band with an earpiece and mic boom, and a glowing implant
+    m.box("head", (-5.3, 10.2, -9.0), (10.6, 1.0, 3.0), steel)
+    m.box("head", (5.2, 8.0, -9.4), (1.4, 3.2, 3.2), steel)
+    m.box("head", (5.9, 8.8, -8.6), (0.5, 1.4, 1.6), glow(TECH, TECH_HOT), ao=False)
+    m.box("head", (-6.4, 7.6, -11.0), (1.0, 1.0, 3.6), steel)  # mic boom
+    m.box("head", (-6.5, 7.2, -12.2), (1.4, 1.4, 1.4), glow(TECH, TECH_HOT), ao=False)
+    m.box("head", (-1.0, 11.5, -9.2), (2.0, 1.4, 1.4), glow(TECH, TECH_HOT), ao=False)  # implant
+    # the tongue lies inside the mouth: it is scaled along Z in the tongue clip
+    m.box("tongue", (-1.0, 8.0, -21.5), (2.0, 1.0, 10.0), pink, ao=False)
+    # forelegs
+    for b, x in (("right_arm", 3.6), ("left_arm", -5.8)):
+        m.box(b, (x, 0.0, -7.0), (2.2, 7.0, 2.2), skin_m)
+        m.box(b, (x - 0.5, 0.0, -9.2), (3.2, 0.9, 3.8), skin_d)  # splayed hand
+    # hind legs: a thick folded thigh and a long webbed foot
+    for b, f, x in (("right_leg", "right_foot", 5.0), ("left_leg", "left_foot", -8.4)):
+        m.box(b, (x, 2.8, 1.0), (3.4, 6.4, 8.0), skin_m)
+        sx = x + 0.2
+        m.box(f, (sx, 0.0, 3.0), (3.0, 1.4, 9.5), skin_d)
+        m.box(f, (sx - 0.8, 0.0, 0.2), (4.6, 0.8, 3.0), belly)  # webbed toes
+    return m
+
+
+# ------------------------------------------------------------------ Animo's mutant bat (1.0 x 0.9 blocks)
+def mutant_bat():
+    m = Model("mutant_bat", 128, 128)
+    fur = skin("4a3560", "2c1d3f", "6f5590", 0.5, 701)
+    fur_l = skin("6a4c88", "4a3366", "8c70ac", 0.5, 702)
+    leather = veined("7d4ca0", "301746", 0.5, 703)
+    dark = flat("140f1c", 0.05)
+    bone_c = flat("e6e0d2", 0.05)
+    steel = metal("5b6470", 0.9, 704)
+    eye = glow("ff4fd8", "ffd0f4")
+    for b, piv, par in (("body", (0, 10, 0), "root"), ("head", (0, 13, -3), "body"),
+                        ("jaw", (0, 11.2, -4.6), "head"),
+                        ("right_wing", (3.0, 12.6, -0.5), "body"), ("left_wing", (-3.0, 12.6, -0.5), "body"),
+                        ("right_tip", (9.0, 12.6, 0.5), "right_wing"), ("left_tip", (-9.0, 12.6, 0.5), "left_wing"),
+                        ("right_leg", (1.8, 6.6, 3.0), "body"), ("left_leg", (-1.8, 6.6, 3.0), "body")):
+        m.bone(b, piv, par)
+    # furred torso, a paler chest, a small tail flap
+    m.box("body", (-3.4, 6.0, -3.0), (6.8, 8.0, 7.0), fur)
+    m.box("body", (-2.6, 6.4, -3.4), (5.2, 6.0, 0.6), fur_l)
+    m.box("body", (-2.4, 6.2, 3.6), (4.8, 0.5, 4.0), leather, ao=False)
+    # head: broad skull, tall pointed ears, a snub nose, fangs, glowing eyes
+    m.box("head", (-3.4, 11.0, -8.4), (6.8, 6.0, 5.6), fur)
+    m.box("head", (-1.6, 11.0, -9.6), (3.2, 2.4, 1.4), dark)  # snout
+    m.box("head", (-0.9, 12.0, -9.75), (0.6, 0.6, 0.3), fur_l, ao=False)
+    m.box("head", (0.3, 12.0, -9.75), (0.6, 0.6, 0.3), fur_l, ao=False)
+    for x, sgn in ((1.4, 1), (-3.4, -1)):
+        m.box("head", (x, 16.8, -6.0), (2.0, 3.8, 1.2), fur)  # ear
+        m.box("head", (x + 0.3 + (0.3 if sgn > 0 else 0), 20.4, -5.8), (1.4, 1.6, 0.9), fur)
+        m.box("head", (x + 0.5, 17.2, -6.15), (1.0, 2.6, 0.3), fur_l, ao=False)  # inner ear
+        m.box("head", (x - 0.2 if sgn > 0 else x + 0.0, 14.6, -8.9), (2.0, 1.8, 0.5), eye, ao=False)
+    m.box("jaw", (-2.6, 9.4, -8.6), (5.2, 1.8, 5.0), fur)
+    for x in (-2.0, 1.4):
+        m.box("jaw", (x, 11.0, -8.55), (0.7, 1.2, 0.5), bone_c, ao=False)  # lower fangs
+    for x in (-1.5, 0.9):
+        m.box("head", (x, 9.6, -9.5), (0.6, 1.4, 0.5), bone_c, ao=False)  # upper fangs
+    # Animo's tech: a bracket on the skull with an antenna and a glowing implant
+    m.box("head", (3.2, 13.6, -6.6), (0.8, 3.2, 3.4), steel)
+    m.box("head", (3.9, 14.4, -5.8), (0.5, 1.4, 1.6), glow(TECH, TECH_HOT), ao=False)
+    m.box("head", (3.6, 16.6, -5.2), (0.5, 3.0, 0.5), steel)
+    m.box("head", (-0.9, 16.6, -8.0), (1.8, 1.4, 0.6), glow(TECH, TECH_HOT), ao=False)  # implant
+    # wings: an arm bone, three finger spars and stepped leathery membrane slabs
+    for b, t, sgn in (("right_wing", "right_tip", 1), ("left_wing", "left_tip", -1)):
+        def x(lo, w):
+            return lo if sgn > 0 else -lo - w
+        m.box(b, (x(3.0, 6.0), 12.1, -1.1), (6.0, 1.2, 1.2), fur)  # upper arm
+        m.box(b, (x(3.0, 6.0), 12.5, -1.5), (6.0, 0.3, 6.5), leather, ao=False)  # inner membrane
+        m.box(b, (x(3.0, 4.0), 12.5, 5.0), (4.0, 0.3, 3.0), leather, ao=False)
+        m.box(t, (x(9.0, 7.0), 12.2, -0.6), (7.0, 1.0, 1.0), fur)  # forearm
+        m.box(t, (x(9.0, 6.0), 12.5, -1.0), (6.0, 0.3, 7.5), leather, ao=False)
+        m.box(t, (x(14.0, 3.0), 12.5, 0.0), (3.0, 0.3, 5.0), leather, ao=False)
+        for fx, fl in ((9.4, 8.0), (11.8, 7.0), (14.2, 5.0)):
+            m.box(t, (x(fx, 0.5), 12.35, 0.5), (0.5, 0.5, fl), dark, ao=False)  # finger spar
+        m.box(t, (x(9.4, 0.8), 12.0, -1.6), (0.8, 1.2, 1.4), bone_c, ao=False)  # thumb claw
+    # legs: small hanging claws
+    for b, sgn in (("right_leg", 1), ("left_leg", -1)):
+        x0 = 1.2 if sgn > 0 else -2.6
+        m.box(b, (x0, 3.6, 2.4), (1.4, 3.2, 1.4), fur)
+        m.box(b, (x0 - 0.2, 2.6, 1.8), (1.8, 1.0, 2.4), bone_c)
+    return m
+
+
 CREATURES = {"vilgax": vilgax, "vilgax_drone": vilgax_drone, "zs_skayr": zs_skayr,
              "null_void_prisoner": null_void_prisoner, "null_guardian": null_guardian,
              "lepidopterran": lepidopterran, "prison_warden": prison_warden,
-             "omnitrix_cow": omnitrix_cow, "forever_knight": forever_knight, "techadon": techadon}
+             "omnitrix_cow": omnitrix_cow, "forever_knight": forever_knight, "techadon": techadon,
+             "mutant_frog": mutant_frog, "mutant_bat": mutant_bat}

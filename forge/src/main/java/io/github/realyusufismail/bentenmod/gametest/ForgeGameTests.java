@@ -109,6 +109,56 @@ public class ForgeGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void mutantFrogHasAttributes(GameTestHelper helper) {
+        GameTestChecks.mutantFrogHasAttributes(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void mutantFrogLeapHurtsOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.mutantFrogLeapHurtsOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void mutantFrogTongueHurtsOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.mutantFrogTongueHurtsOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void mutantFrogLootDrops(GameTestHelper helper) {
+        GameTestChecks.mutantFrogLootDrops(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void mutantFrogSpawnRulesAreRegistered(GameTestHelper helper) {
+        GameTestChecks.mutantFrogSpawnRulesAreRegistered(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void mutantBatHasAttributes(GameTestHelper helper) {
+        GameTestChecks.mutantBatHasAttributes(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void mutantBatSwoopHurtsOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.mutantBatSwoopHurtsOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void mutantBatScreechSlowsOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.mutantBatScreechSlowsOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void mutantBatLootDrops(GameTestHelper helper) {
+        GameTestChecks.mutantBatLootDrops(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void mutantBatSpawnRulesAreRegistered(GameTestHelper helper) {
+        GameTestChecks.mutantBatSpawnRulesAreRegistered(helper);
+    }
+
+    @GameTest(template = "empty")
     public static void flyingMobsCanFly(GameTestHelper helper) {
         GameTestChecks.flyingMobsCanFly(helper);
     }

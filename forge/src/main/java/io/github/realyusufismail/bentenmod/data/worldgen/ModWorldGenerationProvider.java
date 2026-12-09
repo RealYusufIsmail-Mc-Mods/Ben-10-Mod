@@ -18,6 +18,8 @@ package io.github.realyusufismail.bentenmod.data.worldgen;
 import io.github.realyusufismail.bentenmod.BenTenMod;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
 import io.github.realyusufismail.bentenmod.entity.ForeverKnightSpawns;
+import io.github.realyusufismail.bentenmod.entity.MutantBatSpawns;
+import io.github.realyusufismail.bentenmod.entity.MutantFrogSpawns;
 import io.github.realyusufismail.bentenmod.entity.OmnitrixCowSpawns;
 import io.github.realyusufismail.bentenmod.entity.TechadonSpawns;
 import io.github.realyusufismail.bentenmod.worldgen.ModOreFeatures;
@@ -77,6 +79,7 @@ public class ModWorldGenerationProvider extends DatapackBuiltinEntriesProvider {
         addCowSpawns(context);
         addForeverKnightSpawns(context);
         addTechadonSpawns(context);
+        addMutantSpawns(context);
         var biomeLookup = context.lookup(Registries.BIOME);
         var featureLookup = context.lookup(Registries.PLACED_FEATURE);
         context.register(
@@ -130,6 +133,30 @@ public class ModWorldGenerationProvider extends DatapackBuiltinEntriesProvider {
                         new MobSpawnSettings.SpawnerData(EntityTypesInit.TECHADON.get(),
                                 TechadonSpawns.WEIGHT, TechadonSpawns.MIN_GROUP,
                                 TechadonSpawns.MAX_GROUP)));
+    }
+
+    /**
+     * Animo's mutants: frogs in swamps, bats in dark forests, old-growth taigas and caves. Fabric
+     * does the same in BenTenModFabric.
+     */
+    private static void addMutantSpawns(BootstapContext<BiomeModifier> context) {
+        var biomeLookup = context.lookup(Registries.BIOME);
+        context.register(
+                ResourceKey.create(ForgeRegistries.Keys.BIOME_MODIFIERS,
+                        BenTenMod.getModIdAndName("add_mutant_frog_spawns")),
+                ForgeBiomeModifiers.AddSpawnsBiomeModifier.singleSpawn(HolderSet
+                    .direct(MutantFrogSpawns.BIOMES.stream().map(biomeLookup::getOrThrow).toList()),
+                        new MobSpawnSettings.SpawnerData(EntityTypesInit.MUTANT_FROG.get(),
+                                MutantFrogSpawns.WEIGHT, MutantFrogSpawns.MIN_GROUP,
+                                MutantFrogSpawns.MAX_GROUP)));
+        context.register(
+                ResourceKey.create(ForgeRegistries.Keys.BIOME_MODIFIERS,
+                        BenTenMod.getModIdAndName("add_mutant_bat_spawns")),
+                ForgeBiomeModifiers.AddSpawnsBiomeModifier.singleSpawn(HolderSet
+                    .direct(MutantBatSpawns.BIOMES.stream().map(biomeLookup::getOrThrow).toList()),
+                        new MobSpawnSettings.SpawnerData(EntityTypesInit.MUTANT_BAT.get(),
+                                MutantBatSpawns.WEIGHT, MutantBatSpawns.MIN_GROUP,
+                                MutantBatSpawns.MAX_GROUP)));
     }
 
     private static void addOres(BootstapContext<BiomeModifier> context, String name,

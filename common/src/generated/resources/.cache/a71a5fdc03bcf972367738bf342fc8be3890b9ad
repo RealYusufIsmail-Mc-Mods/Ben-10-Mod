@@ -1,4 +1,5 @@
-// 1.20.1	2026-12-09T12:52:10.958769	Item Models: bentenmod
+// 1.20.1	2026-12-09T13:15:11.812187	Item Models: bentenmod
+4a7b15f385106fd606ab09de2d56b29636b385de assets/bentenmod/models/item/animo_mutagen.json
 28a0aa00149acfbb2e0427267cd325dc8f8b34ce assets/bentenmod/models/item/axe.json
 e1374325b4dd1ef3765d0b62a69cc7dcb64c7245 assets/bentenmod/models/item/black_diamond.json
 4edc58fc2d6525b016e3fa31fd7f5adfbc78edfe assets/bentenmod/models/item/black_diamond_axe.json
@@ -53,6 +54,8 @@ c945c99a7295a9eedfeeaa0397be5857ee56a334 assets/bentenmod/models/item/infinitum_
 3f59061ea73d227d4c141feb6128cbb84987ed29 assets/bentenmod/models/item/legendary_casing.json
 e08271c734184af7186504ea11eef4e5190ea1ea assets/bentenmod/models/item/leggings.json
 f094dd3f735bd48b6c9bbe443049d4cec6268fbc assets/bentenmod/models/item/master_control.json
+63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/bentenmod/models/item/mutant_bat_spawn_egg.json
+63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/bentenmod/models/item/mutant_frog_spawn_egg.json
 3ba22bc2be0a745eab5a4af703b3aac9a91b6bb6 assets/bentenmod/models/item/null_crystal.json
 d35c034a7a92ced0e4b0e9cde14c909b3c035d41 assets/bentenmod/models/item/null_guardian_membrane.json
 6620c3b1a20e51bdd54d97f22b8d250ea6cd0c95 assets/bentenmod/models/item/null_void_glider.json

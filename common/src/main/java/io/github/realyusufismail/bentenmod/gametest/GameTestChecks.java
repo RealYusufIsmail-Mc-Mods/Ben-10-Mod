@@ -33,6 +33,8 @@ import io.github.realyusufismail.bentenmod.entity.BossChatter;
 import io.github.realyusufismail.bentenmod.entity.LepidopterranEntity;
 import io.github.realyusufismail.bentenmod.entity.ForeverKnightEntity;
 import io.github.realyusufismail.bentenmod.entity.TechadonEntity;
+import io.github.realyusufismail.bentenmod.entity.MutantBatEntity;
+import io.github.realyusufismail.bentenmod.entity.MutantFrogEntity;
 import io.github.realyusufismail.bentenmod.entity.NullGuardianEntity;
 import io.github.realyusufismail.bentenmod.entity.NullVoidPortalEntity;
 import io.github.realyusufismail.bentenmod.entity.NullVoidPrisonerEntity;
@@ -224,7 +226,7 @@ public final class GameTestChecks {
     public static void flyingMobsCanFly(GameTestHelper helper) {
         var flyers = java.util.List.of(EntityTypesInit.NULL_GUARDIAN.get(),
                 EntityTypesInit.LEPIDOPTERAN.get(), EntityTypesInit.ZS_SKAYR_ENTITY.get(),
-                EntityTypesInit.VILGAX_DRONE_ENTITY.get());
+                EntityTypesInit.VILGAX_DRONE_ENTITY.get(), EntityTypesInit.MUTANT_BAT.get());
         int x = 1;
         for (var type : flyers) {
             var mob = helper.spawn(type, new BlockPos(x, 4, 1));
@@ -609,6 +611,234 @@ public final class GameTestChecks {
             .stream()
             .anyMatch(data -> data.type == type), "Techadon should not spawn in plains");
         helper.succeed();
+    }
+
+    // ------------------------------------------------------------------ Animo's mutants (#135)
+
+    public static void mutantFrogHasAttributes(GameTestHelper helper) {
+        var frog = helper.spawn(EntityTypesInit.MUTANT_FROG.get(), new BlockPos(1, 2, 1));
+        helper.assertTrue(frog instanceof net.minecraft.world.entity.monster.Monster,
+                "the mutant frog should be a hostile monster");
+        helper.assertTrue(frog.getMaxHealth() == 24.0F, "the mutant frog should have 24 health");
+        helper.assertTrue(frog.getAttributeValue(Attributes.ATTACK_DAMAGE) == 6.0,
+                "the mutant frog's leap should hit for 6");
+        helper.assertTrue(
+                Math.abs(frog.getAttributeValue(Attributes.MOVEMENT_SPEED) - 0.24) < 1.0E-6,
+                "the mutant frog should move at 0.24");
+        helper.assertTrue(
+                Math.abs(frog.getBbWidth() - 1.2F) < 1.0E-4
+                        && Math.abs(frog.getBbHeight() - 1.0F) < 1.0E-4,
+                "the mutant frog should be 1.2 wide and 1.0 tall");
+        helper.succeed();
+    }
+
+    public static void mutantFrogLeapHurtsOnlyAfterWindUp(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        // the dummy is 4 blocks away: inside the 3 to 8 block leap range
+        var frog = mobAndDummy(helper, EntityTypesInit.MUTANT_FROG.get(), 5, dummyBox);
+        var dummy = dummyBox[0];
+        // a noAI mob never moves, so the pounce would go nowhere: the frog keeps its AI here
+        frog.setNoAi(false);
+        helper.assertTrue(frog.startLeap(dummy), "the frog did not start a leap");
+        helper.assertTrue(frog.getAttackKind() == MutantFrogEntity.AttackKind.LEAP,
+                "the leap is not the current attack");
+        helper.assertFalse(frog.startLeap(dummy), "the frog started a second leap mid-attack");
+        helper.assertFalse(frog.startTongue(dummy), "the frog used its tongue mid-leap");
+        // the pounce leaves after the wind-up, then it needs its flight to land next to the dummy
+        assertHurtOnlyAfterWindUp(helper, dummy, MutantFrogEntity.AttackKind.LEAP.windUpTicks, 20,
+                "the leap");
+    }
+
+    public static void mutantFrogTongueHurtsOnlyAfterWindUp(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        // the dummy is 3 blocks away: inside the tongue's 5 block reach
+        var frog = mobAndDummy(helper, EntityTypesInit.MUTANT_FROG.get(), 4, dummyBox);
+        var dummy = dummyBox[0];
+        double startZ = dummy.getZ();
+        helper.assertTrue(frog.startTongue(dummy), "the frog did not start its tongue");
+        helper.assertTrue(frog.getAttackKind() == MutantFrogEntity.AttackKind.TONGUE,
+                "the tongue is not the current attack");
+        helper.assertFalse(frog.startTongue(dummy), "the frog started a second tongue mid-attack");
+        helper.assertFalse(frog.startLeap(dummy), "the frog leapt mid-tongue");
+        int windUp = MutantFrogEntity.AttackKind.TONGUE.windUpTicks;
+        helper.runAfterDelay(windUp + 2,
+                () -> helper.assertTrue(
+                        dummy.getZ() < startZ - 0.01 || dummy.getDeltaMovement().z < -0.01,
+                        "the tongue did not pull the target toward the frog"));
+        assertHurtOnlyAfterWindUp(helper, dummy, windUp, 2, "the tongue");
+    }
+
+    public static void mutantFrogLootDrops(GameTestHelper helper) {
+        var frog = helper.spawn(EntityTypesInit.MUTANT_FROG.get(), new BlockPos(1, 2, 1));
+        assertLootExists(helper, "entities/mutant_frog", frog, Items.SLIME_BALL, 100);
+        assertLootExists(helper, "entities/mutant_frog", frog, ItemInit.ANIMO_MUTAGEN.get(), 3000);
+        helper.assertTrue(mutagenDrops(helper, "entities/mutant_frog", frog, 2000) < 400,
+                "the mutant frog drops the mutagen too often (it should be rare)");
+        helper.succeed();
+    }
+
+    public static void mutantFrogSpawnRulesAreRegistered(GameTestHelper helper) {
+        assertMutantSpawns(helper, EntityTypesInit.MUTANT_FROG.get(),
+                io.github.realyusufismail.bentenmod.entity.MutantFrogSpawns.BIOMES, 5, 1, 2,
+                java.util.List.of(net.minecraft.world.level.biome.Biomes.PLAINS,
+                        net.minecraft.world.level.biome.Biomes.DESERT));
+        helper.succeed();
+    }
+
+    public static void mutantBatHasAttributes(GameTestHelper helper) {
+        var bat = helper.spawn(EntityTypesInit.MUTANT_BAT.get(), new BlockPos(1, 4, 1));
+        helper.assertTrue(bat instanceof net.minecraft.world.entity.monster.Monster,
+                "the mutant bat should be a hostile monster");
+        helper.assertTrue(bat.getMaxHealth() == 16.0F, "the mutant bat should have 16 health");
+        helper.assertTrue(bat.getAttributeValue(Attributes.ATTACK_DAMAGE) == 5.0,
+                "the mutant bat's swoop should hit for 5");
+        helper.assertTrue(bat.getAttribute(Attributes.FLYING_SPEED) != null,
+                "the mutant bat has no flying_speed attribute");
+        helper.assertTrue(bat.isNoGravity(), "the mutant bat should fly, not fall");
+        helper.assertTrue(
+                Math.abs(bat.getBbWidth() - 1.0F) < 1.0E-4
+                        && Math.abs(bat.getBbHeight() - 0.9F) < 1.0E-4,
+                "the mutant bat should be 1.0 wide and 0.9 tall");
+        helper.succeed();
+    }
+
+    public static void mutantBatSwoopHurtsOnlyAfterWindUp(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        var bat = mobAndDummy(helper, EntityTypesInit.MUTANT_BAT.get(), 3, dummyBox);
+        var dummy = dummyBox[0];
+        helper.assertTrue(bat.startSwoop(dummy), "the bat did not start a swoop");
+        helper.assertTrue(bat.getAttackKind() == MutantBatEntity.AttackKind.SWOOP,
+                "the swoop is not the current attack");
+        helper.assertFalse(bat.startSwoop(dummy), "the bat started a second swoop mid-attack");
+        helper.assertFalse(bat.startScreech(), "the bat screeched mid-swoop");
+        assertHurtOnlyAfterWindUp(helper, dummy, MutantBatEntity.AttackKind.SWOOP.windUpTicks, 6,
+                "the swoop");
+    }
+
+    public static void mutantBatScreechSlowsOnlyAfterWindUp(GameTestHelper helper) {
+        prepareArena(helper, -1, -1, 3, 10, 4);
+        var bat = spawn(helper, EntityTypesInit.MUTANT_BAT.get(), new BlockPos(1, 2, 1));
+        bat.setNoAi(true);
+        var near = mockPlayerAt(helper, new Vec3(1.5, 2.0, 3.5));
+        var far = mockPlayerAt(helper, new Vec3(1.5, 2.0, 9.5));
+        helper.assertTrue(bat.startScreech(), "the bat did not start a screech");
+        helper.assertTrue(bat.getAttackKind() == MutantBatEntity.AttackKind.SCREECH,
+                "the screech is not the current attack");
+        helper.assertFalse(bat.startScreech(), "the bat started a second screech mid-attack");
+        int windUp = MutantBatEntity.AttackKind.SCREECH.windUpTicks;
+        helper.runAfterDelay(1,
+                () -> helper.assertFalse(near.hasEffect(MobEffects.MOVEMENT_SLOWDOWN),
+                        "the screech slowed a player on the first tick, with no wind-up"));
+        helper.runAfterDelay(windUp - 3,
+                () -> helper.assertFalse(near.hasEffect(MobEffects.MOVEMENT_SLOWDOWN),
+                        "the screech slowed a player before the wind-up finished"));
+        helper.runAfterDelay(windUp + 2, () -> {
+            helper.assertTrue(near.hasEffect(MobEffects.MOVEMENT_SLOWDOWN),
+                    "the screech did not slow a player within 6 blocks");
+            helper.assertTrue(near.getEffect(MobEffects.MOVEMENT_SLOWDOWN).getAmplifier() == 0,
+                    "the screech should apply Slowness I");
+            helper.assertTrue(near.getEffect(MobEffects.MOVEMENT_SLOWDOWN).getDuration() > 40,
+                    "the screech should slow for about 3 seconds");
+            helper.assertFalse(far.hasEffect(MobEffects.MOVEMENT_SLOWDOWN),
+                    "the screech slowed a player 8 blocks away");
+            finish(helper);
+        });
+    }
+
+    public static void mutantBatLootDrops(GameTestHelper helper) {
+        var bat = helper.spawn(EntityTypesInit.MUTANT_BAT.get(), new BlockPos(1, 4, 1));
+        assertLootExists(helper, "entities/mutant_bat", bat, Items.LEATHER, 100);
+        assertLootExists(helper, "entities/mutant_bat", bat, ItemInit.ANIMO_MUTAGEN.get(), 3000);
+        helper.assertTrue(mutagenDrops(helper, "entities/mutant_bat", bat, 2000) < 400,
+                "the mutant bat drops the mutagen too often (it should be rare)");
+        helper.succeed();
+    }
+
+    public static void mutantBatSpawnRulesAreRegistered(GameTestHelper helper) {
+        assertMutantSpawns(helper, EntityTypesInit.MUTANT_BAT.get(),
+                io.github.realyusufismail.bentenmod.entity.MutantBatSpawns.BIOMES, 4, 1, 3,
+                java.util.List.of(net.minecraft.world.level.biome.Biomes.PLAINS,
+                        net.minecraft.world.level.biome.Biomes.DEEP_DARK));
+        helper.succeed();
+    }
+
+    /** How many of `kills` loot rolls include the Animo Mutagen. */
+    private static int mutagenDrops(GameTestHelper helper, String path,
+            net.minecraft.world.entity.Mob mob, int kills) {
+        LootTable table = entityLootTable(helper, path);
+        LootParams params = new LootParams.Builder(helper.getLevel())
+            .withParameter(LootContextParams.THIS_ENTITY, mob)
+            .withParameter(LootContextParams.ORIGIN, mob.position())
+            .withParameter(LootContextParams.DAMAGE_SOURCE, mob.damageSources().generic())
+            .create(LootContextParamSets.ENTITY);
+        int count = 0;
+        for (long seed = 0; seed < kills; seed++) {
+            if (table.getRandomItems(params, seed)
+                .stream()
+                .anyMatch(stack -> stack.is(ItemInit.ANIMO_MUTAGEN.get()))) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /**
+     * The mob has an on-ground placement, is in the spawn list of each given biome with the given
+     * weight and group size, and is missing from the `absent` biomes.
+     */
+    private static <T extends net.minecraft.world.entity.Mob> void assertMutantSpawns(
+            GameTestHelper helper, EntityType<T> type,
+            java.util.List<net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome>> present,
+            int weight, int min, int max,
+            java.util.List<net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome>> absent) {
+        helper.assertTrue(
+                net.minecraft.world.entity.SpawnPlacements.getPlacementType(
+                        type) == net.minecraft.world.entity.SpawnPlacements.Type.ON_GROUND,
+                type.getDescriptionId() + " has no on-ground spawn placement on this loader");
+        helper.assertTrue(net.minecraft.world.entity.SpawnPlacements.getHeightmapType(
+                type) == net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                type.getDescriptionId() + " spawn placement uses the wrong heightmap");
+        var biomes = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        for (var key : present) {
+            var entry = biomes.getOrThrow(key)
+                .getMobSettings()
+                .getMobs(net.minecraft.world.entity.MobCategory.MONSTER)
+                .unwrap()
+                .stream()
+                .filter(data -> data.type == type)
+                .findFirst();
+            helper.assertTrue(entry.isPresent(),
+                    type.getDescriptionId() + " is missing from the spawns of " + key.location());
+            entry.ifPresent(data -> helper.assertTrue(
+                    data.getWeight().asInt() == weight && data.minCount == min
+                            && data.maxCount == max,
+                    "wrong spawn weight or group size for " + type.getDescriptionId() + " in "
+                            + key.location()));
+        }
+        for (var key : absent) {
+            helper.assertTrue(
+                    biomes.getOrThrow(key)
+                        .getMobSettings()
+                        .getMobs(net.minecraft.world.entity.MobCategory.MONSTER)
+                        .unwrap()
+                        .stream()
+                        .noneMatch(data -> data.type == type),
+                    type.getDescriptionId() + " should not spawn in " + key.location());
+        }
+    }
+
+    /**
+     * A mock player standing at the given spot of the test, added to the level and cleaned up by
+     * finish.
+     */
+    private static net.minecraft.world.entity.player.Player mockPlayerAt(GameTestHelper helper,
+            Vec3 relative) {
+        var player = helper.makeMockPlayer();
+        Vec3 spot = helper.absoluteVec(relative);
+        player.moveTo(spot.x, spot.y, spot.z, 0.0F, 0.0F);
+        helper.getLevel().addFreshEntity(player);
+        SPAWNED.computeIfAbsent(helper, h -> new java.util.ArrayList<>()).add(player);
+        return player;
     }
 
     // ------------------------------------------------------------------ Forever Knight (#135)

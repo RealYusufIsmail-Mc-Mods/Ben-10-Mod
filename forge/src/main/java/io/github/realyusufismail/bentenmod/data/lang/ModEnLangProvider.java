@@ -117,6 +117,7 @@ public class ModEnLangProvider extends LanguageProvider {
         item(ItemInit.IMPERIUM_SWORD, "Imperium Sword");
         item(ItemInit.FOREVER_KNIGHT_SWORD, "Forever Knight Sword");
         item(ItemInit.TECHADON_CORE, "Techadon Core");
+        item(ItemInit.ANIMO_MUTAGEN, "Animo Mutagen");
         item(ItemInit.IMPERIUM_PICKAXE, "Imperium Pickaxe");
         item(ItemInit.IMPERIUM_PICKAXE_UPGRADED, "Ultamte Imperium Pickaxe");
         item(ItemInit.IMPERIUM_AXE, "Imperium Axe");
@@ -343,6 +344,9 @@ public class ModEnLangProvider extends LanguageProvider {
         add("guide.bentenmod.chapter.techadon.title", "Techadon");
         add("guide.bentenmod.chapter.techadon.body",
                 "A heavy robot, rare in deserts, badlands and the Null Void. Techadon is slow but has 120 health and shrugs off knockback. Its arm cannon charges for a moment before it fires, so break line of sight when the arm rises. Get within four blocks and it lifts a foot to stomp: step out of the shockwave before the foot lands. It always drops a Techadon Core.");
+        add("guide.bentenmod.chapter.animos_mutants.title", "Animo's Mutants");
+        add("guide.bentenmod.chapter.animos_mutants.body",
+                "Animo's experiments roam at night. Mutant frogs live in swamps and mangrove swamps. A frog crouches before it leaps, so move sideways while it crouches. Its tongue also winds up before it pulls you in. Mutant bats hide in dark forests, old-growth taigas and caves. A bat hovers before it dives, and its screech slows nearby players, so keep moving. Both can drop an Animo Mutagen.");
         add("guide.bentenmod.chapter.bosses.title", "Bosses");
         add("guide.bentenmod.chapter.bosses.body",
                 "Kraab is a bounty hunter that can track an equipped Omnitrix. Defeat him for a claw. Craft the Vilgax Beacon from the claw and rare materials to summon Vilgax; his second phase calls in drones.");
@@ -358,6 +362,8 @@ public class ModEnLangProvider extends LanguageProvider {
         item(EntityTypesInit.OMNITRIX_COW_SPAWN_EGG, "Omnitrix Cow Spawn Egg");
         item(EntityTypesInit.FOREVER_KNIGHT_SPAWN_EGG, "Forever Knight Spawn Egg");
         item(EntityTypesInit.TECHADON_SPAWN_EGG, "Techadon Spawn Egg");
+        item(EntityTypesInit.MUTANT_FROG_SPAWN_EGG, "Mutant Frog Spawn Egg");
+        item(EntityTypesInit.MUTANT_BAT_SPAWN_EGG, "Mutant Bat Spawn Egg");
         add("message.bentenmod.vilgax_beacon_failed",
                 "The beacon can only summon Vilgax in a clear space in the Overworld.");
         add("creativetab.bentenmod", "Ben Ten Item Group");
@@ -376,6 +382,8 @@ public class ModEnLangProvider extends LanguageProvider {
         entity(EntityTypesInit.OMNITRIX_COW.get(), "Omnitrix Cow");
         entity(EntityTypesInit.FOREVER_KNIGHT.get(), "Forever Knight");
         entity(EntityTypesInit.TECHADON.get(), "Techadon");
+        entity(EntityTypesInit.MUTANT_FROG.get(), "Mutant Frog");
+        entity(EntityTypesInit.MUTANT_BAT.get(), "Mutant Bat");
 
         // advancements: the Alien Tech tab (bentenmod:<name>), then the Ben 10 story tab
         advancement("root", "Alien Tech", "Mine the metals behind the Omnitrix.");

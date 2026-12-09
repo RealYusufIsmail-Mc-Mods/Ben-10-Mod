@@ -148,6 +148,30 @@ public class ModEntityLootTables extends EntityLootSubProvider {
                 .when(LootItemRandomChanceWithLootingCondition.randomChanceAndLootingBoost(0.05F,
                         0.02F))
                 .add(LootItem.lootTableItem(ItemInit.FOREVER_KNIGHT_SWORD.get()))));
+        add(EntityTypesInit.MUTANT_FROG.get(), LootTable.lootTable()
+            .withPool(LootPool.lootPool()
+                .setRolls(ConstantValue.exactly(1))
+                .add(LootItem.lootTableItem(Items.SLIME_BALL)
+                    .apply(SetItemCountFunction.setCount(UniformGenerator.between(0.0F, 2.0F)))
+                    .apply(LootingEnchantFunction
+                        .lootingMultiplier(UniformGenerator.between(0.0F, 1.0F)))))
+            .withPool(LootPool.lootPool()
+                .setRolls(ConstantValue.exactly(1))
+                .when(LootItemRandomChanceWithLootingCondition.randomChanceAndLootingBoost(0.08F,
+                        0.03F))
+                .add(LootItem.lootTableItem(ItemInit.ANIMO_MUTAGEN.get()))));
+        add(EntityTypesInit.MUTANT_BAT.get(), LootTable.lootTable()
+            .withPool(LootPool.lootPool()
+                .setRolls(ConstantValue.exactly(1))
+                .add(LootItem.lootTableItem(Items.LEATHER)
+                    .apply(SetItemCountFunction.setCount(UniformGenerator.between(0.0F, 1.0F)))
+                    .apply(LootingEnchantFunction
+                        .lootingMultiplier(UniformGenerator.between(0.0F, 1.0F)))))
+            .withPool(LootPool.lootPool()
+                .setRolls(ConstantValue.exactly(1))
+                .when(LootItemRandomChanceWithLootingCondition.randomChanceAndLootingBoost(0.06F,
+                        0.03F))
+                .add(LootItem.lootTableItem(ItemInit.ANIMO_MUTAGEN.get()))));
         add(EntityTypesInit.ZS_SKAYR_ENTITY.get(),
                 LootTable.lootTable()
                     .withPool(LootPool.lootPool()
