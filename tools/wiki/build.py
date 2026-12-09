@@ -1277,6 +1277,7 @@ class WikiBuilder:
     <p>{escaped(guide)}</p>
     <section class="content-section"><h2 class="section-heading">Getting there and back</h2>
       <p>Defeat Vilgax for a Vilgax Core, then combine one Core and two Infinitum in the Omnitrix Crafter to make the Null Void Projector. Use it to open a walkable portal; stepping through travels to the Null Void or returns you to your saved entry point. {projector_recipe}</p>
+      <p>The islands are thin and the void under them is deep. If you fall below the lowest island, the Null Void currents throw you back to the last solid ground you stood on, and in survival or adventure that costs two hearts (never your last two). Creative and spectator players are not hurt. Mobs get no such rescue.</p>
       <p>The Projector has {self.projector_durability} durability and repairs with Null Crystals. Each portal opening consumes one durability. On a first arrival, the Projector points out nearby islands when it needs to create a fallback pad.</p>
     </section>
     <section class="content-section"><h2 class="section-heading">Islands and creatures</h2>

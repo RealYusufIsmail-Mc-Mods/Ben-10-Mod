@@ -54,6 +54,16 @@ public class LepidopterranEntity extends Monster implements GeoEntity {
     private int spitCooldown = 50;
     private int diveCooldown;
 
+    @Override
+    public boolean checkSpawnRules(net.minecraft.world.level.LevelAccessor level,
+            net.minecraft.world.entity.MobSpawnType spawnType) {
+        return super.checkSpawnRules(level, spawnType)
+                && (spawnType != net.minecraft.world.entity.MobSpawnType.NATURAL
+                        && spawnType != net.minecraft.world.entity.MobSpawnType.CHUNK_GENERATION
+                        || NullVoidSpawns.hasGroundBelow(level, blockPosition(),
+                                NullVoidSpawns.FLYER_HEIGHT));
+    }
+
     public LepidopterranEntity(EntityType<? extends LepidopterranEntity> type, Level level) {
         super(type, level);
         this.moveControl = new FlyingMoveControl(this, 20, true);

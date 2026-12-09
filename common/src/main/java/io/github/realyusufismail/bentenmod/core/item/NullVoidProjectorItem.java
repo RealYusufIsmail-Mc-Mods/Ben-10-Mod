@@ -50,6 +50,7 @@ public class NullVoidProjectorItem extends Item {
     private static final int LANDING_SEARCH_RADIUS = 96;
     private static final int ISLAND_HINT_RADIUS = 256;
     private static final int FALLBACK_Y = 100;
+    private static final int LANDING_MARGIN = 2;
 
     public NullVoidProjectorItem(Properties properties) {
         super(properties);
@@ -218,7 +219,7 @@ public class NullVoidProjectorItem extends Item {
         return dz < 0 ? "north" : "south";
     }
 
-    private static BlockPos buildFallbackPad(ServerLevel level, BlockPos origin) {
+    public static BlockPos buildFallbackPad(ServerLevel level, BlockPos origin) {
         BlockPos center = new BlockPos(origin.getX(), FALLBACK_Y, origin.getZ());
         for (int xOffset = -2; xOffset <= 2; xOffset++) {
             for (int zOffset = -2; zOffset <= 2; zOffset++) {
@@ -303,15 +304,24 @@ public class NullVoidProjectorItem extends Item {
         return true;
     }
 
+    /**
+     * Finds the nearest standing spot, preferring one with solid footing all round so a new arrival
+     * is not left a step from the void. Falls back to any safe spot when no island is wide enough.
+     */
     public static BlockPos findSafeLanding(ServerLevel level, BlockPos origin) {
+        BlockPos roomy = searchLanding(level, origin, LANDING_MARGIN);
+        return roomy != null ? roomy : searchLanding(level, origin, 0);
+    }
+
+    private static BlockPos searchLanding(ServerLevel level, BlockPos origin, int margin) {
         for (int radius = 0; radius <= 16; radius++) {
-            BlockPos result = checkRing(level, origin, radius, 1);
+            BlockPos result = checkRing(level, origin, radius, 1, margin);
             if (result != null) {
                 return result;
             }
         }
         for (int radius = 20; radius <= LANDING_SEARCH_RADIUS; radius += 4) {
-            BlockPos result = checkRing(level, origin, radius, 4);
+            BlockPos result = checkRing(level, origin, radius, 4, margin);
             if (result != null) {
                 return result;
             }
@@ -321,7 +331,7 @@ public class NullVoidProjectorItem extends Item {
 
     private static BlockPos findNearestIsland(ServerLevel level, BlockPos origin, int radiusLimit) {
         for (int radius = 0; radius <= radiusLimit; radius += 16) {
-            BlockPos result = checkRing(level, origin, radius, 16);
+            BlockPos result = checkRing(level, origin, radius, 16, 0);
             if (result != null) {
                 return result;
             }
@@ -329,24 +339,26 @@ public class NullVoidProjectorItem extends Item {
         return null;
     }
 
-    private static BlockPos checkRing(ServerLevel level, BlockPos origin, int radius, int step) {
+    private static BlockPos checkRing(ServerLevel level, BlockPos origin, int radius, int step,
+            int margin) {
         if (radius == 0) {
-            return safeFeet(level, origin.getX(), origin.getZ());
+            return safeFeet(level, origin.getX(), origin.getZ(), margin);
         }
         for (int offset = -radius; offset <= radius; offset += step) {
-            BlockPos candidate = safeFeet(level, origin.getX() - radius, origin.getZ() + offset);
+            BlockPos candidate =
+                    safeFeet(level, origin.getX() - radius, origin.getZ() + offset, margin);
             if (candidate != null) {
                 return candidate;
             }
-            candidate = safeFeet(level, origin.getX() + radius, origin.getZ() + offset);
+            candidate = safeFeet(level, origin.getX() + radius, origin.getZ() + offset, margin);
             if (candidate != null) {
                 return candidate;
             }
-            candidate = safeFeet(level, origin.getX() + offset, origin.getZ() - radius);
+            candidate = safeFeet(level, origin.getX() + offset, origin.getZ() - radius, margin);
             if (candidate != null) {
                 return candidate;
             }
-            candidate = safeFeet(level, origin.getX() + offset, origin.getZ() + radius);
+            candidate = safeFeet(level, origin.getX() + offset, origin.getZ() + radius, margin);
             if (candidate != null) {
                 return candidate;
             }
@@ -354,7 +366,7 @@ public class NullVoidProjectorItem extends Item {
         return null;
     }
 
-    private static BlockPos safeFeet(ServerLevel level, int x, int z) {
+    private static BlockPos safeFeet(ServerLevel level, int x, int z, int margin) {
         // Level#getHeightmapPos treats unloaded chunks as empty, and the destination's chunks are
         // rarely loaded before the first trip, so generate the column's chunk first.
         int top = level.getChunk(x >> 4, z >> 4)
@@ -369,7 +381,25 @@ public class NullVoidProjectorItem extends Item {
                 || !level.getFluidState(feet.above()).isEmpty()) {
             return null;
         }
-        return feet;
+        return margin > 0 && !hasFooting(level, feet, margin) ? null : feet;
+    }
+
+    /**
+     * Whether every column within {@code margin} blocks of {@code feet} has a solid block at most
+     * one step below the player's feet, so there is ground to walk on in every direction.
+     */
+    public static boolean hasFooting(ServerLevel level, BlockPos feet, int margin) {
+        for (int dx = -margin; dx <= margin; dx++) {
+            for (int dz = -margin; dz <= margin; dz++) {
+                BlockPos ground = feet.offset(dx, -1, dz);
+                BlockPos lower = ground.below();
+                if (!level.getBlockState(ground).isFaceSturdy(level, ground, Direction.UP)
+                        && !level.getBlockState(lower).isFaceSturdy(level, lower, Direction.UP)) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     private static boolean isSafeReturn(ServerLevel level, ServerPlayer player, double x, double y,
