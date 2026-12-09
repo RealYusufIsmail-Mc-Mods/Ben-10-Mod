@@ -37,13 +37,23 @@ NAV = [
     ("getting-started.html", "Getting started", "getting-started"),
     ("omnitrix.html", "Omnitrix", "omnitrix"),
     ("aliens.html", "Aliens", "aliens"),
+    ("bosses.html", "Bosses", "bosses"),
+    ("roadmap.html", "Roadmap", "roadmap"),
+]
+
+# Shown in the "Reference" menu: lookup tables rather than the guided path.
+NAV_REFERENCE = [
     ("items.html", "Items & blocks", "items"),
     ("recipes.html", "Recipes", "recipes"),
     ("ores-and-armour.html", "Ores & armour", "ores"),
-    ("bosses.html", "Bosses", "bosses"),
     ("null-void.html", "Null Void", "null-void"),
     ("advancements.html", "Advancements", "advancements"),
-    ("roadmap.html", "Roadmap", "roadmap"),
+]
+
+FOOTER_LINKS = [
+    ("aliens.html", "Aliens"),
+    ("omnitrix.html", "Omnitrix"),
+    ("roadmap.html", "Roadmap"),
 ]
 
 # Per-alien move notes. Numbers come from omnitrix/FourArmsMoves.java (HAYMAKER_MULTIPLIER, GUARD_MULTIPLIER,
@@ -466,11 +476,18 @@ class WikiBuilder:
 
     def page(self, title: str, description: str, current: str, content: str, depth: int = 0) -> str:
         prefix = "../" * depth
-        nav_links = []
-        for path, label, key in NAV:
+
+        def link(path: str, label: str, key: str) -> str:
             current_attribute = ' aria-current="page"' if current == key else ""
-            nav_links.append(f'<a href="{prefix}{escaped(path)}"{current_attribute}>{escaped(label)}</a>')
-        links = "".join(nav_links)
+            return f'<a href="{prefix}{escaped(path)}"{current_attribute}>{escaped(label)}</a>'
+
+        primary = "".join(link(*item) for item in NAV)
+        reference_active = any(current == key for _, _, key in NAV_REFERENCE)
+        reference_links = "".join(link(*item) for item in NAV_REFERENCE)
+        reference_state = ' data-active="true"' if reference_active else ""
+        version = self.release_title.rsplit("-", 1)[-1]
+        footer_links = "".join(f'<a href="{prefix}{escaped(path)}">{escaped(label)}</a>' for path, label in FOOTER_LINKS)
+        viewer_script = f'\n  <script defer src="{prefix}viewer.js"></script>' if "data-alien-viewer" in content else ""
         return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -480,7 +497,8 @@ class WikiBuilder:
   <title>{escaped(title)} | Ben 10 Mod Wiki</title>
   <link rel="icon" href="{prefix}hourglass.svg" type="image/svg+xml">
   <link rel="stylesheet" href="{prefix}style.css">
-  <script defer src="{prefix}site.js"></script>
+  <script>document.documentElement.classList.add("js")</script>
+  <script defer src="{prefix}site.js"></script>{viewer_script}
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -490,16 +508,28 @@ class WikiBuilder:
         <img src="{prefix}hourglass.svg" alt="">
         <span>Ben 10 Mod Wiki</span>
       </a>
-      <nav class="site-nav" aria-label="Wiki sections">{links}</nav>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+      <nav class="site-nav" id="site-nav" aria-label="Wiki sections">
+        {primary}
+        <details class="nav-more"{reference_state}>
+          <summary>Reference</summary>
+          <div class="nav-more-panel">{reference_links}</div>
+        </details>
+      </nav>
     </div>
   </header>
   <main id="main" class="page-wrap">{content}</main>
   <footer class="site-footer">
-    <p>Ben 10 Mod player wiki. Not affiliated with Cartoon Network.</p>
-    <div class="footer-links">
+    <div class="footer-about">
+      <a class="brand footer-brand" href="{prefix}index.html" aria-label="Ben 10 Mod Wiki home"><img src="{prefix}hourglass.svg" alt=""><span>Ben 10 Mod Wiki</span></a>
+      <p class="footer-version">{escaped(version)} for Minecraft 1.20.1</p>
+      <p class="footer-note">Fan-made guide to a fan-made mod. Not affiliated with Cartoon Network.</p>
+    </div>
+    <nav class="footer-links" aria-label="Quick links">
+      {footer_links}
       <a href="{CURSEFORGE_URL}" rel="noopener">CurseForge</a>
       <a href="{GITHUB_URL}" rel="noopener">GitHub</a>
-    </div>
+    </nav>
   </footer>
 </body>
 </html>
@@ -512,9 +542,10 @@ class WikiBuilder:
   <p>{escaped(intro)}</p>
 </header>"""
 
-    def section_heading(self, title: str, identifier: str | None = None) -> str:
+    def section_heading(self, title: str, identifier: str | None = None, kicker: str | None = None) -> str:
         id_attribute = f' id="{escaped(identifier)}"' if identifier else ""
-        return f'<h2 class="section-heading"{id_attribute}>{escaped(title)}</h2>'
+        kicker_html = f'<span class="kicker">{escaped(kicker)}</span>' if kicker else ""
+        return f'<div class="section-head">{kicker_html}<h2 class="section-heading"{id_attribute}>{escaped(title)}</h2></div>'
 
     def image_panel(self, filename: str, alt: str, caption: str = "", size_class: str = "") -> str:
         caption_html = f'<p class="image-caption">{escaped(caption)}</p>' if caption else ""
@@ -802,11 +833,7 @@ class WikiBuilder:
             for path, title, description in cards
         )
         version = self.release_title.rsplit("-", 1)[-1]
-        clips = self.alien_clips("fourarms")
-        if clips:
-            art = self.clip_viewer("fourarms", "Four Arms", clips, base="assets/aliens/", extra_class="hero-viewer")
-        else:
-            art = '<figure class="hero-viewer clip-viewer"><div class="clip-stage"><img class="clip-image" src="assets/images/banner.png" alt="Ben 10 Mod banner showing Four Arms, Heatblast and Diamondhead"></div></figure>'
+        art = self.alien_viewer("fourarms", "Four Arms", prefix="", extra_class="hero-viewer", link="aliens/fourarms.html", primary="idle,walk,haymaker,clap")
         content = f"""<section class="hero" aria-labelledby="home-title">
   <div class="hero-copy">
     <span class="eyebrow">Player field guide</span>
@@ -827,23 +854,33 @@ class WikiBuilder:
 </section>
 
 <section class="content-section start-section" aria-labelledby="start-title">
-  {self.section_heading('Your first five minutes', 'start-title')}
+  {self.section_heading('Your first five minutes', 'start-title', '01 / Quickstart')}
   <ol class="start-list">
-    <li><h3>Find or craft the watch</h3><p>Look for a crash-site pod, or make the Omnitrix Core and watch in the Crafter. <a href="getting-started.html">How to get it</a></p></li>
-    <li><h3>Bind it to your wrist</h3><p>Right-click the watch once. It stays equipped to your player. <a href="omnitrix.html">How the watch works</a></p></li>
-    <li><h3>Choose a form</h3><p>Press G, or right-click the air with an empty hand, to open the dial. <a href="aliens.html">Browse all {total} aliens</a></p></li>
+    <li><span class="step-number" aria-hidden="true">01</span><h3>Find or craft the watch</h3><p>Look for a crash-site pod, or make the Omnitrix Core and watch in the Crafter.</p><a class="step-link" href="getting-started.html">How to get it <span aria-hidden="true">&rarr;</span></a></li>
+    <li><span class="step-number" aria-hidden="true">02</span><h3>Bind it to your wrist</h3><p>Right-click the watch once. It stays equipped to your player.</p><a class="step-link" href="omnitrix.html">How the watch works <span aria-hidden="true">&rarr;</span></a></li>
+    <li><span class="step-number" aria-hidden="true">03</span><h3>Choose a form</h3><p>Press <kbd>G</kbd>, or right-click the air with an empty hand, to open the dial.</p><a class="step-link" href="aliens.html">Browse all {total} aliens <span aria-hidden="true">&rarr;</span></a></li>
   </ol>
 </section>
 
 <section class="content-section" aria-labelledby="sections-title">
-  {self.section_heading('The field guide', 'sections-title')}
+  {self.section_heading('The field guide', 'sections-title', '02 / Index')}
   <ul class="guide-index">{index_html}</ul>
 </section>
 
 <section class="content-section get-section" aria-labelledby="get-title">
-  {self.section_heading('Get the mod', 'get-title')}
-  <div class="article-copy"><p>{escaped(self.release_intro)} Version {escaped(version)} targets Minecraft 1.20.1. The mod supports Forge, NeoForge and Fabric, and requires GeckoLib. Fabric installs also need Fabric API.</p>
-  <div class="hero-actions"><a class="button-link" href="{CURSEFORGE_URL}" rel="noopener">Download on CurseForge</a><a class="button-link secondary" href="{RELEASES_URL}" rel="noopener">GitHub releases</a></div></div>
+  <div class="get-panel">
+    <div class="get-copy">
+      {self.section_heading('Get the mod', 'get-title', '03 / Download')}
+      <p>{escaped(self.release_intro)}</p>
+      <ul class="tag-list" aria-label="Supported setups">
+        <li>Minecraft 1.20.1</li><li>Forge</li><li>NeoForge</li><li>Fabric</li><li>Needs GeckoLib</li><li>Fabric API on Fabric</li>
+      </ul>
+    </div>
+    <div class="get-actions">
+      <a class="button-link" href="{CURSEFORGE_URL}" rel="noopener">Download on CurseForge</a>
+      <a class="button-link secondary" href="{RELEASES_URL}" rel="noopener">GitHub releases</a>
+    </div>
+  </div>
 </section>"""
         return self.page("Home", "A player guide to the Ben 10 Mod for Minecraft 1.20.1.", "home", content)
 
@@ -965,28 +1002,81 @@ class WikiBuilder:
         verbs = {"turntable": "turning on a turntable", "idle": "in its idle animation", "walk": "in its walk cycle"}
         return f"{name} {verbs.get(clip['key'], 'playing its ' + clip['label'].lower() + ' animation')}"
 
-    def clip_viewer(self, slug: str, name: str, clips: list[dict], base: str = "../assets/aliens/", extra_class: str = "") -> str:
-        """Poster plus Turntable / Idle / Walk / special tabs. Links work without JavaScript; site.js swaps the image.
+    def alien_model_assets(self, slug: str) -> dict[str, str] | None:
+        """Copy the mod's real geo, texture, glow mask and animation JSON into assets/models for the 3D viewer."""
+        res = MAIN_RESOURCES / "assets" / "bentenmod"
+        sources = {
+            "geo": res / "geo" / "alien" / f"{slug}.geo.json",
+            "anim": res / "animations" / f"{slug}.animation.json",
+            "texture": res / "textures" / "entity" / "alien" / f"{slug}.png",
+            "glow": res / "textures" / "entity" / "alien" / f"{slug}_glowmask.png",
+        }
+        if not all(sources[key].exists() for key in ("geo", "anim", "texture")):
+            return None
+        target = OUTPUT / "assets" / "models"
+        target.mkdir(parents=True, exist_ok=True)
+        names = {"geo": f"{slug}.geo.json", "anim": f"{slug}.animation.json", "texture": f"{slug}.png", "glow": f"{slug}_glow.png"}
+        out = {}
+        for key, source in sources.items():
+            if source.exists():
+                shutil.copy2(source, target / names[key])
+                out[key] = f"assets/models/{names[key]}"
+        return out
 
-        The <picture> shows the poster under prefers-reduced-motion and the animated turntable otherwise.
+    def alien_viewer(self, slug: str, name: str, prefix: str = "../", extra_class: str = "", link: str | None = None, primary: str = "") -> str:
+        """The alien figure: a three.js viewer (viewer.js) over the real model assets, with the pre-rendered WebP clips
+        underneath as the fallback for no WebGL, no JavaScript or a load error.
+
+        prefix is the path from the page back to the site root ("" on the home page, "../" on alien pages).
         """
-        first = clips[0]
-        tabs = []
-        for clip in clips:
-            current = ' aria-current="true"' if clip is first else ""
-            tabs.append(
-                f'<a class="clip-tab" href="{base}{escaped(clip["file"])}" data-src="{base}{escaped(clip["file"])}" '
-                f'data-still="{base}{escaped(clip["still"])}" data-alt="{escaped(self.clip_alt(name, clip))}"{current}>{escaped(clip["label"])}</a>'
-            )
-        return f"""<figure class="clip-viewer {extra_class}" data-clip-viewer>
+        clips = self.alien_clips(slug)
+        render = self.alien_render_path(slug)
+        models = self.alien_model_assets(slug)
+        assets = f"{prefix}assets/aliens/"
+        if clips:
+            first = clips[0]
+            tabs = []
+            for clip in clips:
+                current = ' aria-current="true"' if clip is first else ""
+                tabs.append(
+                    f'<a class="clip-tab" href="{assets}{escaped(clip["file"])}" data-src="{assets}{escaped(clip["file"])}" '
+                    f'data-still="{assets}{escaped(clip["still"])}" data-alt="{escaped(self.clip_alt(name, clip))}"{current}>{escaped(clip["label"])}</a>'
+                )
+            media = f"""<picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="{assets}{escaped(slug)}_poster.png">
+      <img class="clip-image" src="{assets}{escaped(first['file'])}" width="360" height="360" loading="lazy" decoding="async" alt="{escaped(self.clip_alt(name, first))}">
+    </picture>"""
+            tab_strip = f'<div class="clip-tabs" role="group" aria-label="Animation for {escaped(name)}">{"".join(tabs)}</div>'
+        elif render:
+            media = f'<img class="clip-image" src="{prefix}{escaped(render)}" width="360" height="360" alt="{escaped(name)} render">'
+            tab_strip = '<div class="clip-tabs" hidden></div>'
+        else:
+            media = f'<span class="missing-icon"><img src="{prefix}hourglass.svg" alt=""></span>'
+            tab_strip = ""
+        attributes = ""
+        classes = f"clip-viewer {extra_class}".strip()
+        caption = '<figcaption class="image-caption">Pre-rendered from the same keyframes the mod plays in game.</figcaption>'
+        if models:
+            classes += " has-3d"
+            parts = [f'data-alien="{escaped(slug)}"', f'data-name="{escaped(name)}"']
+            for key in ("geo", "anim", "texture", "glow"):
+                if key in models:
+                    parts.append(f'data-{key}="{prefix}{escaped(models[key])}"')
+            if primary:
+                parts.append(f'data-primary="{escaped(primary)}"')
+            attributes = " data-alien-viewer " + " ".join(parts)
+            caption = ('<figcaption class="image-caption"><span class="caption-3d">Drag to rotate &middot; scroll to zoom &middot; double-click to reset</span>'
+                       '<span class="caption-flat">Pre-rendered from the same keyframes the mod plays in game.</span></figcaption>')
+        head = ""
+        if link:
+            head = f'<div class="viewer-head"><strong>{escaped(name)}</strong><a href="{escaped(link)}">View alien <span aria-hidden="true">&rarr;</span></a></div>'
+        return f"""<figure class="{classes}" data-clip-viewer{attributes}>
+  {head}
   <div class="clip-stage">
-    <picture>
-      <source media="(prefers-reduced-motion: reduce)" srcset="{base}{escaped(slug)}_poster.png">
-      <img class="clip-image" src="{base}{escaped(first['file'])}" width="360" height="360" loading="lazy" decoding="async" alt="{escaped(self.clip_alt(name, first))}">
-    </picture>
+    {media}
   </div>
-  <div class="clip-tabs" role="group" aria-label="Animation for {escaped(name)}">{"".join(tabs)}</div>
-  <figcaption class="image-caption">Posed from the same keyframes the mod plays in game, rendered by the repository's alien generator.</figcaption>
+  {tab_strip}
+  {caption}
 </figure>"""
 
     def alien_card(self, slug: str, data: dict) -> str:
@@ -1015,13 +1105,7 @@ class WikiBuilder:
     def render_alien(self, slug: str, data: dict) -> str:
         name = self.lang.get(f"alien.bentenmod.{slug}", readable_id(slug))
         render = self.alien_render_path(slug)
-        clips = self.alien_clips(slug)
-        if clips:
-            figure = self.clip_viewer(slug, name, clips)
-        elif render:
-            figure = f'<figure class="clip-viewer"><div class="clip-stage"><img class="clip-image" src="{escaped("../" + render)}" width="360" height="360" alt="{escaped(name)} render"></div></figure>'
-        else:
-            figure = '<figure class="clip-viewer"><div class="clip-stage missing-icon"><img src="../hourglass.svg" alt=""></div></figure>'
+        figure = self.alien_viewer(slug, name)
         duration = self.ticks(data.get("duration_ticks", 6000))
         power = data.get("power", {})
         power_type = power.get("type", "").rsplit(":", 1)[-1]
@@ -1319,7 +1403,7 @@ class WikiBuilder:
                 raise RuntimeError("build/wiki exists and is not marked as wiki output; move it before building")
         OUTPUT.mkdir(parents=True, exist_ok=True)
         marker.write_text("Generated by tools/wiki/build.py\n", encoding="utf-8")
-        for source_name in ("style.css", "site.js", "hourglass.svg", "hourglass-pattern.svg"):
+        for source_name in ("style.css", "site.js", "viewer.js", "hourglass.svg", "hourglass-pattern.svg"):
             shutil.copy2(WIKI_SOURCE / source_name, OUTPUT / source_name)
         images = OUTPUT / "assets" / "images"
         images.mkdir(parents=True, exist_ok=True)

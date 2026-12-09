@@ -33,4 +33,4 @@ Edit its function, preview it, export it. If a material change is global (e.g. A
 
 ## Who does it
 
-A new alien or batch is a Sonnet build (skill `build-loop`): Opus writes the character brief (silhouette, colours, signature power, hitbox), and Sonnet edits `aliens.py`, exports and adds the JSON. For a second pair of eyes on a preview, send **one** `tools/alien-gen/out/<id>.png` per run to Gemini (`thinking_level: medium`, read-only, JSON verdict) along with the character brief. Batch several aliens as separate runs, not one big run.
+A new alien or batch is a Sonnet build (skill `build-loop`): Opus writes the character brief (silhouette, colours, signature power, hitbox), and Sonnet edits `aliens.py`, exports and adds the JSON. For a second pair of eyes on a preview, send **one** `tools/alien-gen/out/<id>.png` per run to Gemini (`thought_level: medium`, read-only, JSON verdict) along with the character brief. Batch several aliens as separate runs, not one big run.
