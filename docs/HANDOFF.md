@@ -27,6 +27,13 @@ Read this first when you start, resume, or come back from a context compaction. 
 - Models: `ModItemModelProvider.bigTool` gives the two swords 1.19x (third person) and 0.95x (first person) held scale, 1.4x vanilla, with the translation shifted to keep the hilt in the hand. The generated model JSON changed only for `sword` and `heatblast_sword`.
 - Not verified: how the hold looks in game (hilt position and size in first and third person, both hands) needs `runClient`; the translation was computed, not eyeballed.
 
+### 2026-12-09: Mob animation pass B (#133 part 2B: Null Void mobs), branch `t3/133-mob-animation-b` (built on `t3/133-mob-animation-a`)
+
+- Prisoner, Null Guardian, Lepidopterran and Prison Warden get new clips from `export_creatures.py`: `idle`, `walk`/`fly` (clip speed scaled by real speed; ground walk cycles sized to the 0.6 x speed-attribute estimate, flyer clip speeds are estimates) and attack clips with wind-up, strike, recovery. New bones (cubes and UVs unchanged): `right_forearm`/`left_forearm` (prisoner, warden), `baton` (warden), `stalks` (lepidopterran).
+- Attack state machines (`AttackKind`, clip triggered at wind-up start, effect on the last wind-up tick): prisoner melee 8 + 12 ticks; guardian bump 8 + 12 and tractor beam (pull starts after a 12 tick wind-up, then the unchanged 40 tick pull and 100 tick cooldown); lepidopterran bite 6 + 14 and spit 10 + 12 (cooldown 60 counted from the shot); warden baton 12 + 8 and summon 23 + 7 (guards appear on the slam).
+- GameTests on both loaders: `prisonerSwingsOnlyAfterWindUp`, `wardenBatonLandsOnlyAfterWindUp`, `wardenGuardsAppearOnlyAfterWindUp`, `lepidopterranSpitLeavesOnlyAfterWindUp`, `guardianBeamPullsOnlyAfterWindUp`.
+- Not verified: the look in game (`runClient` on both loaders), flyer clip speeds, and the removal of the Lepidopterran's cosmetic dive clip (the dive impulse itself is unchanged).
+
 ### 2026-12-09: Mob animation pass A (#133 part 2A: Kraab, drone, Zs'Skayr), branch `t3/133-mob-animation-a`
 
 - Kraab is now a GeckoLib entity: `tools/alien-gen/kraab.py` converts the old Tabula part tree (`KraabModel`, deleted along with `ModModelLayers`) to `geo/entity/kraab.geo.json` with box UVs into the original hand-drawn `textures/model/entities/kraab.png` (kept in place; `KraabRenderer` points at it). Clips: `idle`, `walk` (0.3 s scuttle, speed-scaled), `claw`, `shoot`, `hurt`.

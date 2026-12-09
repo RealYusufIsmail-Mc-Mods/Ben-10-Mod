@@ -29,7 +29,10 @@ import io.github.realyusufismail.bentenmod.entity.VilgaxDroneEntity;
 import io.github.realyusufismail.bentenmod.entity.VilgaxEntity;
 import io.github.realyusufismail.bentenmod.entity.ZsSkayrEntity;
 import io.github.realyusufismail.bentenmod.entity.BossChatter;
+import io.github.realyusufismail.bentenmod.entity.LepidopterranEntity;
+import io.github.realyusufismail.bentenmod.entity.NullGuardianEntity;
 import io.github.realyusufismail.bentenmod.entity.NullVoidPortalEntity;
+import io.github.realyusufismail.bentenmod.entity.NullVoidPrisonerEntity;
 import io.github.realyusufismail.bentenmod.entity.NullVoidSpawns;
 import io.github.realyusufismail.bentenmod.entity.PlumberBoltEntity;
 import io.github.realyusufismail.bentenmod.entity.PrisonWardenEntity;
@@ -472,6 +475,113 @@ public final class GameTestChecks {
                 "Zs'Skayr started a second bolt mid-attack");
         assertHurtOnlyAfterWindUp(helper, dummy, ZsSkayrEntity.AttackKind.BOLT.windUpTicks, 6,
                 "the shadow bolt");
+    }
+
+    public static void prisonerSwingsOnlyAfterWindUp(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        NullVoidPrisonerEntity prisoner =
+                mobAndDummy(helper, EntityTypesInit.NULL_VOID_PRISONER.get(), 3, dummyBox);
+        var dummy = dummyBox[0];
+        helper.assertTrue(prisoner.startMelee(dummy), "the prisoner did not start a swing");
+        helper.assertTrue(prisoner.getAttackKind() == NullVoidPrisonerEntity.AttackKind.MELEE,
+                "the swing is not the current attack");
+        helper.assertFalse(prisoner.startMelee(dummy),
+                "the prisoner started a second swing mid-attack");
+        assertHurtOnlyAfterWindUp(helper, dummy,
+                NullVoidPrisonerEntity.AttackKind.MELEE.windUpTicks, 4, "the swing");
+    }
+
+    public static void wardenBatonLandsOnlyAfterWindUp(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        PrisonWardenEntity warden =
+                mobAndDummy(helper, EntityTypesInit.PRISON_WARDEN.get(), 3, dummyBox);
+        var dummy = dummyBox[0];
+        helper.assertTrue(warden.startMelee(dummy), "the warden did not start a baton swing");
+        helper.assertTrue(warden.getAttackKind() == PrisonWardenEntity.AttackKind.ATTACK,
+                "the baton swing is not the current attack");
+        helper.assertFalse(warden.startMelee(dummy),
+                "the warden started a second swing mid-attack");
+        assertHurtOnlyAfterWindUp(helper, dummy, PrisonWardenEntity.AttackKind.ATTACK.windUpTicks,
+                4, "the baton swing");
+    }
+
+    public static void wardenGuardsAppearOnlyAfterWindUp(GameTestHelper helper) {
+        prepareArena(helper, 1, 1, 7, 7, 4);
+        var warden = spawn(helper, EntityTypesInit.PRISON_WARDEN.get(), new BlockPos(4, 2, 4));
+        warden.setNoAi(true);
+        java.util.function.Supplier<java.util.List<NullVoidPrisonerEntity>> prisoners =
+                () -> helper.getLevel()
+                    .getEntitiesOfClass(NullVoidPrisonerEntity.class,
+                            warden.getBoundingBox().inflate(40.0));
+        helper.runAtTickTime(1, () -> {
+            var known = prisoners.get()
+                .stream()
+                .map(net.minecraft.world.entity.Entity::getUUID)
+                .collect(java.util.stream.Collectors.toSet());
+            if (!warden.startSummon(helper.getLevel())) {
+                // other tests' prisoners may already fill the warden's cap of four
+                helper.assertTrue(known.size() >= 4,
+                        "the warden would not start a summon although there is room");
+                finish(helper);
+                return;
+            }
+            helper.assertTrue(warden.getAttackKind() == PrisonWardenEntity.AttackKind.SUMMON,
+                    "the summon is not the current attack");
+            helper.runAfterDelay(1,
+                    () -> helper.assertTrue(
+                            prisoners.get().stream().allMatch(p -> known.contains(p.getUUID())),
+                            "guards appeared on the first tick, with no wind-up"));
+            int windUp = PrisonWardenEntity.AttackKind.SUMMON.windUpTicks;
+            helper.runAfterDelay(windUp - 3,
+                    () -> helper.assertTrue(
+                            prisoners.get().stream().allMatch(p -> known.contains(p.getUUID())),
+                            "guards appeared before the wind-up finished"));
+            helper.runAfterDelay(windUp + 3, () -> {
+                var fresh =
+                        prisoners.get().stream().filter(p -> !known.contains(p.getUUID())).toList();
+                helper.assertTrue(!fresh.isEmpty(), "no guards appeared after the wind-up");
+                fresh.forEach(net.minecraft.world.entity.Entity::discard);
+                finish(helper);
+            });
+        });
+    }
+
+    public static void lepidopterranSpitLeavesOnlyAfterWindUp(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        LepidopterranEntity bug =
+                mobAndDummy(helper, EntityTypesInit.LEPIDOPTERAN.get(), 5, dummyBox);
+        var dummy = dummyBox[0];
+        helper.assertTrue(bug.startSpit(dummy), "the lepidopterran did not start a spit");
+        helper.assertTrue(bug.getAttackKind() == LepidopterranEntity.AttackKind.SPIT,
+                "the spit is not the current attack");
+        helper.assertFalse(bug.startSpit(dummy),
+                "the lepidopterran started a second spit mid-attack");
+        // the spit leaves after the wind-up and then needs a few ticks to cross the arena
+        assertHurtOnlyAfterWindUp(helper, dummy, LepidopterranEntity.AttackKind.SPIT.windUpTicks, 8,
+                "the spit");
+    }
+
+    public static void guardianBeamPullsOnlyAfterWindUp(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        NullGuardianEntity guardian =
+                mobAndDummy(helper, EntityTypesInit.NULL_GUARDIAN.get(), 6, dummyBox);
+        var dummy = dummyBox[0];
+        helper.assertTrue(guardian.startBeam(dummy), "the guardian did not start its beam");
+        helper.assertTrue(guardian.getAttackKind() == NullGuardianEntity.AttackKind.BEAM,
+                "the beam is not the current attack");
+        helper.assertFalse(guardian.startBeam(dummy),
+                "the guardian started a second beam mid-attack");
+        // a noAI golem does not travel, so the pull shows up as motion toward the guardian (-Z)
+        helper.runAfterDelay(1, () -> helper.assertTrue(dummy.getDeltaMovement().z == 0.0,
+                "the beam pulled the target on the first tick, with no wind-up"));
+        int windUp = NullGuardianEntity.AttackKind.BEAM.windUpTicks;
+        helper.runAfterDelay(windUp - 3, () -> helper.assertTrue(dummy.getDeltaMovement().z == 0.0,
+                "the beam pulled the target before the wind-up finished"));
+        helper.runAfterDelay(windUp + 8, () -> {
+            helper.assertTrue(dummy.getDeltaMovement().z < -0.05,
+                    "the beam never pulled the target after the wind-up");
+            finish(helper);
+        });
     }
 
     public static void vilgaxMeleeCancelsWhenTargetLeavesReach(GameTestHelper helper) {
