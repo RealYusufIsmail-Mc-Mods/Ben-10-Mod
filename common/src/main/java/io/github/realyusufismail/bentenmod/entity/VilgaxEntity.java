@@ -35,7 +35,7 @@ import net.minecraft.world.entity.Entity.RemovalReason;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
@@ -57,15 +57,51 @@ public class VilgaxEntity extends Monster implements GeoEntity {
             SynchedEntityData.defineId(VilgaxEntity.class, EntityDataSerializers.INT);
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.vilgax.idle");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop("animation.vilgax.walk");
-    private static final RawAnimation ATTACK =
-            RawAnimation.begin().thenPlay("animation.vilgax.attack");
+    private static final RawAnimation RUN = RawAnimation.begin().thenLoop("animation.vilgax.run");
+    private static final RawAnimation MELEE =
+            RawAnimation.begin().thenPlay("animation.vilgax.melee");
+    private static final RawAnimation SLAM = RawAnimation.begin().thenPlay("animation.vilgax.slam");
     private static final RawAnimation SUMMON =
             RawAnimation.begin().thenPlay("animation.vilgax.summon");
+    private static final RawAnimation HURT = RawAnimation.begin().thenPlay("animation.vilgax.hurt");
+
+    /** Blocks per tick the walk and run clips were authored for (feet stop sliding at these). */
+    private static final double WALK_CLIP_SPEED = 0.2;
+    private static final double RUN_CLIP_SPEED = 0.3;
+    /** Above this horizontal speed (blocks per tick) the run clip replaces the walk clip. */
+    private static final double RUN_THRESHOLD = 0.25;
+
+    /** Gap between the two hitboxes that starts a melee swing, and that still lets it land. */
+    public static final double MELEE_START_REACH = 2.6;
+    public static final double MELEE_STRIKE_REACH = 3.8;
+    private static final int MELEE_COOLDOWN = 15;
+    private static final double SLAM_START_RANGE = 7.0;
+
+    /**
+     * An attack is a short state machine: wind-up (the client plays the anticipation clip, nothing
+     * is hurt yet), the strike (damage or effect lands on the last wind-up tick), then recovery.
+     * The wind-up and recovery lengths match the clips from tools/alien-gen/export_creatures.py.
+     */
+    public enum AttackKind {
+        NONE(0, 0), MELEE(10, 14), SLAM(16, 24), SUMMON(14, 16);
+
+        public final int windUpTicks;
+        public final int recoveryTicks;
+
+        AttackKind(int windUpTicks, int recoveryTicks) {
+            this.windUpTicks = windUpTicks;
+            this.recoveryTicks = recoveryTicks;
+        }
+    }
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final ServerBossEvent bossEvent =
             new ServerBossEvent(Component.translatable("entity." + BenTenMod.MOD_ID + ".vilgax"),
                     BossBarColor.RED, BossBarOverlay.PROGRESS);
+    private AttackKind attackKind = AttackKind.NONE;
+    private int attackTicks;
+    private int meleeCooldown;
+    private int hurtAnimCooldown;
     private int slamCooldown = 160;
     private int summonCooldown = 300;
     private int beaconSummonDelay;
@@ -99,31 +135,44 @@ public class VilgaxEntity extends Monster implements GeoEntity {
 
     @Override
     protected void registerGoals() {
-        this.goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.0, false));
+        this.goalSelector.addGoal(1, new VilgaxAttackGoal(this));
         this.targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, true));
         super.registerGoals();
     }
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "controller", 5, this::movementAnimation)
-            .triggerableAnim("attack", ATTACK)
+        // Locomotion: idle, walk or run by real speed; the clip speed follows that speed.
+        controllers.add(new AnimationController<>(this, "move", 6, this::movementAnimation)
+            .setAnimationSpeedHandler(VilgaxEntity::locomotionSpeed));
+        // Attacks are triggered from the server (GeckoLib syncs them) and layer over locomotion.
+        controllers.add(new AnimationController<>(this, "attack", 3, state -> PlayState.STOP)
+            .triggerableAnim("melee", MELEE)
+            .triggerableAnim("slam", SLAM)
             .triggerableAnim("summon", SUMMON));
+        controllers.add(new AnimationController<>(this, "reaction", 0, state -> PlayState.STOP)
+            .triggerableAnim("hurt", HURT));
+    }
+
+    private static double horizontalSpeed(VilgaxEntity vilgax) {
+        return Math.hypot(vilgax.getX() - vilgax.xo, vilgax.getZ() - vilgax.zo);
+    }
+
+    private static double locomotionSpeed(VilgaxEntity vilgax) {
+        double speed = horizontalSpeed(vilgax);
+        if (speed < 0.01) {
+            return 1.0;
+        }
+        double nominal = speed > RUN_THRESHOLD ? RUN_CLIP_SPEED : WALK_CLIP_SPEED;
+        return Math.max(0.5, Math.min(2.0, speed / nominal));
     }
 
     private PlayState movementAnimation(AnimationState<VilgaxEntity> state) {
-        int phase = getPhase();
-        if (phase != this.animatedPhase) {
-            this.animatedPhase = phase;
-            if (phase == 2) {
-                this.phaseSummonTicks = 30;
-            }
+        double speed = horizontalSpeed(this);
+        if (speed < 0.01) {
+            return state.setAndContinue(IDLE);
         }
-        if (this.phaseSummonTicks > 0) {
-            this.phaseSummonTicks--;
-            return state.setAndContinue(SUMMON);
-        }
-        return state.setAndContinue(state.isMoving() ? WALK : IDLE);
+        return state.setAndContinue(speed > RUN_THRESHOLD ? RUN : WALK);
     }
 
     @Override
@@ -155,7 +204,7 @@ public class VilgaxEntity extends Monster implements GeoEntity {
                 setInvisible(false);
                 setNoAi(false);
                 this.bossEvent.setVisible(true);
-                triggerAnim("controller", "summon");
+                triggerAnim("attack", "summon");
                 this.level()
                     .playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.WITHER_SPAWN,
                             net.minecraft.sounds.SoundSource.HOSTILE, 1.0F, 0.8F);
@@ -168,6 +217,7 @@ public class VilgaxEntity extends Monster implements GeoEntity {
             return;
         }
 
+        tickAttack();
         updatePhaseFromHealth();
         if (getPhase() == 2 && !this.phaseLineSpoken) {
             this.phaseLineSpoken =
@@ -178,16 +228,119 @@ public class VilgaxEntity extends Monster implements GeoEntity {
                     BossChatter.sayVariant(this, ChatFormatting.DARK_RED, "vilgax.desperate", 2);
         }
         this.bossEvent.setProgress(this.getHealth() / this.getMaxHealth());
+        if (this.hurtAnimCooldown > 0) {
+            this.hurtAnimCooldown--;
+        }
         if (getPhase() == 1) {
-            if (--this.slamCooldown <= 0) {
-                groundSlam();
+            if (this.slamCooldown > 0) {
+                this.slamCooldown--;
+            }
+            LivingEntity target = getTarget();
+            if (this.slamCooldown <= 0 && target != null && target.isAlive()
+                    && distanceToSqr(target) <= SLAM_START_RANGE * SLAM_START_RANGE
+                    && startAttack(AttackKind.SLAM)) {
                 this.slamCooldown = 160;
             }
         } else {
             applyPhaseTwoEffects();
-            if (--this.summonCooldown <= 0) {
-                summonDrones();
+            if (this.summonCooldown > 0) {
+                this.summonCooldown--;
+            }
+            if (this.summonCooldown <= 0 && startAttack(AttackKind.SUMMON)) {
+                BossChatter.sayVariant(this, ChatFormatting.DARK_RED, "vilgax.drone_wave", 3);
                 this.summonCooldown = 300;
+            }
+        }
+    }
+
+    public AttackKind getAttackKind() {
+        return this.attackKind;
+    }
+
+    public boolean isAttacking() {
+        return this.attackKind != AttackKind.NONE;
+    }
+
+    /** Ticks since the current attack began (0 while idle). */
+    public int getAttackTicks() {
+        return this.attackTicks;
+    }
+
+    /** True when the target is close enough to start a swing (or, with a bigger reach, still hit). */
+    public boolean isInMeleeReach(LivingEntity target, double reach) {
+        return getBoundingBox().inflate(reach, 0.8, reach).intersects(target.getBoundingBox());
+    }
+
+    /** Starts a melee swing at the target if Vilgax is free, off cooldown and the target is close. */
+    public boolean startMelee(LivingEntity target) {
+        if (isAttacking() || this.meleeCooldown > 0 || target == null || !target.isAlive()
+                || !isInMeleeReach(target, MELEE_START_REACH)) {
+            return false;
+        }
+        setTarget(target);
+        return startAttack(AttackKind.MELEE);
+    }
+
+    /** Begins an attack: the clip starts now on every client, the effect lands after the wind-up. */
+    public boolean startAttack(AttackKind kind) {
+        if (isAttacking() || kind == AttackKind.NONE || this.level().isClientSide
+                || this.beaconSummonDelay > 0) {
+            return false;
+        }
+        this.attackKind = kind;
+        this.attackTicks = 0;
+        getNavigation().stop();
+        triggerAnim("attack", kind.name().toLowerCase(java.util.Locale.ROOT));
+        return true;
+    }
+
+    private void cancelAttack() {
+        stopTriggeredAnimation("attack", this.attackKind.name().toLowerCase(java.util.Locale.ROOT));
+        this.attackKind = AttackKind.NONE;
+        this.attackTicks = 0;
+        this.meleeCooldown = 10;
+    }
+
+    private void tickAttack() {
+        if (this.meleeCooldown > 0) {
+            this.meleeCooldown--;
+        }
+        if (this.attackKind == AttackKind.NONE) {
+            return;
+        }
+        LivingEntity target = getTarget();
+        if (this.attackKind == AttackKind.MELEE && (target == null || !target.isAlive())) {
+            cancelAttack();
+            return;
+        }
+        this.attackTicks++;
+        getNavigation().stop();
+        if (target != null && this.attackKind != AttackKind.SUMMON) {
+            getLookControl().setLookAt(target, 40.0F, 40.0F);
+        }
+        if (this.attackTicks == this.attackKind.windUpTicks) {
+            resolveAttack(target);
+        }
+        if (this.attackTicks >= this.attackKind.windUpTicks + this.attackKind.recoveryTicks) {
+            if (this.attackKind == AttackKind.MELEE) {
+                this.meleeCooldown = MELEE_COOLDOWN;
+            }
+            this.attackKind = AttackKind.NONE;
+            this.attackTicks = 0;
+        }
+    }
+
+    /** The wind-up is over: land the strike, but only on what is still in reach. */
+    private void resolveAttack(LivingEntity target) {
+        switch (this.attackKind) {
+            case MELEE -> {
+                if (target != null && isInMeleeReach(target, MELEE_STRIKE_REACH)) {
+                    doHurtTarget(target);
+                }
+            }
+            case SLAM -> groundSlam();
+            case SUMMON -> summonDrones();
+            default -> {
             }
         }
     }
@@ -195,11 +348,19 @@ public class VilgaxEntity extends Monster implements GeoEntity {
     private void updatePhaseFromHealth() {
         if (getPhase() == 1 && this.getHealth() <= this.getMaxHealth() * 0.5F) {
             this.entityData.set(PHASE, 2);
+            stopAttackForPhase();
             this.bossEvent.setColor(BossBarColor.PURPLE);
             applyPhaseTwoEffects();
             this.phaseLineSpoken =
                     BossChatter.sayVariant(this, ChatFormatting.DARK_RED, "vilgax.phase_two", 2);
         }
+    }
+
+    /** The phase change roar: a summon pose without drones, replacing any swing in progress. */
+    private void stopAttackForPhase() {
+        this.attackKind = AttackKind.NONE;
+        this.attackTicks = 0;
+        triggerAnim("attack", "summon");
     }
 
     private void applyPhaseTwoEffects() {
@@ -213,7 +374,6 @@ public class VilgaxEntity extends Monster implements GeoEntity {
     }
 
     private void groundSlam() {
-        triggerAnim("controller", "attack");
         AABB area = getBoundingBox().inflate(8.0, 3.0, 8.0);
         for (LivingEntity target : this.level()
             .getEntitiesOfClass(LivingEntity.class, area, entity -> entity != this
@@ -232,8 +392,6 @@ public class VilgaxEntity extends Monster implements GeoEntity {
     }
 
     private void summonDrones() {
-        BossChatter.sayVariant(this, ChatFormatting.DARK_RED, "vilgax.drone_wave", 3);
-        triggerAnim("controller", "summon");
         int alive = 0;
         if (this.level() instanceof ServerLevel serverLevel) {
             for (net.minecraft.world.entity.Entity entity : serverLevel.getAllEntities()) {
@@ -268,6 +426,17 @@ public class VilgaxEntity extends Monster implements GeoEntity {
             BossChatter.sayVariant(this, ChatFormatting.DARK_RED, "vilgax.player_kill", 2);
         }
         return hit;
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        boolean hurt = super.hurt(source, amount);
+        if (hurt && !this.level().isClientSide && this.hurtAnimCooldown <= 0
+                && this.beaconSummonDelay <= 0) {
+            this.hurtAnimCooldown = 12;
+            triggerAnim("reaction", "hurt");
+        }
+        return hurt;
     }
 
     @Override
@@ -341,6 +510,56 @@ public class VilgaxEntity extends Monster implements GeoEntity {
             setInvisible(true);
             setNoAi(true);
             this.bossEvent.setVisible(false);
+        }
+    }
+
+    /** Chases the target and starts melee swings; the swing itself is the entity's state machine. */
+    private static final class VilgaxAttackGoal extends Goal {
+        private final VilgaxEntity vilgax;
+        private int repath;
+
+        VilgaxAttackGoal(VilgaxEntity vilgax) {
+            this.vilgax = vilgax;
+            setFlags(java.util.EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            LivingEntity target = this.vilgax.getTarget();
+            return target != null && target.isAlive();
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return canUse();
+        }
+
+        @Override
+        public void stop() {
+            this.vilgax.getNavigation().stop();
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            LivingEntity target = this.vilgax.getTarget();
+            if (target == null || this.vilgax.isAttacking()) {
+                return;
+            }
+            this.vilgax.getLookControl().setLookAt(target, 30.0F, 30.0F);
+            if (this.vilgax.isInMeleeReach(target, MELEE_START_REACH)) {
+                this.vilgax.getNavigation().stop();
+                if (this.vilgax.getSensing().hasLineOfSight(target)) {
+                    this.vilgax.startMelee(target);
+                }
+            } else if (--this.repath <= 0) {
+                this.repath = 4;
+                this.vilgax.getNavigation().moveTo(target, 1.0);
+            }
         }
     }
 }
