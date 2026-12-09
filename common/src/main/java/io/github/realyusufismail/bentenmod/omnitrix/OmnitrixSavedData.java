@@ -232,6 +232,10 @@ public final class OmnitrixSavedData extends SavedData {
             return unlockedAlienIds.add(alien);
         }
 
+        public int unlockedCount() {
+            return unlockedAlienIds.size();
+        }
+
         public ResourceLocation currentAlien() {
             return currentAlien;
         }

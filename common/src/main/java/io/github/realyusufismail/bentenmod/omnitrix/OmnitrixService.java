@@ -15,6 +15,7 @@
  */
 package io.github.realyusufismail.bentenmod.omnitrix;
 
+import io.github.realyusufismail.bentenmod.advancement.OmnitrixTriggers;
 import io.github.realyusufismail.bentenmod.alien.AlienDefinition;
 import io.github.realyusufismail.bentenmod.alien.Aliens;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
@@ -62,9 +63,8 @@ public final class OmnitrixService {
                 definition == null ? 0
                         : definition.power().map(power -> power.cooldownTicks()).orElse(0),
                 definition == null ? 0
-                        : definition.secondaryPower()
-                            .map(power -> power.cooldownTicks())
-                            .orElse(0));
+                        : definition.secondaryPower().map(power -> power.cooldownTicks()).orElse(0),
+                AlienHud.of(definition));
     }
 
     /** Tracking clients need appearance and dimensions, while unlocks belong to the owner. */
@@ -72,7 +72,8 @@ public final class OmnitrixService {
         OmnitrixSnapshot state = snapshot(player);
         return new OmnitrixSnapshot(state.playerId(), state.currentAlien(), state.expiresAt(),
                 state.equipped(), List.of(), state.width(), state.height(), state.timeoutDisabled(),
-                state.rechargeUntil(), 0, state.transitionId(), state.transitionKind(), 0, 0, 0);
+                state.rechargeUntil(), 0, state.transitionId(), state.transitionKind(), 0, 0, 0,
+                AlienHud.EMPTY);
     }
 
     public static Optional<AlienDefinition> activeDefinition(ServerPlayer player) {
@@ -136,6 +137,7 @@ public final class OmnitrixService {
         data.setDirty();
         player.refreshDimensions();
         applyDimensions(player, definition);
+        OmnitrixTriggers.TRANSFORMED.trigger(player, alien);
         return true;
     }
 
@@ -213,11 +215,13 @@ public final class OmnitrixService {
                     SoundSource.PLAYERS, 0.6F, 1.6F);
         player.displayClientMessage(Component.translatable("message.bentenmod.omnitrix_fail_safe")
             .withStyle(ChatFormatting.RED), true);
+        OmnitrixTriggers.EVENT.trigger(player, OmnitrixTriggers.EVENT_FAIL_SAFE);
         return true;
     }
 
     /** Expires forms and reapplies their JSON hitbox after vanilla pose/dimension refreshes. */
     public static boolean tick(ServerPlayer player, long overworldTime) {
+        io.github.realyusufismail.bentenmod.worldgen.NullVoidRescue.tick(player);
         OmnitrixSavedData data = OmnitrixSavedData.get(player.serverLevel());
         OmnitrixSavedData.PlayerState state = data.getOrCreate(player);
         OmnitrixPowerService.tick(player, overworldTime);
@@ -270,9 +274,11 @@ public final class OmnitrixService {
             return false;
         }
         OmnitrixSavedData data = OmnitrixSavedData.get(player.serverLevel());
-        boolean changed = data.getOrCreate(player).unlock(alien);
+        OmnitrixSavedData.PlayerState state = data.getOrCreate(player);
+        boolean changed = state.unlock(alien);
         if (changed) {
             data.setDirty();
+            OmnitrixTriggers.ALIENS_UNLOCKED.trigger(player, state.unlockedCount());
         }
         return changed;
     }
@@ -286,6 +292,8 @@ public final class OmnitrixService {
         state.disableTimeout();
         Aliens.DATA.all().keySet().forEach(state::unlock);
         data.setDirty();
+        OmnitrixTriggers.ALIENS_UNLOCKED.trigger(player, state.unlockedCount());
+        OmnitrixTriggers.EVENT.trigger(player, OmnitrixTriggers.EVENT_MASTER_CONTROL);
         return true;
     }
 

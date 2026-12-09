@@ -35,5 +35,8 @@
       "upgraded_imperium_pickaxe"
     ]
   ],
+  "rewards": {
+    "experience": 50
+  },
   "sends_telemetry_event": true
 }

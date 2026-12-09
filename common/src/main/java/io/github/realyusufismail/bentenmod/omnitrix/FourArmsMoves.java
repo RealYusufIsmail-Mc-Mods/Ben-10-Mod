@@ -15,6 +15,7 @@
  */
 package io.github.realyusufismail.bentenmod.omnitrix;
 
+import io.github.realyusufismail.bentenmod.advancement.OmnitrixTriggers;
 import io.github.realyusufismail.bentenmod.BenTenMod;
 import io.github.realyusufismail.bentenmod.platform.Services;
 import net.minecraft.core.BlockPos;
@@ -147,6 +148,7 @@ public final class FourArmsMoves {
             state.pendingVictim = victim.getUUID();
             state.pendingTick = now;
             send(attacker, ACTION_HAYMAKER);
+            OmnitrixTriggers.POWER_USED.trigger(attacker, OmnitrixTriggers.POWER_HAYMAKER);
             return amount * HAYMAKER_MULTIPLIER;
         }
         // lower arms stay crossed over the chest while guarding, so the upper arm throws it

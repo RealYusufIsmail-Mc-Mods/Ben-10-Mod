@@ -33,6 +33,7 @@ import io.github.realyusufismail.bentenmod.client.alien.OmnitrixTransformationEf
 import io.github.realyusufismail.bentenmod.client.alien.ScreenShake;
 import io.github.realyusufismail.bentenmod.client.OmnitrixWristLayer;
 import io.github.realyusufismail.bentenmod.OmnitrixNetwork;
+import io.github.realyusufismail.bentenmod.client.omnitrix.AlienPanelHud;
 import io.github.realyusufismail.bentenmod.client.omnitrix.OmnitrixDialScreen;
 import io.github.realyusufismail.bentenmod.client.omnitrix.OmnitrixGuideScreen;
 import io.github.realyusufismail.bentenmod.client.omnitrix.PortalTravelEffect;
@@ -84,8 +85,13 @@ public class BenTenModFabricClient implements ClientModInitializer {
             KeyBindingHelper.registerKeyBinding(new KeyMapping("key.bentenmod.revert_to_human",
                     GLFW.GLFW_KEY_H, "key.categories.bentenmod"));
 
+    private static final KeyMapping TOGGLE_ALIEN_PANEL =
+            KeyBindingHelper.registerKeyBinding(new KeyMapping("key.bentenmod.toggle_alien_panel",
+                    GLFW.GLFW_KEY_J, "key.categories.bentenmod"));
+
     @Override
     public void onInitializeClient() {
+        AlienPanelHud.install(USE_ALIEN_POWER, USE_ALIEN_SECONDARY_POWER);
         ClientOmnitrixState.installLocalFormTransition((playerId, timedOut) -> {
             AlienPlayerReplacementRenderer.forgetPlayer(playerId);
             Minecraft client = Minecraft.getInstance();
@@ -140,6 +146,11 @@ public class BenTenModFabricClient implements ClientModInitializer {
                 requestTransform(null);
                 if (client.screen instanceof OmnitrixDialScreen) {
                     client.setScreen(null);
+                }
+            }
+            while (TOGGLE_ALIEN_PANEL.consumeClick()) {
+                if (client.screen == null) {
+                    AlienPanelHud.cycle(client);
                 }
             }
             boolean useDown = client.options.keyUse.isDown();

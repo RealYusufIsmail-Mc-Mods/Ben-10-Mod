@@ -15,6 +15,7 @@
  */
 package io.github.realyusufismail.bentenmod.omnitrix;
 
+import io.github.realyusufismail.bentenmod.advancement.OmnitrixTriggers;
 import io.github.realyusufismail.bentenmod.alien.AlienDefinition;
 import io.github.realyusufismail.bentenmod.alien.Aliens;
 import io.github.realyusufismail.bentenmod.core.init.ItemInit;
@@ -90,6 +91,7 @@ public final class OmnitrixInteractions {
             return InteractionResult.CONSUME;
         }
 
+        OmnitrixTriggers.DNA_SCANNED.trigger(serverPlayer, match.getKey());
         Services.PLATFORM.syncOmnitrixState(serverPlayer);
         serverPlayer.serverLevel()
             .playSound(null, serverPlayer.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME,
