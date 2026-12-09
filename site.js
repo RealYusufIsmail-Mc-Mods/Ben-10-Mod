@@ -56,3 +56,28 @@ for (const viewer of document.querySelectorAll("[data-clip-viewer]")) {
     });
   }
 }
+
+// Menu: the button opens the drawer on phones, and the Reference menu closes on outside click or Escape.
+const navToggle = document.querySelector(".nav-toggle");
+const siteNav = document.querySelector("#site-nav");
+const navMore = document.querySelector(".nav-more");
+
+if (navToggle && siteNav) {
+  navToggle.addEventListener("click", () => {
+    const open = siteNav.classList.toggle("is-open");
+    navToggle.setAttribute("aria-expanded", String(open));
+    if (open && navMore) navMore.open = true;
+  });
+}
+
+if (navMore) {
+  document.addEventListener("click", (event) => {
+    if (!navMore.contains(event.target) && !window.matchMedia("(max-width: 767px)").matches) navMore.open = false;
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && navMore.open) {
+      navMore.open = false;
+      navMore.querySelector("summary").focus();
+    }
+  });
+}
