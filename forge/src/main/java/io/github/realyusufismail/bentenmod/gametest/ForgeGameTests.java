@@ -164,6 +164,27 @@ public class ForgeGameTests {
         GameTestChecks.nullVoidHasIslandsWherePlayersArrive(helper);
     }
 
+    @GameTest(template = "empty", batch = "null_void_projector", timeoutTicks = 200)
+    public static void nullVoidLandingIsSolid(GameTestHelper helper) {
+        GameTestChecks.nullVoidLandingIsSolid(helper, player(helper, "nullVoidLandingIsSolid"));
+    }
+
+    @GameTest(template = "empty", batch = "null_void_projector", timeoutTicks = 200)
+    public static void nullVoidRescuesFallenPlayers(GameTestHelper helper) {
+        GameTestChecks.nullVoidRescuesFallenPlayers(helper,
+                player(helper, "nullVoidRescuesFallenPlayers"));
+    }
+
+    @GameTest(template = "empty")
+    public static void nullVoidMobsNeedGround(GameTestHelper helper) {
+        GameTestChecks.nullVoidMobsNeedGround(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void nullVoidLandingKeepsFromEdges(GameTestHelper helper) {
+        GameTestChecks.nullVoidLandingKeepsFromEdges(helper);
+    }
+
     @GameTest(template = "empty")
     public static void prisonChestLoot(GameTestHelper helper) {
         GameTestChecks.prisonChestLoot(helper);

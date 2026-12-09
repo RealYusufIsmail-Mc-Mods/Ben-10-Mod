@@ -28,6 +28,7 @@ import io.github.realyusufismail.bentenmod.entity.VilgaxEntity;
 import io.github.realyusufismail.bentenmod.entity.ZsSkayrEntity;
 import io.github.realyusufismail.bentenmod.entity.BossChatter;
 import io.github.realyusufismail.bentenmod.entity.NullVoidPortalEntity;
+import io.github.realyusufismail.bentenmod.entity.NullVoidSpawns;
 import io.github.realyusufismail.bentenmod.entity.PlumberBoltEntity;
 import io.github.realyusufismail.bentenmod.entity.PrisonWardenEntity;
 import io.github.realyusufismail.bentenmod.omnitrix.AlienHud;
@@ -43,6 +44,7 @@ import io.github.realyusufismail.bentenmod.omnitrix.PlayerAnimationStateCache;
 import io.github.realyusufismail.bentenmod.platform.registry.RegistryObject;
 import io.github.realyusufismail.bentenmod.worldgen.ModOrePlacements;
 import io.github.realyusufismail.bentenmod.worldgen.OmnitrixCrashSiteWorldgen;
+import io.github.realyusufismail.bentenmod.worldgen.NullVoidRescue;
 import io.github.realyusufismail.bentenmod.worldgen.NullVoidWorldgen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -617,6 +619,164 @@ public final class GameTestChecks {
                             new BlockPos(arrival[0], 0, arrival[1])) != null,
                     "no island to land on near " + arrival[0] + ", " + arrival[1]);
         }
+        helper.succeed();
+    }
+
+    /**
+     * Enters the Null Void through the real projector path from the overworld, then checks that the
+     * player is on solid ground and that a mob placed at the same spot stays on it.
+     */
+    public static void nullVoidLandingIsSolid(GameTestHelper helper, ServerPlayer player) {
+        ServerLevel source = player.serverLevel();
+        ServerLevel target = source.getServer().getLevel(NullVoidWorldgen.DIMENSION);
+        helper.assertTrue(target != null, "the Null Void dimension is not loaded");
+        if (target == null) {
+            return;
+        }
+        player.moveTo(1.5, 93.0, 6.5, 0.0F, 0.0F);
+        source.addNewPlayer(player);
+        helper.assertTrue(NullVoidProjectorItem.transferPlayer(player),
+                "the projector could not carry the player into the Null Void");
+        helper.assertTrue(player.serverLevel() == target, "the player did not arrive");
+        BlockPos at = player.blockPosition();
+        BlockPos ground = at.below();
+        helper.assertTrue(target.getBlockState(ground).isFaceSturdy(target, ground, Direction.UP),
+                "nothing solid under the arriving player at " + at);
+        helper.assertTrue(
+                target.getBlockState(at).isAir() && target.getBlockState(at.above()).isAir(),
+                "the arriving player is inside blocks at " + at);
+        helper.assertTrue(NullVoidProjectorItem.hasFooting(target, at, 1),
+                "the arriving player stands on a single block at " + at);
+        Zombie zombie = EntityType.ZOMBIE.create(target);
+        zombie.setPos(player.getX() + 1.0, player.getY(), player.getZ());
+        target.addFreshEntity(zombie);
+        double startY = zombie.getY();
+        helper.runAfterDelay(40, () -> {
+            helper.assertTrue(zombie.getY() > startY - 2.0,
+                    "a mob placed at the landing fell from " + startY + " to " + zombie.getY());
+            zombie.discard();
+            helper.succeed();
+        });
+    }
+
+    /**
+     * The Null Void's natural monsters have no registered spawn placement, so vanilla let them
+     * spawn in any air at a random height under the islands (#138). They must need ground.
+     */
+    public static void nullVoidMobsNeedGround(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        // Sealed cells keep daylight out, since vanilla monsters also refuse bright spots.
+        BlockPos onFloor = helper.absolutePos(new BlockPos(1, 25, 1));
+        BlockPos midAir = helper.absolutePos(new BlockPos(1, 50, 1));
+        sealedCell(level, onFloor, 1);
+        sealedCell(level, midAir, NullVoidSpawns.FLYER_HEIGHT + 4);
+        helper.runAfterDelay(10, () -> {
+            for (EntityType<? extends net.minecraft.world.entity.Mob> type : java.util.List.of(
+                    EntityTypesInit.NULL_VOID_PRISONER.get(), EntityTypesInit.NULL_GUARDIAN.get(),
+                    EntityTypesInit.LEPIDOPTERAN.get())) {
+                net.minecraft.world.entity.Mob mob = type.create(level);
+                helper.assertTrue(mob != null, "could not create " + type);
+                if (mob == null) {
+                    return;
+                }
+                mob.moveTo(onFloor.getX() + 0.5, onFloor.getY(), onFloor.getZ() + 0.5);
+                helper.assertTrue(
+                        mob.checkSpawnRules(level, net.minecraft.world.entity.MobSpawnType.NATURAL),
+                        type + " cannot spawn on solid ground");
+                mob.moveTo(midAir.getX() + 0.5, midAir.getY(), midAir.getZ() + 0.5);
+                helper.assertFalse(
+                        mob.checkSpawnRules(level, net.minecraft.world.entity.MobSpawnType.NATURAL),
+                        type + " can spawn in mid-air");
+                helper.assertFalse(
+                        mob.checkSpawnRules(level,
+                                net.minecraft.world.entity.MobSpawnType.CHUNK_GENERATION),
+                        type + " can generate in mid-air");
+                helper.assertTrue(
+                        mob.checkSpawnRules(level, net.minecraft.world.entity.MobSpawnType.SPAWNER),
+                        type + " cannot be spawned by a spawner in mid-air");
+                mob.discard();
+            }
+            helper.succeed();
+        });
+    }
+
+    /** A sealed stone box 5 wide with its floor {@code floorDepth} blocks under {@code centre}. */
+    private static void sealedCell(ServerLevel level, BlockPos centre, int floorDepth) {
+        for (int x = -2; x <= 2; x++) {
+            for (int z = -2; z <= 2; z++) {
+                for (int y = -floorDepth; y <= 3; y++) {
+                    boolean shell =
+                            Math.abs(x) == 2 || Math.abs(z) == 2 || y == -floorDepth || y == 3;
+                    level.setBlockAndUpdate(centre.offset(x, y, z),
+                            shell ? Blocks.STONE.defaultBlockState()
+                                    : Blocks.AIR.defaultBlockState());
+                }
+            }
+        }
+    }
+
+    /** A landing needs ground on every side, not just under the player's feet (#138). */
+    public static void nullVoidLandingKeepsFromEdges(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos corner = helper.absolutePos(new BlockPos(0, 30, 0));
+        // The test world is solid rock up here, so carve out the air around the island first.
+        for (int x = -3; x < 10; x++) {
+            for (int z = -3; z < 10; z++) {
+                for (int y = -3; y < 4; y++) {
+                    level.setBlockAndUpdate(corner.offset(x, y, z), Blocks.AIR.defaultBlockState());
+                }
+            }
+        }
+        for (int x = 0; x < 7; x++) {
+            for (int z = 0; z < 7; z++) {
+                level.setBlockAndUpdate(corner.offset(x, 0, z), Blocks.STONE.defaultBlockState());
+            }
+        }
+        BlockPos centre = corner.offset(3, 1, 3);
+        BlockPos rim = corner.offset(0, 1, 3);
+        helper.assertTrue(NullVoidProjectorItem.hasFooting(level, centre, 2),
+                "the middle of a 7x7 island is not accepted as a landing");
+        helper.assertFalse(NullVoidProjectorItem.hasFooting(level, rim, 2),
+                "the rim of an island is accepted as a landing");
+        helper.succeed();
+    }
+
+    /** Falling under the islands throws the player back to the last ground they stood on (#138). */
+    public static void nullVoidRescuesFallenPlayers(GameTestHelper helper, ServerPlayer player) {
+        ServerLevel source = player.serverLevel();
+        ServerLevel target = source.getServer().getLevel(NullVoidWorldgen.DIMENSION);
+        helper.assertTrue(target != null, "the Null Void dimension is not loaded");
+        if (target == null) {
+            return;
+        }
+        player.moveTo(1.5, 93.0, 6.5, 0.0F, 0.0F);
+        source.addNewPlayer(player);
+        helper.assertTrue(NullVoidProjectorItem.transferPlayer(player), "could not enter");
+        player.setOnGround(true);
+        NullVoidRescue.tick(player);
+        Vec3 ground = player.position();
+        player.moveTo(ground.x + 4.0, NullVoidRescue.RESCUE_Y - 10.0, ground.z);
+        player.setOnGround(false);
+        player.fallDistance = 12.0F;
+        player.setDeltaMovement(0.0, -2.0, 0.0);
+        helper.assertTrue(NullVoidRescue.shouldHurt(player), "survival players take damage");
+        NullVoidRescue.tick(player);
+        helper.assertTrue(player.position().distanceTo(ground) < 0.01,
+                "the player was not returned to the last ground: " + player.position());
+        helper.assertTrue(player.fallDistance == 0.0F,
+                "fall distance was not reset: " + player.fallDistance);
+        helper.assertTrue(player.getDeltaMovement().lengthSqr() == 0.0, "motion was not reset");
+        BlockPos under = player.blockPosition().below();
+        helper.assertTrue(target.getBlockState(under).isFaceSturdy(target, under, Direction.UP),
+                "the rescue did not land on solid ground");
+
+        // A player on the last two hearts is rescued without damage.
+        player.setHealth(4.0F);
+        player.moveTo(ground.x, NullVoidRescue.RESCUE_Y - 10.0, ground.z);
+        NullVoidRescue.tick(player);
+        helper.assertFalse(NullVoidRescue.shouldHurt(player), "a player on 2 hearts is hurt");
+        helper.assertTrue(player.getY() >= NullVoidRescue.RESCUE_Y,
+                "low-health player not rescued");
         helper.succeed();
     }
 
@@ -1842,8 +2002,8 @@ public final class GameTestChecks {
         }
         BlockPos origin = new BlockPos(32000, 200, 32000);
         BlockPos platform = origin;
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dz = -1; dz <= 1; dz++) {
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
                 level.setBlock(platform.offset(dx, 0, dz), Blocks.END_STONE.defaultBlockState(), 3);
             }
         }

@@ -41,6 +41,12 @@ Run `gui_base.py` before `export.py` if the dial PNG doesn't exist yet. `export.
 - Every alien gets `animation.<id>.idle`, `.walk`, `.transform` and `.attack` (a 0.3 s non-looping swing played while the player's arm swings). The Omnitrix gets `activate` and `deactivate` (the dial pops up and turns).
 - Use `chest_omnitrix(...)` or the `omnitrix_symbol()` decal so every alien shows the Omnitrix.
 
+## Omnitrix item icons
+
+`python3 tools/item-icons/generate.py` (Pillow only) draws four 16x16 icons by pixel art: `omnitrix_watch_icon.png` (the flat GUI icon of the watch), `omnitrix.png` (Omnitrix Ingot), `raw_omnitrix.png` and `omnitrix_core.png`. The Ingot and Raw Omnitrix use the vanilla `iron_ingot` and `raw_iron` silhouettes, the Core is a hexagon casing around a green crystal, and the watch icon is a green and black strap with a round bezel and hourglass. The apples and guide are untouched. `tools/item-icons/sheet.py --before DIR --vanilla DIR --out FILE` builds the before/after sheet for a PR.
+
+The watch's item model is `builtin/entity`, so `client/renderer/OmnitrixWatchItemRenderer` (a `GeoItemRenderer`) draws a flat quad with `omnitrix_watch_icon.png` for the GUI, GROUND and FIXED contexts and the GeckoLib model for everything else. If the icon texture is missing it falls back to the 3D model. Both loaders create this renderer; no extra baked model is registered, so there is no loader-specific model loading code.
+
 ## Bosses, mobs and boss-progression items
 
 Vilgax, the Vilgax drone, Zs'Skayr, the Null Void prisoner and the 2.1 Null Void mobs (Null Guardian, Lepidopterran scout, prison warden) use the same engine. Their models are in `tools/alien-gen/creatures.py` (`CREATURES`), their animations in `tools/alien-gen/export_creatures.py`. Paths and animation names follow the asset contract: `geo/entity/<id>.geo.json`, `animations/entity/<id>.animation.json`, `textures/entity/<id>.png` and `<id>_glowmask.png`. The aliens and Omnitrix files are never touched by this exporter.

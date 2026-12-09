@@ -96,6 +96,7 @@ public class BenTenModForge {
     private void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             AbilityTicker.forget(player);
+            io.github.realyusufismail.bentenmod.worldgen.NullVoidRescue.forget(player);
             OmnitrixService.forgetTransient(player);
         }
     }

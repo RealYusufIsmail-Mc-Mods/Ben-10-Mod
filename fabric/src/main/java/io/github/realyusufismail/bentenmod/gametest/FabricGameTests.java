@@ -145,6 +145,18 @@ public class FabricGameTests implements FabricGameTest {
                 player(helper, "starterGliderFallsBackToChest"));
     }
 
+    // The projector landing test needs the Null Void dimension, which Fabric's GameTest server
+    // never loads, so Fabric runs the parts that do not: spawn rules and the footing check.
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void nullVoidMobsNeedGround(GameTestHelper helper) {
+        GameTestChecks.nullVoidMobsNeedGround(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void nullVoidLandingKeepsFromEdges(GameTestHelper helper) {
+        GameTestChecks.nullVoidLandingKeepsFromEdges(helper);
+    }
+
     @GameTest(template = EMPTY_STRUCTURE)
     public void prisonChestLoot(GameTestHelper helper) {
         GameTestChecks.prisonChestLoot(helper);
