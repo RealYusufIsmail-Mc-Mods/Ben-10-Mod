@@ -53,6 +53,12 @@
         "maxCount": 1
       },
       {
+        "type": "bentenmod:techadon",
+        "weight": 1,
+        "minCount": 1,
+        "maxCount": 1
+      },
+      {
         "type": "bentenmod:lepidopterran",
         "weight": 16,
         "minCount": 1,

@@ -633,7 +633,68 @@ def forever_knight():
     return m
 
 
+# ------------------------------------------------------------------ Techadon (3.2 blocks, ~56 px)
+def techadon():
+    m = Model("techadon", 256, 256)
+    gun = metal("474c56", 0.9, 301)
+    gun_d = metal("22252c", 0.8, 302)
+    gun_l = metal("6b7280", 0.9, 303)
+    plate = metal("353a43", 0.9, 304)
+    red = flat("9b1717", 0.06)
+    for b, piv, par in (("body", (0, 22, 0), "root"), ("head", (0, 45, 0), "body"),
+                        ("right_arm", (15, 42, 0), "body"), ("left_arm", (-15, 42, 0), "body"),
+                        ("right_forearm", (15, 31, 0), "right_arm"),
+                        ("left_forearm", (-15, 31, 0), "left_arm"),
+                        ("charge", (15, 7.5, 0), "right_forearm"),
+                        ("right_leg", (6.5, 22, 0), "root"), ("left_leg", (-6.5, 22, 0), "root"),
+                        ("right_shin", (6.5, 11, 0), "right_leg"),
+                        ("left_shin", (-6.5, 11, 0), "left_leg")):
+        m.bone(b, piv, par)
+    # legs: thick thigh, knee guard, shin and a wide flat foot
+    m.sym("right_leg", "left_leg", (2.0, 11.5, -5.0), (9.0, 10.5, 10.0), gun)
+    m.sym("right_leg", "left_leg", (2.5, 9.5, -6.6), (8.0, 4.4, 2.0), gun_l)  # knee guard
+    m.sym("right_shin", "left_shin", (2.4, 3.0, -4.6), (8.2, 8.8, 9.2), plate)
+    m.sym("right_shin", "left_shin", (1.0, 0.0, -9.0), (11.0, 3.2, 15.0), gun_d)  # foot
+    m.sym("right_shin", "left_shin", (2.0, 3.2, -9.4), (9.0, 1.6, 2.0), gun_l)  # toe cap
+    # hips and a stacked torso
+    m.box("body", (-9.5, 17.5, -5.5), (19.0, 5.0, 11.0), gun_d)  # pelvis
+    m.box("body", (-9.0, 22.0, -6.0), (18.0, 9.0, 12.0), plate)  # abdomen
+    for i in range(3):
+        m.box("body", (-9.4, 23.0 + i * 2.6, -6.4), (18.8, 1.0, 12.8), gun_d, ao=False)  # ribs
+    m.box("body", (-12.5, 31.0, -7.5), (25.0, 13.0, 15.0), gun)  # chest block
+    m.box("body", (-11.0, 40.5, -8.0), (22.0, 3.5, 4.0), gun_l)  # upper chest lip
+    front = m.box("body", (-8.0, 32.5, -8.6), (16.0, 8.0, 1.2), plate)
+    m.decal(on(front, "north", stripe("9b1717", 0.0, 1.0)))
+    m.decal(on(front, "north", stripe("9b1717", 7.0, 8.0)))
+    m.box("body", (-6.0, 28.0, 5.5), (12.0, 14.0, 4.0), gun_d)  # back reactor housing
+    m.box("body", (-4.0, 30.0, 9.0), (8.0, 10.0, 1.2), red, ao=False)  # back vent
+    # head: a squat helm sunk between the shoulders, one red visor slit
+    m.box("head", (-3.0, 44.0, -3.0), (6.0, 2.0, 6.0), gun_d)
+    m.box("head", (-5.0, 45.5, -5.0), (10.0, 7.0, 10.0), gun)
+    m.box("head", (-5.6, 51.0, -5.6), (11.2, 1.6, 11.2), plate)  # brow plate
+    m.box("head", (-4.0, 48.4, -5.6), (8.0, 2.2, 0.6), gun_d)  # visor channel
+    m.box("head", (-3.6, 48.7, -6.0), (7.2, 1.4, 0.4), glow("ff1a1a", "ffb0a0"), ao=False)  # eye slit
+    m.box("head", (3.2, 52.4, 1.5), (1.0, 5.0, 1.0), gun_l)  # antenna
+    # shoulders
+    m.sym("right_arm", "left_arm", (11.0, 40.0, -6.5), (9.0, 6.0, 13.0), gun_l)
+    m.sym("right_arm", "left_arm", (12.0, 45.5, -5.0), (7.0, 1.4, 10.0), gun_d)
+    # right arm: upper arm, then the forearm IS the cannon barrel (hangs down, aims forward when raised)
+    m.box("right_arm", (11.0, 31.0, -4.5), (8.0, 9.0, 9.0), plate)
+    m.box("right_forearm", (10.5, 11.0, -5.0), (9.0, 20.0, 10.0), gun_d)  # barrel
+    m.box("right_forearm", (10.0, 24.5, -5.6), (10.0, 2.4, 11.2), gun_l)  # barrel band
+    m.box("right_forearm", (10.0, 16.5, -5.6), (10.0, 1.6, 11.2), gun_l)
+    m.box("right_forearm", (9.6, 7.8, -5.8), (10.8, 3.4, 11.6), plate)  # muzzle housing
+    m.box("right_forearm", (11.2, 7.2, -4.0), (7.6, 0.8, 8.0), glow("ff3a1a", "ffd0b0"), ao=False)  # muzzle
+    m.box("charge", (13.0, 5.5, -2.0), (4.0, 4.0, 4.0), glow("ff5a1a", "fff0c0"), ao=False)
+    # left arm: upper arm and a big fist
+    m.box("left_arm", (-19.0, 31.0, -4.5), (8.0, 9.0, 9.0), plate)
+    m.box("left_forearm", (-20.0, 13.0, -5.5), (10.0, 18.0, 11.0), gun)
+    m.box("left_forearm", (-20.5, 10.0, -6.0), (11.0, 8.0, 12.0), gun_d)  # fist
+    m.box("left_forearm", (-20.0, 6.5, -5.5), (10.0, 4.0, 11.0), plate)  # knuckles
+    return m
+
+
 CREATURES = {"vilgax": vilgax, "vilgax_drone": vilgax_drone, "zs_skayr": zs_skayr,
              "null_void_prisoner": null_void_prisoner, "null_guardian": null_guardian,
              "lepidopterran": lepidopterran, "prison_warden": prison_warden,
-             "omnitrix_cow": omnitrix_cow, "forever_knight": forever_knight}
+             "omnitrix_cow": omnitrix_cow, "forever_knight": forever_knight, "techadon": techadon}

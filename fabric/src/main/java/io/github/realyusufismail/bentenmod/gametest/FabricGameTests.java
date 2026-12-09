@@ -63,6 +63,31 @@ public class FabricGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void techadonHasAttributes(GameTestHelper helper) {
+        GameTestChecks.techadonHasAttributes(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void techadonCannonFiresOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.techadonCannonFiresOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void techadonStompHurtsOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.techadonStompHurtsOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void techadonLootAlwaysDropsCore(GameTestHelper helper) {
+        GameTestChecks.techadonLootAlwaysDropsCore(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void techadonSpawnRulesAreRegistered(GameTestHelper helper) {
+        GameTestChecks.techadonSpawnRulesAreRegistered(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void flyingMobsCanFly(GameTestHelper helper) {
         GameTestChecks.flyingMobsCanFly(helper);
     }

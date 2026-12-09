@@ -731,10 +731,93 @@ def forever_knight():
             "slash": (1.0, False, slash), "block": (1.5, False, block), "hurt": (0.4, False, hurt)}
 
 
+def techadon():
+    z3 = (0, 0, 0)
+    H = 0.01  # a hidden glow cube: scale 0 would collapse its normals
+    h3 = (H, H, H)
+    # Rest pose shared by idle, walk and the first frame of every attack clip: cannon arm hanging a
+    # little forward, fist arm loose.
+    RA, RF = (-8, 0, -3), (-6, 0, 0)
+    LA, LF = (-4, 0, 3), (-8, 0, 0)
+    L = 3.2
+    idle = {  # slow, heavy breathing and a scanning head
+        "body": {"position": track(L, lambda u: (0, 0.2 * sw(u, 1), 0)),
+                 "rotation": track(L, lambda u: (0.8 + 0.5 * sw(u, 1, 0.1), 2 * sw(u, 1), 0))},
+        "head": {"rotation": track(L, lambda u: (0.6 * sw(u, 1, 0.3), 10 * sw(u, 1, 0.05), 0))},
+        "right_arm": {"rotation": track(L, lambda u: (RA[0] - 1.0 * sw(u, 1, 0.2), 0, RA[2]))},
+        "right_forearm": {"rotation": track(L, lambda u: (RF[0] - 1.5 * sw(u, 1, 0.3), 0, 0))},
+        "left_arm": {"rotation": track(L, lambda u: (LA[0] - 1.0 * sw(u, 1, 0.4), 0, LA[2]))},
+        "left_forearm": {"rotation": track(L, lambda u: (LF[0] - 1.5 * sw(u, 1, 0.5), 0, 0))},
+        "charge": {"scale": kf((0, h3), (L, h3))},
+    }
+    # Walk: step = 2 * 1.4 blocks (leg 22 px) * sin(22 deg) ~ 1.0 block, two steps per cycle at
+    # 0.12 blocks/tick (speed 0.2 * 0.6) -> 17 ticks, 0.86 s. A slow stomping gait with a heavy sway.
+    W = 0.86
+    walk = {
+        "right_leg": {"rotation": track(W, lambda u: (22 * sw(u, 1, 0.0), 0, 0))},
+        "left_leg": {"rotation": track(W, lambda u: (22 * sw(u, 1, 0.5), 0, 0))},
+        "right_shin": {"rotation": track(W, lambda u: (4 + 20 * max(0.0, sw(u, 1, 0.25)), 0, 0))},
+        "left_shin": {"rotation": track(W, lambda u: (4 + 20 * max(0.0, sw(u, 1, 0.75)), 0, 0))},
+        "right_arm": {"rotation": track(W, lambda u: (RA[0] + 6 * sw(u, 1, 0.5), 0, RA[2]))},
+        "left_arm": {"rotation": track(W, lambda u: (LA[0] + 10 * sw(u, 1, 0.0), 0, LA[2]))},
+        "right_forearm": {"rotation": track(W, lambda u: (RF[0], 0, 0))},
+        "left_forearm": {"rotation": track(W, lambda u: (LF[0], 0, 0))},
+        "body": {"position": track(W, lambda u: (0, -0.8 * abs(sw(u, 1, 0.0)) + 0.4, 0)),
+                 "rotation": track(W, lambda u: (3 + 0.8 * sw(u, 2, 0.1), -5 * sw(u, 1, 0.25), 3 * sw(u, 1)))},
+        "head": {"rotation": track(W, lambda u: (-1.5, 3 * sw(u, 1, 0.25), -2 * sw(u, 1)))},
+        "charge": {"scale": kf((0, h3), (W, h3))},
+    }
+    # Cannon: wind-up 0.8 s (16 ticks): the arm swings up to aim, the muzzle charge swells and the
+    # body braces. The shot leaves at 0.8 s with a recoil, then a slow lower to 1.4 s (12 ticks).
+    AIM = (-92, 0, -2)
+    cannon = {
+        "right_arm": rot((0, RA), (0.3, (-60, 0, -2)), (0.5, AIM), (0.8, AIM), (0.86, (-82, 0, -2)),
+                         (0.95, (-86, 0, -2)), (1.4, RA)),
+        "right_forearm": rot((0, RF), (0.5, z3), (0.8, z3), (0.86, (4, 0, 0)), (1.4, RF)),
+        "left_arm": rot((0, LA), (0.5, (-24, 0, 12)), (0.9, (-24, 0, 12)), (1.4, LA)),
+        "left_forearm": rot((0, LF), (0.5, (-30, 0, 0)), (0.9, (-30, 0, 0)), (1.4, LF)),
+        "body": {"rotation": kf((0, (0.8, 0, 0)), (0.5, (-2, 10, 0)), (0.8, (-3, 10, 0)),
+                                (0.86, (5, 8, 0)), (1.1, (3, 6, 0)), (1.4, (0.8, 0, 0))),
+                 "position": kf((0, z3), (0.8, z3), (0.86, (0, 0, 0.8)), (1.1, (0, 0, 0.3)), (1.4, z3))},
+        "head": rot((0, z3), (0.5, (-2, -8, 0)), (0.86, (-2, -8, 0)), (1.4, z3)),
+        "right_leg": rot((0, z3), (0.5, (8, 0, 0)), (0.86, (14, 0, 0)), (1.4, z3)),
+        "left_leg": rot((0, z3), (0.5, (-8, 0, 0)), (0.86, (-10, 0, 0)), (1.4, z3)),
+        "charge": {"scale": kf((0, h3), (0.3, (0.3, 0.3, 0.3)), (0.8, (1.8, 1.8, 1.8)),
+                               (0.86, h3), (1.4, h3))},
+    }
+    # Stomp: wind-up 0.7 s (14 ticks): the right leg lifts, the arms rise for balance and the body
+    # leans back. The foot slams down at 0.7 s, the hips drop, then it recovers to 1.3 s (12 ticks).
+    stomp = {
+        "right_leg": rot((0, z3), (0.5, (-62, 0, 0)), (0.7, (-66, 0, 0)), (0.78, (6, 0, 0)),
+                         (0.95, (2, 0, 0)), (1.3, z3)),
+        "right_shin": rot((0, z3), (0.5, (68, 0, 0)), (0.7, (70, 0, 0)), (0.78, (6, 0, 0)),
+                          (0.95, (2, 0, 0)), (1.3, z3)),
+        "left_leg": rot((0, z3), (0.5, (6, 0, 0)), (0.7, (6, 0, 0)), (0.78, (-4, 0, 0)), (1.3, z3)),
+        "right_arm": rot((0, RA), (0.5, (-46, 0, -18)), (0.7, (-50, 0, -20)), (0.78, (-20, 0, -6)),
+                         (1.3, RA)),
+        "right_forearm": rot((0, RF), (0.7, (-20, 0, 0)), (0.78, (-6, 0, 0)), (1.3, RF)),
+        "left_arm": rot((0, LA), (0.5, (-52, 0, 20)), (0.7, (-56, 0, 22)), (0.78, (-16, 0, 6)), (1.3, LA)),
+        "left_forearm": rot((0, LF), (0.7, (-24, 0, 0)), (0.78, (-8, 0, 0)), (1.3, LF)),
+        "body": {"rotation": kf((0, (0.8, 0, 0)), (0.5, (-9, 0, -4)), (0.7, (-11, 0, -4)),
+                                (0.78, (14, 0, 0)), (0.95, (8, 0, 0)), (1.3, (0.8, 0, 0))),
+                 "position": kf((0, z3), (0.7, (0, 0.6, 0)), (0.78, (0, -2.6, 0)), (0.95, (0, -1.0, 0)),
+                                (1.3, z3))},
+        "head": rot((0, z3), (0.7, (-6, 0, 0)), (0.78, (10, 0, 0)), (1.3, z3)),
+        "charge": {"scale": kf((0, h3), (1.3, h3))},
+    }
+    hurt = {  # a short, small flinch: the mass barely moves
+        "body": rot((0, (0.8, 0, 0)), (0.08, (-6, 2, 0)), (0.4, (0.8, 0, 0))),
+        "head": rot((0, z3), (0.08, (-8, 4, 0)), (0.4, z3)),
+        "left_arm": rot((0, LA), (0.08, (-10, 0, 8)), (0.4, LA)),
+    }
+    return {"idle": (L, True, idle), "walk": (W, True, walk), "cannon": (1.4, False, cannon),
+            "stomp": (1.3, False, stomp), "hurt": (0.4, False, hurt)}
+
+
 ANIMATIONS = {"kraab": kraab, "vilgax": vilgax, "vilgax_drone": vilgax_drone, "zs_skayr": zs_skayr,
               "null_void_prisoner": null_void_prisoner, "null_guardian": null_guardian,
               "lepidopterran": lepidopterran, "prison_warden": prison_warden,
-              "omnitrix_cow": omnitrix_cow, "forever_knight": forever_knight}
+              "omnitrix_cow": omnitrix_cow, "forever_knight": forever_knight, "techadon": techadon}
 
 
 def anim_json(name, spec):

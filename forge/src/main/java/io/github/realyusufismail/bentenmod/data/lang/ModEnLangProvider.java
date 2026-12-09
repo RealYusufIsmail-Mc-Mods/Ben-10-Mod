@@ -116,6 +116,7 @@ public class ModEnLangProvider extends LanguageProvider {
         item(ItemInit.INFINITUM_HOE, "Infinitum Hoe");
         item(ItemInit.IMPERIUM_SWORD, "Imperium Sword");
         item(ItemInit.FOREVER_KNIGHT_SWORD, "Forever Knight Sword");
+        item(ItemInit.TECHADON_CORE, "Techadon Core");
         item(ItemInit.IMPERIUM_PICKAXE, "Imperium Pickaxe");
         item(ItemInit.IMPERIUM_PICKAXE_UPGRADED, "Ultamte Imperium Pickaxe");
         item(ItemInit.IMPERIUM_AXE, "Imperium Axe");
@@ -339,6 +340,9 @@ public class ModEnLangProvider extends LanguageProvider {
         add("guide.bentenmod.chapter.forever_knights.title", "Forever Knights");
         add("guide.bentenmod.chapter.forever_knights.body",
                 "Armoured knights patrol plains and forests at night in groups of two or three, led by one of them. They slash after a short wind-up, so step back when the sword rises. Now and then a knight raises its shield and takes far less frontal damage from blows and arrows: hit from the side or wait for the shield to drop. They drop iron and, rarely, a Forever Knight Sword.");
+        add("guide.bentenmod.chapter.techadon.title", "Techadon");
+        add("guide.bentenmod.chapter.techadon.body",
+                "A heavy robot, rare in deserts, badlands and the Null Void. Techadon is slow but has 120 health and shrugs off knockback. Its arm cannon charges for a moment before it fires, so break line of sight when the arm rises. Get within four blocks and it lifts a foot to stomp: step out of the shockwave before the foot lands. It always drops a Techadon Core.");
         add("guide.bentenmod.chapter.bosses.title", "Bosses");
         add("guide.bentenmod.chapter.bosses.body",
                 "Kraab is a bounty hunter that can track an equipped Omnitrix. Defeat him for a claw. Craft the Vilgax Beacon from the claw and rare materials to summon Vilgax; his second phase calls in drones.");
@@ -353,6 +357,7 @@ public class ModEnLangProvider extends LanguageProvider {
         item(EntityTypesInit.VILGAX_DRONE_SPAWN_EGG, "Vilgax Drone Spawn Egg");
         item(EntityTypesInit.OMNITRIX_COW_SPAWN_EGG, "Omnitrix Cow Spawn Egg");
         item(EntityTypesInit.FOREVER_KNIGHT_SPAWN_EGG, "Forever Knight Spawn Egg");
+        item(EntityTypesInit.TECHADON_SPAWN_EGG, "Techadon Spawn Egg");
         add("message.bentenmod.vilgax_beacon_failed",
                 "The beacon can only summon Vilgax in a clear space in the Overworld.");
         add("creativetab.bentenmod", "Ben Ten Item Group");
@@ -370,6 +375,7 @@ public class ModEnLangProvider extends LanguageProvider {
         entity(EntityTypesInit.DITTO_CLONE.get(), "Ditto Clone");
         entity(EntityTypesInit.OMNITRIX_COW.get(), "Omnitrix Cow");
         entity(EntityTypesInit.FOREVER_KNIGHT.get(), "Forever Knight");
+        entity(EntityTypesInit.TECHADON.get(), "Techadon");
 
         // advancements: the Alien Tech tab (bentenmod:<name>), then the Ben 10 story tab
         advancement("root", "Alien Tech", "Mine the metals behind the Omnitrix.");

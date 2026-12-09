@@ -84,6 +84,31 @@ public class ForgeGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void techadonHasAttributes(GameTestHelper helper) {
+        GameTestChecks.techadonHasAttributes(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void techadonCannonFiresOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.techadonCannonFiresOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void techadonStompHurtsOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.techadonStompHurtsOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void techadonLootAlwaysDropsCore(GameTestHelper helper) {
+        GameTestChecks.techadonLootAlwaysDropsCore(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void techadonSpawnRulesAreRegistered(GameTestHelper helper) {
+        GameTestChecks.techadonSpawnRulesAreRegistered(helper);
+    }
+
+    @GameTest(template = "empty")
     public static void flyingMobsCanFly(GameTestHelper helper) {
         GameTestChecks.flyingMobsCanFly(helper);
     }

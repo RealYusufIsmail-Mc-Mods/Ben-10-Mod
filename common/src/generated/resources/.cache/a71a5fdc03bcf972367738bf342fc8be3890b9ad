@@ -1,4 +1,4 @@
-// 1.20.1	2026-12-09T12:28:56.733123	Item Models: bentenmod
+// 1.20.1	2026-12-09T12:52:10.958769	Item Models: bentenmod
 28a0aa00149acfbb2e0427267cd325dc8f8b34ce assets/bentenmod/models/item/axe.json
 e1374325b4dd1ef3765d0b62a69cc7dcb64c7245 assets/bentenmod/models/item/black_diamond.json
 4edc58fc2d6525b016e3fa31fd7f5adfbc78edfe assets/bentenmod/models/item/black_diamond_axe.json
@@ -78,6 +78,8 @@ efedca6e584ab9c86db9199db9c64d4b5e793ef5 assets/bentenmod/models/item/raw_imperi
 c89274d6eb7cb783e8fdcfcf73436b0d18db80e3 assets/bentenmod/models/item/speed.json
 27e6654c7cf457d1461b4dc7fc97b598b9b4d9f8 assets/bentenmod/models/item/sword.json
 29472a1b3d3440cc0cdc7f8382e7f75f53de91ec assets/bentenmod/models/item/taydenite.json
+1291eef8ae834a91932f7baf2ed13491cabda3e7 assets/bentenmod/models/item/techadon_core.json
+63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/bentenmod/models/item/techadon_spawn_egg.json
 5b0cabb84f53a289c965cb7cbeb9da5c2e552577 assets/bentenmod/models/item/vilgax_beacon.json
 5a22087255b11538d7ae04084c3f1b85deb1a97c assets/bentenmod/models/item/vilgax_core.json
 63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/bentenmod/models/item/vilgax_drone_spawn_egg.json

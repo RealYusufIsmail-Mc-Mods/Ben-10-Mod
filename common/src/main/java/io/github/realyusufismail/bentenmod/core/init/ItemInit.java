@@ -75,6 +75,9 @@ public class ItemInit {
     public static final RegistryObject<Item> NULL_GUARDIAN_MEMBRANE =
             register("null_guardian_membrane");
     public static final RegistryObject<Item> PRISONER_CUFFS = register("prisoner_cuffs");
+    /** The guaranteed drop of Techadon, the robot mini-boss. */
+    public static final RegistryObject<Item> TECHADON_CORE = ITEMS.register("techadon_core",
+            () -> new Item(new Item.Properties().rarity(Rarity.RARE)));
     public static final RegistryObject<Item> CELL_KEY = register("cell_key");
     public static final RegistryObject<Item> PLUMBER_BADGE =
             ITEMS.register("plumber_badge", () -> new PlumberBadgeItem(new Item.Properties()));

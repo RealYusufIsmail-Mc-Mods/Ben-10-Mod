@@ -19,6 +19,7 @@ import io.github.realyusufismail.bentenmod.BenTenMod;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
 import io.github.realyusufismail.bentenmod.entity.ForeverKnightSpawns;
 import io.github.realyusufismail.bentenmod.entity.OmnitrixCowSpawns;
+import io.github.realyusufismail.bentenmod.entity.TechadonSpawns;
 import io.github.realyusufismail.bentenmod.worldgen.ModOreFeatures;
 import io.github.realyusufismail.bentenmod.worldgen.ModOrePlacements;
 import io.github.realyusufismail.bentenmod.worldgen.OmnitrixCrashSiteWorldgen;
@@ -75,6 +76,7 @@ public class ModWorldGenerationProvider extends DatapackBuiltinEntriesProvider {
         addOres(context, "add_nether_ores", BiomeTags.IS_NETHER, ModOrePlacements.NETHER_ORES);
         addCowSpawns(context);
         addForeverKnightSpawns(context);
+        addTechadonSpawns(context);
         var biomeLookup = context.lookup(Registries.BIOME);
         var featureLookup = context.lookup(Registries.PLACED_FEATURE);
         context.register(
@@ -113,6 +115,21 @@ public class ModWorldGenerationProvider extends DatapackBuiltinEntriesProvider {
                         new MobSpawnSettings.SpawnerData(EntityTypesInit.FOREVER_KNIGHT.get(),
                                 ForeverKnightSpawns.WEIGHT, ForeverKnightSpawns.MIN_GROUP,
                                 ForeverKnightSpawns.MAX_GROUP)));
+    }
+
+    /**
+     * One rare Techadon in deserts and badlands at night. Fabric does the same in BenTenModFabric.
+     */
+    private static void addTechadonSpawns(BootstapContext<BiomeModifier> context) {
+        var biomeLookup = context.lookup(Registries.BIOME);
+        context.register(
+                ResourceKey.create(ForgeRegistries.Keys.BIOME_MODIFIERS,
+                        BenTenMod.getModIdAndName("add_techadon_spawns")),
+                ForgeBiomeModifiers.AddSpawnsBiomeModifier.singleSpawn(HolderSet
+                    .direct(TechadonSpawns.BIOMES.stream().map(biomeLookup::getOrThrow).toList()),
+                        new MobSpawnSettings.SpawnerData(EntityTypesInit.TECHADON.get(),
+                                TechadonSpawns.WEIGHT, TechadonSpawns.MIN_GROUP,
+                                TechadonSpawns.MAX_GROUP)));
     }
 
     private static void addOres(BootstapContext<BiomeModifier> context, String name,
