@@ -21,6 +21,7 @@ import io.github.realyusufismail.bentenmod.ability.Ability;
 import io.github.realyusufismail.bentenmod.ability.AbilitySlot;
 import io.github.realyusufismail.bentenmod.ability.AbilityType;
 import io.github.realyusufismail.bentenmod.ability.AbilityTypes;
+import io.github.realyusufismail.bentenmod.omnitrix.AlienHud;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffect;
@@ -53,6 +54,20 @@ public record EffectAbility(MobEffect effect, int amplifier) implements Ability 
                             .optionalFieldOf("amplifier", 0)
                             .forGetter(EffectAbility::amplifier))
                 .apply(i, EffectAbility::new));
+
+    @Override
+    public java.util.Optional<AlienHud.Line> hudLine() {
+        String name = AlienHud.TRANSLATE_PREFIX + effect.getDescriptionId();
+        if (amplifier == 0) {
+            return java.util.Optional.of(new AlienHud.Line("hud.bentenmod.ability.effect_plain",
+                    java.util.List.of(name)));
+        }
+        String level =
+                amplifier < 9 ? AlienHud.TRANSLATE_PREFIX + "enchantment.level." + (amplifier + 1)
+                        : Integer.toString(amplifier + 1);
+        return java.util.Optional
+            .of(new AlienHud.Line("hud.bentenmod.ability.effect", java.util.List.of(name, level)));
+    }
 
     @Override
     public AbilityType<?> type() {

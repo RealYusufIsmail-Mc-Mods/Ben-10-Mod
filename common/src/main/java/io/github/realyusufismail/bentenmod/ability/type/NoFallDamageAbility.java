@@ -20,11 +20,18 @@ import io.github.realyusufismail.bentenmod.ability.Ability;
 import io.github.realyusufismail.bentenmod.ability.AbilitySlot;
 import io.github.realyusufismail.bentenmod.ability.AbilityType;
 import io.github.realyusufismail.bentenmod.ability.AbilityTypes;
+import io.github.realyusufismail.bentenmod.omnitrix.AlienHud;
 import net.minecraft.server.level.ServerPlayer;
 
 /** Cancels fall damage while active. JSON: {@code {"type": "bentenmod:no_fall_damage"}}. */
 public record NoFallDamageAbility() implements Ability {
     public static final Codec<NoFallDamageAbility> CODEC = Codec.unit(NoFallDamageAbility::new);
+
+    @Override
+    public java.util.Optional<AlienHud.Line> hudLine() {
+        return java.util.Optional
+            .of(new AlienHud.Line("hud.bentenmod.ability.no_fall_damage", java.util.List.of()));
+    }
 
     @Override
     public AbilityType<?> type() {

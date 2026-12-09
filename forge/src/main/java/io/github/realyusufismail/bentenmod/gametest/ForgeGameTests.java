@@ -352,6 +352,12 @@ public class ForgeGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void alienHudSnapshotCarriesFourArms(GameTestHelper helper) {
+        GameTestChecks.alienHudSnapshotCarriesFourArms(helper,
+                player(helper, "alienHudSnapshotCarriesFourArms"));
+    }
+
+    @GameTest(template = "empty")
     public static void fourArmsGuardRealHurt(GameTestHelper helper) {
         GameTestChecks.fourArmsGuardRealHurt(helper);
     }
