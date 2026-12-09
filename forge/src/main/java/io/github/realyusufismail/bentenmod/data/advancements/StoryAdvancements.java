@@ -1,0 +1,157 @@
+/*
+ * Copyright 2026 Yusuf Ismail
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package io.github.realyusufismail.bentenmod.data.advancements;
+
+import io.github.realyusufismail.bentenmod.BenTenMod;
+import io.github.realyusufismail.bentenmod.advancement.OmnitrixTriggers;
+import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
+import io.github.realyusufismail.bentenmod.core.init.ItemInit;
+import io.github.realyusufismail.bentenmod.worldgen.NullVoidWorldgen;
+import net.minecraft.advancements.Advancement;
+import net.minecraft.advancements.AdvancementRewards;
+import net.minecraft.advancements.CriterionTriggerInstance;
+import net.minecraft.advancements.FrameType;
+import net.minecraft.advancements.critereon.ChangeDimensionTrigger;
+import net.minecraft.advancements.critereon.EntityPredicate;
+import net.minecraft.advancements.critereon.InventoryChangeTrigger;
+import net.minecraft.advancements.critereon.KilledTrigger;
+import net.minecraft.advancements.critereon.PlayerTrigger;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.common.data.ExistingFileHelper;
+import net.minecraftforge.common.data.ForgeAdvancementProvider;
+
+import java.util.function.Consumer;
+
+/**
+ * The "Ben 10" tab: the Omnitrix story from the first watch to the Null Void. Ids are
+ * {@code bentenmod:story/<name>}; lang keys are {@code advancements.bentenmod.story.<name>.*}.
+ */
+public class StoryAdvancements implements ForgeAdvancementProvider.AdvancementGenerator {
+    public static final String ROOT = "story/root";
+
+    private static final ResourceLocation BACKGROUND =
+            new ResourceLocation(BenTenMod.MOD_ID, "textures/block/omnitrix_block.png");
+
+    private Consumer<Advancement> consumer;
+
+    private Advancement add(String name, Advancement parent, ItemStack icon, FrameType frame,
+            int xp, boolean hidden, String criterion, CriterionTriggerInstance trigger) {
+        Advancement.Builder builder = Advancement.Builder.advancement()
+            .parent(parent)
+            .display(icon, title(name), description(name), null, frame, true,
+                    frame != FrameType.TASK, hidden)
+            .addCriterion(criterion, trigger);
+        if (xp > 0) {
+            builder.rewards(AdvancementRewards.Builder.experience(xp));
+        }
+        return builder.save(consumer, BenTenMod.getId("story/" + name).toString());
+    }
+
+    private static Component title(String name) {
+        return Component.translatable("advancements.bentenmod.story." + name + ".title");
+    }
+
+    private static Component description(String name) {
+        return Component.translatable("advancements.bentenmod.story." + name + ".description");
+    }
+
+    private static CriterionTriggerInstance has(net.minecraft.world.level.ItemLike item) {
+        return InventoryChangeTrigger.TriggerInstance.hasItems(item);
+    }
+
+    private static CriterionTriggerInstance killed(EntityType<?> type) {
+        return KilledTrigger.TriggerInstance
+            .playerKilledEntity(EntityPredicate.Builder.entity().of(type));
+    }
+
+    private static ResourceLocation alien(String name) {
+        return BenTenMod.getModIdAndName(name);
+    }
+
+    @Override
+    public void generate(HolderLookup.Provider registries, Consumer<Advancement> output,
+            ExistingFileHelper existingFileHelper) {
+        this.consumer = output;
+        ItemStack watch = new ItemStack(ItemInit.OMNITRIX_WATCH.get());
+
+        Advancement root = Advancement.Builder.advancement()
+            .display(watch, title("root"), description("root"), BACKGROUND, FrameType.TASK, false,
+                    false, false)
+            .addCriterion("enter", PlayerTrigger.TriggerInstance.tick())
+            .save(output, BenTenMod.getId(ROOT).toString());
+
+        Advancement getWatch = add("get_omnitrix", root, watch, FrameType.TASK, 0, false,
+                "get_watch", has(ItemInit.OMNITRIX_WATCH.get()));
+        Advancement firstTransform =
+                add("first_transformation", getWatch, new ItemStack(ItemInit.OMNITRIX_CORE.get()),
+                        FrameType.TASK, 0, false, "transform", OmnitrixTriggers.TRANSFORMED.any());
+        Advancement firstScan = add("first_scan", firstTransform,
+                new ItemStack(net.minecraft.world.item.Items.SPYGLASS), FrameType.TASK, 0, false,
+                "scan", OmnitrixTriggers.DNA_SCANNED.any());
+        Advancement fiveAliens = add("five_aliens", firstScan,
+                new ItemStack(ItemInit.RAW_OMNITRIX.get()), FrameType.GOAL, 50, false, "unlocked",
+                OmnitrixTriggers.ALIENS_UNLOCKED.atLeast(5));
+        add("all_aliens", fiveAliens, new ItemStack(ItemInit.OMNITRIX_CORE.get()),
+                FrameType.CHALLENGE, 250, true, "unlocked", OmnitrixTriggers.ALIENS_UNLOCKED.all());
+
+        // signature powers
+        Advancement haymaker = add("haymaker", firstTransform,
+                new ItemStack(net.minecraft.world.item.Items.IRON_SWORD), FrameType.GOAL, 50, false,
+                "haymaker", OmnitrixTriggers.POWER_USED.of(OmnitrixTriggers.POWER_HAYMAKER));
+        add("thunder_clap", haymaker, new ItemStack(net.minecraft.world.item.Items.GOAT_HORN),
+                FrameType.GOAL, 50, false, "clap",
+                OmnitrixTriggers.POWER_USED.of(BenTenMod.getModIdAndName("thunder_clap")));
+        add("cannonbolt_roll", firstTransform,
+                new ItemStack(net.minecraft.world.item.Items.SLIME_BALL), FrameType.GOAL, 50, false,
+                "roll", OmnitrixTriggers.POWER_USED.of(BenTenMod.getModIdAndName("cannon_roll")));
+        add("fail_safe", firstTransform,
+                new ItemStack(net.minecraft.world.item.Items.TOTEM_OF_UNDYING), FrameType.GOAL, 50,
+                false, "fail_safe", OmnitrixTriggers.EVENT.of(OmnitrixTriggers.EVENT_FAIL_SAFE));
+
+        // bosses
+        Advancement kraab = add("defeat_kraab", firstTransform,
+                new ItemStack(ItemInit.KRAAB_CLAW.get()), FrameType.GOAL, 50, false, "kill",
+                killed(EntityTypesInit.CRAB_ENTITY.get()));
+        Advancement summon = add("summon_vilgax", kraab,
+                new ItemStack(ItemInit.VILGAX_BEACON.get()), FrameType.GOAL, 50, false, "summon",
+                OmnitrixTriggers.EVENT.of(OmnitrixTriggers.EVENT_VILGAX_SUMMONED));
+        Advancement vilgax = add("defeat_vilgax", summon, new ItemStack(ItemInit.VILGAX_CORE.get()),
+                FrameType.CHALLENGE, 150, false, "kill",
+                killed(EntityTypesInit.VILGAX_ENTITY.get()));
+
+        // Null Void
+        Advancement enter =
+                add("enter_null_void", vilgax, new ItemStack(ItemInit.NULL_VOID_PROJECTOR.get()),
+                        FrameType.GOAL, 50, false, "enter", ChangeDimensionTrigger.TriggerInstance
+                            .changedDimensionTo(NullVoidWorldgen.DIMENSION));
+        add("null_void_glider", enter, new ItemStack(ItemInit.NULL_VOID_GLIDER.get()),
+                FrameType.GOAL, 50, false, "glide",
+                OmnitrixTriggers.EVENT.of(OmnitrixTriggers.EVENT_GLIDE));
+        add("return_home", enter, new ItemStack(net.minecraft.world.item.Items.RECOVERY_COMPASS),
+                FrameType.GOAL, 50, false, "return",
+                OmnitrixTriggers.EVENT.of(OmnitrixTriggers.EVENT_NULL_VOID_RETURN));
+        Advancement zsSkayr = add("defeat_zs_skayr", enter,
+                new ItemStack(ItemInit.NULL_CRYSTAL.get()), FrameType.CHALLENGE, 250, true, "kill",
+                killed(EntityTypesInit.ZS_SKAYR_ENTITY.get()));
+        add("master_control", zsSkayr, new ItemStack(ItemInit.MASTER_CONTROL.get()),
+                FrameType.CHALLENGE, 150, false, "use",
+                OmnitrixTriggers.EVENT.of(OmnitrixTriggers.EVENT_MASTER_CONTROL));
+    }
+}

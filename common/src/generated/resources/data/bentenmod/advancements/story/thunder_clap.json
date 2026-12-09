@@ -1,0 +1,35 @@
+{
+  "parent": "bentenmod:story/haymaker",
+  "criteria": {
+    "clap": {
+      "conditions": {
+        "power": "bentenmod:thunder_clap"
+      },
+      "trigger": "bentenmod:power_used"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancements.bentenmod.story.thunder_clap.description"
+    },
+    "frame": "goal",
+    "hidden": false,
+    "icon": {
+      "item": "minecraft:goat_horn"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancements.bentenmod.story.thunder_clap.title"
+    }
+  },
+  "requirements": [
+    [
+      "clap"
+    ]
+  ],
+  "rewards": {
+    "experience": 50
+  },
+  "sends_telemetry_event": true
+}

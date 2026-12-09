@@ -90,6 +90,11 @@ public class ForgePlatformHelper implements IPlatformHelper {
     }
 
     @Override
+    public void registerCriterion(net.minecraft.advancements.CriterionTrigger<?> trigger) {
+        net.minecraft.advancements.CriteriaTriggers.register(trigger);
+    }
+
+    @Override
     public RecipeBookType omnitrixRecipeBookType() {
         return RecipeBookTypeInit.OMNITRIX_CRAFTER;
     }

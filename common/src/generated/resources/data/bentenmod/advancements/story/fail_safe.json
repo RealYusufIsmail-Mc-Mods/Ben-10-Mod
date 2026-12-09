@@ -1,0 +1,35 @@
+{
+  "parent": "bentenmod:story/first_transformation",
+  "criteria": {
+    "fail_safe": {
+      "conditions": {
+        "event": "fail_safe"
+      },
+      "trigger": "bentenmod:event"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancements.bentenmod.story.fail_safe.description"
+    },
+    "frame": "goal",
+    "hidden": false,
+    "icon": {
+      "item": "minecraft:totem_of_undying"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancements.bentenmod.story.fail_safe.title"
+    }
+  },
+  "requirements": [
+    [
+      "fail_safe"
+    ]
+  ],
+  "rewards": {
+    "experience": 50
+  },
+  "sends_telemetry_event": true
+}
