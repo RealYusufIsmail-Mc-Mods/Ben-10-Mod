@@ -336,6 +336,7 @@
   "message.bentenmod.null_void_nearest_island": "Nearest island: %s, about %s blocks %s of the lighted pad. Follow the particle trail.",
   "message.bentenmod.null_void_no_island_nearby": "No island was found nearby. The lighted pad is safe; explore carefully and watch your footing.",
   "message.bentenmod.null_void_projector_failed": "The Null Void projector could not find a safe destination.",
+  "message.bentenmod.null_void_rescued": "The Null Void currents throw you back to solid ground.",
   "message.bentenmod.null_void_way_home": "To leave, use the Null Void Projector again and walk through the portal.",
   "message.bentenmod.omnitrix_already_equipped": "Already wearing an Omnitrix",
   "message.bentenmod.omnitrix_equipped": "The Omnitrix locks onto your wrist",

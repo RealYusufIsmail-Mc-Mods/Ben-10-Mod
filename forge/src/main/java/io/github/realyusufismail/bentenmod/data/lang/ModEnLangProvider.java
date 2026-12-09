@@ -177,6 +177,8 @@ public class ModEnLangProvider extends LanguageProvider {
                 "The Null Void projector could not find a safe destination.");
         add("message.bentenmod.null_void_first_arrival",
                 "The Null Void is a field of floating islands; a fall can be deadly. Use the Null Void Glider to control your descent.");
+        add("message.bentenmod.null_void_rescued",
+                "The Null Void currents throw you back to solid ground.");
         add("message.bentenmod.null_void_way_home",
                 "To leave, use the Null Void Projector again and walk through the portal.");
         add("message.bentenmod.null_void_glider_given",

@@ -221,6 +221,7 @@ public final class OmnitrixService {
 
     /** Expires forms and reapplies their JSON hitbox after vanilla pose/dimension refreshes. */
     public static boolean tick(ServerPlayer player, long overworldTime) {
+        io.github.realyusufismail.bentenmod.worldgen.NullVoidRescue.tick(player);
         OmnitrixSavedData data = OmnitrixSavedData.get(player.serverLevel());
         OmnitrixSavedData.PlayerState state = data.getOrCreate(player);
         OmnitrixPowerService.tick(player, overworldTime);

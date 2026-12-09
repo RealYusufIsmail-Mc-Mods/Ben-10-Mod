@@ -40,7 +40,7 @@ public class BenTenModItemGroup {
             .stream()
             .map(item -> item.get().asItem())
             .forEach(out::accept));
-        builder.icon(() -> new ItemStack(ItemInit.OMNITRIX.get()));
+        builder.icon(() -> new ItemStack(ItemInit.OMNITRIX_WATCH.get()));
         builder.title(Component.translatable("creativetab.bentenmod"));
         return builder.build();
     }
