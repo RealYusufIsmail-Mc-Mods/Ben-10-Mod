@@ -69,13 +69,19 @@ public final class BountyHunt {
         }
     }
 
-    private static boolean canHunt(ServerPlayer player, ServerLevel level) {
+    /** Rules every hunter follows, whoever sends them. */
+    public static boolean isFairGame(ServerPlayer player, ServerLevel level) {
         return level.getDifficulty() != Difficulty.PEACEFUL
-                && level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)
-                && level.dimensionType().hasSkyLight() && player.isAlive()
-                && player.gameMode.isSurvival() && level.canSeeSky(player.blockPosition())
-                && level.getEntitiesOfClass(SixSixEntity.class,
-                        player.getBoundingBox().inflate(ALREADY_HUNTED_RANGE))
+                && level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING) && player.isAlive()
+                && player.gameMode.isSurvival();
+    }
+
+    private static boolean canHunt(ServerPlayer player, ServerLevel level) {
+        return isFairGame(player, level) && level.dimensionType().hasSkyLight()
+                && level.canSeeSky(player.blockPosition())
+                && level
+                    .getEntitiesOfClass(SixSixEntity.class,
+                            player.getBoundingBox().inflate(ALREADY_HUNTED_RANGE))
                     .isEmpty();
     }
 

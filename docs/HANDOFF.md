@@ -4,7 +4,7 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 ## Current state (2026-12-26)
 
-- **Branches:** #158, #159 and #161 are merged into `1.20.1`. Open: `t3/163-dial-access` (#163).
+- **Branches:** #158, #159, #161 and #165 are merged into `1.20.1`. #165 was merged before its last three commits, so `t3/166-release-polish` (#166) carries them, plus Kraab's name and spawn rules and tidied armour names.
 - **Release in progress: 2.2.0 "The Original Series".** Split again (user, 2026-12-26). 2.2.0 is everything merged so far plus SixSix (#135 part 4), the cut-in (#121) and aliens batch 2 (#119: Way Big, Blitzwolfer, Snare-oh, Frankenstrike).
 - **2.3.0 "Diagon":** Diagon (#122), Plumber missions (#123), Rustbucket (#124), alien polish (#128), second powers (#164). It has to ship before 3.0.0 (Alien Force, from February 2027), because Alien X needs Diagon's DNA.
 - **Routing (2026-12-08):** Opus plans and reviews; Sonnet writes the code; Haiku scouts and checks diffs; Gemini gives optional reviews. See skill `build-loop`. Exception: the user asked for Opus to do the #133 animation work itself.
@@ -12,6 +12,12 @@ Read this first when you start, resume, or come back from a context compaction. 
 - **Client check:** nothing in 2.2.0 has had an in-game pass, and neither have the 2.1.0 round-3 fixes. NeoForge 1.20.1 is unverified.
 
 ## Done (newest first)
+
+### 2026-12-27: release polish (#166), branch `t3/166-release-polish`
+
+- Carries the three commits that missed #165. Kraab is named Kraab (id still `crab`) and follows `BountyHunt.isFairGame`: not in Creative or Spectator, not with `doMobSpawning` off. Armour names use title case.
+- GameTests: each loader's test world is now `build/gametest/world` and is deleted before every run. Forge used to keep `forge/run/world`, so the mobs of one failed run failed the next few. `spawn` in `GameTestChecks` waits until the mob's chunk is loaded. `sixsixCirclesThenAttacks` gets 240 ticks.
+- Checked: Forge 161/161 six times and Fabric 156/156 eight times in a row, wiki build and links. Not seen in game.
 
 ### 2026-12-27: dial access, HUD hint and dial sections (#163), branch `t3/163-dial-access`
 
@@ -21,7 +27,7 @@ Read this first when you start, resume, or come back from a context compaction. 
 - `omnitrix/DialSections`: ten aliens per section, fixed order (also the icon atlas order). Add new aliens at the end of `ORDER`.
 - Second powers for the other 17 aliens are #164, planned for 2.3.0. The slot, key and HUD line already exist.
 - An Opus review of #162 and #163 found six defects, all fixed: shots aimed at a mob's feet (`rayEntity`), crystal shards drew a glow layer with no glowmask (likely black), item clicks could open the dial, shards lost ally protection after a reload (now `noSave`, protection from the owner), burning and poison ignored PvP rules, and attack clips could freeze after changing server.
-- `CHANGELOG.md` has its 2.2.0 entry (Unreleased). Left before release: the in-game pass on both loaders, merging PR #165, the release PR (version, dates, roadmap), then the user's go to publish.
+- `CHANGELOG.md` has its 2.2.0 entry (Unreleased). Left before release: the in-game pass on both loaders, merging the #166 PR, the release PR (version, dates, roadmap), then the user's go to publish.
 - Checked: build, GameTests Forge 160/160 and Fabric 155/155, hook points in both client jars. **Not reproduced or seen in game**: the Mac was locked. The cause of the lag itself was not found; the server log shows no overload after the death.
 
 ### 2026-12-27: alien shooting and animation (#162), merged into `t3/2.2.0-test`

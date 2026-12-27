@@ -124,30 +124,30 @@ public class ModEnLangProvider extends LanguageProvider {
         item(ItemInit.IMPERIUM_AXE, "Imperium Axe");
 
         // armour
-        item(ItemInit.HELMET, "Knight helmet");
+        item(ItemInit.HELMET, "Knight Helmet");
         item(ItemInit.CHESTPLATE, "Knight Chestplate");
-        item(ItemInit.LEGGINGS, "Knight leggings");
+        item(ItemInit.LEGGINGS, "Knight Leggings");
         item(ItemInit.BOOTS, "Knight Boots");
-        item(ItemInit.HEATBLAST_HELMET, "Heatblast helmet");
-        item(ItemInit.HEATBLAST_CHESTPLATE, "Heatblast chestplate");
-        item(ItemInit.HEATBLAST_LEGGINGS, "Heatblast leggings");
-        item(ItemInit.HEATBLAST_BOOTS, "Heatblast boots");
-        item(ItemInit.XLR8_HELMET, "xlr8 helmet");
-        item(ItemInit.XLR8_CHESTPLATE, "xlr8 chestplate");
-        item(ItemInit.XLR8_LEGGINGS, "xlr8 leggings");
-        item(ItemInit.XLR8_BOOTS, "xlr8 boots");
-        item(ItemInit.FOURARMS_HELMET, "4Arms helmet");
-        item(ItemInit.FOURARMS_CHESTPLATE, "4Arms chestplate");
-        item(ItemInit.FOURARMS_LEGGINGS, "4Arms leggings");
-        item(ItemInit.FOURARMS_BOOT, "4Arms boots");
-        item(ItemInit.INFINITUM_HELMET, "Infinitum helmet");
-        item(ItemInit.INFINITUM_CHESTPLATE, "Infinitum chestplate");
-        item(ItemInit.INFINITUM_LEGGINGS, "Infinitum leggings");
-        item(ItemInit.INFINITUM_BOOTS, "Infinitum boots");
-        item(ItemInit.BLACK_DIAMOND_HELMET, "Black Diamond helmet");
-        item(ItemInit.BLACK_DIAMOND_CHESTPLATE, "Black Diamond chestplate");
-        item(ItemInit.BLACK_DIAMOND_LEGGINGS, "Black Diamond leggings");
-        item(ItemInit.BLACK_DIAMOND_BOOTS, "Black Diamond boots");
+        item(ItemInit.HEATBLAST_HELMET, "Heatblast Helmet");
+        item(ItemInit.HEATBLAST_CHESTPLATE, "Heatblast Chestplate");
+        item(ItemInit.HEATBLAST_LEGGINGS, "Heatblast Leggings");
+        item(ItemInit.HEATBLAST_BOOTS, "Heatblast Boots");
+        item(ItemInit.XLR8_HELMET, "XLR8 Helmet");
+        item(ItemInit.XLR8_CHESTPLATE, "XLR8 Chestplate");
+        item(ItemInit.XLR8_LEGGINGS, "XLR8 Leggings");
+        item(ItemInit.XLR8_BOOTS, "XLR8 Boots");
+        item(ItemInit.FOURARMS_HELMET, "Four Arms Helmet");
+        item(ItemInit.FOURARMS_CHESTPLATE, "Four Arms Chestplate");
+        item(ItemInit.FOURARMS_LEGGINGS, "Four Arms Leggings");
+        item(ItemInit.FOURARMS_BOOT, "Four Arms Boots");
+        item(ItemInit.INFINITUM_HELMET, "Infinitum Helmet");
+        item(ItemInit.INFINITUM_CHESTPLATE, "Infinitum Chestplate");
+        item(ItemInit.INFINITUM_LEGGINGS, "Infinitum Leggings");
+        item(ItemInit.INFINITUM_BOOTS, "Infinitum Boots");
+        item(ItemInit.BLACK_DIAMOND_HELMET, "Black Diamond Helmet");
+        item(ItemInit.BLACK_DIAMOND_CHESTPLATE, "Black Diamond Chestplate");
+        item(ItemInit.BLACK_DIAMOND_LEGGINGS, "Black Diamond Leggings");
+        item(ItemInit.BLACK_DIAMOND_BOOTS, "Black Diamond Boots");
 
         // food
         item(ItemInit.OMNITRIX_APPLE, "Omnitrix Apple");
@@ -385,7 +385,7 @@ public class ModEnLangProvider extends LanguageProvider {
         add("guide.bentenmod.chapter.master_control.title", "Master Control");
         add("guide.bentenmod.chapter.master_control.body",
                 "Zs'Skayr drops Master Control. Equip the Omnitrix, then right-click the item. Master Control unlocks every alien and permanently removes transformation timeout and recharge.");
-        item(EntityTypesInit.CRAB_SPAWN_EGG, "Crab Spawn Egg");
+        item(EntityTypesInit.CRAB_SPAWN_EGG, "Kraab Spawn Egg");
         item(EntityTypesInit.VILGAX_SPAWN_EGG, "Vilgax Spawn Egg");
         item(EntityTypesInit.VILGAX_DRONE_SPAWN_EGG, "Vilgax Drone Spawn Egg");
         item(EntityTypesInit.OMNITRIX_COW_SPAWN_EGG, "Omnitrix Cow Spawn Egg");
@@ -400,7 +400,7 @@ public class ModEnLangProvider extends LanguageProvider {
         add(LangKeys.OMNITRIX_DESCRIPTION,
                 "A custom crafting table used to create special items such as the Omnitrix.");
         add(LangKeys.OMNITRIX_SCREEN, "Omnitrix Craftier");
-        entity(EntityTypesInit.CRAB_ENTITY.get(), "crab");
+        entity(EntityTypesInit.CRAB_ENTITY.get(), "Kraab");
         entity(EntityTypesInit.VILGAX_ENTITY.get(), "Vilgax");
         entity(EntityTypesInit.VILGAX_DRONE_ENTITY.get(), "Vilgax Drone");
         entity(EntityTypesInit.NULL_VOID_PRISONER.get(), "Null Void Prisoner");

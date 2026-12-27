@@ -15,6 +15,11 @@
  */
 package io.github.realyusufismail.bentenmod.gametest;
 
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.server.level.TicketType;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.Mob;
@@ -812,7 +817,10 @@ public final class GameTestChecks {
     /** Blocks per tick of a sprinting player, whom SixSix has to be able to catch. */
     private static final double SPRINT_SPEED = 0.28;
 
-    /** With his own brain on: he takes off, keeps above the target and picks an attack himself. */
+    /**
+     * With his own brain on: he takes off, keeps above the target and picks an attack himself. His
+     * turns and attacks are random, so he gets 240 ticks.
+     */
     public static void sixsixCirclesThenAttacks(GameTestHelper helper) {
         var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
         var hunter = mobAndDummy(helper, EntityTypesInit.SIXSIX.get(), 5, dummyBox);
@@ -833,7 +841,7 @@ public final class GameTestChecks {
                 finish(helper); // before a missile can reach a neighbouring test
             }
         });
-        helper.runAfterDelay(95,
+        helper.runAfterDelay(235,
                 () -> helper
                     .fail("SixSix never flew and attacked: moved " + travelled[0] + " blocks, "
                             + travelled[1] + " above the target, top speed " + travelled[2]));
@@ -2304,12 +2312,14 @@ public final class GameTestChecks {
 
     /** A shot aims at the point under the crosshair, not at the feet, so it clears a low wall. */
     public static void shotsClearALowWall(GameTestHelper helper, ServerPlayer player) {
-        BlockPos pos = arenaAt(helper, 260, 20, 4);
+        BlockPos pos = arenaAt(helper, 260, 12, 4);
         standAt(helper, player, pos);
         helper.assertTrue(turnInto(player, "diamondhead"), "could not transform");
-        Zombie zombie = still(helper, EntityType.ZOMBIE, pos.offset(0, 0, 16));
+        // no further: chunks outside the test's own area may not be loaded
+        Zombie zombie = still(helper, EntityType.ZOMBIE, pos.offset(0, 0, 7));
+        zombie.setBaby(false); // a baby is lower than the wall
         for (int x = -2; x <= 2; x++) {
-            helper.setBlock(pos.offset(x, 0, 14), Blocks.STONE);
+            helper.setBlock(pos.offset(x, 0, 6), Blocks.STONE);
         }
         player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
                 zombie.position().add(0, zombie.getBbHeight() * 0.85, 0));
@@ -2674,7 +2684,19 @@ public final class GameTestChecks {
     /** Like {@code helper.spawn}, but remembers the entity so {@link #finish} can remove it. */
     private static <T extends net.minecraft.world.entity.Entity> T spawn(GameTestHelper helper,
             EntityType<T> type, BlockPos pos) {
+        // outside the template a chunk may still be loading, and its mobs can't be hit until it has
+        ServerLevel level = helper.getLevel();
+        BlockPos at = helper.absolutePos(pos);
+        level.getChunkSource().addRegionTicket(TicketType.PORTAL, new ChunkPos(at), 1, at);
         T entity = helper.spawn(type, pos);
+        long giveUp = System.nanoTime() + 5_000_000_000L;
+        while (level.getEntity(entity.getUUID()) == null && System.nanoTime() < giveUp) {
+            if (!level.getChunkSource().pollTask()) {
+                Thread.onSpinWait();
+            }
+        }
+        helper.assertTrue(level.getEntity(entity.getUUID()) != null,
+                "the chunk of " + type.toShortString() + " never finished loading");
         SPAWNED.computeIfAbsent(helper, h -> new java.util.ArrayList<>()).add(entity);
         return entity;
     }
@@ -3588,6 +3610,28 @@ public final class GameTestChecks {
         OmnitrixSnapshot respawned = OmnitrixService.snapshot(player);
         helper.assertTrue(respawned.equipped() && !respawned.unlockedAlienIds().isEmpty(),
                 "death took the Omnitrix or its aliens, so the dial would not open");
+        helper.succeed();
+    }
+
+    public static void huntersLeaveCreativePlayersAlone(GameTestHelper helper,
+            ServerPlayer player) {
+        ServerLevel level = helper.getLevel();
+        player.setHealth(player.getMaxHealth());
+        player.setGameMode(GameType.SURVIVAL);
+        // the two loaders' test worlds differ in whether mobs may spawn
+        boolean spawning = level.getDifficulty() != Difficulty.PEACEFUL
+                && level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING);
+        helper.assertTrue(BountyHunt.isFairGame(player, level) == spawning,
+                "hunters do not follow the world's spawn rules for a survival player");
+        player.setGameMode(GameType.CREATIVE);
+        helper.assertFalse(BountyHunt.isFairGame(player, level), "hunters chase a creative player");
+        equipWithWatch(player);
+        OmnitrixSavedData data = OmnitrixSavedData.get(level);
+        long now = level.getServer().overworld().getGameTime();
+        data.rescheduleHunterSpawn(player.getUUID(), now);
+        OmnitrixService.tickHunterSpawn(player);
+        helper.assertTrue(data.hunterSpawnAt(player.getUUID()) > now,
+                "Kraab came for a creative player instead of waiting");
         helper.succeed();
     }
 

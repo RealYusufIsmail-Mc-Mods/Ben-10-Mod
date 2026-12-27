@@ -94,7 +94,7 @@ public class FabricGameTests implements FabricGameTest {
         GameTestChecks.sixsixMissilesFlyOnlyAfterWindUp(helper);
     }
 
-    @GameTest(template = EMPTY_STRUCTURE)
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 240)
     public void sixsixCirclesThenAttacks(GameTestHelper helper) {
         GameTestChecks.sixsixCirclesThenAttacks(helper);
     }
@@ -522,6 +522,12 @@ public class FabricGameTests implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
     public void shotsClearALowWall(GameTestHelper helper) {
         GameTestChecks.shotsClearALowWall(helper, player(helper, "shotsClearALowWall"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void huntersLeaveCreativePlayersAlone(GameTestHelper helper) {
+        GameTestChecks.huntersLeaveCreativePlayersAlone(helper,
+                player(helper, "huntersLeaveCreative"));
     }
 
     @GameTest(template = EMPTY_STRUCTURE)

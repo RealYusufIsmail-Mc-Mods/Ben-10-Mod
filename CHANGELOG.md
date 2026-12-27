@@ -35,6 +35,7 @@ All of the original series' aliens, a watch that saves your life, and new enemie
 - The dial did not always open on a quick right-click when the game was slow, for example after a respawn.
 - Arriving in the Null Void could drop you into an endless fall, and mobs could spawn in empty space.
 - Heatblast's fire and Stinkfly's poison no longer affect other players when PvP is off.
+- Kraab no longer comes for players in Creative, or when mob spawning is off. His name is no longer "crab".
 - On Fabric, aliens now have their own hitbox size.
 
 ## [1.20.1-2.1.0] - 15/10/2026
