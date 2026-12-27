@@ -15,18 +15,14 @@
  */
 package io.github.realyusufismail.bentenmod.client.renderer;
 
-import io.github.realyusufismail.bentenmod.BenTenMod;
 import io.github.realyusufismail.bentenmod.entity.NullVoidPrisonerEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
-import software.bernie.geckolib.model.DefaultedEntityGeoModel;
-import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
-public class NullVoidPrisonerRenderer extends GeoEntityRenderer<NullVoidPrisonerEntity> {
+public class NullVoidPrisonerRenderer extends CollapsingRenderer<NullVoidPrisonerEntity> {
     public NullVoidPrisonerRenderer(EntityRendererProvider.Context context) {
-        super(context, new DefaultedEntityGeoModel<>(
-                new ResourceLocation(BenTenMod.MOD_ID, "null_void_prisoner")));
+        super(context,
+                new CreatureGeoModel<>("null_void_prisoner", "head", "body", 65.0F, 40.0F, 16.0F));
         addRenderLayer(new AutoGlowingGeoLayer<>(this));
     }
 }

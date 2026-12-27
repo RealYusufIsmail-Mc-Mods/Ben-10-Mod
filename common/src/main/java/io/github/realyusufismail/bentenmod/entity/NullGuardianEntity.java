@@ -15,6 +15,12 @@
  */
 package io.github.realyusufismail.bentenmod.entity;
 
+import io.github.realyusufismail.bentenmod.entity.animation.ActionController;
+import io.github.realyusufismail.bentenmod.entity.animation.LocomotionController;
+import io.github.realyusufismail.bentenmod.entity.animation.LocomotionController.Gait;
+import java.util.Locale;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
@@ -25,7 +31,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.FlyingMoveControl;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
-import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
@@ -35,18 +40,11 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
-
-import java.util.Locale;
 
 public class NullGuardianEntity extends Monster implements GeoEntity {
     private static final RawAnimation IDLE =
@@ -233,7 +231,7 @@ public class NullGuardianEntity extends Monster implements GeoEntity {
     @Override
     public void tick() {
         super.tick();
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide || isDeadOrDying()) {
             return;
         }
         if (this.patrolOrigin == null) {
@@ -289,27 +287,10 @@ public class NullGuardianEntity extends Monster implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "move", 6, this::movementAnimation)
-            .setAnimationSpeedHandler(NullGuardianEntity::locomotionSpeed));
-        controllers.add(new AnimationController<>(this, "attack", 3, state -> PlayState.STOP)
-            .triggerableAnim("bump", BUMP)
+        controllers.add(new LocomotionController<>(this, "move", 6, IDLE,
+                Gait.inFlight(FLY, FLY_CLIP_SPEED)));
+        controllers.add(new ActionController<>(this, "attack", 3).triggerableAnim("bump", BUMP)
             .triggerableAnim("beam", BEAM));
-    }
-
-    private static double speed(NullGuardianEntity guardian) {
-        return guardian.position().distanceTo(new Vec3(guardian.xo, guardian.yo, guardian.zo));
-    }
-
-    private static double locomotionSpeed(NullGuardianEntity guardian) {
-        double speed = speed(guardian);
-        if (speed < 0.01) {
-            return 1.0;
-        }
-        return Math.max(0.7, Math.min(1.8, speed / FLY_CLIP_SPEED));
-    }
-
-    private PlayState movementAnimation(AnimationState<NullGuardianEntity> state) {
-        return state.setAndContinue(speed(this) < 0.02 ? IDLE : FLY);
     }
 
     @Override

@@ -2,15 +2,27 @@
 
 Read this first when you start, resume, or come back from a context compaction. It records what has been done, what was decided, and what comes next, so work can continue without the original conversation. Keep it current: update it after every milestone (see "How to update" at the bottom). `CLAUDE.md` has the stable project rules; this file has the moving state.
 
-## Current state (2026-12-08)
+## Current state (2026-12-26)
 
-- **Branch:** `t3/2.2.0-original-series` (worktree `t3-294a2f42-27d12e1f8a39309b`), from `1.20.1` at `120e52dd`. Nothing committed yet.
-- **Release in progress: 2.2.0 "The Original Series", December 2026.** The old 2.2.0 and 2.3.0 combined (user, 2026-12-08). Issues #117-#124: fail-safe #117, aliens batch 1 #118 (Cannonbolt, Wildvine, Ditto, Eye Guy), batch 2 #119 (Way Big, Blitzwolfer, Snare-oh, Frankenstrike), Four Arms moveset #120, cut-in #121, Diagon #122, Plumber missions #123, Rustbucket #124 (last). Alien Force (3.0.0) starts February 2027.
-- **Routing (2026-12-08):** Opus plans and reviews; Sonnet writes the code; Haiku scouts and checks diffs; Gemini gives optional reviews. See skill `build-loop`.
+- **Branch:** `t3/133-animation-realism` (worktree `t3-56915091-1111fad12b807514`), from `1.20.1` at `322841ee`. PR open into `1.20.1`, waiting for the user's in-game look.
+- **Release in progress: 2.2.0 "The Original Series".** Split again (user, 2026-12-26). 2.2.0 is everything merged so far plus SixSix (#135 part 4), the cut-in (#121) and aliens batch 2 (#119: Way Big, Blitzwolfer, Snare-oh, Frankenstrike).
+- **2.3.0 "Diagon":** Diagon (#122), Plumber missions (#123), Rustbucket (#124), alien polish (#128). It has to ship before 3.0.0 (Alien Force, from February 2027), because Alien X needs Diagon's DNA.
+- **Routing (2026-12-08):** Opus plans and reviews; Sonnet writes the code; Haiku scouts and checks diffs; Gemini gives optional reviews. See skill `build-loop`. Exception: the user asked for Opus to do the #133 animation work itself.
 - **Latest release:** 2.1.0 (2026-10-15). `publishCurseForge` reads `CURSEFORGE_TOKEN` from `~/.zshenv` (run through `zsh -c`); uploads need the `Client`/`Server` game versions.
-- **Client check:** 2.1.0 round-3 fixes and the fail-safe have had no in-game pass. NeoForge 1.20.1 is unverified.
+- **Client check:** nothing in 2.2.0 has had an in-game pass, and neither have the 2.1.0 round-3 fixes. NeoForge 1.20.1 is unverified.
 
 ## Done (newest first)
+
+### 2026-12-26: realistic motion for Vilgax and every mob (#133), branch `t3/133-animation-realism`
+
+- **Why it looked wrong:** the generator's preview mirrored yaw and roll compared with GeckoLib, so poses came out backwards in game. Walk clips also jumped when the speed changed, feet slid, strikes landed after the damage tick, a `hurt` clip cut attacks off, and nothing looked at its target.
+- **Clips:** all 13 creatures rebuilt in `tools/alien-gen/clips.py` on `motion.py` (planted feet through IK, weight shift, follow-through). `review.py` draws contact sheets, `test_motion.py` checks the exported JSON. The sign rule and the controllers are in `docs/assets.md`, "Creature motion".
+- **Models:** ten creatures were re-rigged (extra joints; Kraab's legs no longer fold inwards). Textures changed only for the Forever Knight, the prisoner and the cow.
+- **Java:** `entity/animation/` has `EntityClockController` (each mob runs on its own time, because GeckoLib's shared clock froze or skipped clips after a pause), `LocomotionController`, `ActionController` and `DeathCollapse`. `CreatureGeoModel` adds head tracking, lean and flinch; `CollapsingRenderer` replaces vanilla's tip-over for Vilgax, the Techadon, the knight, the warden and the prisoner.
+- **Behaviour change:** those five leave a body for 1.5 to 2 seconds, which can't be hit. No mob finishes an attack after dying any more. The cow has a `gallop` clip for when it panics.
+- **Same sign mistake elsewhere:** every alien's transformation flourish (arms went through the body), Four Arms' guard and clap, and the wiki's 3D viewer.
+- **Mutant bat (user, 2026-12-27):** spawns in every overworld cave (8 or more blocks below the surface), and still on the surface of dark forests and old-growth taigas. Not in the deep dark or mushroom fields. `MutantBatSpawns.livesAt` decides; the biome modifier now uses `#minecraft:is_overworld`.
+- **Checks:** `./gradlew build` passes; GameTests Forge 137, Fabric 131, all passing (three new ones: a killed Vilgax or Kraab does not land its attack, and Vilgax's body lasts for his collapse); `test_motion.py`, wiki build and links OK. A fresh Opus review found nine issues, all fixed and rechecked. No in-game look yet.
 
 ### 2026-12-09: Animo's mutants (#135 part 3), branch `t3/135-animo-mutants` (built on `t3/135-techadon`)
 
@@ -321,19 +333,19 @@ Read this first when you start, resume, or come back from a context compaction. 
 ## Next
 
 0. Wiki: boss previews (Vilgax, drone, Zs'Skayr, prisoner) as clips from `creatures.py`/`export_creatures.py`, same approach as `animate.py` (left out of #127).
-1. Aliens batch 1 (#118) through `build-loop`: Haiku scout, Opus character briefs, a Sonnet builder in a worktree, Haiku diff check, then Gemini review of each preview PNG.
-2. Four Arms moveset (#120), cut-in (#121), batch 2 (#119), Diagon (#122, with an Opus plan first), missions (#123), Rustbucket (#124).
-3. In-game check of the fail-safe and the 2.1.0 round-3 fixes on both loaders.
-4. Commit and open the PR into `1.20.1` when the user asks.
+1. In-game check of the new motion (#133) on both loaders, then the fail-safe and the 2.1.0 round-3 fixes.
+2. Merge the #133 PR once that look is fine.
+3. The rest of 2.2.0: SixSix (#135), cut-in (#121), aliens batch 2 (#119).
+4. 2.3.0: Diagon (#122, with an Opus plan first), missions (#123), Rustbucket (#124), alien polish (#128).
 
 ## Open questions
 
-- Which of the 2.3.0 Null Void research items (roadmap) to build.
+- Which of the old 2.3.0 Null Void research items (roadmap) to build.
 - Does the mod load on NeoForge 1.20.1?
 
 ## Gotchas
 
-- Build with JDK 21 and an in-repo Gradle home: `export JAVA_HOME="$(/usr/libexec/java_home -v 21)" GRADLE_USER_HOME="$PWD/.gradle/user-home"`. The default JDK 25 can't run Gradle 8.11.
+- Build with JDK 21 and an in-repo Gradle home: `export JAVA_HOME="$(/usr/libexec/java_home -v 21)" GRADLE_USER_HOME="$PWD/.gradle/user-home"`. A new worktree without a JDK 17 toolchain fails with `JvmVendorSpec IBM_SEMERU`: copy `jdks` and the caches from another worktree's `.gradle/user-home`.
 - `common` can't see Forge/Fabric classes. Vanilla equivalents: `TagKey.create` (not `BlockTags.create`); anonymous `RecipeType` (not `RecipeType.simple`); `inventoryTick` (not `onArmorTick`); subclass protected tool constructors (`ModTools`).
 - GeckoLib's Fabric build needs `com.eliotlash.mclib` from the GeckoLib Maven (allowed in `buildSrc/.../multiloader-common.gradle`).
 - Fabric's GameTest server refuses to start with zero tests.

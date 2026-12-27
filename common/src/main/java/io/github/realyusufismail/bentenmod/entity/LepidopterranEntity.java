@@ -16,6 +16,10 @@
 package io.github.realyusufismail.bentenmod.entity;
 
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
+import io.github.realyusufismail.bentenmod.entity.animation.ActionController;
+import io.github.realyusufismail.bentenmod.entity.animation.LocomotionController;
+import io.github.realyusufismail.bentenmod.entity.animation.LocomotionController.Gait;
+import java.util.Locale;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -37,13 +41,8 @@ import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
-
-import java.util.Locale;
 
 public class LepidopterranEntity extends Monster implements GeoEntity {
     private static final RawAnimation IDLE =
@@ -136,7 +135,7 @@ public class LepidopterranEntity extends Monster implements GeoEntity {
     @Override
     public void tick() {
         super.tick();
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide || isDeadOrDying()) {
             return;
         }
         if (this.spitCooldown > 0) {
@@ -255,27 +254,10 @@ public class LepidopterranEntity extends Monster implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "move", 5, this::movementAnimation)
-            .setAnimationSpeedHandler(LepidopterranEntity::locomotionSpeed));
-        controllers.add(new AnimationController<>(this, "attack", 2, state -> PlayState.STOP)
-            .triggerableAnim("bite", BITE)
+        controllers.add(new LocomotionController<>(this, "move", 5, IDLE,
+                Gait.inFlight(FLY, FLY_CLIP_SPEED)));
+        controllers.add(new ActionController<>(this, "attack", 2).triggerableAnim("bite", BITE)
             .triggerableAnim("spit", SPIT));
-    }
-
-    private static double speed(LepidopterranEntity bug) {
-        return bug.position().distanceTo(new Vec3(bug.xo, bug.yo, bug.zo));
-    }
-
-    private static double locomotionSpeed(LepidopterranEntity bug) {
-        double speed = speed(bug);
-        if (speed < 0.01) {
-            return 1.0;
-        }
-        return Math.max(0.8, Math.min(1.5, speed / FLY_CLIP_SPEED));
-    }
-
-    private PlayState movementAnimation(AnimationState<LepidopterranEntity> state) {
-        return state.setAndContinue(speed(this) < 0.03 ? IDLE : FLY);
     }
 
     @Override

@@ -17,8 +17,13 @@ package io.github.realyusufismail.bentenmod.entity;
 
 import io.github.realyusufismail.bentenmod.BenTenMod;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
-import net.minecraft.nbt.CompoundTag;
+import io.github.realyusufismail.bentenmod.entity.animation.ActionController;
+import io.github.realyusufismail.bentenmod.entity.animation.DeathCollapse;
+import io.github.realyusufismail.bentenmod.entity.animation.LocomotionController;
+import io.github.realyusufismail.bentenmod.entity.animation.LocomotionController.Gait;
+import java.util.Locale;
 import net.minecraft.ChatFormatting;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
@@ -26,6 +31,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.BossEvent.BossBarColor;
 import net.minecraft.world.BossEvent.BossBarOverlay;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Entity.RemovalReason;
 import net.minecraft.world.entity.EntityType;
@@ -40,18 +47,11 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
-
-import java.util.Locale;
 
 public class PrisonWardenEntity extends Monster implements GeoEntity {
     private static final RawAnimation IDLE =
@@ -62,10 +62,14 @@ public class PrisonWardenEntity extends Monster implements GeoEntity {
             RawAnimation.begin().thenPlay("animation.prison_warden.attack");
     private static final RawAnimation SUMMON =
             RawAnimation.begin().thenPlay("animation.prison_warden.summon");
+    private static final RawAnimation DEATH =
+            RawAnimation.begin().thenPlayAndHold("animation.prison_warden.death");
+    /** Length of the death clip. */
+    private static final int DEATH_TICKS = 30;
     private static final int SUMMON_INTERVAL = 20 * 20;
     private static final int MAX_PRISONERS = 4;
     /** Blocks per tick the walk clip was authored for (speed 0.24 * the 0.6 ground factor). */
-    private static final double WALK_CLIP_SPEED = 0.145;
+    private static final double WALK_CLIP_SPEED = 0.127;
     /** A swing may land a little beyond the distance that started it. */
     private static final double STRIKE_REACH_FACTOR = 1.44;
 
@@ -135,7 +139,7 @@ public class PrisonWardenEntity extends Monster implements GeoEntity {
     public void tick() {
         super.tick();
         this.bossEvent.setProgress(getHealth() / getMaxHealth());
-        if (this.level().isClientSide || !(this.level() instanceof ServerLevel serverLevel)) {
+        if (isDeadOrDying() || !(this.level() instanceof ServerLevel serverLevel)) {
             return;
         }
         if (!this.firstSightLineSpoken) {
@@ -286,27 +290,22 @@ public class PrisonWardenEntity extends Monster implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "move", 6, this::movementAnimation)
-            .setAnimationSpeedHandler(PrisonWardenEntity::locomotionSpeed));
-        controllers.add(new AnimationController<>(this, "attack", 3, state -> PlayState.STOP)
-            .triggerableAnim("attack", ATTACK)
+        controllers.add(new LocomotionController<>(this, "move", 6, IDLE,
+                Gait.onFoot(WALK, WALK_CLIP_SPEED)));
+        controllers.add(new ActionController<>(this, "attack", 3).triggerableAnim("attack", ATTACK)
             .triggerableAnim("summon", SUMMON));
+        controllers.add(DeathCollapse.controller(this, 3, DEATH));
     }
 
-    private static double horizontalSpeed(PrisonWardenEntity warden) {
-        return Math.hypot(warden.getX() - warden.xo, warden.getZ() - warden.zo);
+    @Override
+    protected void tickDeath() {
+        DeathCollapse.tick(this, DEATH_TICKS);
     }
 
-    private static double locomotionSpeed(PrisonWardenEntity warden) {
-        double speed = horizontalSpeed(warden);
-        if (speed < 0.01) {
-            return 1.0;
-        }
-        return Math.max(0.5, Math.min(2.0, speed / WALK_CLIP_SPEED));
-    }
-
-    private PlayState movementAnimation(AnimationState<PrisonWardenEntity> state) {
-        return state.setAndContinue(horizontalSpeed(this) < 0.01 ? IDLE : WALK);
+    /** The falling body must not soak up swings meant for whoever is behind it. */
+    @Override
+    public boolean isPickable() {
+        return super.isPickable() && !isDeadOrDying();
     }
 
     @Override

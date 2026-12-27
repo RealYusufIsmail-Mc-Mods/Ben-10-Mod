@@ -16,6 +16,10 @@
 package io.github.realyusufismail.bentenmod.entity;
 
 import io.github.realyusufismail.bentenmod.BenTenMod;
+import io.github.realyusufismail.bentenmod.entity.animation.ActionController;
+import io.github.realyusufismail.bentenmod.entity.animation.DeathCollapse;
+import io.github.realyusufismail.bentenmod.entity.animation.LocomotionController;
+import io.github.realyusufismail.bentenmod.entity.animation.LocomotionController.Gait;
 import java.util.Locale;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -51,10 +55,7 @@ import org.joml.Vector3f;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
@@ -71,11 +72,13 @@ public class TechadonEntity extends Monster implements GeoEntity {
             RawAnimation.begin().thenPlay("animation.techadon.cannon");
     private static final RawAnimation STOMP =
             RawAnimation.begin().thenPlay("animation.techadon.stomp");
-    private static final RawAnimation HURT =
-            RawAnimation.begin().thenPlay("animation.techadon.hurt");
+    private static final RawAnimation DEATH =
+            RawAnimation.begin().thenPlayAndHold("animation.techadon.death");
+    /** Length of the death clip. */
+    private static final int DEATH_TICKS = 40;
 
     /** Blocks per tick the walk clip was authored for (speed 0.2 * the 0.6 ground factor). */
-    private static final double WALK_CLIP_SPEED = 0.12;
+    private static final double WALK_CLIP_SPEED = 0.088;
 
     /** Energy bolt damage (the bolt's base damage times its speed, rounded up). */
     public static final double CANNON_DAMAGE = 8.0;
@@ -121,7 +124,6 @@ public class TechadonEntity extends Monster implements GeoEntity {
     private int attackTicks;
     private int cannonCooldown = 40;
     private int stompCooldown;
-    private int hurtAnimCooldown;
 
     public TechadonEntity(EntityType<? extends TechadonEntity> type, Level level) {
         super(type, level);
@@ -160,8 +162,8 @@ public class TechadonEntity extends Monster implements GeoEntity {
         }
         this.bossEvent
             .setProgress(this.getMaxHealth() <= 0 ? 0 : this.getHealth() / this.getMaxHealth());
-        if (this.hurtAnimCooldown > 0) {
-            this.hurtAnimCooldown--;
+        if (isDeadOrDying()) {
+            return;
         }
         tickAttack();
         if (isAttacking()) {
@@ -191,29 +193,22 @@ public class TechadonEntity extends Monster implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "move", 5, this::movementAnimation)
-            .setAnimationSpeedHandler(TechadonEntity::locomotionSpeed));
-        controllers.add(new AnimationController<>(this, "reaction", 1, state -> PlayState.STOP)
-            .triggerableAnim("hurt", HURT));
-        controllers.add(new AnimationController<>(this, "attack", 2, state -> PlayState.STOP)
-            .triggerableAnim("cannon", CANNON)
+        controllers.add(new LocomotionController<>(this, "move", 5, IDLE,
+                Gait.onFoot(WALK, WALK_CLIP_SPEED)));
+        controllers.add(new ActionController<>(this, "attack", 2).triggerableAnim("cannon", CANNON)
             .triggerableAnim("stomp", STOMP));
+        controllers.add(DeathCollapse.controller(this, 2, DEATH));
     }
 
-    private static double horizontalSpeed(TechadonEntity robot) {
-        return Math.hypot(robot.getX() - robot.xo, robot.getZ() - robot.zo);
+    @Override
+    protected void tickDeath() {
+        DeathCollapse.tick(this, DEATH_TICKS);
     }
 
-    private static double locomotionSpeed(TechadonEntity robot) {
-        double speed = horizontalSpeed(robot);
-        if (speed < 0.01) {
-            return 1.0;
-        }
-        return Math.max(0.5, Math.min(2.0, speed / WALK_CLIP_SPEED));
-    }
-
-    private PlayState movementAnimation(AnimationState<TechadonEntity> state) {
-        return state.setAndContinue(horizontalSpeed(this) < 0.01 ? IDLE : WALK);
+    /** The falling body must not soak up swings meant for whoever is behind it. */
+    @Override
+    public boolean isPickable() {
+        return super.isPickable() && !isDeadOrDying();
     }
 
     // ------------------------------------------------------------------ attacks
@@ -371,16 +366,6 @@ public class TechadonEntity extends Monster implements GeoEntity {
     }
 
     // ------------------------------------------------------------------ boss bar and reactions
-
-    @Override
-    public boolean hurt(DamageSource source, float amount) {
-        boolean hurt = super.hurt(source, amount);
-        if (hurt && !this.level().isClientSide && !isAttacking() && this.hurtAnimCooldown == 0) {
-            this.hurtAnimCooldown = 10;
-            triggerAnim("reaction", "hurt");
-        }
-        return hurt;
-    }
 
     @Override
     public void startSeenByPlayer(ServerPlayer player) {

@@ -136,8 +136,8 @@ public class ModWorldGenerationProvider extends DatapackBuiltinEntriesProvider {
     }
 
     /**
-     * Animo's mutants: frogs in swamps, bats in dark forests, old-growth taigas and caves. Fabric
-     * does the same in BenTenModFabric.
+     * Animo's mutants: frogs in swamps, bats in every overworld biome's caves. Fabric does the same
+     * in BenTenModFabric.
      */
     private static void addMutantSpawns(BootstapContext<BiomeModifier> context) {
         var biomeLookup = context.lookup(Registries.BIOME);
@@ -152,8 +152,8 @@ public class ModWorldGenerationProvider extends DatapackBuiltinEntriesProvider {
         context.register(
                 ResourceKey.create(ForgeRegistries.Keys.BIOME_MODIFIERS,
                         BenTenMod.getModIdAndName("add_mutant_bat_spawns")),
-                ForgeBiomeModifiers.AddSpawnsBiomeModifier.singleSpawn(HolderSet
-                    .direct(MutantBatSpawns.BIOMES.stream().map(biomeLookup::getOrThrow).toList()),
+                ForgeBiomeModifiers.AddSpawnsBiomeModifier.singleSpawn(
+                        biomeLookup.getOrThrow(MutantBatSpawns.BIOMES),
                         new MobSpawnSettings.SpawnerData(EntityTypesInit.MUTANT_BAT.get(),
                                 MutantBatSpawns.WEIGHT, MutantBatSpawns.MIN_GROUP,
                                 MutantBatSpawns.MAX_GROUP)));

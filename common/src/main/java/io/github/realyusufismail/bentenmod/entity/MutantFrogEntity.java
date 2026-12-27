@@ -15,6 +15,9 @@
  */
 package io.github.realyusufismail.bentenmod.entity;
 
+import io.github.realyusufismail.bentenmod.entity.animation.ActionController;
+import io.github.realyusufismail.bentenmod.entity.animation.LocomotionController;
+import io.github.realyusufismail.bentenmod.entity.animation.LocomotionController.Gait;
 import java.util.Locale;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -40,10 +43,7 @@ import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
@@ -61,8 +61,6 @@ public class MutantFrogEntity extends Monster implements GeoEntity {
             RawAnimation.begin().thenPlay("animation.mutant_frog.leap");
     private static final RawAnimation TONGUE =
             RawAnimation.begin().thenPlay("animation.mutant_frog.tongue");
-    private static final RawAnimation HURT =
-            RawAnimation.begin().thenPlay("animation.mutant_frog.hurt");
 
     /** Blocks per tick over a whole hop cycle (about 1.7 blocks every 12 ticks). */
     private static final double HOP_CLIP_SPEED = 0.14;
@@ -162,7 +160,7 @@ public class MutantFrogEntity extends Monster implements GeoEntity {
     @Override
     public void tick() {
         super.tick();
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide || isDeadOrDying()) {
             return;
         }
         if (this.leapCooldown > 0) {
@@ -195,29 +193,11 @@ public class MutantFrogEntity extends Monster implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "move", 5, this::movementAnimation)
-            .setAnimationSpeedHandler(MutantFrogEntity::locomotionSpeed));
-        controllers.add(new AnimationController<>(this, "reaction", 1, state -> PlayState.STOP)
-            .triggerableAnim("hurt", HURT));
-        controllers.add(new AnimationController<>(this, "attack", 2, state -> PlayState.STOP)
-            .triggerableAnim("leap", LEAP)
+        controllers
+            .add(new LocomotionController<>(this, "move", 5, IDLE, Gait.timed(HOP, HOP_CLIP_SPEED))
+                .restartAtTakeOff());
+        controllers.add(new ActionController<>(this, "attack", 2).triggerableAnim("leap", LEAP)
             .triggerableAnim("tongue", TONGUE));
-    }
-
-    private static double horizontalSpeed(MutantFrogEntity frog) {
-        return Math.hypot(frog.getX() - frog.xo, frog.getZ() - frog.zo);
-    }
-
-    private static double locomotionSpeed(MutantFrogEntity frog) {
-        double speed = horizontalSpeed(frog);
-        if (speed < 0.01) {
-            return 1.0;
-        }
-        return Math.max(0.7, Math.min(1.5, speed / HOP_CLIP_SPEED));
-    }
-
-    private PlayState movementAnimation(AnimationState<MutantFrogEntity> state) {
-        return state.setAndContinue(horizontalSpeed(this) < 0.02 ? IDLE : HOP);
     }
 
     // ------------------------------------------------------------------ attacks
@@ -379,15 +359,6 @@ public class MutantFrogEntity extends Monster implements GeoEntity {
             target.hasImpulse = true;
             target.hurtMarked = true;
         }
-    }
-
-    @Override
-    public boolean hurt(DamageSource source, float amount) {
-        boolean hurt = super.hurt(source, amount);
-        if (hurt && !this.level().isClientSide && !isAttacking()) {
-            triggerAnim("reaction", "hurt");
-        }
-        return hurt;
     }
 
     @Override

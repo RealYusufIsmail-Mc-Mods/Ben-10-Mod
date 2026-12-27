@@ -9,8 +9,8 @@ Writes, per alien, into out/anim/ (gitignored):
   <id>_poster.png, <id>_turntable.webp, <id>_idle.webp, <id>_walk.webp, <id>_<special>.webp
 and out/anim/manifest.json, which tools/wiki/build.py reads.
 
-Rotation signs: the geo is exported with X negated for Bedrock, and GeckoLib applies X as the
-negative of a maths rotation, so the engine pose is (-rx, ry, -rz) for a clip value (rx, ry, rz).
+Rotation signs: GeckoLib 4.8.4 negates X and Y when it reads a clip and keeps Z (BakedAnimationsAdapter),
+and undoes the X mirror of the geo file, so the engine pose is (-rx, -ry, rz) for a clip value (rx, ry, rz).
 Clips shorter than ~0.5 s (run, roll, combo punches) are time-stretched so 12.5 fps can show them.
 """
 import json
@@ -65,26 +65,27 @@ def _channel(kfs, t, wrap):
 
 def sample(clip, t, loop):
     """Engine pose for a clip at time t. Looping clips wrap each channel on its own last keyframe."""
-    pose, pos = {}, {}
+    pose, pos, scl = {}, {}, {}
     for bone, ch in clip["bones"].items():
-        if bone == "root":
-            continue
         if "rotation" in ch:
             rx, ry, rz = _channel(ch["rotation"], t, loop)
-            pose[bone] = (-rx, ry, -rz)
+            pose[bone] = (-rx, -ry, rz)
         if "position" in ch:
             px, py, pz = _channel(ch["position"], t, loop)
             pos[bone] = (-px, py, pz)
+        if "scale" in ch:
+            scl[bone] = tuple(_channel(ch["scale"], t, loop))
     pose["_pos"] = pos
+    pose["_scl"] = scl
     return pose
 
 
 def merge(*poses):
-    out = {"_pos": {}}
+    out = {"_pos": {}, "_scl": {}}
     for p in poses:
         for k, v in p.items():
-            if k == "_pos":
-                out["_pos"].update(v)
+            if k in ("_pos", "_scl"):
+                out[k].update(v)
             else:
                 out[k] = v
     return out

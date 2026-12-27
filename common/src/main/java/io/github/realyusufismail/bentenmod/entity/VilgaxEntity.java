@@ -17,6 +17,11 @@ package io.github.realyusufismail.bentenmod.entity;
 
 import io.github.realyusufismail.bentenmod.BenTenMod;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
+import io.github.realyusufismail.bentenmod.entity.animation.ActionController;
+import io.github.realyusufismail.bentenmod.entity.animation.DeathCollapse;
+import io.github.realyusufismail.bentenmod.entity.animation.LocomotionController;
+import io.github.realyusufismail.bentenmod.entity.animation.LocomotionController.Gait;
+import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -30,8 +35,8 @@ import net.minecraft.world.BossEvent.BossBarOverlay;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Entity.RemovalReason;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -39,17 +44,13 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.ChatFormatting;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 public class VilgaxEntity extends Monster implements GeoEntity {
@@ -63,7 +64,10 @@ public class VilgaxEntity extends Monster implements GeoEntity {
     private static final RawAnimation SLAM = RawAnimation.begin().thenPlay("animation.vilgax.slam");
     private static final RawAnimation SUMMON =
             RawAnimation.begin().thenPlay("animation.vilgax.summon");
-    private static final RawAnimation HURT = RawAnimation.begin().thenPlay("animation.vilgax.hurt");
+    private static final RawAnimation DEATH =
+            RawAnimation.begin().thenPlayAndHold("animation.vilgax.death");
+    /** Length of the death clip. */
+    private static final int DEATH_TICKS = 40;
 
     /**
      * Blocks per tick the walk and run clips were authored for (measured in a GameTest: 0.17 in
@@ -71,8 +75,6 @@ public class VilgaxEntity extends Monster implements GeoEntity {
      */
     private static final double WALK_CLIP_SPEED = 0.17;
     private static final double RUN_CLIP_SPEED = 0.24;
-    /** Above this horizontal speed (blocks per tick) the run clip replaces the walk clip. */
-    private static final double RUN_THRESHOLD = 0.2;
 
     /** Gap between the two hitboxes that starts a melee swing, and that still lets it land. */
     public static final double MELEE_START_REACH = 2.6;
@@ -107,7 +109,6 @@ public class VilgaxEntity extends Monster implements GeoEntity {
     private AttackKind attackKind = AttackKind.NONE;
     private int attackTicks;
     private int meleeCooldown;
-    private int hurtAnimCooldown;
     private int slamCooldown = 160;
     private int summonCooldown = 300;
     private int beaconSummonDelay;
@@ -148,37 +149,23 @@ public class VilgaxEntity extends Monster implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        // Locomotion: idle, walk or run by real speed; the clip speed follows that speed.
-        controllers.add(new AnimationController<>(this, "move", 6, this::movementAnimation)
-            .setAnimationSpeedHandler(VilgaxEntity::locomotionSpeed));
-        // Attacks are triggered from the server (GeckoLib syncs them) and layer over locomotion.
-        controllers.add(new AnimationController<>(this, "attack", 3, state -> PlayState.STOP)
-            .triggerableAnim("melee", MELEE)
+        controllers.add(new LocomotionController<>(this, "move", 6, IDLE,
+                Gait.onFoot(WALK, WALK_CLIP_SPEED), Gait.onFoot(RUN, RUN_CLIP_SPEED)));
+        controllers.add(new ActionController<>(this, "attack", 3).triggerableAnim("melee", MELEE)
             .triggerableAnim("slam", SLAM)
             .triggerableAnim("summon", SUMMON));
-        controllers.add(new AnimationController<>(this, "reaction", 0, state -> PlayState.STOP)
-            .triggerableAnim("hurt", HURT));
+        controllers.add(DeathCollapse.controller(this, 3, DEATH));
     }
 
-    private static double horizontalSpeed(VilgaxEntity vilgax) {
-        return Math.hypot(vilgax.getX() - vilgax.xo, vilgax.getZ() - vilgax.zo);
+    @Override
+    protected void tickDeath() {
+        DeathCollapse.tick(this, DEATH_TICKS);
     }
 
-    private static double locomotionSpeed(VilgaxEntity vilgax) {
-        double speed = horizontalSpeed(vilgax);
-        if (speed < 0.01) {
-            return 1.0;
-        }
-        double nominal = speed > RUN_THRESHOLD ? RUN_CLIP_SPEED : WALK_CLIP_SPEED;
-        return Math.max(0.5, Math.min(2.0, speed / nominal));
-    }
-
-    private PlayState movementAnimation(AnimationState<VilgaxEntity> state) {
-        double speed = horizontalSpeed(this);
-        if (speed < 0.01) {
-            return state.setAndContinue(IDLE);
-        }
-        return state.setAndContinue(speed > RUN_THRESHOLD ? RUN : WALK);
+    /** The falling body must not soak up swings meant for whoever is behind it. */
+    @Override
+    public boolean isPickable() {
+        return super.isPickable() && !isDeadOrDying();
     }
 
     @Override
@@ -202,6 +189,10 @@ public class VilgaxEntity extends Monster implements GeoEntity {
     public void tick() {
         super.tick();
         if (this.level().isClientSide) {
+            return;
+        }
+        this.bossEvent.setProgress(this.getHealth() / this.getMaxHealth());
+        if (isDeadOrDying()) {
             return;
         }
 
@@ -232,10 +223,6 @@ public class VilgaxEntity extends Monster implements GeoEntity {
         if (!this.lowHealthLineSpoken && getHealth() <= getMaxHealth() * 0.15F) {
             this.lowHealthLineSpoken =
                     BossChatter.sayVariant(this, ChatFormatting.DARK_RED, "vilgax.desperate", 2);
-        }
-        this.bossEvent.setProgress(this.getHealth() / this.getMaxHealth());
-        if (this.hurtAnimCooldown > 0) {
-            this.hurtAnimCooldown--;
         }
         if (getPhase() == 1) {
             if (this.slamCooldown > 0) {
@@ -438,17 +425,6 @@ public class VilgaxEntity extends Monster implements GeoEntity {
             BossChatter.sayVariant(this, ChatFormatting.DARK_RED, "vilgax.player_kill", 2);
         }
         return hit;
-    }
-
-    @Override
-    public boolean hurt(DamageSource source, float amount) {
-        boolean hurt = super.hurt(source, amount);
-        if (hurt && !this.level().isClientSide && this.hurtAnimCooldown <= 0
-                && this.beaconSummonDelay <= 0) {
-            this.hurtAnimCooldown = 12;
-            triggerAnim("reaction", "hurt");
-        }
-        return hurt;
     }
 
     @Override

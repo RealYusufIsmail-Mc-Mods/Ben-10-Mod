@@ -1335,7 +1335,7 @@ class WikiBuilder:
 <section class="content-section casing casing-pad" data-entity-id="bentenmod:mutant_bat">
   <h2 class="section-heading">Mutant Bat</h2>
   <p class="article-copy">One of Animo's mutants: a big bat with leathery purple wings, glowing eyes and a tech implant. It flies, has {self.java_attribute(bat_source, "MAX_HEALTH"):g} health, and has two attacks with a wind-up. The <strong>swoop</strong> hovers for 0.5 seconds, then dives for {self.java_attribute(bat_source, "ATTACK_DAMAGE"):g} damage if you are in reach. The <strong>screech</strong> is a sonic attack: after a 0.7 second wind-up, every player within 6 blocks gets Slowness I for 3 seconds. Keep moving, and put distance between you and the bat when its jaw opens.</p>
-  <p class="article-copy"><strong>Drops:</strong> {escaped(self.boss_drop_text(bat_drops))}. The Animo Mutagen is a rare drop of about 6 percent.<br><strong>Find it:</strong> at night in groups of {bat_spawn['minCount']} to {bat_spawn['maxCount']} in {escaped(biome_list(bat_modifier))}. The cave biomes (lush caves and dripstone caves) are underground, and the deep dark is left out. The Mutant Bat Spawn Egg is in the creative tab.</p>
+  <p class="article-copy"><strong>Drops:</strong> {escaped(self.boss_drop_text(bat_drops))}. The Animo Mutagen is a rare drop of about 6 percent.<br><strong>Find it:</strong> in groups of {bat_spawn['minCount']} to {bat_spawn['maxCount']} in caves all over the overworld, and at night on the surface of dark forests and old-growth taigas. It stays out of the deep dark and mushroom fields. The Mutant Bat Spawn Egg is in the creative tab.</p>
 </section>'''
 
     def render_advancements(self) -> str:

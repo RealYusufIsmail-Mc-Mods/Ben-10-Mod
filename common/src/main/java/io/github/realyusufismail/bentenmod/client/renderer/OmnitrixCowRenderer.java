@@ -17,19 +17,15 @@ package io.github.realyusufismail.bentenmod.client.renderer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import io.github.realyusufismail.bentenmod.BenTenMod;
 import io.github.realyusufismail.bentenmod.entity.OmnitrixCowEntity;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
-import software.bernie.geckolib.model.DefaultedEntityGeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
 public class OmnitrixCowRenderer extends GeoEntityRenderer<OmnitrixCowEntity> {
     public OmnitrixCowRenderer(EntityRendererProvider.Context context) {
-        super(context, new DefaultedEntityGeoModel<>(
-                new ResourceLocation(BenTenMod.MOD_ID, "omnitrix_cow")));
+        super(context, new CreatureGeoModel<>("omnitrix_cow", "head", null, 45.0F, 35.0F, 8.0F));
         this.shadowRadius = 0.5F;
     }
 

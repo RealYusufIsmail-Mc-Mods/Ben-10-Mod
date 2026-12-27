@@ -4,7 +4,7 @@
  * Reads the mod's own assets (Bedrock geo, texture, glow mask, GeckoLib animation JSON) and draws them with three.js.
  * Conventions follow tools/alien-gen so the result matches the WebP clips:
  *   - geo x is negated (Bedrock mirrors X), so the model is built in "engine" coordinates: x = -geo x.
- *   - bone pose is applied about the bone pivot as rotation Z*Y*X of (-rx, ry, -rz), position (-px, py, pz).
+ *   - bone pose is applied about the bone pivot as rotation Z*Y*X of (-rx, -ry, rz), position (-px, py, pz).
  *   - per-face uv is {uv:[u,v], uv_size:[w,h]}: corner (a,b) of a face samples (u + a*w, v + b*h); negative sizes flip.
  *     Box uv ([u,v] with optional mirror) is supported too, but the shipped aliens only use per-face uv.
  *
@@ -143,7 +143,7 @@
         pivot,
         parent: bone.parent,
         rest: { x: 0, y: 0, z: 0 },
-        baseRotation: [-rotation[0], rotation[1], -rotation[2]],
+        baseRotation: [-rotation[0], -rotation[1], rotation[2]],
       });
       for (const cube of bone.cubes || []) {
         const built = cubeGeometry(cube, pivot, texW, texH, bone.mirror);
@@ -154,7 +154,7 @@
           const cp = cube.pivot || [0, 0, 0];
           const wrapper = new THREE.Group();
           wrapper.position.set(-cp[0] - pivot[0], cp[1] - pivot[1], cp[2] - pivot[2]);
-          wrapper.rotation.set(-cube.rotation[0] * DEG, cube.rotation[1] * DEG, -cube.rotation[2] * DEG, "ZYX");
+          wrapper.rotation.set(-cube.rotation[0] * DEG, -cube.rotation[1] * DEG, cube.rotation[2] * DEG, "ZYX");
           mesh.position.set(-wrapper.position.x, -wrapper.position.y, -wrapper.position.z);
           wrapper.add(mesh);
           group.add(wrapper);
@@ -260,8 +260,8 @@
       }
       bone.group.rotation.set(
         (bone.baseRotation[0] - rx) * DEG,
-        (bone.baseRotation[1] + ry) * DEG,
-        (bone.baseRotation[2] - rz) * DEG,
+        (bone.baseRotation[1] - ry) * DEG,
+        (bone.baseRotation[2] + rz) * DEG,
         "ZYX"
       );
       bone.group.position.set(bone.rest.x - px, bone.rest.y + py, bone.rest.z + pz);

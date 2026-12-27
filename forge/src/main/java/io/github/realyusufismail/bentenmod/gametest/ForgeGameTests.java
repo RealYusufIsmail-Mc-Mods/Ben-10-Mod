@@ -201,6 +201,21 @@ public class ForgeGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void deadVilgaxDropsItsSwing(GameTestHelper helper) {
+        GameTestChecks.deadVilgaxDropsItsSwing(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void deadKraabDropsItsClaw(GameTestHelper helper) {
+        GameTestChecks.deadKraabDropsItsClaw(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void vilgaxBodyLastsForItsCollapse(GameTestHelper helper) {
+        GameTestChecks.vilgaxBodyLastsForItsCollapse(helper);
+    }
+
+    @GameTest(template = "empty")
     public static void vilgaxMeleeDamagesOnlyAfterWindUp(GameTestHelper helper) {
         GameTestChecks.vilgaxMeleeDamagesOnlyAfterWindUp(helper);
     }

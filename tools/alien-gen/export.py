@@ -122,9 +122,9 @@ def roll_animation(m):
 def fourarms_animations(m):
     """Four Arms' moveset clips: four combo punches, the haymaker, the guard stance and the clap.
 
-    Rotation X is negative to swing an arm forward (as in `attack`). For Y, a negative value swings
-    a forward-pointing arm toward the player's left, which is the +x side where `right_arm` and
-    `right_arm_lower` sit, so crossing the right pair inward is a positive Y. Unverified in game."""
+    Rotation X is negative to swing an arm forward (as in `attack`). A positive Y turns to the
+    alien's right (+x, the side `right_arm` is on), so a forward-pointing right arm crosses the
+    chest with a negative Y. See the sign rule in motion.py."""
     if m.name != "fourarms":
         return {}
     b = set(m.bones)
@@ -154,17 +154,19 @@ def fourarms_animations(m):
     clips["haymaker"] = {"animation_length": 0.6, "bones": hay}
     # guard: lower arms crossed over the chest, body hunched a little; upper arms stay free
     guard = {}
-    for arm, side in (("right_arm_lower", 1), ("left_arm_lower", -1)):
-        pose = (-80, 55 * side, 0)
-        guard[arm] = {"rotation": kf((0, pose), (0.5, pose), (1.0, pose))}
+    # there is no elbow to bend, so the arms move forward to clear the chest, one in front of the other
+    for arm, side, lift, out in (("right_arm_lower", 1, -112, -9), ("left_arm_lower", -1, -92, -5)):
+        pose, braced = (lift, -50 * side, 0), (lift - 3, -50 * side, 0)
+        guard[arm] = {"rotation": kf((0, pose), (0.5, braced), (1.0, pose)),
+                      "position": kf((0, (0, 0, out)), (1.0, (0, 0, out)))}
     guard["body"] = {"rotation": kf((0, (8, 0, 0)), (1.0, (8, 0, 0)))}
     clips["guard"] = {"loop": True, "animation_length": 1.0, "bones": guard}
     # clap: all four hands swing out, then slam together in front
     clap = {}
     for arm, side in (("right_arm", 1), ("right_arm_lower", 1), ("left_arm", -1),
                       ("left_arm_lower", -1)):
-        clap[arm] = {"rotation": kf((0, (-60, -35 * side, 0)), (0.2, (-85, 30 * side, 0)),
-                                    (0.32, (-85, 30 * side, 0)), (0.5, (0, 0, 0)))}
+        clap[arm] = {"rotation": kf((0, (-60, 35 * side, 0)), (0.2, (-85, -30 * side, 0)),
+                                    (0.32, (-85, -30 * side, 0)), (0.5, (0, 0, 0)))}
     clap["body"] = {"rotation": kf((0, (-6, 0, 0)), (0.2, (10, 0, 0)), (0.5, (0, 0, 0)))}
     clips["clap"] = {"animation_length": 0.5, "bones": clap}
     return {f"animation.fourarms.{k}": {**v, "bones": {bn: bv for bn, bv in v["bones"].items() if bn in b}}
@@ -208,7 +210,7 @@ def animations(m):
     }
     for arm, s in (("right_arm", 1), ("left_arm", -1)):
         if arm in b:
-            transform[arm] = {"rotation": kf((0, (0, 0, 0)), (0.45, (0, 0, -55 * s)), (0.9, (0, 0, 0)))}
+            transform[arm] = {"rotation": kf((0, (0, 0, 0)), (0.45, (0, 0, 55 * s)), (0.9, (0, 0, 0)))}
     if "head" in b:
         transform["head"] = {"rotation": kf((0.35, (0, 0, 0)), (0.55, (-15, 0, 0)), (0.9, (0, 0, 0)))}
 

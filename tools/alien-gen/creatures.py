@@ -65,15 +65,16 @@ def vilgax():
                         ("left_forearm", (-12.6, 27.6, 0), "left_arm"),
                         ("right_leg", (5.0, 21, 0), "pelvis"), ("left_leg", (-5.0, 21, 0), "pelvis"),
                         ("right_shin", (5.0, 11.5, 0), "right_leg"),
-                        ("left_shin", (-5.0, 11.5, 0), "left_leg")):
+                        ("left_shin", (-5.0, 11.5, 0), "left_leg"),
+                        ("right_foot", (5.0, 4.4, 0), "right_shin"), ("left_foot", (-5.0, 4.4, 0), "left_shin")):
         m.bone(b, piv, par)
     # legs: thigh in dark trousers with a red knee plate, black greave, heavy boot
     m.sym("right_leg", "left_leg", (0.4, 11.5, -4.4), (9.2, 9.6, 8.8), cloth)
     m.sym("right_leg", "left_leg", (0.8, 9.6, -5.3), (8.4, 3.6, 1.0), red)  # knee plate
     m.sym("right_shin", "left_shin", (0.6, 4.2, -4.6), (8.8, 7.4, 9.2), black)  # greave
     m.sym("right_shin", "left_shin", (1.8, 4.6, -5.0), (6.4, 0.9, 0.4), red, ao=False)
-    m.sym("right_shin", "left_shin", (0.0, 0, -7.0), (9.8, 4.4, 13.0), black)  # boot
-    m.sym("right_shin", "left_shin", (0.8, 3.4, -7.1), (8.2, 0.9, 0.2), red, ao=False)
+    m.sym("right_foot", "left_foot", (0.0, 0, -7.0), (9.8, 4.4, 13.0), black)  # boot
+    m.sym("right_foot", "left_foot", (0.8, 3.4, -7.1), (8.2, 0.9, 0.2), red, ao=False)
     # pelvis: belt, buckle and side hip plates
     m.box("pelvis", (-10.2, 20.2, -5.2), (20.4, 4.4, 10.4), black)
     buckle = m.box("pelvis", (-2.8, 20.6, -5.9), (5.6, 3.6, 0.8), red)
@@ -179,18 +180,22 @@ def zs_skayr():
                         ("tail", (0, 22, 0), "body"),
                         ("right_arm", (6.0, 34, 0), "body"), ("left_arm", (-6.0, 34, 0), "body"),
                         ("chains", (0, 30, -3.0), "body"),
-                        ("cloak", (0, 21.5, 0), "tail"), ("shawl", (0, 32.4, 0), "body")):
+                        ("tail_b", (0, 14.2, 0), "tail"), ("tail_c", (0, 8.2, 0), "tail_b"),
+                        ("tail_d", (0, 3.8, 0), "tail_c"),
+                        ("right_links", (7.25, 18.0, 0), "right_arm"), ("left_links", (-7.15, 18.0, 0), "left_arm"),
+                        ("cloak_front", (0, 21.5, -3.0), "body"), ("cloak_back", (0, 21.5, 2.8), "body"),
+                        ("shawl", (0, 32.4, 0), "body")):
         m.bone(b, piv, par)
     # tapering ghost tail instead of legs
     m.box("tail", (-4.4, 14, -2.6), (8.8, 8.2, 5.2), pale)
-    m.box("tail", (-3.4, 8, -2.2), (6.8, 6.4, 4.4), pale)
-    m.box("tail", (-2.4, 3.5, -1.6), (4.8, 5.0, 3.2), pale)
-    m.box("tail", (-1.2, 0, -0.9), (2.4, 4.0, 1.8), pale)
+    m.box("tail_b", (-3.4, 8, -2.2), (6.8, 6.4, 4.4), pale)
+    m.box("tail_c", (-2.4, 3.5, -1.6), (4.8, 5.0, 3.2), pale)
+    m.box("tail_d", (-1.2, 0, -0.9), (2.4, 4.0, 1.8), pale)
     # tattered cloak strips hanging at different lengths
     for x, bot, w in ((-4.8, 8.0, 1.4), (-0.7, 5.0, 1.4), (3.4, 9.0, 1.4)):
-        m.box("cloak", (x, bot, -3.3), (w, 21.5 - bot, 0.7), cloak)
+        m.box("cloak_front", (x, bot, -3.3), (w, 21.5 - bot, 0.7), cloak)
     for x, bot in ((-4.6, 4.0), (-2.0, 1.0), (0.6, 5.0), (3.0, 2.5)):
-        m.box("cloak", (x, bot, 2.4), (2.4, 21.5 - bot, 0.7), cloak)
+        m.box("cloak_back", (x, bot, 2.4), (2.4, 21.5 - bot, 0.7), cloak)
     # torso, wrapped in dark bands
     torso = m.box("body", (-5.0, 22, -2.8), (10, 13.5, 5.6), pale)
     for f in ("north", "south"):
@@ -227,7 +232,7 @@ def zs_skayr():
             m.box(b, (x + 0.2 + i * 1.0, 17.6, -1.0), (0.6, 2.6, 0.6), black)  # claws
         cx = x + 1.2
         for i in range(5):
-            m.box(b, (cx, 18.0 - i * 2.4 - 2.2, -0.5 + (0.6 if i % 2 else 0)), (0.9, 1.8, 0.9), steel)
+            m.box(b.replace("_arm", "_links"), (cx, 18.0 - i * 2.4 - 2.2, -0.5 + (0.6 if i % 2 else 0)), (0.9, 1.8, 0.9), steel)
     # chains looped across the chest from shoulder to belt
     for i in range(7):
         m.box("chains", (-4.2 + i * 1.3, 29.0 - i * 1.4 + (0.7 if i % 2 else 0), -3.3), (1.0, 1.0, 0.8), steel)
@@ -243,17 +248,19 @@ def null_void_prisoner():
     orange = metal("e0701a", 0.9, 93)
     rags = flat("3b2f45", 0.1)
     dark = flat("1d1a22", 0.04)
-    for b, piv, par in (("body", (0, 13, 0), "root"), ("head", (0, 24, -2), "body"),
+    for b, piv, par in (("pelvis", (0, 13, 0), "root"), ("body", (0, 13, 0), "pelvis"), ("head", (0, 24, -2), "body"),
                         ("right_arm", (4.4, 23, -2.0), "body"), ("left_arm", (-4.4, 23, -2.0), "body"),
-                        ("right_leg", (2.0, 13, 0), "root"), ("left_leg", (-2.0, 13, 0), "root"),
+                        ("right_leg", (2.0, 13, 0), "pelvis"), ("left_leg", (-2.0, 13, 0), "pelvis"),
+                        ("right_shin", (2.0, 7.0, 0), "right_leg"), ("left_shin", (-2.0, 7.0, 0), "left_leg"),
+                        ("right_foot", (2.0, 2.0, 0), "right_shin"), ("left_foot", (-2.0, 2.0, 0), "left_shin"),
                         ("right_forearm", (5.3, 15.0, -2.1), "right_arm"),
                         ("left_forearm", (-5.3, 15.0, -2.1), "left_arm")):
         m.bone(b, piv, par)
     # bent legs, ragged shorts, ankle cuffs
     m.sym("right_leg", "left_leg", (0.1, 6.6, -2.0), (3.8, 7.4, 4.0), rags)
-    m.sym("right_leg", "left_leg", (0.3, 1.8, -2.4), (3.4, 5.4, 3.4), purple_d)
-    m.sym("right_leg", "left_leg", (0.0, 0.0, -3.4), (4.0, 2.0, 5.6), purple)  # feet
-    m.sym("right_leg", "left_leg", (0.1, 2.4, -2.6), (3.8, 1.5, 3.8), orange)  # ankle cuff
+    m.sym("right_shin", "left_shin", (0.3, 1.8, -2.0), (3.4, 5.4, 3.4), purple_d)
+    m.sym("right_foot", "left_foot", (0.0, 0.0, -3.4), (4.0, 2.0, 5.6), purple)  # feet
+    m.sym("right_shin", "left_shin", (0.1, 2.4, -2.2), (3.8, 1.5, 3.8), orange)  # ankle cuff
     # hunched torso: two stacked blocks, the upper one pushed forward
     m.box("body", (-3.6, 12.6, -2.0), (7.2, 6.4, 4.2), purple_d)
     m.box("body", (-4.0, 17.6, -3.6), (8.0, 6.4, 5.4), purple)
@@ -324,8 +331,11 @@ def null_guardian():
     spots = ((-13, 0, 4), (13, 0, 4), (0, -13, 2), (0, 13, 2), (-9.5, -9.5, 5), (9.5, -9.5, 5),
              (-9.5, 9.5, 5), (9.5, 9.5, 5), (-4.5, -4.5, 0), (4.5, -4.5, 0), (-4.5, 4.5, 0), (4.5, 4.5, 0))
     m.bone("body", (0, 20, 0))
-    for i, (x, z, _) in enumerate(spots):
+    for i, (x, z, bot) in enumerate(spots):
+        n = 20.0 - bot
         m.bone(f"tentacle_{i}", (x, 20, z), "body")
+        m.bone(f"tentacle_{i}_b", (x, 20 - n * 0.37, z), f"tentacle_{i}")
+        m.bone(f"tentacle_{i}_c", (x, 20 - n * 0.69, z), f"tentacle_{i}_b")
     # ribbed, domed bell: stacked octagonal slabs narrowing upward, a glowing magenta rim underneath
     octa(m, "body", 20.0, 1.2, 17.0, 5.0, magenta, ao=False)
     layers = ((21.2, 2.8, 16.4, 5.0), (24.0, 2.4, 15.4, 5.0), (26.4, 2.2, 13.6, 5.0),
@@ -352,9 +362,9 @@ def null_guardian():
         up = m.box(b, (x - w / 2, 20.0 - n * 0.38, z - w / 2), (w, n * 0.38, w), navy_d)
         for f in ("north", "south", "east", "west"):
             m.decal(on(up, f, stripe("ff2bd6", w / 2 - 0.5, w / 2 + 0.5, 0.9)))
-        m.box(b, (x - w * 0.36, 20.0 - n * 0.7, z - w * 0.36), (w * 0.72, n * 0.32, w * 0.72), navy_d)
-        m.box(b, (x - w * 0.24, bot + 1.3, z - w * 0.24), (w * 0.48, n * 0.3 - 1.3, w * 0.48), navy_d)
-        m.box(b, (x - 0.8, bot, z - 0.8), (1.6, 1.4, 1.6), magenta, ao=False)
+        m.box(b + "_b", (x - w * 0.36, 20.0 - n * 0.7, z - w * 0.36), (w * 0.72, n * 0.32, w * 0.72), navy_d)
+        m.box(b + "_c", (x - w * 0.24, bot + 1.3, z - w * 0.24), (w * 0.48, n * 0.3 - 1.3, w * 0.48), navy_d)
+        m.box(b + "_c", (x - 0.8, bot, z - 0.8), (1.6, 1.4, 1.6), magenta, ao=False)
     return m
 
 
@@ -370,7 +380,8 @@ def lepidopterran():
                         ("tail", (0, 7.6, 2.4), "body"),
                         ("right_wing", (1.6, 11.0, 2.5), "body"), ("left_wing", (-1.6, 11.0, 2.5), "body"),
                         ("right_arm", (3.0, 11.4, -1.6), "body"), ("left_arm", (-3.0, 11.4, -1.6), "body"),
-                        ("right_leg", (1.4, 5.0, 0.0), "root"), ("left_leg", (-1.4, 5.0, 0.0), "root"),
+                        ("right_leg", (1.4, 5.0, 0.0), "body"), ("left_leg", (-1.4, 5.0, 0.0), "body"),
+                        ("tail_b", (0, 7.3, 5.9), "tail"), ("tail_c", (0, 7.4, 9.1), "tail_b"),
                         ("stalks", (-0.5, 16.4, -4.5), "head")):
         m.bone(b, piv, par)
     # thorax with a yellow belly band
@@ -379,10 +390,10 @@ def lepidopterran():
     m.box("body", (-3.3, 9.6, -2.1), (6.6, 1.2, 4.2), yellow)
     # segmented abdomen curling back into a stinger
     m.box("tail", (-2.4, 4.8, 2.0), (4.8, 4.8, 4.0), yellow)
-    m.box("tail", (-2.0, 5.2, 5.8), (4.0, 4.0, 3.4), green)
-    m.box("tail", (-1.4, 6.0, 9.0), (2.8, 2.8, 2.8), yellow)
-    m.box("tail", (-0.6, 6.8, 11.6), (1.2, 1.2, 3.0), dark)
-    m.box("tail", (-0.5, 7.0, 14.4), (1.0, 1.0, 1.6), glow("ff4a1a", "ffd0a0"), ao=False)
+    m.box("tail_b", (-2.0, 5.2, 5.8), (4.0, 4.0, 3.4), green)
+    m.box("tail_c", (-1.4, 6.0, 9.0), (2.8, 2.8, 2.8), yellow)
+    m.box("tail_c", (-0.6, 6.8, 11.6), (1.2, 1.2, 3.0), dark)
+    m.box("tail_c", (-0.5, 7.0, 14.4), (1.0, 1.0, 1.6), glow("ff4a1a", "ffd0a0"), ao=False)
     # head: broad skull, mandibles, four eyestalks with glowing orbs
     m.box("head", (-2.6, 12.0, -6.0), (5.2, 4.6, 4.8), green)
     m.box("head", (-1.9, 11.5, -6.9), (3.8, 1.0, 1.0), dark)
@@ -414,9 +425,11 @@ def prison_warden():
     dark = metal("1f2127", 0.8, 223)
     orange = metal("e0701a", 0.9, 224)
     orange_d = metal("a8500e", 0.9, 225)
-    for b, piv, par in (("body", (0, 17, 0), "root"), ("head", (0, 36, 0), "body"),
+    for b, piv, par in (("pelvis", (0, 17, 0), "root"), ("body", (0, 18, 0), "pelvis"), ("head", (0, 36, 0), "body"),
                         ("right_arm", (10.4, 34, 0), "body"), ("left_arm", (-10.4, 34, 0), "body"),
-                        ("right_leg", (4.4, 17, 0), "root"), ("left_leg", (-4.4, 17, 0), "root"),
+                        ("right_leg", (4.4, 17, 0), "pelvis"), ("left_leg", (-4.4, 17, 0), "pelvis"),
+                        ("right_shin", (4.4, 9.6, 0), "right_leg"), ("left_shin", (-4.4, 9.6, 0), "left_leg"),
+                        ("right_foot", (4.4, 3.8, 0), "right_shin"), ("left_foot", (-4.4, 3.8, 0), "left_shin"),
                         ("right_forearm", (10.4, 25.0, 0), "right_arm"),
                         ("left_forearm", (-10.4, 25.0, 0), "left_arm"),
                         ("baton", (9.9, 15.7, -4.0), "right_forearm")):
@@ -424,11 +437,11 @@ def prison_warden():
     # legs: grey thigh, orange shin plate, dark boot
     m.sym("right_leg", "left_leg", (0.4, 9.5, -3.6), (7.2, 7.8, 7.2), grey)
     m.sym("right_leg", "left_leg", (0.2, 9.0, -4.4), (7.6, 1.2, 8.8), dark)
-    m.sym("right_leg", "left_leg", (0.2, 3.6, -4.2), (7.6, 5.6, 8.4), orange)
-    m.sym("right_leg", "left_leg", (0.8, 5.0, -4.9), (6.0, 3.0, 0.8), orange_d)  # shin guard
-    m.sym("right_leg", "left_leg", (-0.2, 0.0, -6.0), (8.4, 3.8, 11.2), dark)
+    m.sym("right_shin", "left_shin", (0.2, 3.6, -4.2), (7.6, 5.6, 8.4), orange)
+    m.sym("right_shin", "left_shin", (0.8, 5.0, -4.9), (6.0, 3.0, 0.8), orange_d)  # shin guard
+    m.sym("right_foot", "left_foot", (-0.2, 0.0, -6.0), (8.4, 3.8, 11.2), dark)
     # hips and belt with hazard stripes
-    m.box("body", (-7.6, 15.0, -4.6), (15.2, 3.0, 9.2), dark)
+    m.box("pelvis", (-7.6, 15.0, -4.6), (15.2, 3.0, 9.2), dark)
     belt = m.box("body", (-8.0, 17.8, -5.2), (16.0, 3.0, 10.4), orange_d)
     m.decal(on(belt, "north", hazard("e0701a", "1f2127")))
     m.decal(on(belt, "south", hazard("e0701a", "1f2127")))
@@ -503,6 +516,10 @@ def omnitrix_cow():
                         ("right_front_leg", (4.0, 12, -5.0), "body"), ("left_front_leg", (-4.0, 12, -5.0), "body"),
                         ("right_hind_leg", (4.0, 12, 7.0), "body"), ("left_hind_leg", (-4.0, 12, 7.0), "body")):
         m.bone(b, piv, par)
+    for side, x in (("right", 4.0), ("left", -4.0)):
+        for end, z in (("front", -5.0), ("hind", 7.0)):
+            m.bone(f"{side}_{end}_shin", (x, 7.0, z), f"{side}_{end}_leg")
+            m.bone(f"{side}_{end}_hoof", (x, 2.0, z), f"{side}_{end}_shin")
     # barrel body with a small hump, pale udder underneath
     m.box("body", (-6.0, 12.0, -9.0), (12.0, 10.0, 18.0), hide)
     m.box("body", (-5.0, 22.0, -6.0), (10.0, 1.0, 12.0), hide)
@@ -515,8 +532,9 @@ def omnitrix_cow():
     # legs: patchy hide with dark hooves
     for b, x, z in (("right_front_leg", 2.0, -7.0), ("left_front_leg", -6.0, -7.0),
                     ("right_hind_leg", 2.0, 5.0), ("left_hind_leg", -6.0, 5.0)):
-        m.box(b, (x, 2.0, z), (4.0, 10.0, 4.0), hide)
-        m.box(b, (x - 0.1, 0.0, z - 0.1), (4.2, 2.0, 4.2), hoof)
+        m.box(b, (x, 6.6, z), (4.0, 5.4, 4.0), hide)
+        m.box(b.replace("_leg", "_shin"), (x + 0.1, 2.0, z + 0.1), (3.8, 5.2, 3.8), hide)
+        m.box(b.replace("_leg", "_hoof"), (x - 0.1, 0.0, z - 0.1), (4.2, 2.2, 4.2), hoof)
     # head: boxy skull, pale green muzzle with nostrils, glowing green eyes, little horns, ears
     m.box("head", (-4.0, 15.0, -15.0), (8.0, 8.0, 6.0), hide)
     m.box("head", (-3.0, 15.0, -15.8), (6.0, 3.6, 1.0), pale)
@@ -563,36 +581,42 @@ def forever_knight():
     cloth = skin("2a2d36", "17181d", "3d414d", 0.4, 235)
     red = flat("a8191b", 0.06)
     leather = flat("3a2a1c", 0.08)
-    for b, piv, par in (("body", (0, 15, 0), "root"), ("head", (0, 26, 0), "body"),
+    for b, piv, par in (("pelvis", (0, 15, 0), "root"), ("body", (0, 15, 0), "pelvis"), ("head", (0, 26, 0), "body"),
                         ("right_arm", (6.4, 25, 0), "body"), ("left_arm", (-6.4, 25, 0), "body"),
                         ("right_forearm", (6.4, 18.5, 0), "right_arm"),
                         ("left_forearm", (-6.4, 18.5, 0), "left_arm"),
-                        ("right_leg", (2.3, 15, 0), "root"), ("left_leg", (-2.3, 15, 0), "root"),
+                        ("right_leg", (2.3, 15, 0), "pelvis"), ("left_leg", (-2.3, 15, 0), "pelvis"),
+                        ("right_shin", (2.3, 7.8, 0), "right_leg"), ("left_shin", (-2.3, 7.8, 0), "left_leg"),
+                        ("right_foot", (2.3, 2.6, 0), "right_shin"), ("left_foot", (-2.3, 2.6, 0), "left_shin"),
+                        ("tabard_front", (0, 14.4, -3.0), "pelvis"), ("tabard_back", (0, 14.4, 3.0), "pelvis"),
                         ("sword", (6.4, 11.4, 0), "right_forearm"),
                         ("shield", (-8.0, 14.0, -3.8), "left_forearm")):
         m.bone(b, piv, par)
     # legs: cuisse and greave in plate, knee cop, solleret boots
     m.sym("right_leg", "left_leg", (0.2, 8.0, -2.2), (4.4, 7.2, 4.4), steel_d)
     m.sym("right_leg", "left_leg", (0.3, 6.6, -3.1), (3.8, 2.4, 1.2), steel)  # knee cop
-    m.sym("right_leg", "left_leg", (0.1, 2.4, -2.3), (4.6, 5.0, 4.6), steel)  # greave
-    m.sym("right_leg", "left_leg", (0.0, 0.0, -3.4), (4.8, 2.6, 6.6), dark)  # boot
+    m.sym("right_shin", "left_shin", (0.1, 2.4, -2.3), (4.6, 5.0, 4.6), steel)  # greave
+    m.sym("right_foot", "left_foot", (0.0, 0.0, -3.4), (4.8, 2.6, 6.6), dark)  # boot
     # hips: leather belt with a buckle, plate faulds
-    m.box("body", (-4.8, 13.4, -2.9), (9.6, 1.8, 5.8), leather)
-    m.box("body", (-1.0, 13.5, -3.2), (2.0, 1.6, 0.5), steel, ao=False)
-    m.box("body", (-4.6, 11.8, -2.7), (9.2, 2.0, 5.4), steel_d)  # fauld
+    m.box("pelvis", (-4.8, 13.4, -2.9), (9.6, 1.8, 5.8), leather)
+    m.box("pelvis", (-1.0, 13.5, -3.2), (2.0, 1.6, 0.5), steel, ao=False)
+    m.box("pelvis", (-4.6, 11.8, -2.7), (9.2, 2.0, 5.4), steel_d)  # fauld
     # torso: breastplate, back plate, gorget
     m.box("body", (-4.6, 15.2, -2.7), (9.2, 10.4, 5.4), steel)
     m.box("body", (-4.9, 21.6, -2.9), (9.8, 2.4, 5.8), steel_d)  # upper chest band
     m.box("body", (-3.6, 24.6, -2.4), (7.2, 1.8, 4.8), dark)  # gorget
     # tabard over the plate: dark steel cloth, a red crest on the chest, trim at the hem
-    front = m.box("body", (-3.3, 7.4, -3.4), (6.6, 17.2, 0.7), cloth)
-    m.decal(on(front, "north", crest()))
-    m.decal(on(front, "north", stripe("a8191b", 0.0, 0.5)))
-    m.decal(on(front, "north", stripe("a8191b", 6.1, 6.6)))
-    m.decal(on(front, "north", lambda x, y, w, h: (soft((h - 0.9) - y, 0.12), hexrgb("a8191b"), 0.0)))
-    back = m.box("body", (-3.3, 7.4, 2.7), (6.6, 17.2, 0.7), cloth)
-    m.decal(on(back, "south", crest(cy=5.6)))
-    m.decal(on(back, "south", lambda x, y, w, h: (soft((h - 0.9) - y, 0.12), hexrgb("a8191b"), 0.0)))
+    # Above the belt the cloth is fixed to the plate; below it each skirt hangs from its own hinge.
+    hem = lambda x, y, w, h: (soft((h - 0.9) - y, 0.12), hexrgb("a8191b"), 0.0)
+    for skirt, face, z, cy in (("tabard_front", "north", -3.4, 5.2), ("tabard_back", "south", 2.7, 5.6)):
+        top = m.box("body", (-3.3, 14.4, z), (6.6, 10.2, 0.7), cloth)
+        low = m.box(skirt, (-3.3, 7.4, z), (6.6, 7.0, 0.7), cloth)
+        m.decal(on(top, face, crest(cy=cy)))
+        m.decal(on(low, face, hem))
+        if face == "north":
+            for part in (top, low):
+                m.decal(on(part, face, stripe("a8191b", 0.0, 0.5)))
+                m.decal(on(part, face, stripe("a8191b", 6.1, 6.6)))
     # head: closed great helm, glowing red slit, vertical breaths, crimson plume
     m.box("head", (-1.9, 25.2, -1.9), (3.8, 1.2, 3.8), dark)  # neck
     m.box("head", (-3.5, 26.0, -3.5), (7.0, 8.0, 7.0), steel)
@@ -641,23 +665,24 @@ def techadon():
     gun_l = metal("6b7280", 0.9, 303)
     plate = metal("353a43", 0.9, 304)
     red = flat("9b1717", 0.06)
-    for b, piv, par in (("body", (0, 22, 0), "root"), ("head", (0, 45, 0), "body"),
+    for b, piv, par in (("pelvis", (0, 22, 0), "root"), ("body", (0, 22, 0), "pelvis"), ("head", (0, 45, 0), "body"),
                         ("right_arm", (15, 42, 0), "body"), ("left_arm", (-15, 42, 0), "body"),
                         ("right_forearm", (15, 31, 0), "right_arm"),
                         ("left_forearm", (-15, 31, 0), "left_arm"),
                         ("charge", (15, 7.5, 0), "right_forearm"),
-                        ("right_leg", (6.5, 22, 0), "root"), ("left_leg", (-6.5, 22, 0), "root"),
+                        ("right_leg", (6.5, 22, 0), "pelvis"), ("left_leg", (-6.5, 22, 0), "pelvis"),
                         ("right_shin", (6.5, 11, 0), "right_leg"),
-                        ("left_shin", (-6.5, 11, 0), "left_leg")):
+                        ("left_shin", (-6.5, 11, 0), "left_leg"),
+                        ("right_foot", (6.5, 3.2, 0), "right_shin"), ("left_foot", (-6.5, 3.2, 0), "left_shin")):
         m.bone(b, piv, par)
     # legs: thick thigh, knee guard, shin and a wide flat foot
     m.sym("right_leg", "left_leg", (2.0, 11.5, -5.0), (9.0, 10.5, 10.0), gun)
     m.sym("right_leg", "left_leg", (2.5, 9.5, -6.6), (8.0, 4.4, 2.0), gun_l)  # knee guard
     m.sym("right_shin", "left_shin", (2.4, 3.0, -4.6), (8.2, 8.8, 9.2), plate)
-    m.sym("right_shin", "left_shin", (1.0, 0.0, -9.0), (11.0, 3.2, 15.0), gun_d)  # foot
-    m.sym("right_shin", "left_shin", (2.0, 3.2, -9.4), (9.0, 1.6, 2.0), gun_l)  # toe cap
+    m.sym("right_foot", "left_foot", (1.0, 0.0, -9.0), (11.0, 3.2, 15.0), gun_d)  # foot
+    m.sym("right_foot", "left_foot", (2.0, 3.2, -9.4), (9.0, 1.6, 2.0), gun_l)  # toe cap
     # hips and a stacked torso
-    m.box("body", (-9.5, 17.5, -5.5), (19.0, 5.0, 11.0), gun_d)  # pelvis
+    m.box("pelvis", (-9.5, 17.5, -5.5), (19.0, 5.0, 11.0), gun_d)  # pelvis
     m.box("body", (-9.0, 22.0, -6.0), (18.0, 9.0, 12.0), plate)  # abdomen
     for i in range(3):
         m.box("body", (-9.4, 23.0 + i * 2.6, -6.4), (18.8, 1.0, 12.8), gun_d, ao=False)  # ribs

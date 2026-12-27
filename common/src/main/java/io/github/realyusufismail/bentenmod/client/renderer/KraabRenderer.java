@@ -19,7 +19,6 @@ import io.github.realyusufismail.bentenmod.BenTenMod;
 import io.github.realyusufismail.bentenmod.entity.CrabEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
-import software.bernie.geckolib.model.DefaultedEntityGeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
 /**
@@ -31,13 +30,12 @@ public class KraabRenderer extends GeoEntityRenderer<CrabEntity> {
             new ResourceLocation(BenTenMod.MOD_ID, "textures/model/entities/kraab.png");
 
     public KraabRenderer(EntityRendererProvider.Context context) {
-        super(context,
-                new DefaultedEntityGeoModel<>(new ResourceLocation(BenTenMod.MOD_ID, "kraab")) {
-                    @Override
-                    public ResourceLocation getTextureResource(CrabEntity animatable) {
-                        return TEXTURE;
-                    }
-                });
+        super(context, new CreatureGeoModel<>("kraab", "head1", "body3", 60.0F, 30.0F, 8.0F) {
+            @Override
+            public ResourceLocation getTextureResource(CrabEntity animatable) {
+                return TEXTURE;
+            }
+        });
         this.shadowRadius = 0.7F;
     }
 }

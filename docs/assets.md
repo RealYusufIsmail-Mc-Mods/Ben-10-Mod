@@ -58,21 +58,31 @@ The watch's item model is `builtin/entity`, so `client/renderer/OmnitrixWatchIte
 
 ## Bosses, mobs and boss-progression items
 
-Vilgax, the Vilgax drone, Zs'Skayr, the Null Void prisoner and the 2.1 Null Void mobs (Null Guardian, Lepidopterran scout, prison warden) use the same engine. Their models are in `tools/alien-gen/creatures.py` (`CREATURES`), their animations in `tools/alien-gen/export_creatures.py`. Paths and animation names follow the asset contract: `geo/entity/<id>.geo.json`, `animations/entity/<id>.animation.json`, `textures/entity/<id>.png` and `<id>_glowmask.png`. The aliens and Omnitrix files are never touched by this exporter.
+Vilgax, the Vilgax drone, Zs'Skayr, the Null Void prisoner and the 2.1 Null Void mobs (Null Guardian, Lepidopterran scout, prison warden) use the same engine. Their models are in `tools/alien-gen/creatures.py` (`CREATURES`), their animations in `tools/alien-gen/clips.py` (built with `motion.py`) and `export_creatures.py` writes both. Paths and animation names follow the asset contract: `geo/entity/<id>.geo.json`, `animations/entity/<id>.animation.json`, `textures/entity/<id>.png` and `<id>_glowmask.png`. The aliens and Omnitrix files are never touched by this exporter.
 
 | Command | Writes |
 |---|---|
 | `python3 tools/alien-gen/export_creatures.py [ids]` | the creatures' geo, animations, textures and glow masks (about 3 minutes for all seven; pass ids to export only those) |
+| `python3 tools/alien-gen/export_creatures.py --clips [ids]` | only the animation JSON (seconds); use after editing `clips.py` |
+| `python3 tools/alien-gen/review.py <id> [clip ...] [--frames 8] [--yaw 62]` | contact sheets of a creature's or alien's exported clips in `out/review/`, posed the way GeckoLib poses them |
+| `python3 tools/alien-gen/test_motion.py` | nothing; checks every exported creature clip for sliding or sunken feet, loop seams, snapping joints and strikes that miss their damage tick (about a second) |
 | `python3 tools/alien-gen/preview_creatures.py [ids]` | front and 3/4 renders next to a 32 px Ben for scale, plus `creatures_sheet.png`, in `tools/alien-gen/out/` |
 | `python3 tools/boss-assets/generate.py` | 16x16 item textures (`kraab_claw`, `vilgax_core`, `vilgax_beacon`, `null_void_projector`, `null_crystal`, `master_control`, and for 2.1 `taydenite`, `null_guardian_membrane`, `prisoner_cuffs`, `cell_key`, `plumber_badge`, `plumber_blaster`, `null_void_glider`, `plumber_helmet`/`chestplate`/`leggings`/`boots`), block textures (`null_void_stone`, `null_void_stone_bricks`, `null_crystal_ore`, and `taydenite_ore`, `taydenite_block`, `prison_wall`, `prison_vault_front`/`side`/`top`, `plumber_hull`), the 64x32 Plumber armour layers `textures/models/armor/plumber_layer_1.png` and `plumber_layer_2.png`, plus NumPy/Pillow energy textures `textures/entity/plumber_bolt.png`, `null_void_portal_swirl.png` and `null_void_portal_rim.png`. It writes `tools/boss-assets/out/` (gitignored) previews: `sheet.png` (tiles on a checker, every tile repeated 3x3 to check seams), `sheet_actual_size.png` (1x and 2x on an inventory grey) and `armor.png` (the two layers at 8x). |
 
-Scale: a player is 32 px tall; Vilgax is about 54 px, Zs'Skayr 48 px, the prisoner 32 px, the drone about 12 px, the Null Guardian 32 px (35 wide), the Lepidopterran about 21 px, the prison warden about 47 px. The guardian's bones are `body` and `tentacle_0`..`tentacle_11`; the Lepidopterran's wings are upright sheets flapped about Y. Looping animations are `idle`, `walk`, `fly` (Vilgax also has `run`); `attack` (0.5 s) and `summon` (1.5 s) play once. Vilgax has no `attack` clip: he has `melee`, `slam`, `summon` and `hurt`, triggered from the server by `VilgaxEntity`'s attack state machine. Zs'Skayr's pale parts are opaque, not translucent, so no translucent render type is needed.
+Scale: a player is 32 px tall; Vilgax is about 54 px, Zs'Skayr 48 px, the prisoner 32 px, the drone about 12 px, the Null Guardian 32 px (35 wide), the Lepidopterran about 21 px, the prison warden about 47 px. The guardian's bones are `body` and `tentacle_0`..`tentacle_11`; the Lepidopterran's wings are upright sheets flapped about Y. Looping animations are `idle`, `walk`, `fly` (Vilgax also has `run`); `attack` (0.5 s) and `summon` (1.5 s) play once. Vilgax has no `attack` clip: he has `melee`, `slam` and `summon`, triggered from the server by `VilgaxEntity`'s attack state machine. Zs'Skayr's pale parts are opaque, not translucent, so no translucent render type is needed.
+
+### Creature motion
+
+**Signs.** For a clip or rest rotation `(rx, ry, rz)`, GeckoLib applies `(-rx, -ry, +rz)` in a space where the creature faces -Z and its right hand is at +X. So positive X leans a torso forward and swings a hanging limb back, positive Y turns to the creature's right, and positive Z moves a hanging limb towards its right. The generator, `review.py` and the wiki's `viewer.js` all use this rule. Before 2026-12-26 they mirrored Y and Z, so clips tuned in the old preview came out mirrored in game.
+
+**Clips.** `motion.py` plants feet with IK, so walk clips are authored for one ground speed. If you change a stride or cycle length, change the speed constant in the entity too. Strikes are timed against the entity's wind-up ticks, which `test_motion.py` checks.
+
+**In the game.** Every controller extends `EntityClockController`, which uses the entity's own time; GeckoLib's shared clock is wrong while the game is paused. `LocomotionController` advances the walk by distance covered, so feet don't slide when the speed changes. `ActionController` plays triggered attacks and blends back out of them. `CreatureGeoModel` adds head tracking, leaning into turns and the flinch on top of any clip, so there are no `hurt` clips. Vilgax, the Techadon, the Forever Knight, the warden and the prisoner play a `death` clip through `DeathCollapse` and `CollapsingRenderer`; its length has to match `DEATH_TICKS` in the entity.
 
 ## Not yet verified in game
 
 The previews come from the generator's own renderer. Check in a real client that:
 - models are not mirrored (the export negates X for Bedrock/GeckoLib geometry);
-- animation rotations swing the expected way (Bedrock rotation signs);
 - glow masks and translucency render with the chosen render types.
 
 If one of these is wrong, fix it once in `engine.py`/`export.py` and re-export everything.

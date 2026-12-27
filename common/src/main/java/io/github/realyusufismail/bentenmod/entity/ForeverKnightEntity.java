@@ -15,6 +15,10 @@
  */
 package io.github.realyusufismail.bentenmod.entity;
 
+import io.github.realyusufismail.bentenmod.entity.animation.ActionController;
+import io.github.realyusufismail.bentenmod.entity.animation.DeathCollapse;
+import io.github.realyusufismail.bentenmod.entity.animation.LocomotionController;
+import io.github.realyusufismail.bentenmod.entity.animation.LocomotionController.Gait;
 import java.util.EnumSet;
 import java.util.Locale;
 import javax.annotation.Nullable;
@@ -47,10 +51,7 @@ import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
@@ -70,13 +71,15 @@ public class ForeverKnightEntity extends Monster implements GeoEntity {
             RawAnimation.begin().thenPlay("animation.forever_knight.slash");
     private static final RawAnimation BLOCK =
             RawAnimation.begin().thenPlay("animation.forever_knight.block");
-    private static final RawAnimation HURT =
-            RawAnimation.begin().thenPlay("animation.forever_knight.hurt");
+    private static final RawAnimation DEATH =
+            RawAnimation.begin().thenPlayAndHold("animation.forever_knight.death");
+    /** Length of the death clip. */
+    private static final int DEATH_TICKS = 30;
 
     /** Blocks per tick the walk clip was authored for (speed 0.23 * the 0.6 ground factor). */
-    private static final double WALK_CLIP_SPEED = 0.138;
+    private static final double WALK_CLIP_SPEED = 0.117;
     /** Blocks per tick the run clip was authored for (chase speed 1.15 x walk). */
-    private static final double RUN_CLIP_SPEED = 0.16;
+    private static final double RUN_CLIP_SPEED = 0.154;
     /** A slash may land a little beyond the distance that started it. */
     private static final double STRIKE_REACH_FACTOR = 1.6;
     /** Damage left over from a blocked frontal melee or projectile hit. */
@@ -170,7 +173,7 @@ public class ForeverKnightEntity extends Monster implements GeoEntity {
     @Override
     public void tick() {
         super.tick();
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide || isDeadOrDying()) {
             return;
         }
         tickAttack();
@@ -188,37 +191,22 @@ public class ForeverKnightEntity extends Monster implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "move", 5, this::movementAnimation)
-            .setAnimationSpeedHandler(ForeverKnightEntity::locomotionSpeed));
-        controllers.add(new AnimationController<>(this, "reaction", 1, state -> PlayState.STOP)
-            .triggerableAnim("hurt", HURT));
-        controllers.add(new AnimationController<>(this, "attack", 2, state -> PlayState.STOP)
-            .triggerableAnim("slash", SLASH)
+        controllers.add(new LocomotionController<>(this, "move", 5, IDLE,
+                Gait.onFoot(WALK, WALK_CLIP_SPEED), Gait.onFoot(RUN, RUN_CLIP_SPEED)));
+        controllers.add(new ActionController<>(this, "attack", 2).triggerableAnim("slash", SLASH)
             .triggerableAnim("block", BLOCK));
+        controllers.add(DeathCollapse.controller(this, 2, DEATH));
     }
 
-    private static double horizontalSpeed(ForeverKnightEntity knight) {
-        return Math.hypot(knight.getX() - knight.xo, knight.getZ() - knight.zo);
+    @Override
+    protected void tickDeath() {
+        DeathCollapse.tick(this, DEATH_TICKS);
     }
 
-    private static boolean running(ForeverKnightEntity knight) {
-        return horizontalSpeed(knight) > (WALK_CLIP_SPEED + RUN_CLIP_SPEED) / 2.0;
-    }
-
-    private static double locomotionSpeed(ForeverKnightEntity knight) {
-        double speed = horizontalSpeed(knight);
-        if (speed < 0.01) {
-            return 1.0;
-        }
-        double clip = running(knight) ? RUN_CLIP_SPEED : WALK_CLIP_SPEED;
-        return Math.max(0.5, Math.min(2.2, speed / clip));
-    }
-
-    private PlayState movementAnimation(AnimationState<ForeverKnightEntity> state) {
-        if (horizontalSpeed(this) < 0.01) {
-            return state.setAndContinue(IDLE);
-        }
-        return state.setAndContinue(running(this) ? RUN : WALK);
+    /** The falling body must not soak up swings meant for whoever is behind it. */
+    @Override
+    public boolean isPickable() {
+        return super.isPickable() && !isDeadOrDying();
     }
 
     // ------------------------------------------------------------------ attacks
@@ -308,11 +296,7 @@ public class ForeverKnightEntity extends Monster implements GeoEntity {
                 .playSound(null, getX(), getY(), getZ(), SoundEvents.SHIELD_BLOCK, getSoundSource(),
                         1.0F, 0.9F + this.random.nextFloat() * 0.2F);
         }
-        boolean hurt = super.hurt(source, amount);
-        if (hurt && !this.level().isClientSide && !isAttacking()) {
-            triggerAnim("reaction", "hurt");
-        }
-        return hurt;
+        return super.hurt(source, amount);
     }
 
     /** The raised shield stops melee blows and projectiles that come from in front. */

@@ -15,6 +15,8 @@
  */
 package io.github.realyusufismail.bentenmod.gametest;
 
+import net.minecraft.world.level.biome.Biomes;
+import io.github.realyusufismail.bentenmod.entity.MutantBatSpawns;
 import io.github.realyusufismail.bentenmod.BenTenMod;
 import io.github.realyusufismail.bentenmod.core.init.BlockInit;
 import io.github.realyusufismail.bentenmod.core.blocks.PrisonVaultBlock;
@@ -397,6 +399,54 @@ public final class GameTestChecks {
         });
     }
 
+    /** Killed in the middle of a swing, Vilgax must not land it from the floor. */
+    public static void deadVilgaxDropsItsSwing(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        VilgaxEntity vilgax = vilgaxAndDummy(helper, dummyBox)[0];
+        var dummy = dummyBox[0];
+        float full = dummy.getHealth();
+        helper.assertTrue(vilgax.startMelee(dummy),
+                "Vilgax did not start a swing at a close target");
+        helper.runAfterDelay(2, vilgax::kill);
+        helper.runAfterDelay(VilgaxEntity.AttackKind.MELEE.windUpTicks + 6, () -> {
+            helper.assertTrue(vilgax.isDeadOrDying(), "Vilgax survived being killed");
+            helper.assertTrue(dummy.getHealth() == full, "a dead Vilgax still landed his swing");
+            finish(helper);
+        });
+    }
+
+    /** Mobs without a collapse clip die the same way: no claw swing from the grave. */
+    public static void deadKraabDropsItsClaw(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        CrabEntity crab = mobAndDummy(helper, EntityTypesInit.CRAB_ENTITY.get(), 3, dummyBox);
+        var dummy = dummyBox[0];
+        helper.assertTrue(crab.startClaw(dummy), "the Kraab did not start a claw swing");
+        helper.runAfterDelay(2, crab::kill);
+        helper.runAfterDelay(CrabEntity.AttackKind.CLAW.windUpTicks + 6, () -> {
+            helper.assertTrue(crab.isDeadOrDying(), "the Kraab survived being killed");
+            // not getLastHurtByMob: the golem forgets an attacker that has died
+            var blow = dummy.getLastDamageSource();
+            helper.assertFalse(blow != null && blow.getEntity() == crab,
+                    "a dead Kraab still landed its claw");
+            finish(helper);
+        });
+    }
+
+    /** The body has to stay for the whole collapse clip, longer than vanilla's 20 ticks. */
+    public static void vilgaxBodyLastsForItsCollapse(GameTestHelper helper) {
+        prepareArena(helper, -1, -1, 3, 4, 4);
+        VilgaxEntity vilgax =
+                spawn(helper, EntityTypesInit.VILGAX_ENTITY.get(), new BlockPos(1, 2, 1));
+        vilgax.setNoAi(true);
+        vilgax.kill();
+        helper.runAfterDelay(30, () -> helper.assertFalse(vilgax.isRemoved(),
+                "Vilgax's body vanished before his collapse finished"));
+        helper.runAfterDelay(50, () -> {
+            helper.assertTrue(vilgax.isRemoved(), "Vilgax's body was never removed");
+            finish(helper);
+        });
+    }
+
     /**
      * A noAI mob, and a noAI golem `dummyZ` blocks along +Z: the golem is only hurt by the attack.
      */
@@ -756,9 +806,20 @@ public final class GameTestChecks {
 
     public static void mutantBatSpawnRulesAreRegistered(GameTestHelper helper) {
         assertMutantSpawns(helper, EntityTypesInit.MUTANT_BAT.get(),
-                io.github.realyusufismail.bentenmod.entity.MutantBatSpawns.BIOMES, 4, 1, 3,
-                java.util.List.of(net.minecraft.world.level.biome.Biomes.PLAINS,
-                        net.minecraft.world.level.biome.Biomes.DEEP_DARK));
+                java.util.List.of(Biomes.DARK_FOREST, Biomes.PLAINS, Biomes.DESERT,
+                        Biomes.STONY_PEAKS, Biomes.LUSH_CAVES, Biomes.DRIPSTONE_CAVES),
+                4, 1, 3, java.util.List.of(Biomes.NETHER_WASTES, Biomes.THE_END));
+        var biomes = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        var plains = biomes.getHolderOrThrow(Biomes.PLAINS);
+        int cave = MutantBatSpawns.CAVE_DEPTH;
+        helper.assertTrue(MutantBatSpawns.livesAt(plains, cave), "no bats in caves under plains");
+        helper.assertFalse(MutantBatSpawns.livesAt(plains, 0), "bats on the surface of plains");
+        helper.assertTrue(MutantBatSpawns.livesAt(biomes.getHolderOrThrow(Biomes.DARK_FOREST), 0),
+                "no bats on the surface of dark forests");
+        for (var avoided : java.util.List.of(Biomes.DEEP_DARK, Biomes.MUSHROOM_FIELDS)) {
+            helper.assertFalse(MutantBatSpawns.livesAt(biomes.getHolderOrThrow(avoided), 5 * cave),
+                    "bats in " + avoided.location());
+        }
         helper.succeed();
     }
 

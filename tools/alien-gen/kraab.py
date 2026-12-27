@@ -6,8 +6,9 @@ UVs, so the shared export pipeline can animate it. Nothing here is painted.
 
 Coordinates: the Tabula part tree is in vanilla model space (+Y down, feet at y = 24, front at -Z).
 The geo file wants +Y up, so a pivot (x, y, z) becomes (x, 24 - y, z), a cube's lowest corner
-becomes (x + ox, 24 - y - oy - h, z + oz), and a rest rotation (a, b, c) becomes (a, -b, -c) (the
-mirror that GeckoLib applies to the X axis flips the sense of the other two).
+becomes (x + ox, 24 - y - oy - h, z + oz). A rest rotation (a, b, c) is written unchanged: vanilla draws
+the model turned half way round the Z axis, which negates X and Y rotations and keeps Z, and GeckoLib
+does exactly that when it reads the file (BakedModelFactory).
 """
 import json
 
@@ -60,7 +61,7 @@ def geo():
         if parent:
             entry["parent"] = parent
         if any(rot):
-            entry["rotation"] = [rot[0], -rot[1] if rot[1] else 0.0, -rot[2] if rot[2] else 0.0]
+            entry["rotation"] = list(rot)
         entry["cubes"] = [{
             "origin": [round(pv[0] + ox, 4), round(FEET_Y - pv[1] - oy - h, 4), round(pv[2] + oz, 4)],
             "size": [w, h, d],

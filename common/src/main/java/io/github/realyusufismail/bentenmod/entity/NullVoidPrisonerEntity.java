@@ -15,6 +15,12 @@
  */
 package io.github.realyusufismail.bentenmod.entity;
 
+import io.github.realyusufismail.bentenmod.entity.animation.ActionController;
+import io.github.realyusufismail.bentenmod.entity.animation.DeathCollapse;
+import io.github.realyusufismail.bentenmod.entity.animation.LocomotionController;
+import io.github.realyusufismail.bentenmod.entity.animation.LocomotionController.Gait;
+import java.util.EnumSet;
+import java.util.Locale;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -31,14 +37,8 @@ import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
-
-import java.util.EnumSet;
-import java.util.Locale;
 
 public class NullVoidPrisonerEntity extends Monster implements GeoEntity {
     private static final RawAnimation IDLE =
@@ -47,9 +47,13 @@ public class NullVoidPrisonerEntity extends Monster implements GeoEntity {
             RawAnimation.begin().thenLoop("animation.null_void_prisoner.walk");
     private static final RawAnimation ATTACK =
             RawAnimation.begin().thenPlay("animation.null_void_prisoner.attack");
+    private static final RawAnimation DEATH =
+            RawAnimation.begin().thenPlayAndHold("animation.null_void_prisoner.death");
+    /** Length of the death clip. */
+    private static final int DEATH_TICKS = 30;
 
     /** Blocks per tick the walk clip was authored for (speed 0.25 * the 0.6 ground factor). */
-    private static final double WALK_CLIP_SPEED = 0.15;
+    private static final double WALK_CLIP_SPEED = 0.138;
     /** A swing may land a little beyond the distance that started it. */
     private static final double STRIKE_REACH_FACTOR = 1.44;
 
@@ -120,7 +124,7 @@ public class NullVoidPrisonerEntity extends Monster implements GeoEntity {
     @Override
     public void tick() {
         super.tick();
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide || isDeadOrDying()) {
             return;
         }
         tickAttack();
@@ -154,26 +158,21 @@ public class NullVoidPrisonerEntity extends Monster implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "move", 5, this::movementAnimation)
-            .setAnimationSpeedHandler(NullVoidPrisonerEntity::locomotionSpeed));
-        controllers.add(new AnimationController<>(this, "attack", 2, state -> PlayState.STOP)
-            .triggerableAnim("melee", ATTACK));
+        controllers.add(new LocomotionController<>(this, "move", 5, IDLE,
+                Gait.onFoot(WALK, WALK_CLIP_SPEED)));
+        controllers.add(new ActionController<>(this, "attack", 2).triggerableAnim("melee", ATTACK));
+        controllers.add(DeathCollapse.controller(this, 2, DEATH));
     }
 
-    private static double horizontalSpeed(NullVoidPrisonerEntity prisoner) {
-        return Math.hypot(prisoner.getX() - prisoner.xo, prisoner.getZ() - prisoner.zo);
+    @Override
+    protected void tickDeath() {
+        DeathCollapse.tick(this, DEATH_TICKS);
     }
 
-    private static double locomotionSpeed(NullVoidPrisonerEntity prisoner) {
-        double speed = horizontalSpeed(prisoner);
-        if (speed < 0.01) {
-            return 1.0;
-        }
-        return Math.max(0.5, Math.min(2.2, speed / WALK_CLIP_SPEED));
-    }
-
-    private PlayState movementAnimation(AnimationState<NullVoidPrisonerEntity> state) {
-        return state.setAndContinue(horizontalSpeed(this) < 0.01 ? IDLE : WALK);
+    /** The falling body must not soak up swings meant for whoever is behind it. */
+    @Override
+    public boolean isPickable() {
+        return super.isPickable() && !isDeadOrDying();
     }
 
     public AttackKind getAttackKind() {
