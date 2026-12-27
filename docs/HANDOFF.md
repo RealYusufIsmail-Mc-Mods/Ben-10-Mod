@@ -19,6 +19,8 @@ Read this first when you start, resume, or come back from a context compaction. 
 - Version 2.2.0, changelog date, roadmap rows (2.2.0 released, 2.3.0 in progress).
 - Checked on the release commit: data run gives no diff, build, Forge 161/161, Fabric 156/156, wiki links.
 - The in-game checklists in #121, #131-#134, #138, #140, #141 and #163 are still open: nobody has ticked them off. The lag after a death (#163) was never explained; only the lost clicks were fixed.
+- Both clients were started on a GitHub Linux runner with a virtual screen (temporary branch, not merged): join a world, wear the Omnitrix, open the dial, transform into Heatblast, creative inventory, summon Vilgax. No crashes. Local clients can't start while the Mac's screen is locked.
+- That run also showed `vilgaxMeleeCancelsWhenTargetLeavesReach` failing on Linux every time: the golem lands in a neighbouring Vilgax test and gets hit by that Vilgax. The Vilgax tests now ignore damage from other tests' mobs. `sixsixCirclesThenAttacks` failed once in 12 Linux runs, cause not found.
 - The primary worktree lost its `.gradle` (cache and `gradle-locked.sh`) when it was recreated. `alien-animations/.gradle/user-home` is the cache now.
 
 ### 2026-12-27: dial memory and CI branches, branch `t3/168-dial-memory`
