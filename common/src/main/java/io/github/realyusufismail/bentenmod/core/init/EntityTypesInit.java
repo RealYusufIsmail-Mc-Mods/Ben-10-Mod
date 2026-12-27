@@ -30,6 +30,8 @@ import io.github.realyusufismail.bentenmod.entity.LepidopterranEntity;
 import io.github.realyusufismail.bentenmod.entity.NullVoidPortalEntity;
 import io.github.realyusufismail.bentenmod.entity.PlumberBoltEntity;
 import io.github.realyusufismail.bentenmod.entity.PrisonWardenEntity;
+import io.github.realyusufismail.bentenmod.entity.SixSixEntity;
+import io.github.realyusufismail.bentenmod.entity.SixSixMissileEntity;
 import io.github.realyusufismail.bentenmod.entity.SlimeSpitEntity;
 import io.github.realyusufismail.bentenmod.entity.VilgaxDroneEntity;
 import io.github.realyusufismail.bentenmod.entity.VilgaxEntity;
@@ -122,6 +124,20 @@ public class EntityTypesInit {
                         .sized(1.4F, 3.2F)
                         .clientTrackingRange(10)
                         .build(BenTenMod.MOD_ID + ":techadon"));
+    public static final RegistryObject<EntityType<SixSixEntity>> SIXSIX =
+            ENTITY_TYPES.register("sixsix",
+                    () -> EntityType.Builder.of(SixSixEntity::new, MobCategory.MONSTER)
+                        .sized(0.7F, 2.1F)
+                        .clientTrackingRange(10)
+                        .build(BenTenMod.MOD_ID + ":sixsix"));
+    public static final RegistryObject<EntityType<SixSixMissileEntity>> SIXSIX_MISSILE =
+            ENTITY_TYPES.register("sixsix_missile",
+                    () -> EntityType.Builder
+                        .<SixSixMissileEntity>of(SixSixMissileEntity::new, MobCategory.MISC)
+                        .sized(0.3F, 0.3F)
+                        .clientTrackingRange(6)
+                        .updateInterval(2)
+                        .build(BenTenMod.MOD_ID + ":sixsix_missile"));
     public static final RegistryObject<EntityType<MutantFrogEntity>> MUTANT_FROG =
             ENTITY_TYPES.register("mutant_frog",
                     () -> EntityType.Builder.of(MutantFrogEntity::new, MobCategory.MONSTER)
@@ -153,6 +169,10 @@ public class EntityTypesInit {
     public static final RegistryObject<Item> TECHADON_SPAWN_EGG =
             ItemInit.ITEMS.register("techadon_spawn_egg",
                     () -> new ModSpawnEggItem(TECHADON, 0x3A3F46, 0xE02020, spawn_egg_props));
+
+    public static final RegistryObject<Item> SIXSIX_SPAWN_EGG =
+            ItemInit.ITEMS.register("sixsix_spawn_egg",
+                    () -> new ModSpawnEggItem(SIXSIX, 0x5B4691, 0xFFA21F, spawn_egg_props));
 
     public static final RegistryObject<Item> FOREVER_KNIGHT_SPAWN_EGG =
             ItemInit.ITEMS.register("forever_knight_spawn_egg",

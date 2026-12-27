@@ -23,6 +23,7 @@ import io.github.realyusufismail.bentenmod.entity.MutantBatSpawns;
 import io.github.realyusufismail.bentenmod.entity.MutantFrogSpawns;
 import io.github.realyusufismail.bentenmod.entity.TechadonSpawns;
 import io.github.realyusufismail.bentenmod.entity.OmnitrixCowSpawns;
+import io.github.realyusufismail.bentenmod.omnitrix.BountyHunt;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixService;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixInteractions;
 import io.github.realyusufismail.bentenmod.worldgen.ModOrePlacements;
@@ -93,6 +94,7 @@ public class BenTenModFabric implements ModInitializer {
             .register(server -> server.getPlayerList().getPlayers().forEach(player -> {
                 boolean changed = OmnitrixService.tick(player, server.overworld().getGameTime());
                 OmnitrixService.tickHunterSpawn(player);
+                BountyHunt.tick(player);
                 AbilityTicker.tick(player);
                 if (changed) {
                     OmnitrixNetwork.syncTrackers(player);

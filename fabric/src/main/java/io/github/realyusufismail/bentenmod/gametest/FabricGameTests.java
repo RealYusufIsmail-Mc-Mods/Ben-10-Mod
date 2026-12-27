@@ -63,6 +63,43 @@ public class FabricGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void sixsixHasAttributes(GameTestHelper helper) {
+        GameTestChecks.sixsixHasAttributes(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void sixsixBladesHurtOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.sixsixBladesHurtOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void sixsixMissilesFlyOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.sixsixMissilesFlyOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void sixsixCirclesThenAttacks(GameTestHelper helper) {
+        GameTestChecks.sixsixCirclesThenAttacks(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void sixsixLootAlwaysDropsBlade(GameTestHelper helper) {
+        GameTestChecks.sixsixLootAlwaysDropsBlade(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void sixsixHuntsOnlyOmnitrixWearers(GameTestHelper helper) {
+        GameTestChecks.sixsixHuntsOnlyOmnitrixWearers(helper,
+                player(helper, "sixsixHuntsOnlyOmnitrixWearers"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void sixsixFliesInAboveHisMark(GameTestHelper helper) {
+        GameTestChecks.sixsixFliesInAboveHisMark(helper,
+                player(helper, "sixsixFliesInAboveHisMark"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void techadonHasAttributes(GameTestHelper helper) {
         GameTestChecks.techadonHasAttributes(helper);
     }

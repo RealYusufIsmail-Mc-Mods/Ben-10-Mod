@@ -852,8 +852,116 @@ def mutant_bat():
     return m
 
 
+def sixsix():
+    """The bounty hunter: a slim armoured suit, a six-slit helmet, a jetpack with missile racks, wrist blades."""
+    m = Model("sixsix", 256, 256)
+    suit = skin("2a2438", "17141f", "3a3250", 0.4, 811)
+    plate = metal("5b4691", 0.9, 812)
+    plate_l = metal("7f68b8", 0.9, 813)
+    dark = metal("1c1a24", 0.8, 814)
+    steel = metal("8c909e", 0.9, 815)
+    blade = metal("d3d8e4", 0.9, 816)
+    amber = glow("ffa21f", "ffe9b0")
+    for b, piv, par in (("pelvis", (0, 14.5, 0), "root"), ("body", (0, 14.5, 0), "pelvis"), ("head", (0, 25, 0), "body"),
+                        ("right_arm", (5.6, 23.6, 0), "body"), ("left_arm", (-5.6, 23.6, 0), "body"),
+                        ("right_forearm", (5.9, 18.0, 0), "right_arm"), ("left_forearm", (-5.9, 18.0, 0), "left_arm"),
+                        ("right_blade", (7.9, 13.6, 0), "right_forearm"), ("left_blade", (-7.9, 13.6, 0), "left_forearm"),
+                        ("right_leg", (2.1, 14, 0), "pelvis"), ("left_leg", (-2.1, 14, 0), "pelvis"),
+                        ("right_shin", (2.1, 7.6, 0), "right_leg"), ("left_shin", (-2.1, 7.6, 0), "left_leg"),
+                        ("right_foot", (2.1, 2.4, 0), "right_shin"), ("left_foot", (-2.1, 2.4, 0), "left_shin"),
+                        ("jetpack", (0, 19.5, 2.6), "body"),
+                        ("right_rack", (3.5, 24.2, 5.2), "jetpack"), ("left_rack", (-3.5, 24.2, 5.2), "jetpack"),
+                        ("right_flame", (3.3, 12.6, 5.2), "jetpack"), ("left_flame", (-3.3, 12.6, 5.2), "jetpack")):
+        m.bone(b, piv, par)
+    # legs: suit under a thigh plate, knee guard, long greave, a narrow boot with a heel jet
+    m.sym("right_leg", "left_leg", (0.3, 7.4, -1.9), (3.7, 7.0, 3.8), suit)
+    m.sym("right_leg", "left_leg", (0.9, 9.0, -2.3), (3.5, 4.4, 4.2), plate)
+    m.sym("right_shin", "left_shin", (0.6, 6.4, -2.6), (3.0, 2.6, 1.4), plate_l)
+    m.sym("right_shin", "left_shin", (0.3, 2.2, -1.9), (3.6, 5.4, 3.8), dark)
+    m.sym("right_shin", "left_shin", (0.6, 2.6, -2.4), (3.0, 3.8, 1.2), plate)
+    m.sym("right_foot", "left_foot", (0.2, 0.0, -3.4), (3.8, 2.4, 5.8), dark)
+    m.sym("right_foot", "left_foot", (0.5, 0.6, -3.8), (3.2, 1.3, 1.4), steel)
+    # hips: belt with pouches and a buckle
+    m.box("pelvis", (-4.0, 12.4, -2.3), (8.0, 2.4, 4.6), suit)
+    m.box("pelvis", (-4.3, 14.0, -2.6), (8.6, 1.4, 5.2), dark)
+    m.box("pelvis", (-1.0, 13.8, -3.0), (2.0, 1.8, 0.6), amber, ao=False)
+    for x in (-4.0, 2.2):
+        m.box("pelvis", (x, 12.8, -3.2), (1.8, 1.9, 1.0), steel)
+    # torso: suit waist, a chest plate that narrows down, collar
+    m.box("body", (-3.6, 14.8, -2.1), (7.2, 5.0, 4.2), suit)
+    m.box("body", (-2.6, 15.6, -2.5), (5.2, 1.0, 0.7), plate)
+    m.box("body", (-2.9, 17.2, -2.6), (5.8, 1.0, 0.8), plate)
+    m.box("body", (-4.5, 19.0, -2.7), (9.0, 5.4, 5.3), plate)
+    chest = m.box("body", (-3.4, 19.6, -3.3), (6.8, 4.0, 0.9), plate_l)
+    m.decal(on(chest, "north", stripe("1c1a24", 3.1, 3.7)))
+    m.box("body", (-2.7, 23.9, -2.3), (5.4, 1.5, 4.6), dark)
+    # helmet: a tall smooth shell, dark face plate with two columns of three slits, breather, side vents
+    m.box("head", (-3.4, 25.2, -3.3), (6.8, 6.6, 6.8), plate)
+    m.box("head", (-2.8, 31.6, -2.7), (5.6, 1.3, 5.8), plate)
+    m.box("head", (-1.0, 32.0, -3.0), (2.0, 1.5, 6.4), plate_l)
+    m.box("head", (-2.7, 26.6, -3.8), (5.4, 5.2, 0.8), dark)
+    for row in range(3):
+        for x in (-2.2, 0.5):
+            m.box("head", (x, 30.4 - row * 1.35, -4.1), (1.7, 0.6, 0.4), amber, ao=False)
+    m.box("head", (-1.7, 25.0, -4.2), (3.4, 1.9, 1.4), steel)
+    for x in (-3.9, 3.1):
+        m.box("head", (x, 26.8, -1.4), (0.8, 3.0, 3.0), steel)
+    # arms: round pauldron, suit sleeve, a heavy gauntlet with the blade housing on its outer side
+    m.sym("right_arm", "left_arm", (4.2, 22.0, -2.6), (4.6, 3.2, 5.2), plate_l)
+    m.sym("right_arm", "left_arm", (4.6, 25.0, -2.0), (3.6, 0.8, 4.0), plate)
+    m.sym("right_arm", "left_arm", (4.3, 17.6, -1.6), (3.2, 5.0, 3.2), suit)
+    m.sym("right_forearm", "left_forearm", (4.0, 12.6, -1.9), (3.8, 5.6, 3.8), plate)
+    m.sym("right_forearm", "left_forearm", (3.8, 16.6, -2.1), (4.2, 1.2, 4.2), dark)
+    m.sym("right_forearm", "left_forearm", (4.2, 10.0, -1.7), (3.4, 2.7, 3.4), dark)
+    m.sym("right_forearm", "left_forearm", (7.2, 12.2, -1.5), (1.5, 6.6, 3.0), dark)  # housing
+    m.sym("right_blade", "left_blade", (7.6, 12.0, -1.1), (0.7, 6.4, 2.2), blade)
+    m.sym("right_blade", "left_blade", (7.65, 10.6, -0.6), (0.6, 1.5, 1.4), blade)
+    # jetpack: a spine housing between two tanks, a nozzle and a stub wing on each
+    m.box("jetpack", (-1.7, 15.6, 2.4), (3.4, 8.6, 3.2), dark)
+    m.box("jetpack", (-0.7, 17.4, 5.4), (1.4, 4.6, 0.6), amber, ao=False)
+    for k in (1, -1):
+        at = lambda x, w: x if k > 0 else -x - w
+        m.box("jetpack", (at(1.6, 3.5), 15.4, 3.2), (3.5, 8.2, 4.0), plate)
+        m.box("jetpack", (at(1.4, 3.9), 21.2, 3.0), (3.9, 1.0, 4.4), steel)
+        m.box("jetpack", (at(2.0, 2.7), 13.9, 3.8), (2.7, 1.6, 2.8), dark)
+        m.box("jetpack", (at(1.7, 3.3), 12.7, 3.5), (3.3, 1.3, 3.4), steel)
+        m.box("jetpack", (at(5.1, 3.6), 17.0, 4.6), (3.6, 3.4, 0.8), plate_l)
+        m.box("jetpack", (at(8.4, 1.2), 16.2, 4.4), (1.2, 5.0, 1.2), dark)
+        # missile rack: stowed upright, three warheads; it tips forward over the shoulder to fire
+        rack = "right_rack" if k > 0 else "left_rack"
+        m.box(rack, (at(1.7, 3.6), 23.8, 3.5), (3.6, 4.4, 3.4), dark)
+        m.box(rack, (at(1.5, 4.0), 26.4, 3.3), (4.0, 0.9, 3.8), steel)
+        for x, z in ((2.0, 3.9), (3.8, 3.9), (2.9, 5.4)):
+            m.box(rack, (at(x, 1.2), 28.0, z), (1.2, 1.3, 1.2), flat("c0392b", 0.05))
+            m.box(rack, (at(x + 0.3, 0.6), 29.2, z + 0.3), (0.6, 0.6, 0.6), steel)
+        # exhaust: a wide hot root and a thin tail
+        flame = "right_flame" if k > 0 else "left_flame"
+        m.box(flame, (at(2.2, 2.3), 9.4, 4.0), (2.3, 3.3, 2.4), glow("ffb347", "fff4d0"), ao=False)
+        m.box(flame, (at(2.7, 1.3), 5.8, 4.5), (1.3, 3.7, 1.4), glow("ff6a1a", "ffc070"), ao=False)
+    return m
+
+
+def sixsix_missile():
+    """One of his missiles, nose to the front, built around an axis 2.4 px up (the middle of its hitbox)."""
+    m = Model("sixsix_missile", 64, 64)
+    steel = metal("8c909e", 0.9, 821)
+    dark = metal("1c1a24", 0.8, 822)
+    m.bone("missile", (0, 2.4, 0), "root")
+    m.bone("flame", (0, 2.4, 3.0), "missile")
+    m.box("missile", (-1.1, 1.3, -3.4), (2.2, 2.2, 6.4), steel)
+    m.box("missile", (-1.3, 1.1, -1.0), (2.6, 2.6, 0.9), dark)
+    m.box("missile", (-0.8, 1.6, -4.7), (1.6, 1.6, 1.3), flat("c0392b", 0.05))
+    m.box("missile", (-0.4, 2.0, -5.4), (0.8, 0.8, 0.7), flat("c0392b", 0.05))
+    m.box("missile", (-2.4, 2.15, 1.2), (4.8, 0.5, 2.0), dark)
+    m.box("missile", (-0.25, 0.0, 1.2), (0.5, 4.8, 2.0), dark)
+    m.box("flame", (-0.8, 1.6, 3.0), (1.6, 1.6, 2.2), glow("ffb347", "fff4d0"), ao=False)
+    m.box("flame", (-0.45, 1.95, 5.2), (0.9, 0.9, 2.4), glow("ff6a1a", "ffc070"), ao=False)
+    return m
+
+
 CREATURES = {"vilgax": vilgax, "vilgax_drone": vilgax_drone, "zs_skayr": zs_skayr,
              "null_void_prisoner": null_void_prisoner, "null_guardian": null_guardian,
              "lepidopterran": lepidopterran, "prison_warden": prison_warden,
              "omnitrix_cow": omnitrix_cow, "forever_knight": forever_knight, "techadon": techadon,
-             "mutant_frog": mutant_frog, "mutant_bat": mutant_bat}
+             "mutant_frog": mutant_frog, "mutant_bat": mutant_bat,
+             "sixsix": sixsix, "sixsix_missile": sixsix_missile}

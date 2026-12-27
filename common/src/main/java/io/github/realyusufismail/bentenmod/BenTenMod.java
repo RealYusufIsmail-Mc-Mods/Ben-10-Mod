@@ -33,6 +33,7 @@ import io.github.realyusufismail.bentenmod.entity.MutantBatEntity;
 import io.github.realyusufismail.bentenmod.entity.MutantBatSpawns;
 import io.github.realyusufismail.bentenmod.entity.MutantFrogEntity;
 import io.github.realyusufismail.bentenmod.entity.MutantFrogSpawns;
+import io.github.realyusufismail.bentenmod.entity.SixSixEntity;
 import io.github.realyusufismail.bentenmod.entity.TechadonEntity;
 import io.github.realyusufismail.bentenmod.entity.TechadonSpawns;
 import io.github.realyusufismail.bentenmod.entity.OmnitrixCowEntity;
@@ -113,6 +114,7 @@ public final class BenTenMod {
                 OmnitrixCowEntity.registerAttributes().build());
         registrar.accept(EntityTypesInit.FOREVER_KNIGHT.get(),
                 ForeverKnightEntity.registerAttributes().build());
+        registrar.accept(EntityTypesInit.SIXSIX.get(), SixSixEntity.registerAttributes().build());
         registrar.accept(EntityTypesInit.TECHADON.get(),
                 TechadonEntity.registerAttributes().build());
         registrar.accept(EntityTypesInit.MUTANT_FROG.get(),

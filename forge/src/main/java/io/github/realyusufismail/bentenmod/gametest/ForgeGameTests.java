@@ -84,6 +84,43 @@ public class ForgeGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void sixsixHasAttributes(GameTestHelper helper) {
+        GameTestChecks.sixsixHasAttributes(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void sixsixBladesHurtOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.sixsixBladesHurtOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void sixsixMissilesFlyOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.sixsixMissilesFlyOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void sixsixCirclesThenAttacks(GameTestHelper helper) {
+        GameTestChecks.sixsixCirclesThenAttacks(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void sixsixLootAlwaysDropsBlade(GameTestHelper helper) {
+        GameTestChecks.sixsixLootAlwaysDropsBlade(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void sixsixHuntsOnlyOmnitrixWearers(GameTestHelper helper) {
+        GameTestChecks.sixsixHuntsOnlyOmnitrixWearers(helper,
+                player(helper, "sixsixHuntsOnlyOmnitrixWearers"));
+    }
+
+    @GameTest(template = "empty")
+    public static void sixsixFliesInAboveHisMark(GameTestHelper helper) {
+        GameTestChecks.sixsixFliesInAboveHisMark(helper,
+                player(helper, "sixsixFliesInAboveHisMark"));
+    }
+
+    @GameTest(template = "empty")
     public static void techadonHasAttributes(GameTestHelper helper) {
         GameTestChecks.techadonHasAttributes(helper);
     }

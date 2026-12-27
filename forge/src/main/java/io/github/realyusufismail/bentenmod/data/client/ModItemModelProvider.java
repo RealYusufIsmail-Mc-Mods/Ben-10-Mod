@@ -31,6 +31,7 @@ import static io.github.realyusufismail.bentenmod.core.init.EntityTypesInit.FORE
 import static io.github.realyusufismail.bentenmod.core.init.EntityTypesInit.MUTANT_BAT_SPAWN_EGG;
 import static io.github.realyusufismail.bentenmod.core.init.EntityTypesInit.MUTANT_FROG_SPAWN_EGG;
 import static io.github.realyusufismail.bentenmod.core.init.EntityTypesInit.OMNITRIX_COW_SPAWN_EGG;
+import static io.github.realyusufismail.bentenmod.core.init.EntityTypesInit.SIXSIX_SPAWN_EGG;
 import static io.github.realyusufismail.bentenmod.core.init.EntityTypesInit.TECHADON_SPAWN_EGG;
 import static io.github.realyusufismail.bentenmod.core.init.EntityTypesInit.VILGAX_DRONE_SPAWN_EGG;
 import static io.github.realyusufismail.bentenmod.core.init.EntityTypesInit.VILGAX_SPAWN_EGG;
@@ -135,6 +136,8 @@ public class ModItemModelProvider extends ItemModelProvider {
             spawnEgg(OMNITRIX_COW_SPAWN_EGG.get().toString());
         else if (itemAsAsString.equals(FOREVER_KNIGHT_SPAWN_EGG.get().toString()))
             spawnEgg(FOREVER_KNIGHT_SPAWN_EGG.get().toString());
+        else if (itemAsAsString.equals(SIXSIX_SPAWN_EGG.get().toString()))
+            spawnEgg(SIXSIX_SPAWN_EGG.get().toString());
         else if (itemAsAsString.equals(TECHADON_SPAWN_EGG.get().toString()))
             spawnEgg(TECHADON_SPAWN_EGG.get().toString());
         else if (itemAsAsString.equals(MUTANT_FROG_SPAWN_EGG.get().toString()))
@@ -145,6 +148,8 @@ public class ModItemModelProvider extends ItemModelProvider {
             item(ANIMO_MUTAGEN.get().toString());
         else if (itemAsAsString.equals(TECHADON_CORE.get().toString()))
             item(TECHADON_CORE.get().toString());
+        else if (itemAsAsString.equals(SIXSIX_WRIST_BLADE.get().toString()))
+            tool(SIXSIX_WRIST_BLADE.get().toString());
         else if (itemAsAsString.equals(FOREVER_KNIGHT_SWORD.get().toString()))
             tool(FOREVER_KNIGHT_SWORD.get().toString());
         else if (itemAsAsString.equals(RAW_LEGENDARY.get().toString()))
