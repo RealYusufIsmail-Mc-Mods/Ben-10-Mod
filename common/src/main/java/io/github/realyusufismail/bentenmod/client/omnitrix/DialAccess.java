@@ -22,7 +22,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.phys.HitResult;
 
-/** Opens the dial from its key, or from a right-click with an empty hand that does nothing else. */
+/** Opens the dial from its key, or from an empty-handed right-click on open air. */
 public final class DialAccess {
     private static boolean useFired;
     private static boolean useWasDown;
@@ -62,15 +62,17 @@ public final class DialAccess {
 
     private static boolean isFreeClick(Minecraft client, LocalPlayer player) {
         var state = ClientOmnitrixState.get(player.getUUID());
-        if (state == null || !state.equipped() || player.isShiftKeyDown()
+        if (state == null || !state.equipped() || state.currentAlien() != null
+                || player.isShiftKeyDown() || player.isSpectator()
                 || !player.getMainHandItem().isEmpty()) {
             return false;
         }
+        // Never on a block: the client can't tell that a bed or a bookshelf used the click.
         HitResult hit = client.hitResult;
-        if (hit == null || hit.getType() == HitResult.Type.ENTITY) {
+        if (hit == null || hit.getType() != HitResult.Type.MISS) {
             return false;
         }
-        // The arm swings when the click opened a chest, pulled a lever or used the off hand.
+        // The click went to the item in the off hand.
         boolean swungNow = player.swinging && player.swingTime <= 0;
         return !swungNow && !player.isUsingItem();
     }

@@ -262,7 +262,7 @@ public class ModEnLangProvider extends LanguageProvider {
         add("hud.bentenmod.ready", "Ready");
         add("hud.bentenmod.open_dial", "Open the dial");
         add("hud.bentenmod.open_dial_use", "or %s");
-        add("hud.bentenmod.open_dial_empty_hand", "with an empty hand");
+        add("hud.bentenmod.open_dial_empty_hand", "empty hand, at air");
         add("hud.bentenmod.cooldown", "%ss");
         add("hud.bentenmod.ability.attribute", "%s %s");
         add("hud.bentenmod.ability.attribute_percent", "%s%% %s");

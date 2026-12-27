@@ -3,6 +3,39 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres
 to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.20.1-2.2.0] - Unreleased
+
+All of the original series' aliens, a watch that saves your life, and new enemies who want to take it.
+
+### Added
+- Eight aliens: Cannonbolt, Wildvine, Ditto, Eye Guy, Way Big, Blitzwolfer, Snare-oh and Frankenstrike. Way Big is
+  8 blocks tall and needs room to transform.
+- Fail-safe: a hit that would kill you as an alien turns you human with 3 hearts instead. The watch then recharges for
+  5 minutes, or 1 minute with Master Control.
+- Four Arms has a four-hit combo, a guard stance that cuts damage from the front, and a thunder clap on a second power
+  key.
+- A transformation scene: you raise the watch, the dial pops up and you slam it. Sneak or attack to skip it.
+- New enemies: Forever Knights, the Techadon robot, Animo's mutant frog and bat, and SixSix, a flying bounty hunter who
+  comes for anyone wearing the Omnitrix.
+- The Omnitrix cow, which drops Omnitrix apples.
+- A panel at the top right shows your alien's powers, keys and cooldowns. While you are human it shows how to open the
+  dial and whether the watch is ready. J changes or hides it.
+- A new advancement tree that follows the Omnitrix story, with a second tab for materials.
+
+### Changed
+- Every alien has elbows, knees and new movement, attack and power animations.
+- Vilgax and the other mobs move with weight, plant their feet, look at their target and collapse when they die.
+  Vilgax's attacks are easier to read.
+- The dial shows ten aliens at a time, the original ten first. Up, Down, the number keys or the tabs change section.
+- Right-clicking the air opens the dial only while you are human. As an alien, press G.
+- Diamondhead fires crystal shards instead of arrows, Stinkfly spits slime, and shots leave the hand or mouth.
+- The creative tab is sorted, with the Omnitrix first. Omnitrix items have new icons, and tools have cleaner textures.
+
+### Fixed
+- The dial did not always open on a quick right-click when the game was slow, for example after a respawn.
+- Arriving in the Null Void could drop you into an endless fall, and mobs could spawn in empty space.
+- On Fabric, aliens now have their own hitbox size.
+
 ## [1.20.1-2.1.0] - 15/10/2026
 
 The Null Void is now a more dangerous place to explore, with new creatures, prison structures and Plumber gear.
