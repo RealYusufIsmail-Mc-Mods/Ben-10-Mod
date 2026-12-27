@@ -34,6 +34,8 @@ import io.github.realyusufismail.bentenmod.entity.ZsSkayrEntity;
 import io.github.realyusufismail.bentenmod.entity.BossChatter;
 import io.github.realyusufismail.bentenmod.entity.LepidopterranEntity;
 import io.github.realyusufismail.bentenmod.entity.ForeverKnightEntity;
+import io.github.realyusufismail.bentenmod.entity.SixSixEntity;
+import io.github.realyusufismail.bentenmod.entity.SixSixMissileEntity;
 import io.github.realyusufismail.bentenmod.entity.TechadonEntity;
 import io.github.realyusufismail.bentenmod.entity.MutantBatEntity;
 import io.github.realyusufismail.bentenmod.entity.MutantFrogEntity;
@@ -47,6 +49,7 @@ import io.github.realyusufismail.bentenmod.omnitrix.AlienHud;
 import io.github.realyusufismail.bentenmod.omnitrix.FourArmsMoves;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixService;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixInteractions;
+import io.github.realyusufismail.bentenmod.omnitrix.BountyHunt;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixSavedData;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixSnapshot;
 import io.github.realyusufismail.bentenmod.omnitrix.AlienEyeHeight;
@@ -733,6 +736,121 @@ public final class GameTestChecks {
                 io.github.realyusufismail.bentenmod.entity.MutantFrogSpawns.BIOMES, 5, 1, 2,
                 java.util.List.of(net.minecraft.world.level.biome.Biomes.PLAINS,
                         net.minecraft.world.level.biome.Biomes.DESERT));
+        helper.succeed();
+    }
+
+    public static void sixsixHasAttributes(GameTestHelper helper) {
+        var hunter = helper.spawn(EntityTypesInit.SIXSIX.get(), new BlockPos(1, 3, 1));
+        helper.assertTrue(hunter.getMaxHealth() == 90.0F, "SixSix should have 90 health");
+        helper.assertTrue(hunter.getAttributeValue(Attributes.ARMOR) == 8.0,
+                "SixSix should have 8 armour");
+        helper.assertTrue(hunter.isNoGravity(), "SixSix should hover");
+        helper.succeed();
+    }
+
+    public static void sixsixBladesHurtOnlyAfterWindUp(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        var hunter = mobAndDummy(helper, EntityTypesInit.SIXSIX.get(), 3, dummyBox);
+        var dummy = dummyBox[0];
+        helper.assertTrue(hunter.startBlades(dummy), "SixSix did not start a dive");
+        helper.assertTrue(hunter.getAttackKind() == SixSixEntity.AttackKind.BLADES,
+                "the dive is not the current attack");
+        helper.assertFalse(hunter.startMissiles(dummy), "SixSix fired mid-dive");
+        assertHurtOnlyAfterWindUp(helper, dummy, SixSixEntity.AttackKind.BLADES.windUpTicks, 2,
+                "the blade dive");
+    }
+
+    public static void sixsixMissilesFlyOnlyAfterWindUp(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        var hunter = mobAndDummy(helper, EntityTypesInit.SIXSIX.get(), 6, dummyBox);
+        var dummy = dummyBox[0];
+        var fired = new java.util.HashSet<Integer>();
+        helper.assertTrue(hunter.startMissiles(dummy), "SixSix did not start a volley");
+        helper.assertFalse(hunter.startBlades(dummy), "SixSix dived mid-volley");
+        helper.onEachTick(() -> helper.getLevel()
+            .getEntitiesOfClass(SixSixMissileEntity.class, hunter.getBoundingBox().inflate(16.0),
+                    missile -> missile.getOwner() == hunter)
+            .forEach(missile -> fired.add(missile.getId())));
+        int windUp = SixSixEntity.AttackKind.MISSILES.windUpTicks;
+        helper.runAfterDelay(windUp - 2, () -> helper.assertTrue(fired.isEmpty(),
+                "a missile left the rack before the wind-up finished"));
+        helper.runAfterDelay(windUp + 10, () -> helper.assertTrue(fired.size() == 6,
+                "SixSix fired " + fired.size() + " missiles, expected 6"));
+        assertHurtOnlyAfterWindUp(helper, dummy, windUp, 16, "the missile volley");
+    }
+
+    /** With his own brain on: he takes off, keeps above the target and picks an attack himself. */
+    public static void sixsixCirclesThenAttacks(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        var hunter = mobAndDummy(helper, EntityTypesInit.SIXSIX.get(), 5, dummyBox);
+        var dummy = dummyBox[0];
+        var start = hunter.position();
+        double[] travelled = {0.0, 0.0};
+        hunter.setNoAi(false);
+        hunter.setTarget(dummy);
+        helper.onEachTick(() -> {
+            travelled[0] = Math.max(travelled[0], hunter.position().distanceTo(start));
+            travelled[1] = Math.max(travelled[1], hunter.getY() - dummy.getY());
+            if (hunter.isAttacking() && travelled[0] > 2.0 && travelled[1] > 1.5) {
+                finish(helper); // before a missile can reach a neighbouring test
+            }
+        });
+        helper.runAfterDelay(95, () -> helper.fail("SixSix never flew and attacked: moved "
+                + travelled[0] + " blocks, " + travelled[1] + " above the target"));
+    }
+
+    public static void sixsixLootAlwaysDropsBlade(GameTestHelper helper) {
+        var hunter = helper.spawn(EntityTypesInit.SIXSIX.get(), new BlockPos(1, 3, 1));
+        LootTable table = entityLootTable(helper, "entities/sixsix");
+        LootParams params = new LootParams.Builder(helper.getLevel())
+            .withParameter(LootContextParams.THIS_ENTITY, hunter)
+            .withParameter(LootContextParams.ORIGIN, hunter.position())
+            .withParameter(LootContextParams.DAMAGE_SOURCE, hunter.damageSources().generic())
+            .create(LootContextParamSets.ENTITY);
+        for (long seed = 0; seed < 100; seed++) {
+            helper.assertTrue(
+                    table.getRandomItems(params, seed)
+                        .stream()
+                        .anyMatch(s -> s.is(ItemInit.SIXSIX_WRIST_BLADE.get())),
+                    "SixSix did not drop a wrist blade (seed " + seed + ")");
+        }
+        helper.succeed();
+    }
+
+    /** Only a player who wears the watch is hunted, and the date survives a save. */
+    public static void sixsixHuntsOnlyOmnitrixWearers(GameTestHelper helper, ServerPlayer player) {
+        OmnitrixSavedData data = OmnitrixSavedData.get(player.serverLevel());
+        BountyHunt.tick(player);
+        helper.assertTrue(data.bountyHuntAt(player.getUUID()) < 0,
+                "a player without the Omnitrix was put on SixSix's list");
+        helper.assertTrue(data.getOrCreate(player).equip(), "could not equip the Omnitrix");
+        BountyHunt.tick(player);
+        long now = player.serverLevel().getServer().overworld().getGameTime();
+        long huntAt = data.bountyHuntAt(player.getUUID());
+        helper.assertTrue(
+                huntAt >= now + BountyHunt.FIRST_HUNT_MIN
+                        && huntAt <= now + BountyHunt.FIRST_HUNT_MAX,
+                "the first hunt is not one or two days away");
+        BountyHunt.tick(player);
+        helper.assertTrue(data.bountyHuntAt(player.getUUID()) == huntAt,
+                "the hunt was rescheduled before it was due");
+        helper.assertTrue(OmnitrixSavedData.load(data.save(new CompoundTag()))
+            .bountyHuntAt(player.getUUID()) == huntAt, "the hunt was lost in a save");
+        helper.succeed();
+    }
+
+    public static void sixsixFliesInAboveHisMark(GameTestHelper helper, ServerPlayer player) {
+        var level = helper.getLevel();
+        player.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 2.0, 1.5)));
+        SixSixEntity hunter = BountyHunt.spawnNear(player, level);
+        helper.assertTrue(hunter != null, "SixSix found no way in");
+        boolean hunting = hunter.getTarget() == player;
+        double away = hunter.position().subtract(player.position()).horizontalDistance();
+        double up = hunter.getY() - player.getY();
+        hunter.discard();
+        helper.assertTrue(hunting, "SixSix arrived without the player as his target");
+        helper.assertTrue(away >= 23.0 && away <= 37.0, "SixSix arrived " + away + " blocks away");
+        helper.assertTrue(up >= 9.0, "SixSix arrived only " + up + " blocks up");
         helper.succeed();
     }
 

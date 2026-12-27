@@ -30,7 +30,7 @@ STRIKES = {("vilgax", "melee"): (10, 3, "right_forearm"), ("vilgax", "slam"): (1
            ("forever_knight", "slash"): (10, 2, "sword"), ("techadon", "stomp"): (14, 2, "right_foot"),
            ("kraab", "claw"): (8, 3, "leftArm2"), ("vilgax_drone", "strike"): (8, 2, "body"),
            ("lepidopterran", "bite"): (6, 2, "head"), ("null_guardian", "bump"): (8, 3, "body"),
-           ("mutant_bat", "swoop"): (10, 2, "head")}
+           ("mutant_bat", "swoop"): (10, 2, "head"), ("sixsix", "blades"): (12, 2, "right_blade")}
 GROUNDED = {"vilgax", "null_void_prisoner", "prison_warden", "forever_knight", "techadon", "omnitrix_cow"}
 FPS = 60
 

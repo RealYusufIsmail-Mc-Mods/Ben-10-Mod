@@ -18,6 +18,7 @@ package io.github.realyusufismail.bentenmod;
 import io.github.realyusufismail.bentenmod.ability.AbilityTicker;
 import io.github.realyusufismail.bentenmod.data.DataGenerators;
 import io.github.realyusufismail.bentenmod.omnitrix.FourArmsMoves;
+import io.github.realyusufismail.bentenmod.omnitrix.BountyHunt;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixService;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixInteractions;
 import io.github.realyusufismail.bentenmod.omnitrix.AlienEyeHeight;
@@ -93,6 +94,7 @@ public class BenTenModForge {
             boolean transformedStateChanged = OmnitrixService.tick(player,
                     player.serverLevel().getServer().overworld().getGameTime());
             OmnitrixService.tickHunterSpawn(player);
+            BountyHunt.tick(player);
             AbilityTicker.tick(player);
             if (transformedStateChanged) {
                 OmnitrixNetwork.syncTrackers(player);

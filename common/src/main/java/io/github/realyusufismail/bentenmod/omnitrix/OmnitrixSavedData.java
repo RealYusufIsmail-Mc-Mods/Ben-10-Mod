@@ -114,6 +114,20 @@ public final class OmnitrixSavedData extends SavedData {
         return true;
     }
 
+    /** When SixSix next comes for this player, in overworld game time, or -1 if nothing is set. */
+    public long bountyHuntAt(UUID playerId) {
+        PlayerState state = players.get(playerId);
+        return state == null ? -1 : state.bountyHuntAt;
+    }
+
+    public void scheduleBountyHunt(UUID playerId, long huntAt) {
+        PlayerState state = players.get(playerId);
+        if (state != null) {
+            state.bountyHuntAt = huntAt;
+            setDirty();
+        }
+    }
+
     public boolean hasSpawnedHunter(UUID playerId) {
         PlayerState state = this.players.get(playerId);
         return state != null && state.hunterSpawned;
@@ -138,6 +152,7 @@ public final class OmnitrixSavedData extends SavedData {
             playerTag.putInt("transition_kind", state.transitionKind);
             playerTag.putLong("kraab_hunter_at", state.hunterSpawnAt);
             playerTag.putBoolean("kraab_hunter_spawned", state.hunterSpawned);
+            playerTag.putLong("sixsix_hunt_at", state.bountyHuntAt);
             if (state.returnPoint != null) {
                 CompoundTag returnTag = new CompoundTag();
                 returnTag.putString("dimension", state.returnPoint.dimension().toString());
@@ -189,6 +204,8 @@ public final class OmnitrixSavedData extends SavedData {
                     playerTag.contains("kraab_hunter_at") ? playerTag.getLong("kraab_hunter_at")
                             : -1;
             state.hunterSpawned = playerTag.getBoolean("kraab_hunter_spawned");
+            state.bountyHuntAt =
+                    playerTag.contains("sixsix_hunt_at") ? playerTag.getLong("sixsix_hunt_at") : -1;
             if (playerTag.contains("projector_return", Tag.TAG_COMPOUND)) {
                 CompoundTag returnTag = playerTag.getCompound("projector_return");
                 ResourceLocation dimension =
@@ -219,6 +236,7 @@ public final class OmnitrixSavedData extends SavedData {
         private ReturnPoint returnPoint;
         private long hunterSpawnAt = -1;
         private boolean hunterSpawned;
+        private long bountyHuntAt = -1;
 
         private PlayerState(Set<ResourceLocation> unlockedAlienIds) {
             this.unlockedAlienIds = new LinkedHashSet<>(unlockedAlienIds);

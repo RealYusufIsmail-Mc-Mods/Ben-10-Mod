@@ -1265,6 +1265,7 @@ class WikiBuilder:
         content += self.render_omnitrix_cow()
         content += self.render_forever_knights()
         content += self.render_techadon()
+        content += self.render_sixsix()
         content += self.render_animos_mutants()
         return self.page("Bosses", "Boss health, attacks, drops, and how to find or summon each encounter.", "bosses", content)
 
@@ -1310,6 +1311,22 @@ class WikiBuilder:
   <h2 class="section-heading">Techadon</h2>
   <p class="article-copy">A heavy combat robot with dark gunmetal plates and one red visor. It is slow ({health:g} health, {armor:g} armour, almost immune to knockback) and has two attacks, each with a clear wind-up. The <strong>arm cannon</strong> raises and charges for 0.8 seconds, then fires an energy bolt for about 8 damage at a target it can see, so break line of sight when the arm lifts. Within four blocks it uses the <strong>stomp</strong>: it lifts a foot for 0.7 seconds, then slams it down for 10 damage and a shove within 3.5 blocks, with cracked blocks flying. It shows a boss bar while you fight it.</p>
   <p class="article-copy"><strong>Drops:</strong> {escaped(self.boss_drop_text(drops))}. The Techadon Core is guaranteed.<br><strong>Find it:</strong> very rarely in the Null Void (spawn weight 1, so the wrecked Plumber outposts there are a good place to look), and as a single monster at night in {escaped(biome_text)}. The Techadon Spawn Egg is in the creative tab.</p>
+</section>'''
+
+    def render_sixsix(self) -> str:
+        """SixSix, the bounty hunter: stats from the entity source, drops from the loot table, timing from BountyHunt."""
+        root = COMMON / "main" / "java" / "io" / "github" / "realyusufismail" / "bentenmod"
+        source = (root / "entity" / "SixSixEntity.java").read_text(encoding="utf-8")
+        hunt = (root / "omnitrix" / "BountyHunt.java").read_text(encoding="utf-8")
+        health = self.java_attribute(source, "MAX_HEALTH")
+        armor = self.java_attribute(source, "ARMOR")
+        damage = self.java_attribute(source, "ATTACK_DAMAGE")
+        low, high = (re.search(rf"NEXT_HUNT_{end} = (\d+) \* DAY", hunt).group(1) for end in ("MIN", "MAX"))
+        drops = self.loot_entries(self.entity_loot.get("sixsix", {}))
+        return f'''<section class="content-section casing casing-pad" data-entity-id="bentenmod:sixsix">
+  <h2 class="section-heading">SixSix</h2>
+  <p class="article-copy">A bounty hunter in purple armour with six amber eye slits and a jetpack ({health:g} health, {armor:g} armour). He never lands: he circles above you and uses two attacks, each with a clear wind-up. For the <strong>blade dive</strong> he rears back for 0.6 seconds while his wrist blades slide out, then flies straight through the spot where you were for {damage:g} damage, so sidestep. For the <strong>missile volley</strong> two racks tip over his shoulders for 0.8 seconds, then six missiles leave in three pairs. They turn toward you, but not sharply, so run across their path or put a wall in between. Each blast deals 6 damage and never breaks blocks.</p>
+  <p class="article-copy"><strong>Drops:</strong> {escaped(self.boss_drop_text(drops))}. The wrist blade is guaranteed. It deals 6 damage, one less than a diamond sword, and swings faster.<br><strong>Find it:</strong> he finds you. He hunts players who wear the Omnitrix, one or two in-game days after you put it on and then every {low} to {high} days, and only while you stand under open sky in Survival. He leaves players without the watch alone unless they attack him. The SixSix Spawn Egg is in the creative tab.</p>
 </section>'''
 
     def render_animos_mutants(self) -> str:

@@ -117,6 +117,7 @@ public class ModEnLangProvider extends LanguageProvider {
         item(ItemInit.IMPERIUM_SWORD, "Imperium Sword");
         item(ItemInit.FOREVER_KNIGHT_SWORD, "Forever Knight Sword");
         item(ItemInit.TECHADON_CORE, "Techadon Core");
+        item(ItemInit.SIXSIX_WRIST_BLADE, "SixSix's Wrist Blade");
         item(ItemInit.ANIMO_MUTAGEN, "Animo Mutagen");
         item(ItemInit.IMPERIUM_PICKAXE, "Imperium Pickaxe");
         item(ItemInit.IMPERIUM_PICKAXE_UPGRADED, "Ultamte Imperium Pickaxe");
@@ -291,6 +292,9 @@ public class ModEnLangProvider extends LanguageProvider {
         add("dialogue.bentenmod.kraab.arrival.1",
                 "Your watch has a price, and I collect in full, %s.");
         add("dialogue.bentenmod.kraab.arrival.2", "No place to hide, %s. I have your trail.");
+        add("dialogue.bentenmod.sixsix.arrival.1", "Contract: one Omnitrix. Holder: %s.");
+        add("dialogue.bentenmod.sixsix.arrival.2",
+                "Target found, %s. The watch pays the same with or without the arm.");
         add("dialogue.bentenmod.kraab.low_health.1",
                 "I have crawled out of worse fights than this.");
         add("dialogue.bentenmod.kraab.low_health.2",
@@ -347,6 +351,9 @@ public class ModEnLangProvider extends LanguageProvider {
         add("guide.bentenmod.chapter.animos_mutants.title", "Animo's Mutants");
         add("guide.bentenmod.chapter.animos_mutants.body",
                 "Animo's experiments roam at night. Mutant frogs live in swamps and mangrove swamps. A frog crouches before it leaps, so move sideways while it crouches. Its tongue also winds up before it pulls you in. Mutant bats hide in dark forests, old-growth taigas and caves. A bat hovers before it dives, and its screech slows nearby players, so keep moving. Both can drop an Animo Mutagen.");
+        add("guide.bentenmod.chapter.sixsix.title", "SixSix");
+        add("guide.bentenmod.chapter.sixsix.body",
+                "SixSix hunts whoever wears the Omnitrix. He flies in every few days while you are under open sky. When he rears back and his wrist blades slide out, a dive follows: he goes where you were standing, so sidestep. When the racks tip over his shoulders, six missiles follow in pairs: run across their path or put a wall in between. He always drops one of his wrist blades.");
         add("guide.bentenmod.chapter.bosses.title", "Bosses");
         add("guide.bentenmod.chapter.bosses.body",
                 "Kraab is a bounty hunter that can track an equipped Omnitrix. Defeat him for a claw. Craft the Vilgax Beacon from the claw and rare materials to summon Vilgax; his second phase calls in drones.");
@@ -362,6 +369,7 @@ public class ModEnLangProvider extends LanguageProvider {
         item(EntityTypesInit.OMNITRIX_COW_SPAWN_EGG, "Omnitrix Cow Spawn Egg");
         item(EntityTypesInit.FOREVER_KNIGHT_SPAWN_EGG, "Forever Knight Spawn Egg");
         item(EntityTypesInit.TECHADON_SPAWN_EGG, "Techadon Spawn Egg");
+        item(EntityTypesInit.SIXSIX_SPAWN_EGG, "SixSix Spawn Egg");
         item(EntityTypesInit.MUTANT_FROG_SPAWN_EGG, "Mutant Frog Spawn Egg");
         item(EntityTypesInit.MUTANT_BAT_SPAWN_EGG, "Mutant Bat Spawn Egg");
         add("message.bentenmod.vilgax_beacon_failed",
@@ -382,6 +390,8 @@ public class ModEnLangProvider extends LanguageProvider {
         entity(EntityTypesInit.OMNITRIX_COW.get(), "Omnitrix Cow");
         entity(EntityTypesInit.FOREVER_KNIGHT.get(), "Forever Knight");
         entity(EntityTypesInit.TECHADON.get(), "Techadon");
+        entity(EntityTypesInit.SIXSIX.get(), "SixSix");
+        entity(EntityTypesInit.SIXSIX_MISSILE.get(), "SixSix's Missile");
         entity(EntityTypesInit.MUTANT_FROG.get(), "Mutant Frog");
         entity(EntityTypesInit.MUTANT_BAT.get(), "Mutant Bat");
 

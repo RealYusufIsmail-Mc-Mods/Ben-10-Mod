@@ -1220,7 +1220,140 @@ def mutant_bat():
     return {"idle": idle.spec(), "fly": fly.spec(), "swoop": swoop.spec(lead), "screech": screech.spec(lead)}
 
 
+# ------------------------------------------------------------------ SixSix
+def sixsix():
+    """He never touches the ground: every pose hangs from the jetpack, and the legs trail whatever the hips do."""
+    model = creatures.sixsix()
+    rig = Rig.of(model)
+    legs = [Leg(rig, s, 2.4, -3.8) for s in ("right", "left")]
+    lead = 0.1
+    base = base_of({"pelvis": (6, 0, 0), "pelvis@": (0, 0, 0), "body": (2, 0, 0), "head": (-8, 0, 0), "right_blade@": (0, 0, 0),
+                    "left_blade@": (0, 0, 0), "right_rack": (0, 0, 0), "left_rack": (0, 0, 0), "right_rack@": (0, 0, 0), "left_rack@": (0, 0, 0)},
+                   sym("arm", (-6, 0, 14), (-14, 0, -11)), sym("forearm", (-26, 0, 0), (-38, 0, 0)),
+                   sym("leg", (-20, 0, 4), (6, 0, -5)), sym("shin", (34, 0, 0), (22, 0, 0)), sym("foot", (20, 0, 0), (24, 0, 0)))
+
+    def burn(c, level):
+        """Exhaust: level(t) sets the length; the flicker is two fast beats that never line up."""
+        n1, n2 = max(1, round(c.length * 11)), max(1, round(c.length * 7))
+        for s, k in (("right", 0.0), ("left", 0.37)):
+            def f(u, k=k):
+                v = max(0.02, level(u * c.length) * (1 + 0.14 * wave(u, n1, k) + 0.09 * wave(u, n2, 2 * k)))
+                w = max(0.02, min(1.15, 0.45 + 0.55 * v))
+                return (w, v, w)
+            c.fn(f"{s}_flame", f, "scl")
+        return c
+
+    def track(*ks):
+        ts, vs = zip(*ks)
+        return lambda t: float(np.interp(t, ts, vs))
+
+    # Hover: he slides and corrects, the legs swing late, and he keeps looking for the mark.
+    L = 4.0
+    idle = hover(Clip(rig, L, True), "pelvis", 0.7, 0.9, 0.6)
+    idle.fn("pelvis", lambda u: (6, 0, 0))
+    idle.fn("body", lambda u: (2 + 1.2 * wave(u, 2, -0.08), 2 * wave(u, 1, 0.2), 0))
+    idle.keys("head", [(0, (-8, 0, 0)), (0.7, (-7, -20, 2)), (1.5, (-9, -22, 2)), (1.9, (-6, 14, -2)), (3.0, (-9, 17, -2)),
+                       (3.5, (-8, 0, 0)), (L, (-8, 0, 0))])
+    for s, k in (("right", 1), ("left", -1)):
+        b = lambda n, s=s: base[f"{s}_{n}"]
+        idle.fn(f"{s}_arm", lambda u, k=k, b=b: (b("arm")[0] + 2.4 * wave(u, 2, -0.12), 0,
+                                                 b("arm")[2] + k * 2.2 * wave(u, 2, -0.1) + 1.5 * wave(u, 1, -0.1)))
+        idle.fn(f"{s}_forearm", lambda u, b=b: (b("forearm")[0] - 3.0 * wave(u, 2, -0.2), 0, 0))
+        idle.fn(f"{s}_leg", lambda u, k=k, b=b: (b("leg")[0] + 3.0 * wave(u, 2, -0.16 - 0.05 * k), 0, b("leg")[2] + 2.0 * wave(u, 1, -0.14)))
+        idle.fn(f"{s}_shin", lambda u, k=k, b=b: (b("shin")[0] + 4.0 * wave(u, 2, -0.24 - 0.05 * k), 0, 0))
+        idle.fn(f"{s}_foot", lambda u, k=k, b=b: (b("foot")[0] + 3.0 * wave(u, 2, -0.32 - 0.05 * k), 0, 0))
+    burn(idle, lambda t: 0.72 + 0.12 * wave(t / L, 2, 0.3))
+
+    # Flight: laid into the wind, arms swept back, legs together and fluttering in the wash.
+    F = 1.2
+    fly = Clip(rig, F, True)
+    fly.fn("pelvis", lambda u: (0.3 * wave(u, 1), 0.5 * wave(u, 2), 0), "pos")
+    fly.fn("pelvis", lambda u: (44 + 1.6 * wave(u, 2, 0.1), 0, 3.0 * wave(u, 1, 0.1)))
+    fly.fn("body", lambda u: (4 - 1.2 * wave(u, 2, 0.0), 0, -1.5 * wave(u, 1, 0.0)))
+    fly.fn("head", lambda u: (-42 - 0.8 * wave(u, 2, -0.05), 0, -1.5 * wave(u, 1, 0.1)))
+    for s, k in (("right", 1), ("left", -1)):
+        fly.fn(f"{s}_arm", lambda u, k=k: (28 + 2.0 * wave(u, 2, -0.1), 0, k * (17 + 2.0 * wave(u, 2, -0.15 + 0.1 * k))))
+        fly.fn(f"{s}_forearm", lambda u, k=k: (-14 - 2.5 * wave(u, 2, -0.2), 0, 0))
+        fly.fn(f"{s}_leg", lambda u, k=k: (-4 + 2.6 * wave(u, 2, -0.2 + 0.25 * k), 0, 3 * k))
+        fly.fn(f"{s}_shin", lambda u, k=k: ((16 if k > 0 else 9) + 3.6 * wave(u, 2, -0.3 + 0.25 * k), 0, 0))
+        fly.fn(f"{s}_foot", lambda u, k=k: (60 + 3.0 * wave(u, 2, -0.4 + 0.25 * k), 0, 0))
+        fly.fn(f"{s}_flame", lambda u: (11, 0, 0))  # the nozzles vector the wash behind his legs
+    burn(fly, lambda t: 1.35)
+
+    # Blades (12 + 14 ticks): he brakes and climbs with the blades sliding out, tucks, then crosses them through the target.
+    out = {"right_blade@": (0, -7.4, 0), "left_blade@": (0, -7.4, 0)}
+    blades = Clip(rig, 1.3).poses(base, [
+        (0.20, {"pelvis": (-12, 0, 0), "pelvis@": (0, 1.4, 1.6), "body": (-6, 0, 0), "head": (6, 0, 0),
+                **sym("arm", (-20, 0, 34)), **sym("forearm", (-58, 0, 0)), **sym("leg", (-34, 0, 5), (-16, 0, -6)),
+                **sym("shin", (58, 0, 0), (44, 0, 0))}),
+        (0.26, {"right_blade@": (0, 0, 0), "left_blade@": (0, 0, 0)}),
+        (0.36, out),
+        (0.48, {"pelvis": (-20, 0, 0), "pelvis@": (0, 2.8, 2.8), "body": (-10, 0, 0), "head": (16, 0, 0),
+                **sym("arm", (-64, 0, 62)), **sym("forearm", (-52, 0, 0)), **sym("leg", (-46, 0, 6), (-26, 0, -7)),
+                **sym("shin", (74, 0, 0), (60, 0, 0))}),
+        (0.61, {"pelvis": (38, 0, 0), "pelvis@": (0, -0.8, -3.4), "body": (16, 0, 0), "head": (-40, 0, 0),
+                **sym("arm", (-104, 0, -22), (-96, 0, 22)), **sym("forearm", (-8, 0, 0)), **sym("leg", (14, 0, 4), (24, 0, -4)),
+                **sym("shin", (18, 0, 0), (12, 0, 0))}),
+        (0.74, {"pelvis": (42, 0, 0), "pelvis@": (0, -1.4, -3.6), "body": (18, 0, 0), "head": (-42, 0, 0),
+                **sym("arm", (-58, 0, -34), (-50, 0, 34)), **sym("forearm", (-22, 0, 0)), **sym("leg", (20, 0, 4), (30, 0, -4)),
+                **sym("shin", (26, 0, 0), (20, 0, 0))}),
+        (0.94, {"pelvis": (6, 0, 0), "pelvis@": (0, 0.8, 0.6), "body": (-2, 0, 0), "head": (-4, 0, 0),
+                **sym("arm", (-16, 0, 20), (-20, 0, -18)), **sym("forearm", (-34, 0, 0)), **sym("leg", (-30, 0, 5), (-8, 0, -6)),
+                **sym("shin", (50, 0, 0), (36, 0, 0)), **out}),
+        (1.10, {"right_blade@": (0, 0, 0), "left_blade@": (0, 0, 0)}),
+    ], {"right_shin": 0.04, "left_shin": 0.04, "right_leg": 0.02, "left_leg": 0.03, "right_foot": 0.05, "left_foot": 0.05,
+        "pelvis": -0.03, "body": -0.01})
+    burn(blades, track((0, 0.72), (0.16, 1.5), (0.44, 1.1), (0.50, 0.5), (0.58, 2.0), (0.78, 1.7), (0.94, 1.3), (1.3, 0.72)))
+
+    # Missiles (16 + 20 ticks): the racks rise, tip over his shoulders and lock, then three pairs go, each one knocking him back.
+    fire = (0.80, 0.95, 1.10)
+    rack = 82
+    up = {"right_rack@": (3.0, 4.2, -4.0), "left_rack@": (-3.0, 4.2, -4.0)}  # clear of the pauldrons and the helmet
+    missiles = Clip(rig, 1.8).poses(base, [
+        (0.22, {"pelvis": (0, 0, 0), "pelvis@": (0, 0.8, 0.6), "body": (4, 0, 0), "head": (-4, 0, 0), "right_rack": (0, 0, 0),
+                "left_rack": (0, 0, 0), **up}),
+        (0.46, {"right_rack": (rack + 7, 0, 0), "left_rack": (rack + 7, 0, 0)}),
+        (0.52, {"right_rack": (rack, 0, 0), "left_rack": (rack, 0, 0)}),
+        (0.70, {"pelvis": (4, 0, 0), "pelvis@": (0, 1.0, -0.6), "body": (10, 0, 0), "head": (-14, 0, 0),
+                **sym("arm", (-30, 0, 24)), **sym("forearm", (-74, 0, 0)), **sym("leg", (-32, 0, 7), (-14, 0, -8)),
+                **sym("shin", (52, 0, 0), (40, 0, 0))}),
+        (1.24, {**up, "pelvis": (-2, 0, 0), "pelvis@": (0, 1.0, 2.2), "body": (4, 0, 0), "head": (-2, 0, 0), "right_rack": (rack, 0, 0),
+                "left_rack": (rack, 0, 0), **sym("arm", (-24, 0, 26)), **sym("forearm", (-66, 0, 0)),
+                **sym("leg", (-38, 0, 7), (-20, 0, -8)), **sym("shin", (56, 0, 0), (44, 0, 0))}),
+        (1.42, {"right_rack": (0, 0, 0), "left_rack": (0, 0, 0), **up}),
+        (1.64, {"right_rack@": (0, 0, 0), "left_rack@": (0, 0, 0)}),
+    ], {"right_shin": 0.04, "left_shin": 0.04})
+
+    def kick(u):
+        t = u * missiles.length
+        return sum(smooth((t - f0) / 0.04) * math.exp(-13 * max(0.0, t - f0 - 0.04)) for f0 in fire if t > f0)
+    missiles.fn("pelvis", lambda u: (0, 0.2 * kick(u), 1.5 * kick(u)), "pos")
+    missiles.fn("pelvis", lambda u: (-6 * kick(u), 0, 0))
+    missiles.fn("head", lambda u: (5 * kick(u), 0, 0))
+    for s in ("right", "left"):
+        missiles.fn(f"{s}_rack", lambda u: (-9 * kick(u), 0, 0))
+        missiles.fn(f"{s}_leg", lambda u: (-6 * kick(u - 0.02), 0, 0))
+    burn(missiles, track((0, 0.72), (0.3, 1.0), (0.75, 0.9), (0.84, 1.6), (1.15, 1.5), (1.4, 0.9), (1.8, 0.72)))
+
+    # Death: the jetpack coughs and quits, he drops, and lands on his knees before he goes down.
+    death = collapse(model, rig, legs, base_of(base, sym("leg", (0, 0, 0)), sym("shin", (0, 0, 0)), sym("foot", (0, 0, 0))),
+                     {"right": ((0.8, 0, 0.6), 8.0), "left": ((-0.8, 0, -0.8), -8.0)}, 2.0, 8.6,
+                     skip=("right_flame", "left_flame"), reel=(-12, 9))
+    burn(death, track((0, 0.9), (0.08, 0.1), (0.16, 1.1), (0.24, 0.05), (0.34, 0.6), (0.42, 0.0), (2.0, 0.0)))
+    return {"idle": idle.spec(), "fly": fly.spec(), "blades": blades.spec(lead), "missiles": missiles.spec(lead),
+            "death": death.spec(lead)}
+
+
+def sixsix_missile():
+    """Rifling: a slow roll while the exhaust flickers."""
+    spin = Clip(Rig.of(creatures.sixsix_missile()), 1.0, True)
+    spin.fn("missile", lambda u: (0, 0, 360 * u))
+    spin.fn("flame", lambda u: (1, 1, 1 + 0.22 * wave(u, 9) + 0.12 * wave(u, 5, 0.3)), "scl")
+    return {"idle": spin.spec()}
+
+
 ANIMATIONS = {"vilgax": vilgax, "vilgax_drone": vilgax_drone, "zs_skayr": zs_skayr, "kraab": kraab_clips,
               "null_void_prisoner": null_void_prisoner, "null_guardian": null_guardian, "lepidopterran": lepidopterran,
               "prison_warden": prison_warden, "omnitrix_cow": omnitrix_cow, "forever_knight": forever_knight,
-              "techadon": techadon, "mutant_frog": mutant_frog, "mutant_bat": mutant_bat}
+              "techadon": techadon, "mutant_frog": mutant_frog, "mutant_bat": mutant_bat, "sixsix": sixsix,
+              "sixsix_missile": sixsix_missile}

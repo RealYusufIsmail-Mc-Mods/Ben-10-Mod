@@ -131,6 +131,21 @@ public class ModEntityLootTables extends EntityLootSubProvider {
                 .when(LootItemRandomChanceWithLootingCondition.randomChanceAndLootingBoost(0.3F,
                         0.1F))
                 .add(LootItem.lootTableItem(ItemInit.TAYDENITE.get()))));
+        add(EntityTypesInit.SIXSIX.get(), LootTable.lootTable()
+            .withPool(LootPool.lootPool()
+                .setRolls(ConstantValue.exactly(1))
+                .add(LootItem.lootTableItem(ItemInit.SIXSIX_WRIST_BLADE.get())))
+            .withPool(LootPool.lootPool()
+                .setRolls(ConstantValue.exactly(1))
+                .add(LootItem.lootTableItem(Items.GUNPOWDER)
+                    .apply(SetItemCountFunction.setCount(UniformGenerator.between(2.0F, 5.0F)))
+                    .apply(LootingEnchantFunction
+                        .lootingMultiplier(UniformGenerator.between(0.0F, 1.0F)))))
+            .withPool(LootPool.lootPool()
+                .setRolls(ConstantValue.exactly(1))
+                .when(LootItemRandomChanceWithLootingCondition.randomChanceAndLootingBoost(0.3F,
+                        0.1F))
+                .add(LootItem.lootTableItem(ItemInit.TAYDENITE.get()))));
         add(EntityTypesInit.FOREVER_KNIGHT.get(), LootTable.lootTable()
             .withPool(LootPool.lootPool()
                 .setRolls(ConstantValue.exactly(1))

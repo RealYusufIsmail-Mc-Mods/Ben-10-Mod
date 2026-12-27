@@ -4,7 +4,7 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 ## Current state (2026-12-26)
 
-- **Branch:** `t3/133-animation-realism` (worktree `t3-56915091-1111fad12b807514`), from `1.20.1` at `322841ee`. PR open into `1.20.1`, waiting for the user's in-game look.
+- **Branches:** `t3/135-sixsix` (SixSix) is stacked on `t3/121-transform-cut-in` (cut-in, PR #158), both from `1.20.1` at `6bc8fa8c`. Aliens batch 2 is on `t3/119-aliens-batch-2` in its own worktree. Nothing merges until the user has tested in game.
 - **Release in progress: 2.2.0 "The Original Series".** Split again (user, 2026-12-26). 2.2.0 is everything merged so far plus SixSix (#135 part 4), the cut-in (#121) and aliens batch 2 (#119: Way Big, Blitzwolfer, Snare-oh, Frankenstrike).
 - **2.3.0 "Diagon":** Diagon (#122), Plumber missions (#123), Rustbucket (#124), alien polish (#128). It has to ship before 3.0.0 (Alien Force, from February 2027), because Alien X needs Diagon's DNA.
 - **Routing (2026-12-08):** Opus plans and reviews; Sonnet writes the code; Haiku scouts and checks diffs; Gemini gives optional reviews. See skill `build-loop`. Exception: the user asked for Opus to do the #133 animation work itself.
@@ -12,6 +12,14 @@ Read this first when you start, resume, or come back from a context compaction. 
 - **Client check:** nothing in 2.2.0 has had an in-game pass, and neither have the 2.1.0 round-3 fixes. NeoForge 1.20.1 is unverified.
 
 ## Done (newest first)
+
+### 2026-12-27: SixSix (#135 part 4), branch `t3/135-sixsix`
+
+- `entity/SixSixEntity`: 90 health, 8 armour, purple boss bar. He always flies: `CircleTargetGoal` keeps him 8 blocks out and 3.5 up. Attacks: `BLADES` (12 + 14 ticks; the dive direction is fixed at the strike) and `MISSILES` (16 + 20 ticks; three pairs, 3 ticks apart). Gravity comes back in `die`, so the body drops.
+- `entity/SixSixMissileEntity`: turns by a limited amount each tick, 6 damage within 1.8 blocks, never breaks blocks. Has its own generated model.
+- `omnitrix/BountyHunt`: called each player tick by both loaders. First hunt 1 to 2 days after equipping, then every 4 to 7 days. Needs open sky, Survival, `doMobSpawning` and a non-peaceful difficulty. The date is saved as `sixsix_hunt_at`. He has no biome spawns.
+- He targets only players who wear the watch, plus anyone who hits him. Guaranteed drop: `sixsix_wrist_blade` (diamond tier, 6 damage, faster than a sword).
+- Checked: `test_motion.py` OK, contact sheets of every clip, build, GameTests Forge 145/145 and Fabric 139/139, wiki build and links. Not checked: in game (look, flight feel, difficulty, sounds).
 
 ### 2026-12-27: transformation cut-in (#121), branch `t3/121-transform-cut-in`
 
