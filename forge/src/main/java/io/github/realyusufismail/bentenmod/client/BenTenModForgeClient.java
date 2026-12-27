@@ -51,6 +51,10 @@ import io.github.realyusufismail.bentenmod.client.alien.FourArmsActions;
 import io.github.realyusufismail.bentenmod.client.alien.OmnitrixTransformationEffect;
 import io.github.realyusufismail.bentenmod.client.alien.ScreenShake;
 import io.github.realyusufismail.bentenmod.client.OmnitrixWristLayer;
+import io.github.realyusufismail.bentenmod.client.omnitrix.TransformCutInView;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.world.InteractionHand;
+import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import io.github.realyusufismail.bentenmod.recipebook.RecipeCategoriesInit;
@@ -94,6 +98,8 @@ public final class BenTenModForgeClient {
             "key.bentenmod.revert_to_human", GLFW.GLFW_KEY_H, "key.categories.bentenmod");
     private static final KeyMapping TOGGLE_ALIEN_PANEL = new KeyMapping(
             "key.bentenmod.toggle_alien_panel", GLFW.GLFW_KEY_J, "key.categories.bentenmod");
+    private static final HumanoidModel.ArmPose CUT_IN_POSE =
+            HumanoidModel.ArmPose.create("BENTENMOD_CUT_IN", true, TransformCutInView::poseArm);
     private static boolean useWasDown;
     private static final PowerKeyRepeat POWER_REPEAT = new PowerKeyRepeat();
     private static final PowerKeyRepeat SECONDARY_POWER_REPEAT = new PowerKeyRepeat();
@@ -107,6 +113,7 @@ public final class BenTenModForgeClient {
                 AlienPlayerReplacementRenderer.forgetPlayer(playerId);
                 Minecraft client = Minecraft.getInstance();
                 if (client.player != null && client.player.getUUID().equals(playerId)) {
+                    TransformCutInView.stop();
                     OmnitrixFlash.trigger(timedOut);
                 }
             });
@@ -124,7 +131,8 @@ public final class BenTenModForgeClient {
                     OmnitrixCrafterScreen::new);
             OmnitrixClientHooks.install(
                     () -> Minecraft.getInstance().setScreen(new OmnitrixDialScreen()),
-                    OmnitrixNetwork::requestTransform,
+                    alien -> TransformCutInView
+                        .select(() -> OmnitrixNetwork.requestTransform(alien)),
                     () -> OmnitrixNetwork.requestTransform(null));
             OmnitrixClientHooks
                 .installGuide(() -> Minecraft.getInstance().setScreen(new OmnitrixGuideScreen()));
@@ -135,6 +143,7 @@ public final class BenTenModForgeClient {
             MinecraftForge.EVENT_BUS.addListener(BenTenModForgeClient::onFlashOverlay);
             MinecraftForge.EVENT_BUS.addListener(BenTenModForgeClient::onRenderPlayer);
             MinecraftForge.EVENT_BUS.addListener(BenTenModForgeClient::onRenderArm);
+            MinecraftForge.EVENT_BUS.addListener(BenTenModForgeClient::onRenderHand);
         });
     }
 
@@ -183,6 +192,7 @@ public final class BenTenModForgeClient {
             }
             useWasDown = useDown;
             OmnitrixHud.tick(client);
+            TransformCutInView.tick(client);
             OmnitrixFlash.tick();
             OmnitrixTransformationEffect.tick();
             PortalTravelEffect.tick();
@@ -219,6 +229,7 @@ public final class BenTenModForgeClient {
         OmnitrixTransformationEffect.clear();
         OmnitrixHud.reset();
         PortalTravelEffect.reset();
+        TransformCutInView.stop();
     }
 
     private static void onFlashOverlay(RenderGuiOverlayEvent.Post event) {
@@ -248,6 +259,11 @@ public final class BenTenModForgeClient {
     }
 
     private static void onRenderPlayer(RenderPlayerEvent.Pre event) {
+        if (TransformCutInView.isPlayingFor(event.getEntity())) {
+            var model = event.getRenderer().getModel();
+            model.leftArmPose = CUT_IN_POSE;
+            model.rightArmPose = CUT_IN_POSE;
+        }
         if (!(event.getEntity() instanceof net.minecraft.client.player.AbstractClientPlayer player)
                 || !AlienPlayerReplacementRenderer.isTransformed(player)) {
             return;
@@ -256,6 +272,19 @@ public final class BenTenModForgeClient {
             .render(player, player.getYRot(), event.getPartialTick(), event.getPoseStack(),
                     event.getMultiBufferSource(), event.getPackedLight());
         event.setCanceled(true);
+    }
+
+    /** Fires once per hand; the cut-in draws both arms with the first. */
+    private static void onRenderHand(RenderHandEvent event) {
+        var player = Minecraft.getInstance().player;
+        if (player == null || !TransformCutInView.isPlayingFor(player)) {
+            return;
+        }
+        if (event.getHand() != InteractionHand.MAIN_HAND || TransformCutInView.renderFirstPerson(
+                player, event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight(),
+                event.getPartialTick())) {
+            event.setCanceled(true);
+        }
     }
 
     private static void onRenderArm(RenderArmEvent event) {

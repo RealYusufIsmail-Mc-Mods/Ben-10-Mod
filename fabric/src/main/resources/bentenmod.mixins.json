@@ -9,6 +9,8 @@
     "PlayerEyeHeightMixin"
   ],
   "client": [
+    "HumanoidModelMixin",
+    "ItemInHandRendererMixin",
     "LivingEntityRendererMixin",
     "PlayerRendererMixin"
   ],
