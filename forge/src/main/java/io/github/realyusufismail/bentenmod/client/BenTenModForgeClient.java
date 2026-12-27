@@ -43,6 +43,12 @@ import io.github.realyusufismail.bentenmod.client.omnitrix.OmnitrixGuideScreen;
 import io.github.realyusufismail.bentenmod.client.omnitrix.PortalTravelEffect;
 import io.github.realyusufismail.bentenmod.client.screen.OmnitrixCrafterScreen;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
+import io.github.realyusufismail.bentenmod.omnitrix.GiantForm;
+import net.minecraft.client.Camera;
+import net.minecraft.world.entity.player.Player;
+import net.minecraftforge.client.event.ViewportEvent;
+import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
+import java.lang.reflect.Method;
 import io.github.realyusufismail.bentenmod.core.init.MenuTypeInit;
 import io.github.realyusufismail.bentenmod.core.item.ModSpawnEggItem;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixClientHooks;
@@ -84,6 +90,11 @@ import org.lwjgl.glfw.GLFW;
 @Mod.EventBusSubscriber(modid = BenTenMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD,
         value = Dist.CLIENT)
 public final class BenTenModForgeClient {
+    private static final Method CAMERA_MAX_ZOOM =
+            ObfuscationReflectionHelper.findMethod(Camera.class, "m_90566_", double.class);
+    private static final Method CAMERA_MOVE = ObfuscationReflectionHelper.findMethod(Camera.class,
+            "m_90568_", double.class, double.class, double.class);
+
     private static final KeyMapping OPEN_OMNITRIX =
             new KeyMapping("key.bentenmod.omnitrix", GLFW.GLFW_KEY_G, "key.categories.bentenmod");
     private static final KeyMapping USE_ALIEN_POWER = new KeyMapping(
@@ -135,6 +146,7 @@ public final class BenTenModForgeClient {
             MinecraftForge.EVENT_BUS.addListener(BenTenModForgeClient::onFlashOverlay);
             MinecraftForge.EVENT_BUS.addListener(BenTenModForgeClient::onRenderPlayer);
             MinecraftForge.EVENT_BUS.addListener(BenTenModForgeClient::onRenderArm);
+            MinecraftForge.EVENT_BUS.addListener(BenTenModForgeClient::onCameraSetup);
         });
     }
 
@@ -256,6 +268,24 @@ public final class BenTenModForgeClient {
             .render(player, player.getYRot(), event.getPartialTick(), event.getPoseStack(),
                     event.getMultiBufferSource(), event.getPackedLight());
         event.setCanceled(true);
+    }
+
+    /**
+     * Moves the third-person camera further back for a giant. Camera's zoom methods aren't public
+     * and Forge has no event for the distance, hence the reflection by SRG name.
+     */
+    private static void onCameraSetup(ViewportEvent.ComputeCameraAngles event) {
+        Camera camera = event.getCamera();
+        if (!camera.isDetached() || !(camera.getEntity() instanceof Player player)
+                || !GiantForm.isGiant(player)) {
+            return;
+        }
+        try {
+            double room = (double) CAMERA_MAX_ZOOM.invoke(camera, GiantForm.CAMERA_EXTRA);
+            CAMERA_MOVE.invoke(camera, -room, 0.0, 0.0);
+        } catch (ReflectiveOperationException exception) {
+            throw new IllegalStateException("Cannot move the camera", exception);
+        }
     }
 
     private static void onRenderArm(RenderArmEvent event) {

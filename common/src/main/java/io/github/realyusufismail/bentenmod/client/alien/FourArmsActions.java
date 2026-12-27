@@ -16,14 +16,16 @@
 package io.github.realyusufismail.bentenmod.client.alien;
 
 import io.github.realyusufismail.bentenmod.omnitrix.FourArmsMoves;
+import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixPowerService;
 import net.minecraft.client.Minecraft;
 
 import java.util.HashMap;
 import java.util.Map;
 
 /**
- * The Four Arms move each player last made, as told by the server. The animation controllers read
- * it to play the matching arm clip, and the local player's own moves start the screen shake.
+ * The power and Four Arms clips. Holds the Four Arms move each player last made, as told by the
+ * server. The animation controllers read it to play the matching arm clip, and the local player's
+ * own moves start the screen shake.
  */
 public final class FourArmsActions {
     private record Active(int action, long startTick) {
@@ -56,6 +58,10 @@ public final class FourArmsActions {
         return switch (action) {
             case FourArmsMoves.ACTION_HAYMAKER -> 13;
             case FourArmsMoves.ACTION_CLAP -> 11;
+            case OmnitrixPowerService.ACTION_COSMIC_CHARGE -> 30;
+            case OmnitrixPowerService.ACTION_HOWL -> 20;
+            case OmnitrixPowerService.ACTION_BANDAGE_GRAB -> 14;
+            case OmnitrixPowerService.ACTION_LIGHTNING_STRIKE -> 16;
             default -> 8;
         };
     }
@@ -76,6 +82,25 @@ public final class FourArmsActions {
             default -> active.action >= 0 && active.action < ARM_CLIPS.length
                     ? ARM_CLIPS[active.action]
                     : null;
+        };
+    }
+
+    /** The full {@code alien.clip} of a power's animation, or null. */
+    public static String powerClip(int entityId, long now) {
+        Active active = ACTIVE.get(entityId);
+        if (active == null) {
+            return null;
+        }
+        long age = now - active.startTick;
+        if (age < 0 || age >= duration(active.action)) {
+            return null;
+        }
+        return switch (active.action) {
+            case OmnitrixPowerService.ACTION_COSMIC_CHARGE -> "waybig.charge";
+            case OmnitrixPowerService.ACTION_HOWL -> "blitzwolfer.howl";
+            case OmnitrixPowerService.ACTION_BANDAGE_GRAB -> "snareoh.grab";
+            case OmnitrixPowerService.ACTION_LIGHTNING_STRIKE -> "frankenstrike.strike";
+            default -> null;
         };
     }
 

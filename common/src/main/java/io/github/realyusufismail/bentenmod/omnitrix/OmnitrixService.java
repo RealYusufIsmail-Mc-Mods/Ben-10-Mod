@@ -37,6 +37,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.ChatFormatting;
 
 import java.util.List;
@@ -104,7 +105,7 @@ public final class OmnitrixService {
             data.scheduleHunterSpawn(player.getUUID(), now + delay);
         }
         if (state.currentAlien() != null) {
-            applyDimensions(player, Aliens.DATA.get(state.currentAlien()).orElse(null));
+            reapplyForm(player);
         }
         return snapshot(player);
     }
@@ -131,12 +132,22 @@ public final class OmnitrixService {
         if (!player.getAbilities().instabuild && !state.isUnlocked(alien)) {
             return false;
         }
+        if (GiantForm.isGiant(definition.height()) && !player.isSpectator()) {
+            Vec3 room = GiantForm.findRoom(player, definition, 0.001);
+            if (room == null) {
+                player.displayClientMessage(
+                        Component.translatable("message.bentenmod.omnitrix_no_room"), true);
+                return false;
+            }
+            moveTo(player, room);
+        }
         state.transform(alien,
                 state.timeoutDisabled() ? Long.MAX_VALUE : now + definition.durationTicks());
         state.markTransition(OmnitrixSnapshot.TRANSITION_FORM);
         data.setDirty();
         player.refreshDimensions();
         applyDimensions(player, definition);
+        GiantForm.applyStepHeight(player, GiantForm.isGiant(definition.height()));
         OmnitrixTriggers.TRANSFORMED.trigger(player, alien);
         return true;
     }
@@ -151,21 +162,81 @@ public final class OmnitrixService {
         if (state.currentAlien() == null) {
             return false;
         }
-        OmnitrixPowerService.cancelRoll(player);
+        OmnitrixPowerService.cancelOngoing(player);
         state.revert();
         state.markTransition(OmnitrixSnapshot.TRANSITION_REVERT);
         data.setDirty();
-        player.refreshDimensions();
+        restoreHumanSize(player);
         return true;
     }
 
     /** Death changes the player back; returning from the End keeps the current form. */
     public static OmnitrixSnapshot onRespawn(ServerPlayer player, boolean alive) {
-        OmnitrixPowerService.cancelRoll(player);
+        OmnitrixPowerService.cancelOngoing(player);
         if (!alive) {
             revert(player);
+        } else {
+            reapplyForm(player);
         }
         return snapshot(player);
+    }
+
+    /** A new dimension may not have room for a giant where the player arrives. */
+    public static void onDimensionChange(ServerPlayer player) {
+        reapplyForm(player);
+    }
+
+    private static void reapplyForm(ServerPlayer player) {
+        ensureRoom(player);
+        activeDefinition(player).ifPresent(definition -> {
+            player.refreshDimensions();
+            applyDimensions(player, definition);
+            GiantForm.applyStepHeight(player, GiantForm.isGiant(definition.height()));
+        });
+    }
+
+    /**
+     * Keeps a giant out of blocks (after a login, teleport or dimension change): shifts them to a
+     * free spot close by, or changes them back without using up the watch.
+     *
+     * @return true when the player was changed back
+     */
+    private static boolean ensureRoom(ServerPlayer player) {
+        AlienDefinition definition = activeDefinition(player).orElse(null);
+        if (definition == null || !GiantForm.isGiant(definition.height()) || player.isSpectator()
+                || player.isSleeping()
+                // a looser margin than at transformation, so brushing a wall is not a squeeze
+                || GiantForm.fits(player, definition, player.position(), 0.05)) {
+            return false;
+        }
+        Vec3 room = GiantForm.findRoom(player, definition, 0.05);
+        if (room != null) {
+            moveTo(player, room);
+            return false;
+        }
+        OmnitrixSavedData data = OmnitrixSavedData.get(player.serverLevel());
+        OmnitrixSavedData.PlayerState state = data.getOrCreate(player);
+        OmnitrixPowerService.cancelOngoing(player);
+        state.revert();
+        state.markTransition(OmnitrixSnapshot.TRANSITION_REVERT);
+        data.setDirty();
+        restoreHumanSize(player);
+        player.displayClientMessage(
+                Component.translatable("message.bentenmod.omnitrix_no_room_reverted"), true);
+        return true;
+    }
+
+    private static void moveTo(ServerPlayer player, Vec3 position) {
+        if (position.equals(player.position())) {
+            return;
+        }
+        player.setPos(position.x, position.y, position.z);
+        player.teleportTo(position.x, position.y, position.z);
+    }
+
+    private static void restoreHumanSize(ServerPlayer player) {
+        player.refreshDimensions();
+        GiantForm.applyStepHeight(player, false);
     }
 
     /** Recharge after the fail-safe fires: 5 minutes, or 1 minute with Master Control. */
@@ -184,8 +255,8 @@ public final class OmnitrixService {
         boolean totem = player.getMainHandItem().is(Items.TOTEM_OF_UNDYING)
                 || player.getOffhandItem().is(Items.TOTEM_OF_UNDYING);
         if (!totem) {
-            // a lethal hit ends the roll whether the fail-safe fires or the player dies
-            OmnitrixPowerService.cancelRoll(player);
+            // a lethal hit ends a roll or charge whether the fail-safe fires or the player dies
+            OmnitrixPowerService.cancelOngoing(player);
         }
         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
                 || player.getMainHandItem().is(Items.TOTEM_OF_UNDYING)
@@ -202,7 +273,7 @@ public final class OmnitrixService {
                 : FAIL_SAFE_RECHARGE_TICKS));
         state.markTransition(OmnitrixSnapshot.TRANSITION_TIMEOUT);
         data.setDirty();
-        player.refreshDimensions();
+        restoreHumanSize(player);
         player.setHealth(FAIL_SAFE_HEALTH);
         // Like a totem: clears poison/wither so the player isn't killed straight after. Effects
         // granted by the alien form are dropped with it.
@@ -228,29 +299,34 @@ public final class OmnitrixService {
         FourArmsMoves.tick(player, overworldTime);
         ResourceLocation alien = state.currentAlien();
         if (alien == null) {
-            OmnitrixPowerService.cancelRoll(player);
+            OmnitrixPowerService.cancelOngoing(player);
+            GiantForm.applyStepHeight(player, false);
             return false;
         }
         if (Aliens.DATA.get(alien).isEmpty()) {
-            OmnitrixPowerService.cancelRoll(player);
+            OmnitrixPowerService.cancelOngoing(player);
             state.revert();
             state.markTransition(OmnitrixSnapshot.TRANSITION_REVERT);
             data.setDirty();
-            player.refreshDimensions();
+            restoreHumanSize(player);
             return true;
         }
         AlienDefinition definition = Aliens.DATA.get(alien).orElseThrow();
         if (!state.timeoutDisabled() && state.expiresAt() <= overworldTime) {
-            OmnitrixPowerService.cancelRoll(player);
+            OmnitrixPowerService.cancelOngoing(player);
             state.timeout(overworldTime + definition.rechargeTicks());
             state.markTransition(OmnitrixSnapshot.TRANSITION_TIMEOUT);
             data.setDirty();
-            player.refreshDimensions();
+            restoreHumanSize(player);
             player.displayClientMessage(
                     Component.translatable("message.bentenmod.omnitrix_timeout"), true);
             return true;
         }
+        if (ensureRoom(player)) {
+            return true;
+        }
         applyDimensions(player, definition);
+        GiantForm.applyStepHeight(player, GiantForm.isGiant(definition.height()));
         return false;
     }
 

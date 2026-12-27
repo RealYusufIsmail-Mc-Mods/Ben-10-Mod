@@ -82,6 +82,10 @@ Both routes give the same `omnitrix_watch` item. The crash site is the rare earl
 | Wildvine | vines, flowering azalea |
 | Ditto | slime |
 | Eye Guy | spider |
+| Way Big | warden |
+| Blitzwolfer | fox |
+| Snare-oh | husk |
+| Frankenstrike | zombie villager, lightning rod |
 
 - **Recalibration**: Master Control (a Null Void reward) unlocks every alien and removes transformation timeout and recharge.
 

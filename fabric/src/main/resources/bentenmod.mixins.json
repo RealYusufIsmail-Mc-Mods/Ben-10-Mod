@@ -6,11 +6,16 @@
     "EntityDimensionsMixin",
     "LivingEntityHurtMixin",
     "PlayerHurtMixin",
-    "PlayerEyeHeightMixin"
+    "PlayerEyeHeightMixin",
+    "GiantPacketReachMixin",
+    "GiantBreakReachMixin"
   ],
   "client": [
     "LivingEntityRendererMixin",
-    "PlayerRendererMixin"
+    "PlayerRendererMixin",
+    "GiantCameraMixin",
+    "GiantPickRangeMixin",
+    "GiantEntityPickMixin"
   ],
   "injectors": {
     "defaultRequire": 1
