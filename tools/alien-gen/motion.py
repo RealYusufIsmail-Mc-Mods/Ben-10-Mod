@@ -11,7 +11,9 @@ Conventions (checked against GeckoLib 4.8.4: BakedAnimationsAdapter, RenderUtils
     rz > 0  a hanging limb moves towards +X, a torso tips towards -X
   Positions here are in px with +X right; the exporter flips X for the file.
 """
+import json
 import math
+import re
 
 import numpy as np
 
@@ -244,6 +246,8 @@ class Clip:
             (x, y, z), yaw = (stance or {}).get(leg.key, (Z3, 0.0))
             ks = [(0.0, (x, y, z, 0.0, yaw))]
             for t, o, p, w in (steps or {}).get(leg.key, []):
+                if t <= ks[-1][0]:  # a clip may open on a step instead of the resting stance
+                    ks.pop()
                 ks.append((t, (*o, p, w)))
             if ks[-1][0] < self.length:
                 ks.append((self.length, (x, y, z, 0.0, yaw)))
@@ -514,3 +518,21 @@ def gait(rig, legs, length, speed, duty=0.58, lift=3.0, strike=16.0, push=34.0, 
     c.plant(legs, feet, root)
     c.ground = (v, duty)
     return c
+
+
+# ------------------------------------------------------------------ files
+def anim_json(name, spec):
+    anims = {}
+    for an, (length, looping, bones) in spec.items():
+        entry = {"animation_length": length, "bones": bones}
+        if looping:
+            entry = {"loop": True, **entry}
+        anims[f"animation.{name}.{an}"] = entry
+    return {"format_version": "1.8.0", "animations": anims}
+
+
+def anim_text(name, spec):
+    """The clip file with one line per bone channel: dense keys stay readable and the file stays small."""
+    text = json.dumps(anim_json(name, spec), indent="\t")
+    return re.sub(r"\[\s+([^\[\]]+?)\s+\]", lambda m: "[" + re.sub(r"\s+", "", m.group(1)) + "]", text).replace(
+        "],\n\t\t\t\t\t\t", "], ")

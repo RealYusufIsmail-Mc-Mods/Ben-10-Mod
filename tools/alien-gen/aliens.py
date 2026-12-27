@@ -2,6 +2,7 @@
 import numpy as np
 
 from engine import Model, circuitry, crystal, flame, flat, glow, hexrgb, magma, metal, skin
+from joints import articulate
 
 GREEN, GREEN_HOT = "3dff4a", "c8ffcf"
 
@@ -1043,9 +1044,16 @@ def frankenstrike():
     return m
 
 
-ALIENS = {"heatblast": heatblast, "wildmutt": wildmutt, "diamondhead": diamondhead, "xlr8": xlr8,
-          "greymatter": greymatter, "fourarms": fourarms, "stinkfly": stinkfly, "ripjaws": ripjaws,
-          "upgrade": upgrade, "ghostfreak": ghostfreak,
-          "cannonbolt": cannonbolt, "wildvine": wildvine, "ditto": ditto, "eyeguy": eyeguy,
-          "waybig": waybig, "blitzwolfer": blitzwolfer, "snareoh": snareoh,
-          "frankenstrike": frankenstrike}
+_MODELS = {"heatblast": heatblast, "wildmutt": wildmutt, "diamondhead": diamondhead, "xlr8": xlr8,
+           "greymatter": greymatter, "fourarms": fourarms, "stinkfly": stinkfly, "ripjaws": ripjaws,
+           "upgrade": upgrade, "ghostfreak": ghostfreak,
+           "cannonbolt": cannonbolt, "wildvine": wildvine, "ditto": ditto, "eyeguy": eyeguy,
+           "waybig": waybig, "blitzwolfer": blitzwolfer, "snareoh": snareoh,
+           "frankenstrike": frankenstrike}
+
+
+def _articulated(build):
+    return lambda: articulate(build())
+
+
+ALIENS = {name: _articulated(build) for name, build in _MODELS.items()}

@@ -173,7 +173,7 @@ def save_anim(frames, path, as_gif):
 def build(name, as_gif):
     m = getattr(aliens, name)()
     m.bake()
-    anims = export.animations(m)
+    anims = alien_clips.specs(m.name)
     tl = timelines(m, anims)
     # the standing clips share a tight camera; the special clip widens it only if the pose needs it
     base = framing(m, [p for k, (_, ps) in tl.items() if k != "special" for p in ps])
