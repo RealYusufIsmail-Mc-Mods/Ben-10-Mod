@@ -24,6 +24,7 @@ import io.github.realyusufismail.bentenmod.ability.AbilityTicker;
 import io.github.realyusufismail.bentenmod.alien.Aliens;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
 import io.github.realyusufismail.bentenmod.core.init.ItemInit;
+import io.github.realyusufismail.bentenmod.core.itemgroup.BenTenModItemGroup;
 import io.github.realyusufismail.bentenmod.core.init.RecipeTypeInit;
 import io.github.realyusufismail.bentenmod.entity.DittoCloneEntity;
 import io.github.realyusufismail.bentenmod.entity.CrabBoltEntity;
@@ -736,6 +737,25 @@ public final class GameTestChecks {
                 io.github.realyusufismail.bentenmod.entity.MutantFrogSpawns.BIOMES, 5, 1, 2,
                 java.util.List.of(net.minecraft.world.level.biome.Biomes.PLAINS,
                         net.minecraft.world.level.biome.Biomes.DESERT));
+        helper.succeed();
+    }
+
+    /**
+     * Every registered item has its own place in the creative tab, and the Omnitrix comes first.
+     */
+    public static void creativeTabListsEveryItemOnce(GameTestHelper helper) {
+        var sorted = BenTenModItemGroup.sortedItems();
+        helper.assertTrue(sorted.get(0) == ItemInit.OMNITRIX_WATCH.get(),
+                "the Omnitrix is not the first item in the creative tab");
+        helper.assertTrue(new java.util.HashSet<>(sorted).size() == sorted.size(),
+                "an item is listed twice in the creative tab order");
+        var unsorted = ItemInit.ITEMS.getEntries()
+            .stream()
+            .filter(item -> !sorted.contains(item.get().asItem()))
+            .map(item -> item.getId().getPath())
+            .toList();
+        helper.assertTrue(unsorted.isEmpty(),
+                "items with no place in the creative tab order: " + unsorted);
         helper.succeed();
     }
 

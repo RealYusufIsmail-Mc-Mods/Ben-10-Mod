@@ -84,6 +84,11 @@ public class ForgeGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void creativeTabListsEveryItemOnce(GameTestHelper helper) {
+        GameTestChecks.creativeTabListsEveryItemOnce(helper);
+    }
+
+    @GameTest(template = "empty")
     public static void sixsixHasAttributes(GameTestHelper helper) {
         GameTestChecks.sixsixHasAttributes(helper);
     }

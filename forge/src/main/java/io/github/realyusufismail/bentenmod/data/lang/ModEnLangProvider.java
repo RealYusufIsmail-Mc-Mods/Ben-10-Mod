@@ -41,8 +41,8 @@ public class ModEnLangProvider extends LanguageProvider {
         block(BlockInit.LEGENDARY_BLOCK, "Legendary Block");
         block(BlockInit.OMNITRIX_BLOCK, "Omnitrix Block");
         block(BlockInit.BLACK_DIAMOND_BLOCK, "Black Diamond Block");
-        block(BlockInit.INFINITUM_BLOCK, "Infinitun Block");
-        block(BlockInit.FIRE_BLOCK, "FIre Block");
+        block(BlockInit.INFINITUM_BLOCK, "Infinitum Block");
+        block(BlockInit.FIRE_BLOCK, "Fire Block");
         block(BlockInit.SPEED_BLOCK, "Speed Block");
         block(BlockInit.RUBY_BLOCK, "Ruby Block");
         block(BlockInit.IMPERIUM_BLOCK, "Imperium Block");
@@ -52,7 +52,7 @@ public class ModEnLangProvider extends LanguageProvider {
         block(BlockInit.PRISON_WALL, "Prison Wall");
         block(BlockInit.PLUMBER_HULL, "Plumber Hull");
         block(BlockInit.PRISON_VAULT, "Prison Vault");
-        block(BlockInit.OmnitrixCrafter, "Omntrix Crafter");
+        block(BlockInit.OmnitrixCrafter, "Omnitrix Crafter");
         block(BlockInit.OMNITRIX_POD, "Omnitrix Pod");
 
         // ores
@@ -63,7 +63,7 @@ public class ModEnLangProvider extends LanguageProvider {
         block(BlockInit.FIRE_ORE, "Fire Ore");
         block(BlockInit.SPEED_ORE, "Speed Ore");
         block(BlockInit.RUBY_ORE, "Ruby Ore");
-        block(BlockInit.INFINITUM_ORE, "Infinitun Ore");
+        block(BlockInit.INFINITUM_ORE, "Infinitum Ore");
         block(BlockInit.NULL_CRYSTAL_ORE, "Null Crystal Ore");
         block(BlockInit.TAYDENITE_ORE, "Taydenite Ore");
 
@@ -86,7 +86,7 @@ public class ModEnLangProvider extends LanguageProvider {
         item(ItemInit.IMPERIUM, "Imperium");
         item(ItemInit.INFINITUM_SCRAP, "Infinitum scrap");
         item(ItemInit.RAW_IMPERIUM, "Raw Imperium");
-        item(ItemInit.RAW_LEGENDARY, "Raw Legendaryy");
+        item(ItemInit.RAW_LEGENDARY, "Raw Legendary");
         item(ItemInit.RAW_OMNITRIX, "Raw Omnitrix");
         item(ItemInit.OMNITRIX_CORE, "Omnitrix Core");
         item(ItemInit.LEGENDARY_CASING, "Legendary Casing");
@@ -120,7 +120,7 @@ public class ModEnLangProvider extends LanguageProvider {
         item(ItemInit.SIXSIX_WRIST_BLADE, "SixSix's Wrist Blade");
         item(ItemInit.ANIMO_MUTAGEN, "Animo Mutagen");
         item(ItemInit.IMPERIUM_PICKAXE, "Imperium Pickaxe");
-        item(ItemInit.IMPERIUM_PICKAXE_UPGRADED, "Ultamte Imperium Pickaxe");
+        item(ItemInit.IMPERIUM_PICKAXE_UPGRADED, "Ultimate Imperium Pickaxe");
         item(ItemInit.IMPERIUM_AXE, "Imperium Axe");
 
         // armour
@@ -134,19 +134,19 @@ public class ModEnLangProvider extends LanguageProvider {
         item(ItemInit.HEATBLAST_BOOTS, "Heatblast boots");
         item(ItemInit.XLR8_HELMET, "xlr8 helmet");
         item(ItemInit.XLR8_CHESTPLATE, "xlr8 chestplate");
-        item(ItemInit.XLR8_LEGGINGS, "xlr8 legging");
+        item(ItemInit.XLR8_LEGGINGS, "xlr8 leggings");
         item(ItemInit.XLR8_BOOTS, "xlr8 boots");
         item(ItemInit.FOURARMS_HELMET, "4Arms helmet");
         item(ItemInit.FOURARMS_CHESTPLATE, "4Arms chestplate");
-        item(ItemInit.FOURARMS_LEGGINGS, "4Arms legging");
+        item(ItemInit.FOURARMS_LEGGINGS, "4Arms leggings");
         item(ItemInit.FOURARMS_BOOT, "4Arms boots");
         item(ItemInit.INFINITUM_HELMET, "Infinitum helmet");
         item(ItemInit.INFINITUM_CHESTPLATE, "Infinitum chestplate");
-        item(ItemInit.INFINITUM_LEGGINGS, "Infinitum legging");
+        item(ItemInit.INFINITUM_LEGGINGS, "Infinitum leggings");
         item(ItemInit.INFINITUM_BOOTS, "Infinitum boots");
         item(ItemInit.BLACK_DIAMOND_HELMET, "Black Diamond helmet");
         item(ItemInit.BLACK_DIAMOND_CHESTPLATE, "Black Diamond chestplate");
-        item(ItemInit.BLACK_DIAMOND_LEGGINGS, "Black Diamond legging");
+        item(ItemInit.BLACK_DIAMOND_LEGGINGS, "Black Diamond leggings");
         item(ItemInit.BLACK_DIAMOND_BOOTS, "Black Diamond boots");
 
         // food

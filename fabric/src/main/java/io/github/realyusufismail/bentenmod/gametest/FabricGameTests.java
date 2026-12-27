@@ -63,6 +63,11 @@ public class FabricGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void creativeTabListsEveryItemOnce(GameTestHelper helper) {
+        GameTestChecks.creativeTabListsEveryItemOnce(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void sixsixHasAttributes(GameTestHelper helper) {
         GameTestChecks.sixsixHasAttributes(helper);
     }
