@@ -4,7 +4,7 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 ## Current state (2026-12-26)
 
-- **Branches:** `t3/135-sixsix` (SixSix) is stacked on `t3/121-transform-cut-in` (cut-in, PR #158), both from `1.20.1` at `6bc8fa8c`. Aliens batch 2 is on `t3/119-aliens-batch-2` in its own worktree. Nothing merges until the user has tested in game.
+- **Branches:** `t3/2.2.0-test` (worktree `creative-tab-order`) holds everything for 2.2.0 and is the build to test. Below it: `t3/creative-tab-order`, `t3/119-aliens-batch-2`, `t3/135-sixsix` (PR #159), `t3/121-transform-cut-in` (PR #158). Nothing merges until the user has tested in game.
 - **Release in progress: 2.2.0 "The Original Series".** Split again (user, 2026-12-26). 2.2.0 is everything merged so far plus SixSix (#135 part 4), the cut-in (#121) and aliens batch 2 (#119: Way Big, Blitzwolfer, Snare-oh, Frankenstrike).
 - **2.3.0 "Diagon":** Diagon (#122), Plumber missions (#123), Rustbucket (#124), alien polish (#128). It has to ship before 3.0.0 (Alien Force, from February 2027), because Alien X needs Diagon's DNA.
 - **Routing (2026-12-08):** Opus plans and reviews; Sonnet writes the code; Haiku scouts and checks diffs; Gemini gives optional reviews. See skill `build-loop`. Exception: the user asked for Opus to do the #133 animation work itself.
@@ -12,6 +12,15 @@ Read this first when you start, resume, or come back from a context compaction. 
 - **Client check:** nothing in 2.2.0 has had an in-game pass, and neither have the 2.1.0 round-3 fixes. NeoForge 1.20.1 is unverified.
 
 ## Done (newest first)
+
+### 2026-12-27: aliens batch 2 (#119), creative tab (#160) and review fixes, branch `t3/2.2.0-test`
+
+- Way Big (2.4 x 8.0, `omnitrix/GiantForm`: room check, step height, 6 blocks more reach, camera), Blitzwolfer, Snare-oh, Frankenstrike. Built by Sonnet, merged here.
+- Fabric now applies alien hitboxes (it never did before).
+- Creative tab order lives in `BenTenModItemGroup.sortedItems()`. The GameTest `creativeTabListsEveryItemOnce` fails when a new item has no place.
+- An Opus review found no blockers and 8 other defects, all fixed: any form taller or wider than the player is refused where it doesn't fit; client hitbox after a dimension change; Fabric reach for `handleUseItemOn` and `Item.getPlayerPOVHitResult`; Way Big in boats; secondary Cosmic Ray; SixSix's speed (`getFlyingSpeed`), targets in another dimension, missile blast through walls.
+- Checked: GameTests Forge 157/157 and Fabric 152/152, `test_motion.py`, wiki build and links. `dittoSplitSpawnsClonesThatExpire` failed once on Fabric and then passed three times in a row; its message now says where the clones were.
+- Known: containers more than 8 blocks from Way Big's feet close at once (vanilla rule, both loaders).
 
 ### 2026-12-27: SixSix (#135 part 4), branch `t3/135-sixsix`
 
