@@ -5,6 +5,7 @@ export LIBGL_ALWAYS_SOFTWARE=1; openbox &
 L=out/$l.log; ./gradlew -I tools/ci/client-quick.gradle :$l:runClient > $L 2>&1 & G=$!
 r=timeout
 for i in $(seq 1 200); do sleep 3; grep -q 'joined the game' $L && { r=joined; break; }; kill -0 $G 2>/dev/null || { r=exited; break; }
+  [ $i -ge 15 ] && [ $((i%5)) = 0 ] && xdotool mousemove 480 352 click 1 # vanilla's Experimental Settings prompt
   [ $((i%20)) = 0 ] && import -window root out/wait-$i.png; done
 echo "$l: $r after $((i*3))s"; [ $r = joined ] || { import -window root out/fail.png; tail -40 $L; exit 1; }
 shot() { import -window root out/$1.png; }
@@ -14,7 +15,7 @@ say 'time set day'; say 'give @s bentenmod:omnitrix_watch'; shot 2-given
 xdotool click 3; sleep 4; shot 3-worn
 xdotool key g; sleep 3; shot 4-dial
 xdotool key Return; sleep 2; shot 5-cutin; sleep 8; xdotool key F5; sleep 2; shot 6-alien
-xdotool key r; sleep 2; shot 7-power; sleep 5
+xdotool key v; sleep 2; shot 7-power; sleep 5
 xdotool key e; sleep 3; shot 8-inventory; xdotool key Escape; sleep 1
 say 'summon bentenmod:vilgax ~ ~ ~6'; sleep 3; shot 9-mob
 sleep 10; ok=0; kill -0 $G 2>/dev/null || { echo "client died"; ok=1; }
