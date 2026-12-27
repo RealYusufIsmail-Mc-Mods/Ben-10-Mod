@@ -2,17 +2,26 @@
 
 Read this first when you start, resume, or come back from a context compaction. It records what has been done, what was decided, and what comes next, so work can continue without the original conversation. Keep it current: update it after every milestone (see "How to update" at the bottom). `CLAUDE.md` has the stable project rules; this file has the moving state.
 
-## Current state (2026-12-26)
+## Current state (2026-12-27)
 
-- **Branches:** #158, #159, #161 and #165 are merged into `1.20.1`. #165 was merged before its last three commits, so `t3/166-release-polish` (#166) carries them, plus Kraab's name and spawn rules and tidied armour names.
-- **Release in progress: 2.2.0 "The Original Series".** Split again (user, 2026-12-26). 2.2.0 is everything merged so far plus SixSix (#135 part 4), the cut-in (#121) and aliens batch 2 (#119: Way Big, Blitzwolfer, Snare-oh, Frankenstrike).
+- **Branches:** every 2.2.0 PR is merged into `1.20.1`. The release itself is `release/2.2.0` (#170).
+- **Release in progress: 2.3.0 "Diagon"**, next row.
 - **2.3.0 "Diagon":** Diagon (#122), Plumber missions (#123), Rustbucket (#124), alien polish (#128), second powers (#164). It has to ship before 3.0.0 (Alien Force, from February 2027), because Alien X needs Diagon's DNA.
 - **Routing (2026-12-08):** Opus plans and reviews; Sonnet writes the code; Haiku scouts and checks diffs; Gemini gives optional reviews. See skill `build-loop`. Exception: the user asked for Opus to do the #133 animation work itself.
-- **Latest release:** 2.1.0 (2026-10-15). `publishCurseForge` reads `CURSEFORGE_TOKEN` from `~/.zshenv` (run through `zsh -c`); uploads need the `Client`/`Server` game versions.
+- **Latest release:** 2.2.0 "The Original Series" (2026-12-27; the user gave the go for CurseForge). `publishCurseForge` reads `CURSEFORGE_TOKEN` from `~/.zshenv` (run through `zsh -c`); uploads need the `Client`/`Server` game versions.
 - **Client check:** nothing in 2.2.0 has had an in-game pass, and neither have the 2.1.0 round-3 fixes. NeoForge: the Forge jar runs on a NeoForge 47.1.106 server (2026-12-27: loads, all 15 mobs spawn, Null Void, loot, clean stop). The NeoForge client is untested.
 - **GitHub:** `1.20.1` is the default branch since 2026-12-27, so `Closes #N` works again. `main` is old and only has two Dependabot bumps of its own. Open issues sit in milestones 2.2.0 and 2.3.0.
 
 ## Done (newest first)
+
+### 2026-12-27: release 2.2.0 (#170), branch `release/2.2.0`
+
+- Version 2.2.0, changelog date, roadmap rows (2.2.0 released, 2.3.0 in progress).
+- Checked on the release commit: data run gives no diff, build, Forge 161/161, Fabric 156/156, wiki links.
+- The in-game checklists in #121, #131-#134, #138, #140, #141 and #163 are still open: nobody has ticked them off. The lag after a death (#163) was never explained; only the lost clicks were fixed.
+- Both clients were started on a GitHub Linux runner with a virtual screen (temporary branch, not merged): join a world, wear the Omnitrix, open the dial, transform into Heatblast, creative inventory, summon Vilgax. No crashes. Local clients can't start while the Mac's screen is locked.
+- That run also showed `vilgaxMeleeCancelsWhenTargetLeavesReach` failing on Linux every time: the golem lands in a neighbouring Vilgax test and gets hit by that Vilgax. The Vilgax tests now ignore damage from other tests' mobs. `sixsixCirclesThenAttacks` failed once in 12 Linux runs, cause not found.
+- The primary worktree lost its `.gradle` (cache and `gradle-locked.sh`) when it was recreated. `alien-animations/.gradle/user-home` is the cache now.
 
 ### 2026-12-27: dial memory and CI branches, branch `t3/168-dial-memory`
 

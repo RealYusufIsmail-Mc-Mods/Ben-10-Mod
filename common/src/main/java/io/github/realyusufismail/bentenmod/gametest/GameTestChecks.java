@@ -395,6 +395,7 @@ public final class GameTestChecks {
         vilgax.setNoAi(true);
         dummy.setNoAi(true);
         dummyOut[0] = dummy;
+        DUMMY_ATTACKER.put(dummy, vilgax);
         return new VilgaxEntity[] {vilgax};
     }
 
@@ -408,10 +409,10 @@ public final class GameTestChecks {
         helper.assertTrue(vilgax.getAttackKind() == VilgaxEntity.AttackKind.MELEE,
                 "the melee swing is not the current attack");
         helper.assertFalse(vilgax.startMelee(dummy), "Vilgax started a second swing mid-attack");
-        helper.runAfterDelay(1, () -> helper.assertTrue(dummy.getHealth() == full,
+        helper.runAfterDelay(1, () -> helper.assertTrue(untouchedByAttacker(dummy, full),
                 "the swing hurt the target on the first tick, with no wind-up"));
         int windUp = VilgaxEntity.AttackKind.MELEE.windUpTicks;
-        helper.runAfterDelay(windUp - 3, () -> helper.assertTrue(dummy.getHealth() == full,
+        helper.runAfterDelay(windUp - 3, () -> helper.assertTrue(untouchedByAttacker(dummy, full),
                 "the swing hurt the target before the wind-up finished"));
         helper.runAfterDelay(windUp + 4, () -> {
             helper.assertTrue(dummy.getHealth() < full, "the swing never landed after the wind-up");
@@ -430,7 +431,8 @@ public final class GameTestChecks {
         helper.runAfterDelay(2, vilgax::kill);
         helper.runAfterDelay(VilgaxEntity.AttackKind.MELEE.windUpTicks + 6, () -> {
             helper.assertTrue(vilgax.isDeadOrDying(), "Vilgax survived being killed");
-            helper.assertTrue(dummy.getHealth() == full, "a dead Vilgax still landed his swing");
+            helper.assertTrue(untouchedByAttacker(dummy, full),
+                    "a dead Vilgax still landed his swing");
             finish(helper);
         });
     }
@@ -1336,7 +1338,7 @@ public final class GameTestChecks {
         helper.runAfterDelay(3,
                 () -> dummy.setPos(dummy.getX() + 12.0, dummy.getY(), dummy.getZ()));
         helper.runAfterDelay(VilgaxEntity.AttackKind.MELEE.windUpTicks + 6, () -> {
-            helper.assertTrue(dummy.getHealth() == full,
+            helper.assertTrue(untouchedByAttacker(dummy, full),
                     "the swing hurt a target that had left reach");
             helper.assertTrue(vilgax.isAttacking(),
                     "a missed swing should still play out its recovery");
@@ -1352,7 +1354,7 @@ public final class GameTestChecks {
         helper.assertTrue(vilgax.startAttack(VilgaxEntity.AttackKind.SLAM),
                 "Vilgax did not start the ground slam");
         int windUp = VilgaxEntity.AttackKind.SLAM.windUpTicks;
-        helper.runAfterDelay(windUp - 3, () -> helper.assertTrue(dummy.getHealth() == full,
+        helper.runAfterDelay(windUp - 3, () -> helper.assertTrue(untouchedByAttacker(dummy, full),
                 "the slam hurt the target before the wind-up finished"));
         helper.runAfterDelay(windUp + 4, () -> {
             helper.assertTrue(dummy.getHealth() < full, "the slam never landed after the wind-up");
