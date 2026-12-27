@@ -7,7 +7,7 @@ on:
   push:
     branches: [ 1.20.1 ]
   pull_request:
-    branches: [ 1.20.1 ]
+    branches: [ 1.20.1, main ]
 
 jobs:
   build:
