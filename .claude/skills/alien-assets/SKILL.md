@@ -29,6 +29,7 @@ Edit its function, preview it, export it. If a material change is global (e.g. A
 - The preview looks right from the front 3/4 view, and the face reads.
 - `export.py` printed the alien with `glow=True` if it has emissive parts.
 - Texture size in `geo/alien/<id>.geo.json` matches the PNG (export guarantees this; say so if you hand-edit anything).
+- For creature clips: `review.py <id>` looks right frame by frame, and `test_motion.py` prints `OK`. Read "Creature motion" in `docs/assets.md` for the rotation signs first.
 - In-game appearance is unverified until someone runs the client. Say that plainly.
 
 ## Who does it

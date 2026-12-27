@@ -17,17 +17,22 @@ package io.github.realyusufismail.bentenmod.entity;
 
 import io.github.realyusufismail.bentenmod.BenTenMod;
 import io.github.realyusufismail.bentenmod.entity.ai.CrabWaterAvoidingRandomWalkingGoal;
-import net.minecraft.core.BlockPos;
+import io.github.realyusufismail.bentenmod.entity.animation.ActionController;
+import io.github.realyusufismail.bentenmod.entity.animation.LocomotionController;
+import io.github.realyusufismail.bentenmod.entity.animation.LocomotionController.Gait;
+import java.util.Locale;
+import java.util.Random;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.BossEvent.BossBarColor;
 import net.minecraft.world.BossEvent.BossBarOverlay;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity.RemovalReason;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
@@ -44,18 +49,11 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.Vec3;
-
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
-
-import java.util.Locale;
-import java.util.Random;
 
 public class CrabEntity extends Monster implements RangedAttackMob, GeoEntity {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.kraab.idle");
@@ -63,7 +61,6 @@ public class CrabEntity extends Monster implements RangedAttackMob, GeoEntity {
     private static final RawAnimation CLAW = RawAnimation.begin().thenPlay("animation.kraab.claw");
     private static final RawAnimation SHOOT =
             RawAnimation.begin().thenPlay("animation.kraab.shoot");
-    private static final RawAnimation HURT = RawAnimation.begin().thenPlay("animation.kraab.hurt");
 
     /** Blocks per tick the walk clip was authored for; the clip speed follows the real speed. */
     private static final double WALK_CLIP_SPEED = 0.16;
@@ -97,7 +94,6 @@ public class CrabEntity extends Monster implements RangedAttackMob, GeoEntity {
     private AttackKind attackKind = AttackKind.NONE;
     private int attackTicks;
     private int clawCooldown;
-    private int hurtAnimCooldown;
     private LivingEntity shootTarget;
     private boolean lowHealthLineSpoken;
 
@@ -169,29 +165,10 @@ public class CrabEntity extends Monster implements RangedAttackMob, GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "move", 6, this::movementAnimation)
-            .setAnimationSpeedHandler(CrabEntity::locomotionSpeed));
-        controllers.add(new AnimationController<>(this, "attack", 3, state -> PlayState.STOP)
-            .triggerableAnim("claw", CLAW)
+        controllers.add(new LocomotionController<>(this, "move", 6, IDLE,
+                Gait.onFoot(WALK, WALK_CLIP_SPEED)));
+        controllers.add(new ActionController<>(this, "attack", 3).triggerableAnim("claw", CLAW)
             .triggerableAnim("shoot", SHOOT));
-        controllers.add(new AnimationController<>(this, "reaction", 0, state -> PlayState.STOP)
-            .triggerableAnim("hurt", HURT));
-    }
-
-    private static double horizontalSpeed(CrabEntity crab) {
-        return Math.hypot(crab.getX() - crab.xo, crab.getZ() - crab.zo);
-    }
-
-    private static double locomotionSpeed(CrabEntity crab) {
-        double speed = horizontalSpeed(crab);
-        if (speed < 0.01) {
-            return 1.0;
-        }
-        return Math.max(0.5, Math.min(2.0, speed / WALK_CLIP_SPEED));
-    }
-
-    private PlayState movementAnimation(AnimationState<CrabEntity> state) {
-        return state.setAndContinue(horizontalSpeed(this) < 0.01 ? IDLE : WALK);
     }
 
     @Override
@@ -283,16 +260,6 @@ public class CrabEntity extends Monster implements RangedAttackMob, GeoEntity {
     }
 
     @Override
-    public boolean hurt(DamageSource source, float amount) {
-        boolean hurt = super.hurt(source, amount);
-        if (hurt && !this.level().isClientSide && this.hurtAnimCooldown <= 0) {
-            this.hurtAnimCooldown = 12;
-            triggerAnim("reaction", "hurt");
-        }
-        return hurt;
-    }
-
-    @Override
     public int getHeadRotSpeed() {
         return 2;
     }
@@ -304,12 +271,12 @@ public class CrabEntity extends Monster implements RangedAttackMob, GeoEntity {
         if (this.level().isClientSide) {
             return;
         }
-        if (this.hurtAnimCooldown > 0) {
-            this.hurtAnimCooldown--;
-        }
-        tickAttack();
         this.bossEvent
             .setProgress(this.getMaxHealth() <= 0 ? 0 : this.getHealth() / this.getMaxHealth());
+        if (isDeadOrDying()) {
+            return;
+        }
+        tickAttack();
         if (!this.lowHealthLineSpoken && getHealth() <= getMaxHealth() * 0.25F) {
             this.lowHealthLineSpoken =
                     BossChatter.sayVariant(this, ChatFormatting.GOLD, "kraab.low_health", 2);

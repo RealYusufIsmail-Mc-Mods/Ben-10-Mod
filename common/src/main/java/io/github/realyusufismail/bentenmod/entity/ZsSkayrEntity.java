@@ -17,9 +17,13 @@ package io.github.realyusufismail.bentenmod.entity;
 
 import io.github.realyusufismail.bentenmod.BenTenMod;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
+import io.github.realyusufismail.bentenmod.entity.animation.ActionController;
+import io.github.realyusufismail.bentenmod.entity.animation.LocomotionController;
+import io.github.realyusufismail.bentenmod.entity.animation.LocomotionController.Gait;
+import java.util.Locale;
+import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.ChatFormatting;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -50,13 +54,8 @@ import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
-
-import java.util.Locale;
 
 public class ZsSkayrEntity extends Monster implements GeoEntity {
     private static final RawAnimation IDLE =
@@ -137,27 +136,10 @@ public class ZsSkayrEntity extends Monster implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "move", 6, this::movementAnimation)
-            .setAnimationSpeedHandler(ZsSkayrEntity::locomotionSpeed));
-        controllers.add(new AnimationController<>(this, "attack", 3, state -> PlayState.STOP)
-            .triggerableAnim("bolt", BOLT)
+        controllers.add(new LocomotionController<>(this, "move", 6, IDLE,
+                Gait.inFlight(FLY, FLY_CLIP_SPEED)));
+        controllers.add(new ActionController<>(this, "attack", 3).triggerableAnim("bolt", BOLT)
             .triggerableAnim("summon", SUMMON));
-    }
-
-    private static double speed(ZsSkayrEntity skayr) {
-        return skayr.position().distanceTo(new Vec3(skayr.xo, skayr.yo, skayr.zo));
-    }
-
-    private static double locomotionSpeed(ZsSkayrEntity skayr) {
-        double speed = speed(skayr);
-        if (speed < 0.01) {
-            return 1.0;
-        }
-        return Math.max(0.6, Math.min(1.8, speed / FLY_CLIP_SPEED));
-    }
-
-    private PlayState movementAnimation(AnimationState<ZsSkayrEntity> state) {
-        return state.setAndContinue(speed(this) < 0.02 ? IDLE : FLY);
     }
 
     public AttackKind getAttackKind() {
@@ -238,6 +220,9 @@ public class ZsSkayrEntity extends Monster implements GeoEntity {
         }
         this.bossEvent
             .setProgress(this.getMaxHealth() <= 0 ? 0 : this.getHealth() / this.getMaxHealth());
+        if (isDeadOrDying()) {
+            return;
+        }
         if (!this.firstSightLineSpoken) {
             Player nearest = this.level().getNearestPlayer(this, 24.0);
             if (nearest != null) {

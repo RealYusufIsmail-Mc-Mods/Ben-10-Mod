@@ -169,7 +169,7 @@ public class BenTenModFabric implements ModInitializer {
         BiomeModifications.addSpawn(BiomeSelectors.includeByKey(MutantFrogSpawns.BIOMES),
                 net.minecraft.world.entity.MobCategory.MONSTER, EntityTypesInit.MUTANT_FROG.get(),
                 MutantFrogSpawns.WEIGHT, MutantFrogSpawns.MIN_GROUP, MutantFrogSpawns.MAX_GROUP);
-        BiomeModifications.addSpawn(BiomeSelectors.includeByKey(MutantBatSpawns.BIOMES),
+        BiomeModifications.addSpawn(BiomeSelectors.tag(MutantBatSpawns.BIOMES),
                 net.minecraft.world.entity.MobCategory.MONSTER, EntityTypesInit.MUTANT_BAT.get(),
                 MutantBatSpawns.WEIGHT, MutantBatSpawns.MIN_GROUP, MutantBatSpawns.MAX_GROUP);
         BiomeModifications.addFeature(BiomeSelectors.tag(OmnitrixCrashSiteWorldgen.BIOMES),

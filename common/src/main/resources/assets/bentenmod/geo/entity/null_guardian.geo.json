@@ -3076,7 +3076,18 @@
 									]
 								}
 							}
-						},
+						}
+					]
+				},
+				{
+					"name": "tentacle_0_b",
+					"pivot": [
+						13.0,
+						14.08,
+						0.0
+					],
+					"parent": "tentacle_0",
+					"cubes": [
 						{
 							"origin": [
 								11.992,
@@ -3150,7 +3161,18 @@
 									]
 								}
 							}
-						},
+						}
+					]
+				},
+				{
+					"name": "tentacle_0_c",
+					"pivot": [
+						13.0,
+						8.96,
+						0.0
+					],
+					"parent": "tentacle_0_b",
+					"cubes": [
 						{
 							"origin": [
 								12.328,
@@ -3383,7 +3405,18 @@
 									]
 								}
 							}
-						},
+						}
+					]
+				},
+				{
+					"name": "tentacle_1_b",
+					"pivot": [
+						-13.0,
+						14.08,
+						0.0
+					],
+					"parent": "tentacle_1",
+					"cubes": [
 						{
 							"origin": [
 								-14.008,
@@ -3457,7 +3490,18 @@
 									]
 								}
 							}
-						},
+						}
+					]
+				},
+				{
+					"name": "tentacle_1_c",
+					"pivot": [
+						-13.0,
+						8.96,
+						0.0
+					],
+					"parent": "tentacle_1_b",
+					"cubes": [
 						{
 							"origin": [
 								-13.672,
@@ -3690,7 +3734,18 @@
 									]
 								}
 							}
-						},
+						}
+					]
+				},
+				{
+					"name": "tentacle_2_b",
+					"pivot": [
+						-0.0,
+						13.34,
+						-13.0
+					],
+					"parent": "tentacle_2",
+					"cubes": [
 						{
 							"origin": [
 								-1.152,
@@ -3764,7 +3819,18 @@
 									]
 								}
 							}
-						},
+						}
+					]
+				},
+				{
+					"name": "tentacle_2_c",
+					"pivot": [
+						-0.0,
+						7.580000000000002,
+						-13.0
+					],
+					"parent": "tentacle_2_b",
+					"cubes": [
 						{
 							"origin": [
 								-0.768,
@@ -3997,7 +4063,18 @@
 									]
 								}
 							}
-						},
+						}
+					]
+				},
+				{
+					"name": "tentacle_3_b",
+					"pivot": [
+						-0.0,
+						13.34,
+						13.0
+					],
+					"parent": "tentacle_3",
+					"cubes": [
 						{
 							"origin": [
 								-1.152,
@@ -4071,7 +4148,18 @@
 									]
 								}
 							}
-						},
+						}
+					]
+				},
+				{
+					"name": "tentacle_3_c",
+					"pivot": [
+						-0.0,
+						7.580000000000002,
+						13.0
+					],
+					"parent": "tentacle_3_b",
+					"cubes": [
 						{
 							"origin": [
 								-0.768,
@@ -4304,7 +4392,18 @@
 									]
 								}
 							}
-						},
+						}
+					]
+				},
+				{
+					"name": "tentacle_4_b",
+					"pivot": [
+						9.5,
+						14.45,
+						-9.5
+					],
+					"parent": "tentacle_4",
+					"cubes": [
 						{
 							"origin": [
 								8.492,
@@ -4378,7 +4477,18 @@
 									]
 								}
 							}
-						},
+						}
+					]
+				},
+				{
+					"name": "tentacle_4_c",
+					"pivot": [
+						9.5,
+						9.65,
+						-9.5
+					],
+					"parent": "tentacle_4_b",
+					"cubes": [
 						{
 							"origin": [
 								8.828,
@@ -4611,7 +4721,18 @@
 									]
 								}
 							}
-						},
+						}
+					]
+				},
+				{
+					"name": "tentacle_5_b",
+					"pivot": [
+						-9.5,
+						14.45,
+						-9.5
+					],
+					"parent": "tentacle_5",
+					"cubes": [
 						{
 							"origin": [
 								-10.508,
@@ -4685,7 +4806,18 @@
 									]
 								}
 							}
-						},
+						}
+					]
+				},
+				{
+					"name": "tentacle_5_c",
+					"pivot": [
+						-9.5,
+						9.65,
+						-9.5
+					],
+					"parent": "tentacle_5_b",
+					"cubes": [
 						{
 							"origin": [
 								-10.172,
@@ -4918,7 +5050,18 @@
 									]
 								}
 							}
-						},
+						}
+					]
+				},
+				{
+					"name": "tentacle_6_b",
+					"pivot": [
+						9.5,
+						14.45,
+						9.5
+					],
+					"parent": "tentacle_6",
+					"cubes": [
 						{
 							"origin": [
 								8.492,
@@ -4992,7 +5135,18 @@
 									]
 								}
 							}
-						},
+						}
+					]
+				},
+				{
+					"name": "tentacle_6_c",
+					"pivot": [
+						9.5,
+						9.65,
+						9.5
+					],
+					"parent": "tentacle_6_b",
+					"cubes": [
 						{
 							"origin": [
 								8.828,
@@ -5225,7 +5379,18 @@
 									]
 								}
 							}
-						},
+						}
+					]
+				},
+				{
+					"name": "tentacle_7_b",
+					"pivot": [
+						-9.5,
+						14.45,
+						9.5
+					],
+					"parent": "tentacle_7",
+					"cubes": [
 						{
 							"origin": [
 								-10.508,
@@ -5299,7 +5464,18 @@
 									]
 								}
 							}
-						},
+						}
+					]
+				},
+				{
+					"name": "tentacle_7_c",
+					"pivot": [
+						-9.5,
+						9.65,
+						9.5
+					],
+					"parent": "tentacle_7_b",
+					"cubes": [
 						{
 							"origin": [
 								-10.172,
@@ -5532,7 +5708,18 @@
 									]
 								}
 							}
-						},
+						}
+					]
+				},
+				{
+					"name": "tentacle_8_b",
+					"pivot": [
+						4.5,
+						12.6,
+						-4.5
+					],
+					"parent": "tentacle_8",
+					"cubes": [
 						{
 							"origin": [
 								3.348,
@@ -5606,7 +5793,18 @@
 									]
 								}
 							}
-						},
+						}
+					]
+				},
+				{
+					"name": "tentacle_8_c",
+					"pivot": [
+						4.5,
+						6.200000000000001,
+						-4.5
+					],
+					"parent": "tentacle_8_b",
+					"cubes": [
 						{
 							"origin": [
 								3.732,
@@ -5839,7 +6037,18 @@
 									]
 								}
 							}
-						},
+						}
+					]
+				},
+				{
+					"name": "tentacle_9_b",
+					"pivot": [
+						-4.5,
+						12.6,
+						-4.5
+					],
+					"parent": "tentacle_9",
+					"cubes": [
 						{
 							"origin": [
 								-5.652,
@@ -5913,7 +6122,18 @@
 									]
 								}
 							}
-						},
+						}
+					]
+				},
+				{
+					"name": "tentacle_9_c",
+					"pivot": [
+						-4.5,
+						6.200000000000001,
+						-4.5
+					],
+					"parent": "tentacle_9_b",
+					"cubes": [
 						{
 							"origin": [
 								-5.268,
@@ -6146,7 +6366,18 @@
 									]
 								}
 							}
-						},
+						}
+					]
+				},
+				{
+					"name": "tentacle_10_b",
+					"pivot": [
+						4.5,
+						12.6,
+						4.5
+					],
+					"parent": "tentacle_10",
+					"cubes": [
 						{
 							"origin": [
 								3.348,
@@ -6220,7 +6451,18 @@
 									]
 								}
 							}
-						},
+						}
+					]
+				},
+				{
+					"name": "tentacle_10_c",
+					"pivot": [
+						4.5,
+						6.200000000000001,
+						4.5
+					],
+					"parent": "tentacle_10_b",
+					"cubes": [
 						{
 							"origin": [
 								3.732,
@@ -6453,7 +6695,18 @@
 									]
 								}
 							}
-						},
+						}
+					]
+				},
+				{
+					"name": "tentacle_11_b",
+					"pivot": [
+						-4.5,
+						12.6,
+						4.5
+					],
+					"parent": "tentacle_11",
+					"cubes": [
 						{
 							"origin": [
 								-5.652,
@@ -6527,7 +6780,18 @@
 									]
 								}
 							}
-						},
+						}
+					]
+				},
+				{
+					"name": "tentacle_11_c",
+					"pivot": [
+						-4.5,
+						6.200000000000001,
+						4.5
+					],
+					"parent": "tentacle_11_b",
+					"cubes": [
 						{
 							"origin": [
 								-5.268,

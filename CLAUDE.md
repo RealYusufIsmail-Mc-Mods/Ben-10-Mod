@@ -17,7 +17,7 @@ All in `gradle.properties`.
 | Fabric | Loader 0.16.14, Fabric API 0.92.12+1.20.1 |
 | GeckoLib | 4.8.4 (`geckolib-forge-1.20.1` / `geckolib-fabric-1.20.1`) |
 | Mappings | Mojang + Parchment 2023.09.03 |
-| Build | Gradle 8.11, ModDevGradle (legacyforge) 2.0.77, Loom 1.9, Java toolchain 17 |
+| Build | Gradle 9.8.1, ModDevGradle (legacyforge) 2.0.77, Loom 1.9, Java toolchain 17 |
 
 No `realyusufismailcore`, Lombok or Logback: removed because they were unused or blocked Fabric.
 
@@ -45,7 +45,7 @@ See [docs/multiloader.md](docs/multiloader.md) for worked examples.
 
 ## Build and verify
 
-Gradle 8.11 doesn't run on JDK 25 (the machine default), so use JDK 21. A Gradle home inside the repo keeps the cache with the worktree:
+Build with JDK 21 (the machine default is JDK 25). A Gradle home inside the repo keeps the cache with the worktree:
 
 ```bash
 export JAVA_HOME="$(/usr/libexec/java_home -v 21)"

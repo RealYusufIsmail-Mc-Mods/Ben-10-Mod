@@ -15,6 +15,11 @@
  */
 package io.github.realyusufismail.bentenmod.entity;
 
+import io.github.realyusufismail.bentenmod.entity.animation.ActionController;
+import io.github.realyusufismail.bentenmod.entity.animation.LocomotionController;
+import io.github.realyusufismail.bentenmod.entity.animation.LocomotionController.Gait;
+import java.util.Locale;
+import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
@@ -35,14 +40,8 @@ import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
-
-import java.util.Locale;
-import java.util.UUID;
 
 public class VilgaxDroneEntity extends Monster implements GeoEntity {
     private static final RawAnimation IDLE =
@@ -126,27 +125,10 @@ public class VilgaxDroneEntity extends Monster implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "move", 5, this::movementAnimation)
-            .setAnimationSpeedHandler(VilgaxDroneEntity::locomotionSpeed));
-        controllers.add(new AnimationController<>(this, "attack", 2, state -> PlayState.STOP)
-            .triggerableAnim("strike", STRIKE)
+        controllers.add(new LocomotionController<>(this, "move", 5, IDLE,
+                Gait.inFlight(FLY, FLY_CLIP_SPEED)));
+        controllers.add(new ActionController<>(this, "attack", 2).triggerableAnim("strike", STRIKE)
             .triggerableAnim("dash", DASH));
-    }
-
-    private static double speed(VilgaxDroneEntity drone) {
-        return drone.position().distanceTo(new Vec3(drone.xo, drone.yo, drone.zo));
-    }
-
-    private static double locomotionSpeed(VilgaxDroneEntity drone) {
-        double speed = speed(drone);
-        if (speed < 0.01) {
-            return 1.0;
-        }
-        return Math.max(0.7, Math.min(1.6, speed / FLY_CLIP_SPEED));
-    }
-
-    private PlayState movementAnimation(AnimationState<VilgaxDroneEntity> state) {
-        return state.setAndContinue(speed(this) < 0.02 ? IDLE : FLY);
     }
 
     public AttackKind getAttackKind() {
@@ -248,7 +230,7 @@ public class VilgaxDroneEntity extends Monster implements GeoEntity {
     @Override
     public void tick() {
         super.tick();
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide || isDeadOrDying()) {
             return;
         }
         if (++this.lifetime >= MAX_LIFETIME) {

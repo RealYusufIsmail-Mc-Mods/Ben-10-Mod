@@ -15,6 +15,9 @@
  */
 package io.github.realyusufismail.bentenmod.entity;
 
+import io.github.realyusufismail.bentenmod.entity.animation.ActionController;
+import io.github.realyusufismail.bentenmod.entity.animation.LocomotionController;
+import io.github.realyusufismail.bentenmod.entity.animation.LocomotionController.Gait;
 import java.util.Locale;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -44,10 +47,7 @@ import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
@@ -65,8 +65,6 @@ public class MutantBatEntity extends Monster implements GeoEntity {
             RawAnimation.begin().thenPlay("animation.mutant_bat.swoop");
     private static final RawAnimation SCREECH =
             RawAnimation.begin().thenPlay("animation.mutant_bat.screech");
-    private static final RawAnimation HURT =
-            RawAnimation.begin().thenPlay("animation.mutant_bat.hurt");
 
     /** Blocks per tick the fly clip was authored for (an estimate: the wingbeat follows it). */
     private static final double FLY_CLIP_SPEED = 0.25;
@@ -161,7 +159,7 @@ public class MutantBatEntity extends Monster implements GeoEntity {
     @Override
     public void tick() {
         super.tick();
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide || isDeadOrDying()) {
             return;
         }
         if (this.swoopCooldown > 0) {
@@ -187,29 +185,10 @@ public class MutantBatEntity extends Monster implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "move", 5, this::movementAnimation)
-            .setAnimationSpeedHandler(MutantBatEntity::locomotionSpeed));
-        controllers.add(new AnimationController<>(this, "reaction", 1, state -> PlayState.STOP)
-            .triggerableAnim("hurt", HURT));
-        controllers.add(new AnimationController<>(this, "attack", 2, state -> PlayState.STOP)
-            .triggerableAnim("swoop", SWOOP)
+        controllers.add(new LocomotionController<>(this, "move", 5, IDLE,
+                Gait.inFlight(FLY, FLY_CLIP_SPEED)));
+        controllers.add(new ActionController<>(this, "attack", 2).triggerableAnim("swoop", SWOOP)
             .triggerableAnim("screech", SCREECH));
-    }
-
-    private static double speed(MutantBatEntity bat) {
-        return bat.position().distanceTo(new Vec3(bat.xo, bat.yo, bat.zo));
-    }
-
-    private static double locomotionSpeed(MutantBatEntity bat) {
-        double speed = speed(bat);
-        if (speed < 0.01) {
-            return 1.0;
-        }
-        return Math.max(0.8, Math.min(1.6, speed / FLY_CLIP_SPEED));
-    }
-
-    private PlayState movementAnimation(AnimationState<MutantBatEntity> state) {
-        return state.setAndContinue(speed(this) < 0.05 ? IDLE : FLY);
     }
 
     // ------------------------------------------------------------------ attacks
@@ -341,15 +320,6 @@ public class MutantBatEntity extends Monster implements GeoEntity {
                 }
             }
         }
-    }
-
-    @Override
-    public boolean hurt(DamageSource source, float amount) {
-        boolean hurt = super.hurt(source, amount);
-        if (hurt && !this.level().isClientSide && !isAttacking()) {
-            triggerAnim("reaction", "hurt");
-        }
-        return hurt;
     }
 
     @Override

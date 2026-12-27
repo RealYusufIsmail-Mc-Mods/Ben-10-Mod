@@ -15,18 +15,14 @@
  */
 package io.github.realyusufismail.bentenmod.client.renderer;
 
-import io.github.realyusufismail.bentenmod.BenTenMod;
 import io.github.realyusufismail.bentenmod.entity.ZsSkayrEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
-import software.bernie.geckolib.model.DefaultedEntityGeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 public class ZsSkayrRenderer extends GeoEntityRenderer<ZsSkayrEntity> {
     public ZsSkayrRenderer(EntityRendererProvider.Context context) {
-        super(context,
-                new DefaultedEntityGeoModel<>(new ResourceLocation(BenTenMod.MOD_ID, "zs_skayr")));
+        super(context, new CreatureGeoModel<>("zs_skayr", "head", null, 60.0F, 35.0F, 9.0F));
         addRenderLayer(new AutoGlowingGeoLayer<>(this));
     }
 }

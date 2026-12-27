@@ -16,6 +16,8 @@
 package io.github.realyusufismail.bentenmod.entity;
 
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
+import io.github.realyusufismail.bentenmod.entity.animation.LocomotionController;
+import io.github.realyusufismail.bentenmod.entity.animation.LocomotionController.Gait;
 import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -29,10 +31,7 @@ import net.minecraft.world.level.Level;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
@@ -41,6 +40,12 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * table).
  */
 public class OmnitrixCowEntity extends Cow implements GeoEntity {
+    /** Ground speed the walk clip is made for, in blocks per tick. */
+    private static final double WALK_CLIP_SPEED = 0.088;
+    /** Blocks per tick when it panics, at twice its walking pace attribute. */
+    private static final double GALLOP_CLIP_SPEED = 0.345;
+    private static final RawAnimation GALLOP =
+            RawAnimation.begin().thenLoop("animation.omnitrix_cow.gallop");
     private static final RawAnimation IDLE =
             RawAnimation.begin().thenLoop("animation.omnitrix_cow.idle");
     private static final RawAnimation WALK =
@@ -73,12 +78,9 @@ public class OmnitrixCowEntity extends Cow implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "controller", 5, this::movementAnimation)
-            .triggerableAnim("graze", GRAZE));
-    }
-
-    private PlayState movementAnimation(AnimationState<OmnitrixCowEntity> state) {
-        return state.setAndContinue(state.isMoving() ? WALK : IDLE);
+        controllers.add(new LocomotionController<>(this, "controller", 5, IDLE,
+                Gait.onFoot(WALK, WALK_CLIP_SPEED), Gait.onFoot(GALLOP, GALLOP_CLIP_SPEED))
+                    .triggerableAnim("graze", GRAZE));
     }
 
     @Override

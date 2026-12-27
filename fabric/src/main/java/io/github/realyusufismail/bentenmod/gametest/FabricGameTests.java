@@ -195,6 +195,21 @@ public class FabricGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void deadVilgaxDropsItsSwing(GameTestHelper helper) {
+        GameTestChecks.deadVilgaxDropsItsSwing(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void deadKraabDropsItsClaw(GameTestHelper helper) {
+        GameTestChecks.deadKraabDropsItsClaw(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void vilgaxBodyLastsForItsCollapse(GameTestHelper helper) {
+        GameTestChecks.vilgaxBodyLastsForItsCollapse(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void vilgaxMeleeDamagesOnlyAfterWindUp(GameTestHelper helper) {
         GameTestChecks.vilgaxMeleeDamagesOnlyAfterWindUp(helper);
     }

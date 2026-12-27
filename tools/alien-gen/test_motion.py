@@ -1,0 +1,146 @@
+"""Numeric checks on the exported creature clips. Usage: python3 test_motion.py   (exit code 1 on a failure)
+
+Reads the JSON the game loads, poses it as GeckoLib does, and checks what the eye catches first:
+feet that skid or sink, loops that jump, one-shot clips that do not return to the idle pose, joints that snap,
+strikes that land away from the tick the entity deals its damage on, and bones a clip names but the model lacks.
+"""
+import json
+import math
+import sys
+from concurrent.futures import ProcessPoolExecutor
+
+import numpy as np
+
+sys.argv = sys.argv[:1]
+import animate
+import clips
+import creatures
+from export_creatures import ASSETS
+from motion import Rig
+
+# clip speeds in blocks per tick; they must match the constants in the entity classes
+GAIT = {("vilgax", "walk"): 0.17, ("vilgax", "run"): 0.24, ("null_void_prisoner", "walk"): 0.138,
+        ("prison_warden", "walk"): 0.127, ("forever_knight", "walk"): 0.117, ("forever_knight", "run"): 0.154,
+        ("techadon", "walk"): 0.088, ("omnitrix_cow", "walk"): 0.088, ("omnitrix_cow", "gallop"): 0.345, ("kraab", "walk"): 0.16}
+FEET = {"omnitrix_cow": [f"{s}_{e}_hoof" for s in ("right", "left") for e in ("front", "hind")],
+        "kraab": [f"lowerLeg{i}" for i in range(1, 5)]}
+# (creature, clip): (wind-up ticks before the damage, transition ticks, bone whose tip strikes)
+STRIKES = {("vilgax", "melee"): (10, 3, "right_forearm"), ("vilgax", "slam"): (16, 3, "right_forearm"),
+           ("null_void_prisoner", "attack"): (8, 2, "right_forearm"), ("prison_warden", "attack"): (12, 3, "baton"),
+           ("forever_knight", "slash"): (10, 2, "sword"), ("techadon", "stomp"): (14, 2, "right_foot"),
+           ("kraab", "claw"): (8, 3, "leftArm2"), ("vilgax_drone", "strike"): (8, 2, "body"),
+           ("lepidopterran", "bite"): (6, 2, "head"), ("null_guardian", "bump"): (8, 3, "body"),
+           ("mutant_bat", "swoop"): (10, 2, "head")}
+GROUNDED = {"vilgax", "null_void_prisoner", "prison_warden", "forever_knight", "techadon", "omnitrix_cow"}
+FPS = 60
+
+
+def load(name):
+    anims = json.loads((ASSETS / f"animations/entity/{name}.animation.json").read_text())["animations"]
+    geo = json.loads((ASSETS / f"geo/entity/{name}.geo.json").read_text())["minecraft:geometry"][0]
+    if name == "kraab":
+        rig = clips.crab_rig()
+        solid = {b["name"]: box([(-c["origin"][0] - c["size"][0], *c["origin"][1:]) for c in b["cubes"]],
+                                [c["size"] for c in b["cubes"]]) for b in geo["bones"]}
+    else:
+        model = creatures.CREATURES[name]()
+        rig, solid = Rig.of(model), clips.corners(model)
+    return {k.split(".")[-1]: v for k, v in anims.items()}, {b["name"] for b in geo["bones"]}, rig, solid
+
+
+def box(origins, sizes):
+    return np.array([[o[0] + i * s[0], o[1] + j * s[1], o[2] + k * s[2]] for o, s in zip(origins, sizes)
+                     for i in (0, 1) for j in (0, 1) for k in (0, 1)], float)
+
+
+def poses(rig, clip, times, loop):
+    """World (R, t) of every bone at each time, from the JSON keys."""
+    out = []
+    for t in times:
+        pose = animate.sample(clip, float(t), loop)
+        pos = pose.pop("_pos", {})
+        pose.pop("_scl", None)
+        out.append(rig.fk({b: np.array(r) * (-1, -1, 1) for b, r in pose.items() if b in rig.pivot}, pos))
+    return out
+
+
+def check(name):
+    bad, info = [], []
+    anims, geo_bones, rig, solid = load(name)
+    if set(rig.pivot) - {"root"} != geo_bones - {"root"}:
+        bad.append(f"{name}: the geo file and the model disagree on bones; run export_creatures.py {name}")
+    low = lambda w, b: solid[b] @ w[b][0].T + w[b][1]
+    start = {}
+    for short, clip in anims.items():
+        tag, L, loop = f"{name}.{short}", clip["animation_length"], bool(clip.get("loop"))
+        missing = set(clip["bones"]) - set(rig.pivot)
+        if missing:
+            bad.append(f"{tag}: no such bones {sorted(missing)}")
+        times = np.linspace(0, L, int(round(L * FPS)) + 1)
+        P = poses(rig, clip, times, False)
+        spot = {b: np.array([low(w, b).mean(0) for w in P]) for b in solid}
+        start[short] = {b: s[0] for b, s in spot.items()}
+        dt = times[1]
+        if loop:
+            for b, s in spot.items():
+                gap = np.linalg.norm(s[-1] - s[0])
+                kink = np.linalg.norm((s[1] - s[0]) - (s[-1] - s[-2])) / dt
+                typical = np.linalg.norm(np.diff(s, 2, axis=0), axis=1).max() / dt
+                if gap > 0.06:
+                    bad.append(f"{tag}: {b} jumps {gap:.2f}px at the loop")
+                if kink > 2 * typical + 10:  # a heavy landing is a real jolt; allow twice the worst one inside the clip
+                    bad.append(f"{tag}: {b} changes speed by {kink:.0f}px/s at the loop")
+        # no joint may flip: the turn between two frames stays below 60 degrees
+        for b in rig.pivot:
+            rel = [w[b][0] if not rig.parent[b] else w[rig.parent[b]][0].T @ w[b][0] for w in P]
+            turn = max(math.degrees(math.acos(np.clip((np.trace(p.T @ q) - 1) / 2, -1, 1))) for p, q in zip(rel, rel[1:]))
+            if turn > 60:
+                bad.append(f"{tag}: {b} turns {turn:.0f} degrees in one frame")
+        if name in GROUNDED:
+            deep, where = min((low(w, b)[:, 1].min(), b) for w in P for b in solid)
+            # a hand or shield half sunk under a fallen body is out of sight; the warden drives his baton in
+            if deep < -(4.0 if short == "death" or tag == "prison_warden.summon" else 1.6):
+                bad.append(f"{tag}: {where} is {-deep:.1f}px under the floor")
+        if (name, short) in GAIT:
+            v = GAIT[name, short] * 320
+            for foot in FEET.get(name, ["right_foot", "left_foot"]):
+                sole = solid[foot][solid[foot][:, 1] < solid[foot][:, 1].min() + 0.01]
+                if name == "kraab":  # a pointed leg turns about the middle of its tip
+                    sole = sole.mean(0, keepdims=True)
+                pts = np.array([sole @ w[foot][0].T + w[foot][1] for w in P])
+                slip, steps = [], 0
+                for a, b in zip(pts, pts[1:]):
+                    k = int(np.argmin(a[:, 1] + b[:, 1]))
+                    if a[k, 1] < 0.12 and b[k, 1] < 0.12:
+                        slip.append(np.hypot(b[k, 0] - a[k, 0], (b[k, 2] - a[k, 2]) - v * dt) / dt / 320)
+                        steps += 1
+                if not steps:
+                    bad.append(f"{tag}: {foot} never touches the ground")
+                    continue
+                worst = float(np.percentile(slip, 90))
+                info.append(f"{tag}: {foot} down {steps / len(P):.0%}, slips {worst:.3f} blocks/tick")
+                if worst > 0.03:
+                    bad.append(f"{tag}: {foot} skids at {worst:.3f} blocks/tick")
+        if (name, short) in STRIKES:
+            wind, transition, bone = STRIKES[name, short]
+            speed = np.linalg.norm(np.diff(spot[bone], axis=0), axis=1) / dt
+            after = times[:-1] * 20 + transition
+            window = np.abs(after - wind) <= 2.5
+            info.append(f"{tag}: strike fastest at tick {after[np.argmax(speed)]:.1f}, damage at {wind}")
+            if speed[window].max() < 0.9 * speed.max():
+                bad.append(f"{tag}: fastest at tick {after[np.argmax(speed)]:.1f} but the damage is at {wind}")
+        if not loop and short not in ("death", "graze") and "idle" in start:
+            off = max(np.linalg.norm(spot[b][-1] - start["idle"][b]) for b in spot if b not in ("tongue", "charge"))
+            if off > 3.5:
+                bad.append(f"{tag}: ends {off:.1f}px away from the idle pose")
+    return bad, info
+
+
+if __name__ == "__main__":
+    with ProcessPoolExecutor(4) as pool:
+        results = list(pool.map(check, clips.ANIMATIONS))
+    for _, info in results:
+        print("\n".join(info)) if info else None
+    failures = [b for bad, _ in results for b in bad]
+    print("\n".join("FAIL " + f for f in failures) or f"OK: {len(results)} creatures")
+    sys.exit(bool(failures))
