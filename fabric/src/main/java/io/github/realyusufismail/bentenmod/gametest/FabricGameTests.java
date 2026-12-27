@@ -520,6 +520,12 @@ public class FabricGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void diamondheadFiresCrystalShards(GameTestHelper helper) {
+        GameTestChecks.diamondheadFiresCrystalShards(helper,
+                player(helper, "diamondheadFiresCrystalShards"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void heatblastPowerSpawnsFireball(GameTestHelper helper) {
         GameTestChecks.heatblastPowerSpawnsFireball(helper,
                 player(helper, "heatblastPowerSpawnsFireball"));

@@ -1344,6 +1344,13 @@ def sixsix():
             "death": death.spec(lead)}
 
 
+def crystal_shard():
+    """Spins about its point."""
+    spin = Clip(Rig.of(creatures.crystal_shard()), 0.5, True)
+    spin.fn("shard", lambda u: (0, 0, 360 * u))
+    return {"idle": spin.spec()}
+
+
 def sixsix_missile():
     """Rifling: a slow roll while the exhaust flickers."""
     spin = Clip(Rig.of(creatures.sixsix_missile()), 1.0, True)
@@ -1356,4 +1363,5 @@ ANIMATIONS = {"vilgax": vilgax, "vilgax_drone": vilgax_drone, "zs_skayr": zs_ska
               "null_void_prisoner": null_void_prisoner, "null_guardian": null_guardian, "lepidopterran": lepidopterran,
               "prison_warden": prison_warden, "omnitrix_cow": omnitrix_cow, "forever_knight": forever_knight,
               "techadon": techadon, "mutant_frog": mutant_frog, "mutant_bat": mutant_bat, "sixsix": sixsix,
-              "sixsix_missile": sixsix_missile}
+              "sixsix_missile": sixsix_missile,
+              "crystal_shard": crystal_shard}

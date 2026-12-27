@@ -52,7 +52,7 @@ public final class AlienPlayerReplacementRenderer
 
     private AlienPlayerReplacementRenderer(AlienPlayerAnimatable animatable,
             EntityRendererProvider.Context context) {
-        super(context, new AlienGeoModel<>(AlienPlayerAnimatable::alienId), animatable);
+        super(context, new AlienPlayerGeoModel(), animatable);
         this.animatable = animatable;
     }
 
@@ -119,6 +119,9 @@ public final class AlienPlayerReplacementRenderer
         VertexConsumer buffer = bufferSource.getBuffer(renderType);
 
         poseStack.pushPose();
+        // a shot throws the arm out along its own length, then kicks it back
+        poseStack.translate(0, FourArmsActions.thrust(player.getId(),
+                player.level().getGameTime() + (double) Minecraft.getInstance().getFrameTime()), 0);
         // Vanilla arm space is the entity model space (y down, feet at 1.501); GeckoLib bones are
         // y up from the feet. Offset from vanilla's eye height so the hand follows the resized
         // view.

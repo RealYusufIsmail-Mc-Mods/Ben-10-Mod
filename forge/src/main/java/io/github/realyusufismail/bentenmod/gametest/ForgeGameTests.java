@@ -542,6 +542,12 @@ public class ForgeGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void diamondheadFiresCrystalShards(GameTestHelper helper) {
+        GameTestChecks.diamondheadFiresCrystalShards(helper,
+                player(helper, "diamondheadFiresCrystalShards"));
+    }
+
+    @GameTest(template = "empty")
     public static void heatblastPowerSpawnsFireball(GameTestHelper helper) {
         GameTestChecks.heatblastPowerSpawnsFireball(helper,
                 player(helper, "heatblastPowerSpawnsFireball"));

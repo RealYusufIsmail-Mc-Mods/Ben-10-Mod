@@ -31,7 +31,7 @@ import io.github.realyusufismail.bentenmod.client.renderer.LepidopterranRenderer
 import io.github.realyusufismail.bentenmod.client.renderer.ForeverKnightRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.MutantBatRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.MutantFrogRenderer;
-import io.github.realyusufismail.bentenmod.client.renderer.SixSixMissileRenderer;
+import io.github.realyusufismail.bentenmod.client.renderer.FlightRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.SixSixRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.TechadonRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.OmnitrixCowRenderer;
@@ -353,7 +353,9 @@ public final class BenTenModForgeClient {
         event.registerEntityRenderer(EntityTypesInit.TECHADON.get(), TechadonRenderer::new);
         event.registerEntityRenderer(EntityTypesInit.SIXSIX.get(), SixSixRenderer::new);
         event.registerEntityRenderer(EntityTypesInit.SIXSIX_MISSILE.get(),
-                SixSixMissileRenderer::new);
+                context -> new FlightRenderer<>(context, "sixsix_missile"));
+        event.registerEntityRenderer(EntityTypesInit.CRYSTAL_SHARD.get(),
+                context -> new FlightRenderer<>(context, "crystal_shard"));
         event.registerEntityRenderer(EntityTypesInit.MUTANT_FROG.get(), MutantFrogRenderer::new);
         event.registerEntityRenderer(EntityTypesInit.MUTANT_BAT.get(), MutantBatRenderer::new);
         event.registerEntityRenderer(EntityTypesInit.PRISON_WARDEN.get(),

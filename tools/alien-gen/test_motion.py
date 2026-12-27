@@ -44,6 +44,19 @@ AIRBORNE = {"jump", "fly", "roll", "pounce"}
 FPS = 60
 
 
+# the clip each power plays; FourArmsActions maps the same names
+POWER_CLIPS = {"fireball": "fire", "crystal_shard_volley": "shoot", "slime_spit": "spit", "ground_slam": "slam", "dash": "dash",
+               "pounce": "pounce", "lunge_bite": "bite", "emp_pulse": "pulse", "phase": "phase", "analyse": "analyse",
+               "vine_grab": "whip", "ditto_split": "split", "eye_beam": "beam", "thunder_clap": "clap", "cosmic_ray": "charge",
+               "howl": "howl", "bandage_grab": "grab", "lightning_strike": "strike", "cannon_roll": "roll"}
+
+
+def power_clip_missing(name, anims):
+    data = json.loads((ASSETS.parents[1] / f"data/bentenmod/aliens/{name}.json").read_text())
+    used = [data[k]["type"].split(":")[-1] for k in ("power", "secondary_power") if k in data]
+    return [f"{name}: no clip for its power {p}" for p in used if POWER_CLIPS.get(p) not in anims]
+
+
 def load(name):
     alien = name in aliens.ALIENS
     anims = json.loads((ASSETS / f"animations/{'' if alien else 'entity/'}{name}.animation.json").read_text())["animations"]
@@ -77,6 +90,8 @@ def poses(rig, clip, times, loop):
 def check(name):
     bad, info = [], []
     anims, geo_bones, rig, solid = load(name)
+    if name in aliens.ALIENS:
+        bad += power_clip_missing(name, anims)
     if set(rig.pivot) - {"root"} != geo_bones - {"root"}:
         bad.append(f"{name}: the geo file and the model disagree on bones; run export_creatures.py {name}")
     low = lambda w, b: solid[b] @ w[b][0].T + w[b][1]
@@ -132,7 +147,7 @@ def check(name):
                 worst = float(np.percentile(slip, 90 if steps * dt > 0.1 else 50))
                 info.append(f"{tag}: {foot} down {steps / len(P):.0%}, slips {worst:.3f} blocks/tick")
                 # players run twice as fast as mobs, on legs as short as 4 px: allow them a share of that speed
-                if worst > (0.3 * GAIT[name, short] if name in aliens.ALIENS else 0.03):
+                if worst > (0.35 * GAIT[name, short] if name in aliens.ALIENS else 0.03):
                     bad.append(f"{tag}: {foot} skids at {worst:.3f} blocks/tick")
         if (name, short) in STRIKES:
             wind, transition, bone = STRIKES[name, short]

@@ -16,6 +16,7 @@
 package io.github.realyusufismail.bentenmod.client.alien;
 
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import io.github.realyusufismail.bentenmod.omnitrix.PlayerAnimationStateCache;
 import software.bernie.geckolib.core.animatable.GeoAnimatable;
@@ -54,96 +55,46 @@ public final class AlienPlayerAnimatable implements GeoAnimatable {
         return player == null ? null : playerStates.get(player.getUUID());
     }
 
-    @Override
-    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "alien_movement", state -> {
-            PlayerAnimationStateCache.State playerState = currentState();
-            if (player == null || playerState == null) {
-                return PlayState.STOP;
-            }
-            String base = "animation." + playerState.alienId().getPath() + ".";
-            RawAnimation animation;
-            if (playerState.isTransforming(player.level().getGameTime())) {
-                animation = RawAnimation.begin().thenPlay(base + "transform");
-            } else if (AlienFlight.shouldPlayRoll(player, playerState.alienId())) {
-                animation = RawAnimation.begin().thenLoop(base + "roll");
-            } else if (AlienFlight.shouldPlayFly(player, playerState.alienId())) {
-                animation = RawAnimation.begin().thenLoop(base + "fly");
-            } else if (AlienFlight.shouldPlayRun(player, playerState.alienId())) {
-                animation = RawAnimation.begin().thenLoop(base + "run");
-            } else if (player.getDeltaMovement().horizontalDistanceSqr() > 0.0001) {
-                animation = RawAnimation.begin().thenLoop(base + "walk");
-            } else {
-                animation = RawAnimation.begin().thenLoop(base + "idle");
-            }
-            state.setAndContinue(animation);
-            return PlayState.CONTINUE;
-        }));
-        controllers.add(new AnimationController<>(this, "alien_attack", state -> {
-            PlayerAnimationStateCache.State playerState = currentState();
-            if (player == null || playerState == null
-                    || playerState.isTransforming(player.level().getGameTime())) {
-                return PlayState.STOP;
-            }
-            if (isFourArms(playerState)
-                    && FourArmsActions.clip(player.getId(), player.level().getGameTime()) != null) {
-                // the arm controller below animates this swing
-                state.getController().forceAnimationReset();
-                return PlayState.STOP;
-            }
-            if (player.swinging) {
-                String base = "animation." + playerState.alienId().getPath() + ".";
-                state.setAndContinue(RawAnimation.begin().thenPlay(base + "attack"));
-                return PlayState.CONTINUE;
-            }
-            state.getController().forceAnimationReset();
-            return PlayState.STOP;
-        }));
-        // Guard sits on its own controller, below the punches, so a punch only overrides the arms
-        // it animates and the crossed lower arms stay up while an upper arm throws it.
-        controllers.add(new AnimationController<>(this, "alien_guard", state -> {
-            PlayerAnimationStateCache.State playerState = currentState();
-            if (player == null || playerState == null || !isFourArms(playerState)
-                    || playerState.isTransforming(player.level().getGameTime())
-                    || !player.isShiftKeyDown()) {
-                state.getController().forceAnimationReset();
-                return PlayState.STOP;
-            }
-            state.setAndContinue(RawAnimation.begin().thenLoop("animation.fourarms.guard"));
-            return PlayState.CONTINUE;
-        }));
-        controllers.add(new AnimationController<>(this, "alien_arms", state -> {
-            PlayerAnimationStateCache.State playerState = currentState();
-            if (player == null || playerState == null || !isFourArms(playerState)
-                    || playerState.isTransforming(player.level().getGameTime())) {
-                state.getController().forceAnimationReset();
-                return PlayState.STOP;
-            }
-            String clip = FourArmsActions.clip(player.getId(), player.level().getGameTime());
-            if (clip == null) {
-                state.getController().forceAnimationReset();
-                return PlayState.STOP;
-            }
-            state.setAndContinue(RawAnimation.begin().thenPlay("animation.fourarms." + clip));
-            return PlayState.CONTINUE;
-        }));
-        controllers.add(new AnimationController<>(this, "alien_power", state -> {
-            PlayerAnimationStateCache.State playerState = currentState();
-            String clip = player == null ? null
-                    : FourArmsActions.powerClip(player.getId(), player.level().getGameTime());
-            if (playerState == null || clip == null
-                    || playerState.isTransforming(player.level().getGameTime())
-                    || !clip.startsWith(playerState.alienId().getPath() + ".")) {
-                state.getController().forceAnimationReset();
-                return PlayState.STOP;
-            }
-            state.setAndContinue(RawAnimation.begin().thenPlay("animation." + clip));
-            return PlayState.CONTINUE;
-        }));
+    AbstractClientPlayer player() {
+        return player;
     }
 
-    private static boolean isFourArms(PlayerAnimationStateCache.State playerState) {
-        return "fourarms".equals(playerState.alienId().getPath());
+    boolean isTransforming() {
+        PlayerAnimationStateCache.State state = currentState();
+        return state != null && state.isTransforming(player.level().getGameTime());
+    }
+
+    /** Whether Cannonbolt is a ball right now, with no head to turn. */
+    boolean isRolling() {
+        var controller = cache.getManagerForId(player.getId())
+            .getAnimationControllers()
+            .get("alien_movement");
+        var playing = controller == null ? null : controller.getCurrentAnimation();
+        return playing != null && playing.animation().name().endsWith(".roll");
+    }
+
+    /** The overlay controller of the player being drawn. */
+    AlienActionController action() {
+        return cache.<AlienPlayerAnimatable>getManagerForId(player.getId())
+            .getAnimationControllers()
+            .get("alien_action") instanceof AlienActionController action ? action : null;
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        AlienMovementController movement = new AlienMovementController(this);
+        controllers.add(movement);
+        // Four Arms' guard sits below the punches, so a punch only takes the arms it uses and the
+        // crossed lower arms stay up.
+        controllers.add(new AnimationController<>(this, "alien_guard", 3, state -> {
+            ResourceLocation alien = alienId();
+            if (alien == null || !"fourarms".equals(alien.getPath()) || isTransforming()
+                    || !player.isShiftKeyDown()) {
+                return PlayState.STOP;
+            }
+            return state.setAndContinue(RawAnimation.begin().thenLoop("animation.fourarms.guard"));
+        }));
+        controllers.add(new AlienActionController(this, movement));
     }
 
     @Override
@@ -151,8 +102,10 @@ public final class AlienPlayerAnimatable implements GeoAnimatable {
         return cache;
     }
 
+    /** With the partial tick: GeckoLib only adds it for entities, and without it poses stutter. */
     @Override
     public double getTick(Object instance) {
-        return player == null ? 0 : player.level().getGameTime();
+        return player == null ? 0
+                : player.level().getGameTime() + (double) Minecraft.getInstance().getFrameTime();
     }
 }

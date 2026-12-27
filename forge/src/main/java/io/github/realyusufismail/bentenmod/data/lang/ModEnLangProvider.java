@@ -407,6 +407,7 @@ public class ModEnLangProvider extends LanguageProvider {
         entity(EntityTypesInit.TECHADON.get(), "Techadon");
         entity(EntityTypesInit.SIXSIX.get(), "SixSix");
         entity(EntityTypesInit.SIXSIX_MISSILE.get(), "SixSix's Missile");
+        entity(EntityTypesInit.CRYSTAL_SHARD.get(), "Crystal Shard");
         entity(EntityTypesInit.MUTANT_FROG.get(), "Mutant Frog");
         entity(EntityTypesInit.MUTANT_BAT.get(), "Mutant Bat");
 

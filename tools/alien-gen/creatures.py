@@ -6,7 +6,7 @@ Same authoring API as aliens.py. A player is 32 px tall; hitboxes are in the ass
 import numpy as np
 
 from aliens import eye, omnitrix_symbol, on, soft, stripe
-from engine import Model, fbm, flat, glow, hexrgb, metal, mix, skin, vnoise
+from engine import Model, crystal, fbm, flat, glow, hexrgb, metal, mix, skin, vnoise
 
 RED = "ff2a1a"
 RED_HOT = "ffc0b0"
@@ -941,6 +941,21 @@ def sixsix():
     return m
 
 
+def crystal_shard():
+    """What Diamondhead shoots: a splinter of his own crystal, point to the front, on the same axis height."""
+    m = Model("crystal_shard", 64, 64)
+    cry = crystal()
+    pale = crystal(("2fa36b", "56d996", "8fe9bd", "e6fff2"), 0.9, 34)
+    m.bone("shard", (0, 2.4, 0), "root")
+    m.box("shard", (-1.3, 1.1, -2.0), (2.6, 2.6, 5.0), cry)
+    m.box("shard", (-0.9, 1.5, -5.0), (1.8, 1.8, 3.0), pale)
+    m.box("shard", (-0.45, 1.95, -7.4), (0.9, 0.9, 2.4), pale)
+    m.box("shard", (-0.8, 1.6, 3.0), (1.6, 1.6, 1.6), cry)
+    m.box("shard", (0.7, 1.9, -0.6), (1.2, 1.0, 3.4), pale)
+    m.box("shard", (-1.8, 2.4, 0.4), (1.0, 1.3, 2.8), pale)
+    return m
+
+
 def sixsix_missile():
     """One of his missiles, nose to the front, built around an axis 2.4 px up (the middle of its hitbox)."""
     m = Model("sixsix_missile", 64, 64)
@@ -964,4 +979,5 @@ CREATURES = {"vilgax": vilgax, "vilgax_drone": vilgax_drone, "zs_skayr": zs_skay
              "lepidopterran": lepidopterran, "prison_warden": prison_warden,
              "omnitrix_cow": omnitrix_cow, "forever_knight": forever_knight, "techadon": techadon,
              "mutant_frog": mutant_frog, "mutant_bat": mutant_bat,
-             "sixsix": sixsix, "sixsix_missile": sixsix_missile}
+             "sixsix": sixsix, "sixsix_missile": sixsix_missile,
+             "crystal_shard": crystal_shard}

@@ -137,11 +137,11 @@ def stride(a, speed, run):
     """Walk or run: strides grow with the legs, and short legs take quick steps with a hop between them."""
     k, g = a.k, a.style
     v, heavy = speed * 320, g.get("heavy", 1.0)
-    L = min(1.6, max(0.24, (0.40 if run else 0.47) * k ** 0.8))
+    L = min(1.6, max(0.3 if a.name == "cannonbolt" else 0.24, (0.40 if run else 0.47) * k ** 0.8))
     if a.name in SPRINTERS and run:
         L = 0.267
     reach = a.legs[0].a + a.legs[0].b
-    duty = min(0.36 if run else 0.5, (1.08 if run or a.name == "cannonbolt" else 1.4) * reach / (v * L))
+    duty = min(0.36 if run else 0.5, (1.08 if run else 1.4) * reach / (v * L))
     hop = run or duty < 0.42
     lean = g["lean"] * (2.2 if run else 1.0)
     arms, elbow = (44.0, (58.0, 26.0)) if run else (27.0, (18.0 - g["elbow"] * 0.4, 20.0))
@@ -151,7 +151,7 @@ def stride(a, speed, run):
              push=40 if run else 32, lean=lean, crouch=(0.9 if hop and k < 3 else 0.5) * k + g.get("crouch", 0) * k,
              bob=(0.9 if hop else 0.5) * k, sway=0.6 * k * heavy, turn=8 if run else 6, chest=11 if run else 8,
              tilt=2.4 * heavy, jolt=0.45 * k * heavy, arms=arms, elbow=elbow, spread=g["arm"] * 0.7, run=hop, fps=FPS if L > 0.6 else 2 * FPS,
-             carry=min(1.0, 1.2 * reach / (v * L * (1 - duty))))
+             carry=min(1.0, (1.7 if a.name == "cannonbolt" and not run else 1.2) * reach / (v * L * (1 - duty))))
     if "right_arm_lower" in a.bones:
         for s, m, ph in (("right", 1, 0.0), ("left", -1, 0.5)):
             c.fn(f"{s}_arm_lower", lambda u, m=m, ph=ph: (arms * 0.6 * math.cos(2 * math.pi * (u - ph - 0.14)) - 6, 0, m * 13))
@@ -293,7 +293,7 @@ def powers(a):
                "right_forearm": (0, 0, 0), "left_arm": (22, 0, -22), "left_forearm": (-50, 0, 0)}
         haul = {"body": (-9, 24, 0), "head": (5, -22, 0), "pelvis@": (0, crouch - 0.8 * k, 1.2 * k), "right_arm": (-34, 6, 8),
                 "right_forearm": (-104, 0, 0), "left_arm": (-40, 0, -10), "left_forearm": (-70, 0, 0)}
-        return {"grab": a.act(0.75, [(0, out), (0.13, out), (0.32, haul), (0.45, haul)])}
+        return {"whip": a.act(0.75, [(0, out), (0.13, out), (0.32, haul), (0.45, haul)])}
     if n == "ditto":  # shakes himself into three
         lean_r = {"body": (4, 16, 20), "head": (0, -8, 12), "right_arm": (-20, 0, 86), "left_arm": (-20, 0, -50)}
         return {"split": a.act(0.7, [(0, {"body": (22, 0, 0), "right_arm": (-40, 0, -8), "left_arm": (-40, 0, 8)}), (0.12, lean_r),

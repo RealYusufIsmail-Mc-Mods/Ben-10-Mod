@@ -29,6 +29,7 @@ import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
 import io.github.realyusufismail.bentenmod.core.init.ItemInit;
 import io.github.realyusufismail.bentenmod.core.itemgroup.BenTenModItemGroup;
 import io.github.realyusufismail.bentenmod.core.init.RecipeTypeInit;
+import io.github.realyusufismail.bentenmod.entity.CrystalShardEntity;
 import io.github.realyusufismail.bentenmod.entity.DittoCloneEntity;
 import io.github.realyusufismail.bentenmod.entity.CrabBoltEntity;
 import io.github.realyusufismail.bentenmod.entity.CrabEntity;
@@ -88,6 +89,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.SmallFireball;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -2266,6 +2268,34 @@ public final class GameTestChecks {
             .getEntitiesOfClass(SmallFireball.class, player.getBoundingBox().inflate(16))
             .isEmpty(), "Heatblast power did not spawn a Small Fireball");
         helper.succeed();
+    }
+
+    /** Three crystal shards, not arrows, that leave the hand and still land on the crosshair. */
+    public static void diamondheadFiresCrystalShards(GameTestHelper helper, ServerPlayer player) {
+        BlockPos pos = arenaAt(helper, 140, 12, 4);
+        standAt(helper, player, pos);
+        helper.assertTrue(turnInto(player, "diamondhead"), "could not transform");
+        Zombie zombie = still(helper, EntityType.ZOMBIE, pos.offset(0, 0, 7));
+        Wolf wolf = pet(helper, player, pos.offset(0, 0, 7));
+        lookAtCentreOf(player, zombie);
+        float health = zombie.getHealth();
+        float wolfHealth = wolf.getHealth();
+        helper.assertTrue(OmnitrixService.usePower(player), "the volley was refused");
+        var around = player.getBoundingBox().inflate(4);
+        var shards = player.level().getEntitiesOfClass(CrystalShardEntity.class, around);
+        helper.assertTrue(shards.size() == 3, "expected 3 shards, found " + shards.size());
+        helper.assertTrue(player.level().getEntitiesOfClass(AbstractArrow.class, around).isEmpty(),
+                "the volley fired arrows");
+        for (CrystalShardEntity shard : shards) {
+            helper.assertTrue(shard.getY() < player.getEyeY() - 0.2,
+                    "a shard left from the eyes, not the hand");
+            for (int tick = 0; tick < 10 && !shard.isRemoved(); tick++) {
+                shard.tick();
+            }
+        }
+        helper.assertTrue(zombie.getHealth() < health, "no shard hit the mob under the crosshair");
+        helper.assertTrue(wolf.getHealth() == wolfHealth, "a shard hurt a tamed pet");
+        finish(helper);
     }
 
     public static void alienPowerCooldownBlocksImmediateUse(GameTestHelper helper,

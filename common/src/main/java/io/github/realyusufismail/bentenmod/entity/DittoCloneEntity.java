@@ -15,6 +15,8 @@
  */
 package io.github.realyusufismail.bentenmod.entity;
 
+import io.github.realyusufismail.bentenmod.entity.animation.ActionController;
+import io.github.realyusufismail.bentenmod.entity.animation.LocomotionController;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -36,10 +38,7 @@ import net.minecraft.world.level.Level;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.EnumSet;
@@ -56,6 +55,7 @@ public class DittoCloneEntity extends PathfinderMob implements GeoEntity, Ownabl
     private static final double TAUNT_RANGE = 16.0;
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.ditto.idle");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop("animation.ditto.walk");
+    private static final RawAnimation RUN = RawAnimation.begin().thenLoop("animation.ditto.run");
     private static final RawAnimation ATTACK =
             RawAnimation.begin().thenPlay("animation.ditto.attack");
 
@@ -180,7 +180,7 @@ public class DittoCloneEntity extends PathfinderMob implements GeoEntity, Ownabl
     public boolean doHurtTarget(Entity target) {
         boolean hit = super.doHurtTarget(target);
         if (hit) {
-            triggerAnim("controller", "attack");
+            triggerAnim("action", "attack");
         }
         return hit;
     }
@@ -215,12 +215,11 @@ public class DittoCloneEntity extends PathfinderMob implements GeoEntity, Ownabl
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "controller", 3, this::movementAnimation)
-            .triggerableAnim("attack", ATTACK));
-    }
-
-    private PlayState movementAnimation(AnimationState<DittoCloneEntity> state) {
-        return state.setAndContinue(state.isMoving() ? WALK : IDLE);
+        controllers.add(new LocomotionController<>(this, "movement", 3, IDLE,
+                LocomotionController.Gait.onFoot(WALK, 0.216),
+                LocomotionController.Gait.onFoot(RUN, 0.3)));
+        controllers
+            .add(new ActionController<>(this, "action", 2).triggerableAnim("attack", ATTACK));
     }
 
     @Override

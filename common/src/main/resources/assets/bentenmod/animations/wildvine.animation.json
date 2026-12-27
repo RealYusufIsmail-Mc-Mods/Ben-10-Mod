@@ -509,7 +509,7 @@
 				}
 			}
 		},
-		"animation.wildvine.grab": {
+		"animation.wildvine.whip": {
 			"animation_length": 0.75,
 			"bones": {
 				"body": {
