@@ -13,6 +13,14 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 ## Done (newest first)
 
+### 2026-12-27: alien shooting and animation (#162), merged into `t3/2.2.0-test`
+
+- User's playtest: Diamondhead shot arrows, and the aliens looked stiff next to the mobs.
+- `CrystalShardEntity` replaces the arrows (same 10 damage). `aimFrom` in `OmnitrixPowerService` starts shots at the hand or mouth and converges on the crosshair. Stinkfly now spits slime instead of llama spit.
+- `tools/alien-gen/joints.py` adds pelvis, elbows, knees and ankles; `alien_clips.py` holds every alien clip. `test_motion.py` now checks the aliens too.
+- Client: `AlienMovementController`, `AlienActionController`, `AlienPlayerGeoModel`. Root cause of the stiffness: alien poses only updated 20 times a second (`getTick` lacked the partial tick) and heads never turned.
+- Checked: Forge 158/158, Fabric 153/153, `test_motion.py` 34 models, and a headless run of the real controllers for all 18 aliens. **Not seen in game**: the Mac was locked.
+
 ### 2026-12-27: aliens batch 2 (#119), creative tab (#160) and review fixes, branch `t3/2.2.0-test`
 
 - Way Big (2.4 x 8.0, `omnitrix/GiantForm`: room check, step height, 6 blocks more reach, camera), Blitzwolfer, Snare-oh, Frankenstrike. Built by Sonnet, merged here.

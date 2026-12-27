@@ -571,4 +571,14 @@ def clips(name):
 
 
 def specs(name):
-    return {k: c.spec() for k, c in clips(name).items()}
+    """The clips as export data. Whole-body loops name every bone, still ones too: the game adds the head turn and
+    lays attacks on top of what the loop set this frame, and a bone nobody set would keep last frame's sum."""
+    out, bones = {}, [b for b in aliens.ALIENS[name]().bones if b != "root"]
+    for k, c in clips(name).items():
+        length, looping, channels = c.spec()
+        if (looping and k != "guard") or k == "transform":
+            for b in bones:
+                channels.setdefault(b, {}).setdefault("rotation", {"0.000": [0.0, 0.0, 0.0]})
+            channels["pelvis"].setdefault("position", {"0.000": [0.0, 0.0, 0.0]})
+        out[k] = (length, looping, channels)
+    return out
