@@ -21,6 +21,7 @@ import com.mojang.math.Axis;
 import io.github.realyusufismail.bentenmod.BenTenMod;
 import io.github.realyusufismail.bentenmod.client.alien.AlienHologram;
 import io.github.realyusufismail.bentenmod.omnitrix.ClientOmnitrixState;
+import io.github.realyusufismail.bentenmod.omnitrix.DialSections;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixClientHooks;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixHud;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixSnapshot;
@@ -39,26 +40,30 @@ import java.util.List;
 
 /**
  * The Omnitrix dial: a bezel you turn with the scroll wheel or arrow keys. Each step brings the
- * next unlocked alien to the top and pops its hologram up out of the core.
+ * next unlocked alien to the top and pops its hologram up out of the core. The bezel holds one
+ * section of ten at a time; turning past its end carries on into the next section.
  */
 public final class OmnitrixDialScreen extends Screen {
     private static final ResourceLocation ATLAS =
             new ResourceLocation(BenTenMod.MOD_ID, "textures/gui/omnitrix.png");
     private static final ResourceLocation WHEEL =
             new ResourceLocation(BenTenMod.MOD_ID, "textures/gui/omnitrix_wheel.png");
-    private static final List<String> ATLAS_ORDER =
-            List.of("heatblast", "wildmutt", "diamondhead", "xlr8", "greymatter", "fourarms",
-                    "stinkfly", "ripjaws", "upgrade", "ghostfreak", "cannonbolt", "wildvine",
-                    "ditto", "eyeguy", "waybig", "blitzwolfer", "snareoh", "frankenstrike");
     private static final long OPEN_MS = 220;
     private static final long POP_MS = 320;
     private static final long SLAM_MS = 180;
+    private static final int TAB_Y = 21;
+    private static final int TAB_HEIGHT = 12;
+    private static final int TAB_WIDTH = 38;
+    private static final int TAB_GAP = 3;
 
     private final AlienHologram hologram = new AlienHologram();
     private final long openedAt = Util.getMillis();
+    /** Index into {@link #aliens()}, across all sections. */
     private int selected;
+    private List<ResourceLocation> unlocked = List.of();
+    private List<ResourceLocation> sorted = List.of();
     private boolean selectionInitialised;
-    /** Bezel turn in steps; eases toward {@link #targetTurn}, which may go past the list size. */
+    /** Bezel turn in steps; eases toward {@link #targetTurn}, which may go past the section. */
     private float turn;
     private int targetTurn;
     private long lastFrame = Util.getMillis();
@@ -99,14 +104,15 @@ public final class OmnitrixDialScreen extends Screen {
         graphics.fill(0, 0, width, height, (int) (0xB0 * open) << 24 | 0x04100A);
 
         OmnitrixSnapshot state = localState();
-        List<ResourceLocation> aliens = state == null ? List.of() : state.unlockedAlienIds();
+        List<ResourceLocation> aliens = aliens();
         ResourceLocation active = state == null ? null : state.currentAlien();
         initialiseSelection(aliens, active);
+        List<ResourceLocation> shownAliens = section(aliens);
 
         float radius = radius();
         float cx = width / 2f;
         float cy = centreY(radius);
-        float step = aliens.isEmpty() ? 0 : 360f / aliens.size();
+        float step = shownAliens.isEmpty() ? 0 : 360f / shownAliens.size();
         float slam = slamAt < 0 ? 0 : Mth.clamp((now - slamAt) / (float) SLAM_MS, 0, 1);
         float dialScale = (0.75f + 0.25f * open) * (1 - 0.08f * (float) Math.sin(slam * Math.PI));
 
@@ -123,7 +129,7 @@ public final class OmnitrixDialScreen extends Screen {
         graphics.blit(WHEEL, -half, -half, size, size, 0, 0, 256, 256, 512, 256);
         pose.popPose();
         graphics.blit(WHEEL, -half, -half, size, size, 256, 0, 256, 256, 512, 256);
-        renderIcons(graphics, aliens, active, radius, step, open);
+        renderIcons(graphics, shownAliens, active, radius, step, open);
         RenderSystem.setShaderColor(1, 1, 1, 1);
         pose.popPose();
 
@@ -146,9 +152,11 @@ public final class OmnitrixDialScreen extends Screen {
         }
 
         graphics.drawCenteredString(font, title, (int) cx, 8, 0xE8FFE8);
-        Component hint =
-                Component.translatable(active != null ? "screen.bentenmod.dial_hint_transformed"
-                        : "screen.bentenmod.dial_hint");
+        int sections = DialSections.count(aliens.size());
+        renderTabs(graphics, aliens.size(), sections, mouseX, mouseY);
+        String hintKey = active != null ? "screen.bentenmod.dial_hint_transformed"
+                : "screen.bentenmod.dial_hint";
+        Component hint = Component.translatable(sections > 1 ? hintKey + "_sections" : hintKey);
         graphics.drawCenteredString(font, hint, (int) cx, height - 14, 0x7FBF8A);
 
         if (slam >= 1) {
@@ -165,7 +173,7 @@ public final class OmnitrixDialScreen extends Screen {
             double angle = Math.toRadians((i - turn) * step - 90);
             float x = (float) Math.cos(angle) * ring;
             float y = (float) Math.sin(angle) * ring;
-            boolean isSelected = i == selected;
+            boolean isSelected = i == selected % DialSections.SIZE;
             float scale = isSelected ? 1.35f : 0.9f;
             int drawn = Math.round(icon * scale);
             PoseStack pose = graphics.pose();
@@ -179,7 +187,7 @@ public final class OmnitrixDialScreen extends Screen {
             }
             float shade = isSelected ? 1 : 0.55f;
             RenderSystem.setShaderColor(shade, shade, shade, open);
-            int atlasIndex = ATLAS_ORDER.indexOf(aliens.get(i).getPath());
+            int atlasIndex = DialSections.ORDER.indexOf(aliens.get(i).getPath());
             if (atlasIndex >= 0) {
                 graphics.blit(ATLAS, -drawn / 2, -drawn / 2, drawn, drawn, (atlasIndex % 8) * 32,
                         128 + (atlasIndex / 8) * 32, 32, 32, 256, 256);
@@ -190,6 +198,48 @@ public final class OmnitrixDialScreen extends Screen {
             pose.popPose();
         }
         RenderSystem.setShaderColor(1, 1, 1, open);
+    }
+
+    /** One tab per section, labelled with the aliens it holds. A single section needs no tabs. */
+    private void renderTabs(GuiGraphics graphics, int aliens, int sections, int mouseX,
+            int mouseY) {
+        if (sections < 2) {
+            return;
+        }
+        int hovered = tabAt(mouseX, mouseY, sections);
+        for (int i = 0; i < sections; i++) {
+            int x = tabX(i, sections);
+            boolean current = i == DialSections.of(selected);
+            graphics.fill(x, TAB_Y, x + TAB_WIDTH, TAB_Y + TAB_HEIGHT,
+                    current ? 0xE01F5A2A : i == hovered ? 0xC0203A26 : 0xA0101810);
+            if (current) {
+                graphics.fill(x, TAB_Y + TAB_HEIGHT - 1, x + TAB_WIDTH, TAB_Y + TAB_HEIGHT,
+                        0xFF4AE65C);
+            }
+            int first = i * DialSections.SIZE + 1;
+            int last = i * DialSections.SIZE + DialSections.size(i, aliens);
+            graphics.drawCenteredString(font, first == last ? "" + first : first + "-" + last,
+                    x + TAB_WIDTH / 2, TAB_Y + 2, current ? 0xE8FFE8 : 0x9AA09A);
+        }
+    }
+
+    private int tabX(int tab, int sections) {
+        int total = sections * (TAB_WIDTH + TAB_GAP) - TAB_GAP;
+        return (width - total) / 2 + tab * (TAB_WIDTH + TAB_GAP);
+    }
+
+    /** The tab under the mouse, or -1. */
+    private int tabAt(double mouseX, double mouseY, int sections) {
+        if (sections < 2 || mouseY < TAB_Y || mouseY >= TAB_Y + TAB_HEIGHT) {
+            return -1;
+        }
+        for (int i = 0; i < sections; i++) {
+            int x = tabX(i, sections);
+            if (mouseX >= x && mouseX < x + TAB_WIDTH) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     private void renderHologram(GuiGraphics graphics, ResourceLocation alien, float cx, float cy,
@@ -217,9 +267,15 @@ public final class OmnitrixDialScreen extends Screen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (keyCode >= GLFW.GLFW_KEY_1 && keyCode <= GLFW.GLFW_KEY_9) {
+            openSection(keyCode - GLFW.GLFW_KEY_1);
+            return true;
+        }
         switch (keyCode) {
             case GLFW.GLFW_KEY_LEFT, GLFW.GLFW_KEY_A -> turnBy(-1);
             case GLFW.GLFW_KEY_RIGHT, GLFW.GLFW_KEY_D -> turnBy(1);
+            case GLFW.GLFW_KEY_UP, GLFW.GLFW_KEY_W, GLFW.GLFW_KEY_PAGE_UP -> stepSection(-1);
+            case GLFW.GLFW_KEY_DOWN, GLFW.GLFW_KEY_S, GLFW.GLFW_KEY_PAGE_DOWN -> stepSection(1);
             case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER, GLFW.GLFW_KEY_SPACE -> transform();
             case GLFW.GLFW_KEY_R -> revert();
             default -> {
@@ -234,8 +290,7 @@ public final class OmnitrixDialScreen extends Screen {
         if (slamAt >= 0) {
             return true;
         }
-        OmnitrixSnapshot state = localState();
-        List<ResourceLocation> aliens = state == null ? List.of() : state.unlockedAlienIds();
+        List<ResourceLocation> aliens = aliens();
         if (button == 1) {
             revert();
             return true;
@@ -243,22 +298,30 @@ public final class OmnitrixDialScreen extends Screen {
         if (button != 0 || aliens.isEmpty()) {
             return super.mouseClicked(mouseX, mouseY, button);
         }
+        int tab = tabAt(mouseX, mouseY, DialSections.count(aliens.size()));
+        if (tab >= 0) {
+            openSection(tab);
+            return true;
+        }
+        int slots = section(aliens).size();
+        int slot = selected % DialSections.SIZE;
         float radius = radius();
         float cx = width / 2f;
         float cy = centreY(radius);
-        float step = 360f / aliens.size();
+        float step = 360f / slots;
         float ring = radius * 1.24f;
         float hit = Math.max(10, radius * 0.22f);
-        for (int i = 0; i < aliens.size(); i++) {
+        for (int i = 0; i < slots; i++) {
             double angle = Math.toRadians((i - turn) * step - 90);
             float x = cx + (float) Math.cos(angle) * ring;
             float y = cy + (float) Math.sin(angle) * ring;
             if (Math.abs(mouseX - x) < hit && Math.abs(mouseY - y) < hit) {
-                if (i == selected) {
+                if (i == slot) {
                     transform();
                 } else {
-                    int forward = Math.floorMod(i - selected, aliens.size());
-                    turnBy(forward <= aliens.size() / 2 ? forward : forward - aliens.size());
+                    int forward = Math.floorMod(i - slot, slots);
+                    targetTurn += forward <= slots / 2 ? forward : forward - slots;
+                    select(selected - slot + i);
                 }
                 return true;
             }
@@ -270,14 +333,41 @@ public final class OmnitrixDialScreen extends Screen {
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
+    /** Turns the bezel one alien. Past either end of a section the neighbouring one swings in. */
     private void turnBy(int steps) {
-        OmnitrixSnapshot state = localState();
-        int count = state == null ? 0 : state.unlockedAlienIds().size();
+        int count = aliens().size();
         if (count == 0 || slamAt >= 0) {
             return;
         }
-        targetTurn += steps;
-        selected = Math.floorMod(selected + steps, count);
+        int next = Math.floorMod(selected + steps, count);
+        if (DialSections.of(next) != DialSections.of(selected)) {
+            targetTurn = next % DialSections.SIZE;
+            turn = targetTurn - Integer.signum(steps);
+        } else {
+            targetTurn += steps;
+        }
+        select(next);
+    }
+
+    private void stepSection(int steps) {
+        int sections = DialSections.count(aliens().size());
+        if (sections > 1) {
+            openSection(Math.floorMod(DialSections.of(selected) + steps, sections));
+        }
+    }
+
+    private void openSection(int section) {
+        int current = DialSections.of(selected);
+        if (slamAt >= 0 || section == current || section >= DialSections.count(aliens().size())) {
+            return;
+        }
+        targetTurn = 0;
+        turn = section > current ? -1 : 1;
+        select(section * DialSections.SIZE);
+    }
+
+    private void select(int index) {
+        selected = index;
         selectedAt = Util.getMillis();
         Minecraft.getInstance()
             .getSoundManager()
@@ -300,7 +390,7 @@ public final class OmnitrixDialScreen extends Screen {
             }
             return;
         }
-        slamAlien = state.unlockedAlienIds().get(selected);
+        slamAlien = aliens().get(selected);
         slamAt = Util.getMillis();
         Minecraft.getInstance()
             .getSoundManager()
@@ -327,8 +417,8 @@ public final class OmnitrixDialScreen extends Screen {
         selectionInitialised = true;
         int index = active == null ? 0 : Math.max(0, aliens.indexOf(active));
         selected = index;
-        targetTurn = index;
-        turn = index;
+        targetTurn = index % DialSections.SIZE;
+        turn = targetTurn;
     }
 
     private float radius() {
@@ -347,6 +437,30 @@ public final class OmnitrixDialScreen extends Screen {
         float c = 1.9f;
         float u = t - 1;
         return 1 + (c + 1) * u * u * u + c * u * u;
+    }
+
+    /** The unlocked aliens in dial order. Kept until the server sends a new list. */
+    private List<ResourceLocation> aliens() {
+        OmnitrixSnapshot state = localState();
+        List<ResourceLocation> latest = state == null ? List.of() : state.unlockedAlienIds();
+        if (!latest.equals(unlocked)) {
+            ResourceLocation kept = selected < sorted.size() ? sorted.get(selected) : null;
+            unlocked = latest;
+            sorted = DialSections.sort(latest);
+            if (selectionInitialised) {
+                selected = Math.max(0, sorted.indexOf(kept));
+                targetTurn = selected % DialSections.SIZE;
+                turn = targetTurn;
+            }
+        }
+        return sorted;
+    }
+
+    /** The aliens in the selected alien's section. */
+    private List<ResourceLocation> section(List<ResourceLocation> aliens) {
+        int start = DialSections.of(selected) * DialSections.SIZE;
+        return aliens.subList(Math.min(start, aliens.size()),
+                Math.min(start + DialSections.SIZE, aliens.size()));
     }
 
     private OmnitrixSnapshot localState() {

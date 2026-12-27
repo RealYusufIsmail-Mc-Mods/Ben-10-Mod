@@ -520,6 +520,11 @@ public class FabricGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void dialGroupsAliensInTens(GameTestHelper helper) {
+        GameTestChecks.dialGroupsAliensInTens(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void diamondheadFiresCrystalShards(GameTestHelper helper) {
         GameTestChecks.diamondheadFiresCrystalShards(helper,
                 player(helper, "diamondheadFiresCrystalShards"));

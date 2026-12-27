@@ -247,6 +247,10 @@ public class ModEnLangProvider extends LanguageProvider {
                 "Scroll to turn the dial. Click or press Enter to transform.");
         add("screen.bentenmod.dial_hint_transformed",
                 "Scroll to turn the dial. Enter to transform. H to revert, V to use power.");
+        add("screen.bentenmod.dial_hint_sections",
+                "Scroll to turn. Up and Down change section. Click or Enter to transform.");
+        add("screen.bentenmod.dial_hint_transformed_sections",
+                "Scroll to turn. Up and Down change section. Enter to transform, H to revert.");
         add("key.bentenmod.omnitrix", "Open Omnitrix Dial");
         add("key.bentenmod.use_alien_power", "Use Alien Power");
         add("key.bentenmod.use_alien_secondary_power", "Use Alien Second Power");
@@ -256,6 +260,9 @@ public class ModEnLangProvider extends LanguageProvider {
         add("hud.bentenmod.power_line", "[%s] %s");
         add("hud.bentenmod.power_short", "[%s] %s");
         add("hud.bentenmod.ready", "Ready");
+        add("hud.bentenmod.open_dial", "Open the dial");
+        add("hud.bentenmod.open_dial_use", "or %s");
+        add("hud.bentenmod.open_dial_empty_hand", "with an empty hand");
         add("hud.bentenmod.cooldown", "%ss");
         add("hud.bentenmod.ability.attribute", "%s %s");
         add("hud.bentenmod.ability.attribute_percent", "%s%% %s");

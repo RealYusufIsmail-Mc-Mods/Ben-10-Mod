@@ -50,6 +50,7 @@ import io.github.realyusufismail.bentenmod.entity.NullVoidPrisonerEntity;
 import io.github.realyusufismail.bentenmod.entity.NullVoidSpawns;
 import io.github.realyusufismail.bentenmod.entity.PlumberBoltEntity;
 import io.github.realyusufismail.bentenmod.entity.PrisonWardenEntity;
+import io.github.realyusufismail.bentenmod.omnitrix.DialSections;
 import io.github.realyusufismail.bentenmod.omnitrix.AlienHud;
 import io.github.realyusufismail.bentenmod.omnitrix.FourArmsMoves;
 import io.github.realyusufismail.bentenmod.omnitrix.GiantForm;
@@ -106,6 +107,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.Random;
+import java.util.Collections;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -3558,6 +3562,39 @@ public final class GameTestChecks {
                 "returning from the End reverted the player");
         helper.assertTrue(OmnitrixService.onRespawn(player, false).currentAlien() == null,
                 "respawning after death kept the alien form");
+        OmnitrixSnapshot respawned = OmnitrixService.snapshot(player);
+        helper.assertTrue(respawned.equipped() && !respawned.unlockedAlienIds().isEmpty(),
+                "death took the Omnitrix or its aliens, so the dial would not open");
+        helper.succeed();
+    }
+
+    /** The dial shows ten aliens at a time: the original ten first, whatever order they came in. */
+    public static void dialGroupsAliensInTens(GameTestHelper helper) {
+        List<ResourceLocation> all = new ArrayList<>(Aliens.DATA.all().keySet());
+        ResourceLocation extra = new ResourceLocation("a_data_pack", "custom");
+        all.add(extra);
+        Collections.shuffle(all, new Random(10));
+        List<ResourceLocation> sorted = DialSections.sort(all);
+        helper.assertTrue(sorted.size() == all.size() && sorted.containsAll(all),
+                "sorting the dial lost an alien");
+        helper.assertTrue(
+                sorted.subList(0, DialSections.SIZE)
+                    .stream()
+                    .map(ResourceLocation::getPath)
+                    .toList()
+                    .equals(DialSections.ORDER.subList(0, DialSections.SIZE)),
+                "the first section is not the original ten: " + sorted);
+        helper.assertTrue(sorted.get(sorted.size() - 1).equals(extra),
+                "an alien from a data pack is not last");
+        int[][] cases = {{0, 0, 0}, {1, 1, 1}, {10, 1, 10}, {11, 2, 1}, {18, 2, 8}, {30, 3, 10}};
+        for (int[] c : cases) {
+            int sections = DialSections.count(c[0]);
+            helper.assertTrue(
+                    sections == c[1] && DialSections.size(Math.max(0, sections - 1), c[0]) == c[2],
+                    c[0] + " aliens made " + sections + " sections");
+        }
+        helper.assertTrue(DialSections.of(9) == 0 && DialSections.of(10) == 1,
+                "the eleventh alien is not in the second section");
         helper.succeed();
     }
 

@@ -18,7 +18,8 @@
     "PlayerRendererMixin",
     "GiantCameraMixin",
     "GiantPickRangeMixin",
-    "GiantEntityPickMixin"
+    "GiantEntityPickMixin",
+    "UseKeyMixin"
   ],
   "injectors": {
     "defaultRequire": 1
