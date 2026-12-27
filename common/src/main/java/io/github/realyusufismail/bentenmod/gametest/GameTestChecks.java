@@ -1336,8 +1336,13 @@ public final class GameTestChecks {
         helper.runAfterDelay(3,
                 () -> dummy.setPos(dummy.getX() + 12.0, dummy.getY(), dummy.getZ()));
         helper.runAfterDelay(VilgaxEntity.AttackKind.MELEE.windUpTicks + 6, () -> {
+            var src = dummy.getLastDamageSource();
             helper.assertTrue(dummy.getHealth() == full,
-                    "the swing hurt a target that had left reach");
+                    "the swing hurt a target that had left reach: health " + dummy.getHealth() + "/"
+                            + full + " by " + dummy.getLastHurtByMob() + " source " + src
+                            + " direct " + (src == null ? null : src.getDirectEntity()) + " vilgax "
+                            + vilgax + " dummy " + dummy.position() + " inWall "
+                            + dummy.isInWall() + " dist " + vilgax.distanceTo(dummy));
             helper.assertTrue(vilgax.isAttacking(),
                     "a missed swing should still play out its recovery");
             finish(helper);
