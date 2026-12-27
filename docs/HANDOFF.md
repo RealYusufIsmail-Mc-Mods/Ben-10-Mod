@@ -9,9 +9,15 @@ Read this first when you start, resume, or come back from a context compaction. 
 - **2.3.0 "Diagon":** Diagon (#122), Plumber missions (#123), Rustbucket (#124), alien polish (#128), second powers (#164). It has to ship before 3.0.0 (Alien Force, from February 2027), because Alien X needs Diagon's DNA.
 - **Routing (2026-12-08):** Opus plans and reviews; Sonnet writes the code; Haiku scouts and checks diffs; Gemini gives optional reviews. See skill `build-loop`. Exception: the user asked for Opus to do the #133 animation work itself.
 - **Latest release:** 2.1.0 (2026-10-15). `publishCurseForge` reads `CURSEFORGE_TOKEN` from `~/.zshenv` (run through `zsh -c`); uploads need the `Client`/`Server` game versions.
-- **Client check:** nothing in 2.2.0 has had an in-game pass, and neither have the 2.1.0 round-3 fixes. NeoForge 1.20.1 is unverified.
+- **Client check:** nothing in 2.2.0 has had an in-game pass, and neither have the 2.1.0 round-3 fixes. NeoForge: the Forge jar runs on a NeoForge 47.1.106 server (2026-12-27: loads, all 15 mobs spawn, Null Void, loot, clean stop). The NeoForge client is untested.
+- **GitHub:** `1.20.1` is the default branch since 2026-12-27, so `Closes #N` works again. `main` is old and only has two Dependabot bumps of its own. Open issues sit in milestones 2.2.0 and 2.3.0.
 
 ## Done (newest first)
+
+### 2026-12-27: dial memory and CI branches, branch `t3/168-dial-memory`
+
+- The dial opens on the last alien picked (`OmnitrixDialScreen.lastPicked`, kept until the game closes).
+- CodeQL and "Java CI with Gradle" now run on `1.20.1`; they only ran on `main`.
 
 ### 2026-12-27: release polish (#166), branch `t3/166-release-polish`
 

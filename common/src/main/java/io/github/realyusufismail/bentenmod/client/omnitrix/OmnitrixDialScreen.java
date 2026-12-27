@@ -58,6 +58,9 @@ public final class OmnitrixDialScreen extends Screen {
 
     private final AlienHologram hologram = new AlienHologram();
     private final long openedAt = Util.getMillis();
+    /** The dial opens here while human, until the game closes. */
+    private static ResourceLocation lastPicked;
+
     /** Index into {@link #aliens()}, across all sections. */
     private int selected;
     private List<ResourceLocation> unlocked = List.of();
@@ -391,6 +394,7 @@ public final class OmnitrixDialScreen extends Screen {
             return;
         }
         slamAlien = aliens().get(selected);
+        lastPicked = slamAlien;
         slamAt = Util.getMillis();
         Minecraft.getInstance()
             .getSoundManager()
@@ -415,7 +419,10 @@ public final class OmnitrixDialScreen extends Screen {
             return;
         }
         selectionInitialised = true;
-        int index = active == null ? 0 : Math.max(0, aliens.indexOf(active));
+        ResourceLocation start = active == null ? lastPicked : active;
+        // immutable lists throw on indexOf(null); an alien locked in this world falls back to the
+        // first
+        int index = start == null ? 0 : Math.max(0, aliens.indexOf(start));
         selected = index;
         targetTurn = index % DialSections.SIZE;
         turn = targetTurn;

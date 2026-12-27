@@ -27,6 +27,7 @@ All of the original series' aliens, a watch that saves your life, and new enemie
 - Vilgax and the other mobs move with weight, plant their feet, look at their target and collapse when they die.
   Vilgax's attacks are easier to read.
 - The dial shows ten aliens at a time, the original ten first. Up, Down, the number keys or the tabs change section.
+  It opens on the last alien you picked.
 - Right-clicking the air opens the dial only while you are human with both hands empty. As an alien, press G.
 - Diamondhead fires crystal shards instead of arrows, Stinkfly spits slime, and shots leave the hand or mouth.
 - The creative tab is sorted, with the Omnitrix first. Omnitrix items have new icons, and tools have cleaner textures.
