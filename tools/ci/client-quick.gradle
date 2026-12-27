@@ -1,0 +1,6 @@
+allprojects { p ->
+  p.pluginManager.withPlugin('net.neoforged.moddev.legacyforge') {
+    p.extensions.getByName('legacyForge').runs.configureEach { r -> if (r.name == 'client') r.programArguments.addAll('--quickPlaySingleplayer', 'release-check', '--width', '1280', '--height', '720') } }
+  p.pluginManager.withPlugin('fabric-loom') {
+    p.extensions.getByName('loom').runs.configureEach { r -> if (r.name == 'client') r.programArgs('--quickPlaySingleplayer', 'release-check', '--width', '1280', '--height', '720') } }
+}
