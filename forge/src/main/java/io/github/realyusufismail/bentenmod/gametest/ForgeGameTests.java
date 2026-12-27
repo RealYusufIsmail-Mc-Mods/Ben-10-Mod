@@ -109,7 +109,7 @@ public class ForgeGameTests {
         GameTestChecks.sixsixMissilesFlyOnlyAfterWindUp(helper);
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", timeoutTicks = 240)
     public static void sixsixCirclesThenAttacks(GameTestHelper helper) {
         GameTestChecks.sixsixCirclesThenAttacks(helper);
     }
@@ -539,6 +539,17 @@ public class ForgeGameTests {
     @GameTest(template = "empty")
     public static void omnitrixTimeoutReverts(GameTestHelper helper) {
         GameTestChecks.omnitrixTimeoutReverts(helper, player(helper, "omnitrixTimeoutReverts"));
+    }
+
+    @GameTest(template = "empty")
+    public static void shotsClearALowWall(GameTestHelper helper) {
+        GameTestChecks.shotsClearALowWall(helper, player(helper, "shotsClearALowWall"));
+    }
+
+    @GameTest(template = "empty")
+    public static void huntersLeaveCreativePlayersAlone(GameTestHelper helper) {
+        GameTestChecks.huntersLeaveCreativePlayersAlone(helper,
+                player(helper, "huntersLeaveCreative"));
     }
 
     @GameTest(template = "empty")

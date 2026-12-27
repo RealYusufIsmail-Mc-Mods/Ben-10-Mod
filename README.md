@@ -16,7 +16,7 @@ Kraab, Vilgax and Zs'Skayr, and travel to the Null Void. Minecraft 1.20.1, for F
 
 1. Find the Omnitrix in a rare crash-site crater, or build it in the Omnitrix Crafter.
 2. Right-click to strap it on. It stays on your wrist for good.
-3. Press `G` (or right-click with an empty hand) to open the dial, pick an alien and transform. The dial shows ten aliens at a time; Up and Down change section.
+3. Press `G` (or right-click the air with empty hands) to open the dial, pick an alien and transform. The dial shows ten aliens at a time; Up and Down change section.
 4. Press `V` to use your alien's power, and `H` to change back.
 
 Every new player gets the **Omnitrix Field Guide**, a book that explains the rest.

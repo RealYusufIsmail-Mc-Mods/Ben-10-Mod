@@ -863,7 +863,7 @@ class WikiBuilder:
   <ol class="start-list">
     <li><span class="step-number" aria-hidden="true">01</span><h3>Find or craft the watch</h3><p>Look for a crash-site pod, or make the Omnitrix Core and watch in the Crafter.</p><a class="step-link" href="getting-started.html">How to get it <span aria-hidden="true">&rarr;</span></a></li>
     <li><span class="step-number" aria-hidden="true">02</span><h3>Bind it to your wrist</h3><p>Right-click the watch once. It stays equipped to your player.</p><a class="step-link" href="omnitrix.html">How the watch works <span aria-hidden="true">&rarr;</span></a></li>
-    <li><span class="step-number" aria-hidden="true">03</span><h3>Choose a form</h3><p>Press <kbd>G</kbd>, or right-click with an empty hand, to open the dial.</p><a class="step-link" href="aliens.html">Browse all {total} aliens <span aria-hidden="true">&rarr;</span></a></li>
+    <li><span class="step-number" aria-hidden="true">03</span><h3>Choose a form</h3><p>Press <kbd>G</kbd>, or right-click the air with empty hands, to open the dial.</p><a class="step-link" href="aliens.html">Browse all {total} aliens <span aria-hidden="true">&rarr;</span></a></li>
   </ol>
 </section>
 
@@ -908,7 +908,7 @@ class WikiBuilder:
             letter = self.key_letters.get(key, "")
             label = self.lang.get(key, action)
             key_rows.append(f'<tr><th scope="row"><kbd>{escaped(letter)}</kbd></th><td>{escaped(label)}</td><td>{escaped(action)}</td></tr>')
-        key_rows.append('<tr><th scope="row">Empty hand</th><td>Right-click</td><td>Open the dial</td></tr>')
+        key_rows.append('<tr><th scope="row">Empty hands</th><td>Right-click the air</td><td>Open the dial</td></tr>')
         field_guide = self.lang.get("item.bentenmod.omnitrix_guide", "Omnitrix Field Guide")
         guide_recipe = next((row for row in self.recipe_rows if row["slug"] == "omnitrix_guide"), None)
         guide_recipe_link = f'<a href="recipes.html#recipe-{escaped(guide_recipe["slug"])}">book and lime dye recipe</a>' if guide_recipe else "book and lime dye recipe"
@@ -952,7 +952,7 @@ class WikiBuilder:
         content += f"""<div class="article-layout">
   <article class="article-copy">
     <section><h2 class="section-heading">Dial and transformation</h2>
-      <p>With the Omnitrix equipped, press G or right-click with an empty hand. Turn the dial and select an unlocked alien. It shows ten aliens at a time, the original ten first; Up, Down or the tabs change section. Press H to revert to human, or V to activate the selected form's power. Aliens with a second power, such as Four Arms' thunder clap, use B. A panel in the top-right corner lists your alien's passives, powers and keys; it expands for a few seconds after you transform, then collapses, and J cycles it.</p>
+      <p>With the Omnitrix equipped, press G, or right-click the air with empty hands while human. Turn the dial and select an unlocked alien. It shows ten aliens at a time, the original ten first; Up, Down or the tabs change section. Press H to revert to human, or V to activate the selected form's power. Aliens with a second power, such as Four Arms' thunder clap, use B. A panel in the top-right corner lists your alien's passives, powers and keys; it expands for a few seconds after you transform, then collapses, and J cycles it.</p>
       <p>{escaped(timeout_text)} The countdown appears near the hotbar. The Field Guide says it warns with beeps during the final ten seconds.</p>
     </section>
     <section class="content-section"><h2 class="section-heading">Timeout and recharge</h2>

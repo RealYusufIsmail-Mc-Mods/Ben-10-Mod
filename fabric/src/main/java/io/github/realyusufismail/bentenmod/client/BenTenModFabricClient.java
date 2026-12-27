@@ -221,9 +221,9 @@ public class BenTenModFabricClient implements ClientModInitializer {
         EntityRendererRegistry.register(EntityTypesInit.TECHADON.get(), TechadonRenderer::new);
         EntityRendererRegistry.register(EntityTypesInit.SIXSIX.get(), SixSixRenderer::new);
         EntityRendererRegistry.register(EntityTypesInit.SIXSIX_MISSILE.get(),
-                context -> new FlightRenderer<>(context, "sixsix_missile"));
+                context -> new FlightRenderer<>(context, "sixsix_missile", true));
         EntityRendererRegistry.register(EntityTypesInit.CRYSTAL_SHARD.get(),
-                context -> new FlightRenderer<>(context, "crystal_shard"));
+                context -> new FlightRenderer<>(context, "crystal_shard", false));
         EntityRendererRegistry.register(EntityTypesInit.MUTANT_FROG.get(), MutantFrogRenderer::new);
         EntityRendererRegistry.register(EntityTypesInit.MUTANT_BAT.get(), MutantBatRenderer::new);
         EntityRendererRegistry.register(EntityTypesInit.PRISON_WARDEN.get(),

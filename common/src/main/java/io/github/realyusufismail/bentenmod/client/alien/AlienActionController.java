@@ -114,7 +114,9 @@ final class AlienActionController extends PlayerClockController {
             this.playing = null;
             return;
         }
-        if (this.playing != null && tick - this.playing.startedAt() >= this.playing.length()) {
+        // the clock runs backwards after joining a younger world
+        if (this.playing != null && (tick < this.playing.startedAt()
+                || tick - this.playing.startedAt() >= this.playing.length())) {
             this.playing = null;
         }
         FourArmsActions.Use use = FourArmsActions.latest(player.getId());

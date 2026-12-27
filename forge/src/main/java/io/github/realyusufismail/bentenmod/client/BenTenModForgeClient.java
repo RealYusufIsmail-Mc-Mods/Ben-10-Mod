@@ -340,9 +340,9 @@ public final class BenTenModForgeClient {
         event.registerEntityRenderer(EntityTypesInit.TECHADON.get(), TechadonRenderer::new);
         event.registerEntityRenderer(EntityTypesInit.SIXSIX.get(), SixSixRenderer::new);
         event.registerEntityRenderer(EntityTypesInit.SIXSIX_MISSILE.get(),
-                context -> new FlightRenderer<>(context, "sixsix_missile"));
+                context -> new FlightRenderer<>(context, "sixsix_missile", true));
         event.registerEntityRenderer(EntityTypesInit.CRYSTAL_SHARD.get(),
-                context -> new FlightRenderer<>(context, "crystal_shard"));
+                context -> new FlightRenderer<>(context, "crystal_shard", false));
         event.registerEntityRenderer(EntityTypesInit.MUTANT_FROG.get(), MutantFrogRenderer::new);
         event.registerEntityRenderer(EntityTypesInit.MUTANT_BAT.get(), MutantBatRenderer::new);
         event.registerEntityRenderer(EntityTypesInit.PRISON_WARDEN.get(),

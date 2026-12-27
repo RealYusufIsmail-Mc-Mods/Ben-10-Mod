@@ -144,6 +144,7 @@ public class EntityTypesInit {
                     () -> EntityType.Builder
                         .<CrystalShardEntity>of(CrystalShardEntity::new, MobCategory.MISC)
                         .sized(0.3F, 0.3F)
+                        .noSave()
                         .clientTrackingRange(6)
                         .updateInterval(2)
                         .build(BenTenMod.MOD_ID + ":crystal_shard"));
