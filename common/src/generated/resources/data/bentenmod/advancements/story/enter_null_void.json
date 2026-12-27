@@ -1,0 +1,36 @@
+{
+  "parent": "bentenmod:story/defeat_vilgax",
+  "criteria": {
+    "enter": {
+      "conditions": {
+        "to": "bentenmod:null_void"
+      },
+      "trigger": "minecraft:changed_dimension"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancements.bentenmod.story.enter_null_void.description"
+    },
+    "frame": "goal",
+    "hidden": false,
+    "icon": {
+      "item": "bentenmod:null_void_projector",
+      "nbt": "{Damage:0}"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancements.bentenmod.story.enter_null_void.title"
+    }
+  },
+  "requirements": [
+    [
+      "enter"
+    ]
+  ],
+  "rewards": {
+    "experience": 50
+  },
+  "sends_telemetry_event": true
+}

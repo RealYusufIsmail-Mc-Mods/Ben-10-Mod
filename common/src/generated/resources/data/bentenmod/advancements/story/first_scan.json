@@ -1,0 +1,30 @@
+{
+  "parent": "bentenmod:story/first_transformation",
+  "criteria": {
+    "scan": {
+      "conditions": {},
+      "trigger": "bentenmod:dna_scanned"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.bentenmod.story.first_scan.description"
+    },
+    "frame": "task",
+    "hidden": false,
+    "icon": {
+      "item": "minecraft:spyglass"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancements.bentenmod.story.first_scan.title"
+    }
+  },
+  "requirements": [
+    [
+      "scan"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

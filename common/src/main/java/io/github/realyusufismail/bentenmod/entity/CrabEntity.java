@@ -1,49 +1,38 @@
 /*
- * BSD 3-Clause License
+ * Copyright 2026 Yusuf Ismail
  *
- * Copyright (c) 2021, Yusuf Ismail
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
  *
- * All rights reserved.
+ *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Redistribution and use in source and binary forms, with or without modification, are permitted
- * provided that the following conditions are met:
- *
- * 1. Redistributions of source code must retain the above copyright notice, this list of conditions
- * and the following disclaimer.
- *
- * 2. Redistributions in binary form must reproduce the above copyright notice, this list of
- * conditions and the following disclaimer in the documentation and/or other materials provided with
- * the distribution.
- *
- * 3. Neither the name of the copyright holder nor the names of its contributors may be used to
- * endorse or promote products derived from this software without specific prior written permission.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR
- * IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND
- * FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
- * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
- * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
- * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY
- * WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
  */
-
 package io.github.realyusufismail.bentenmod.entity;
 
 import io.github.realyusufismail.bentenmod.BenTenMod;
 import io.github.realyusufismail.bentenmod.entity.ai.CrabWaterAvoidingRandomWalkingGoal;
+import io.github.realyusufismail.bentenmod.entity.animation.ActionController;
+import io.github.realyusufismail.bentenmod.entity.animation.LocomotionController;
+import io.github.realyusufismail.bentenmod.entity.animation.LocomotionController.Gait;
+import java.util.Locale;
+import java.util.Random;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.syncher.EntityDataAccessor;
-import net.minecraft.network.syncher.EntityDataSerializers;
-import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.BossEvent.BossBarColor;
 import net.minecraft.world.BossEvent.BossBarOverlay;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity.RemovalReason;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
@@ -60,17 +49,53 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.Vec3;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
-import java.util.Random;
+public class CrabEntity extends Monster implements RangedAttackMob, GeoEntity {
+    private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.kraab.idle");
+    private static final RawAnimation WALK = RawAnimation.begin().thenLoop("animation.kraab.walk");
+    private static final RawAnimation CLAW = RawAnimation.begin().thenPlay("animation.kraab.claw");
+    private static final RawAnimation SHOOT =
+            RawAnimation.begin().thenPlay("animation.kraab.shoot");
 
-public class CrabEntity extends Monster implements RangedAttackMob {
-    private static final EntityDataAccessor<Boolean> SHOOTING =
-            SynchedEntityData.defineId(CrabEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Blocks per tick the walk clip was authored for; the clip speed follows the real speed. */
+    private static final double WALK_CLIP_SPEED = 0.16;
+    /** A claw swing may land a little beyond the distance that started it. */
+    private static final double STRIKE_REACH_FACTOR = 1.44;
+    private static final int CLAW_COOLDOWN = 12;
 
+    /**
+     * An attack is a short state machine: wind-up (the client plays the anticipation clip, nothing
+     * is hurt yet), the strike (damage lands or the bolt leaves on the last wind-up tick), then
+     * recovery. Lengths match the clips from tools/alien-gen/export_creatures.py.
+     */
+    public enum AttackKind {
+        NONE(0, 0),
+        CLAW(8, 12),
+        SHOOT(14, 10);
+
+        public final int windUpTicks;
+        public final int recoveryTicks;
+
+        AttackKind(int windUpTicks, int recoveryTicks) {
+            this.windUpTicks = windUpTicks;
+            this.recoveryTicks = recoveryTicks;
+        }
+    }
+
+    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final ServerBossEvent bossEvent =
             new ServerBossEvent(Component.translatable("entity." + BenTenMod.MOD_ID + ".crab"),
                     BossBarColor.RED, BossBarOverlay.PROGRESS);
-    private int shootAnimationTicks;
+    private AttackKind attackKind = AttackKind.NONE;
+    private int attackTicks;
+    private int clawCooldown;
+    private LivingEntity shootTarget;
+    private boolean lowHealthLineSpoken;
 
     public CrabEntity(EntityType<? extends CrabEntity> type, Level level) {
         super(type, level);
@@ -94,6 +119,14 @@ public class CrabEntity extends Monster implements RangedAttackMob {
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.0, false) {
+            @Override
+            protected void checkAndPerformAttack(LivingEntity target, double distToTargetSqr) {
+                // the swing starts here; the damage lands after the wind-up (tickAttack)
+                if (distToTargetSqr <= getAttackReachSqr(target)) {
+                    startClaw(target);
+                }
+            }
+
             @Override
             public boolean canUse() {
                 LivingEntity target = CrabEntity.this.getTarget();
@@ -131,17 +164,99 @@ public class CrabEntity extends Monster implements RangedAttackMob {
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(SHOOTING, false);
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new LocomotionController<>(this, "move", 6, IDLE,
+                Gait.onFoot(WALK, WALK_CLIP_SPEED)));
+        controllers.add(new ActionController<>(this, "attack", 3).triggerableAnim("claw", CLAW)
+            .triggerableAnim("shoot", SHOOT));
     }
 
-    public boolean isShooting() {
-        return this.entityData.get(SHOOTING);
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.cache;
     }
 
-    private void setShooting(boolean shooting) {
-        this.entityData.set(SHOOTING, shooting);
+    public AttackKind getAttackKind() {
+        return this.attackKind;
+    }
+
+    public boolean isAttacking() {
+        return this.attackKind != AttackKind.NONE;
+    }
+
+    /** Starts a claw swing at the target if the Kraab is free and off cooldown. */
+    public boolean startClaw(LivingEntity target) {
+        if (isAttacking() || this.clawCooldown > 0 || target == null || !target.isAlive()) {
+            return false;
+        }
+        setTarget(target);
+        return startAttack(AttackKind.CLAW);
+    }
+
+    /**
+     * Begins an attack: the clip starts now on every client, the effect lands after the wind-up.
+     */
+    private boolean startAttack(AttackKind kind) {
+        if (isAttacking() || kind == AttackKind.NONE || this.level().isClientSide) {
+            return false;
+        }
+        this.attackKind = kind;
+        this.attackTicks = 0;
+        getNavigation().stop();
+        triggerAnim("attack", kind.name().toLowerCase(Locale.ROOT));
+        return true;
+    }
+
+    private void tickAttack() {
+        if (this.clawCooldown > 0) {
+            this.clawCooldown--;
+        }
+        if (this.attackKind == AttackKind.NONE) {
+            return;
+        }
+        LivingEntity target = this.attackKind == AttackKind.SHOOT ? this.shootTarget : getTarget();
+        this.attackTicks++;
+        getNavigation().stop();
+        if (target != null) {
+            getLookControl().setLookAt(target, 40.0F, 40.0F);
+        }
+        if (this.attackTicks == this.attackKind.windUpTicks) {
+            resolveAttack(target);
+        }
+        if (this.attackTicks >= this.attackKind.windUpTicks + this.attackKind.recoveryTicks) {
+            if (this.attackKind == AttackKind.CLAW) {
+                this.clawCooldown = CLAW_COOLDOWN;
+            }
+            this.attackKind = AttackKind.NONE;
+            this.attackTicks = 0;
+            this.shootTarget = null;
+        }
+    }
+
+    /** The wind-up is over: land the strike, but only on what is still there. */
+    private void resolveAttack(LivingEntity target) {
+        if (target == null || !target.isAlive()) {
+            return;
+        }
+        switch (this.attackKind) {
+            case CLAW -> {
+                double reach = getBbWidth() * 2.0F * getBbWidth() * 2.0F + target.getBbWidth();
+                if (distanceToSqr(target) <= reach * STRIKE_REACH_FACTOR) {
+                    doHurtTarget(target);
+                }
+            }
+            case SHOOT -> fireBolt(target);
+            default -> {
+            }
+        }
+    }
+
+    private void fireBolt(LivingEntity target) {
+        Vec3 origin = position().add(0, getEyeHeight() * 0.75, 0).add(getLookAngle().scale(1.1));
+        CrabBoltEntity bolt = new CrabBoltEntity(origin.x, origin.y, origin.z, level(), this);
+        bolt.shoot(target.getX() - origin.x, target.getEyeY() - origin.y, target.getZ() - origin.z,
+                0.8F, 1.0F);
+        level().addFreshEntity(bolt);
     }
 
     @Override
@@ -154,33 +269,33 @@ public class CrabEntity extends Monster implements RangedAttackMob {
         super.tick();
         updateSwingTime();
         if (this.level().isClientSide) {
-            if (isShooting()) {
-                shootAnimationTicks++;
-            } else {
-                shootAnimationTicks = 0;
-            }
-        } else {
-            this.bossEvent
-                .setProgress(this.getMaxHealth() <= 0 ? 0 : this.getHealth() / this.getMaxHealth());
-            if (shootAnimationTicks > 0 && --shootAnimationTicks == 0) {
-                setShooting(false);
-            }
+            return;
+        }
+        this.bossEvent
+            .setProgress(this.getMaxHealth() <= 0 ? 0 : this.getHealth() / this.getMaxHealth());
+        if (isDeadOrDying()) {
+            return;
+        }
+        tickAttack();
+        if (!this.lowHealthLineSpoken && getHealth() <= getMaxHealth() * 0.25F) {
+            this.lowHealthLineSpoken =
+                    BossChatter.sayVariant(this, ChatFormatting.GOLD, "kraab.low_health", 2);
         }
     }
 
-    public float getShootAnim(float partialTicks) {
-        return (shootAnimationTicks + partialTicks) / 40.0F;
-    }
-
+    /**
+     * The goal asks for a bolt: the shot leaves after the wind-up, aimed at where the target is
+     * then.
+     */
     @Override
     public void performRangedAttack(LivingEntity target, float distanceFactor) {
-        Vec3 origin = position().add(0, getEyeHeight() * 0.75, 0).add(getLookAngle().scale(1.1));
-        CrabBoltEntity bolt = new CrabBoltEntity(origin.x, origin.y, origin.z, level(), this);
-        bolt.shoot(target.getX() - origin.x, target.getEyeY() - origin.y, target.getZ() - origin.z,
-                0.8F, 1.0F);
-        level().addFreshEntity(bolt);
-        shootAnimationTicks = 40;
-        setShooting(true);
+        if (isAttacking() || !target.isAlive()) {
+            return;
+        }
+        this.shootTarget = target;
+        if (!startAttack(AttackKind.SHOOT)) {
+            this.shootTarget = null;
+        }
     }
 
     @Override
@@ -197,8 +312,21 @@ public class CrabEntity extends Monster implements RangedAttackMob {
 
     @Override
     public void die(DamageSource source) {
+        BossChatter.sayVariant(this, ChatFormatting.GOLD, "kraab.death", 2);
         this.bossEvent.removeAllPlayers();
         super.die(source);
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putBoolean("chatter_low_health", this.lowHealthLineSpoken);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        this.lowHealthLineSpoken = tag.getBoolean("chatter_low_health");
     }
 
     @Override

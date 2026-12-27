@@ -1,7 +1,27 @@
+/*
+ * Copyright 2026 Yusuf Ismail
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package io.github.realyusufismail.bentenmod.entity;
 
 import io.github.realyusufismail.bentenmod.BenTenMod;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
+import io.github.realyusufismail.bentenmod.entity.animation.ActionController;
+import io.github.realyusufismail.bentenmod.entity.animation.LocomotionController;
+import io.github.realyusufismail.bentenmod.entity.animation.LocomotionController.Gait;
+import java.util.Locale;
+import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerBossEvent;
@@ -34,20 +54,39 @@ import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 public class ZsSkayrEntity extends Monster implements GeoEntity {
     private static final RawAnimation IDLE =
             RawAnimation.begin().thenLoop("animation.zs_skayr.idle");
     private static final RawAnimation FLY = RawAnimation.begin().thenLoop("animation.zs_skayr.fly");
-    private static final RawAnimation ATTACK =
-            RawAnimation.begin().thenPlay("animation.zs_skayr.attack");
+    private static final RawAnimation BOLT =
+            RawAnimation.begin().thenPlay("animation.zs_skayr.bolt");
     private static final RawAnimation SUMMON =
             RawAnimation.begin().thenPlay("animation.zs_skayr.summon");
+
+    /** Blocks per tick the fly clip was authored for; the clip speed follows the real speed. */
+    private static final double FLY_CLIP_SPEED = 0.12;
+
+    /**
+     * An attack is a short state machine: wind-up (the client plays the anticipation clip, nothing
+     * is fired or summoned yet), the strike on the last wind-up tick, then recovery. Lengths match
+     * the clips from tools/alien-gen/export_creatures.py.
+     */
+    public enum AttackKind {
+        NONE(0, 0),
+        BOLT(12, 8),
+        SUMMON(14, 16);
+
+        public final int windUpTicks;
+        public final int recoveryTicks;
+
+        AttackKind(int windUpTicks, int recoveryTicks) {
+            this.windUpTicks = windUpTicks;
+            this.recoveryTicks = recoveryTicks;
+        }
+    }
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final ServerBossEvent bossEvent =
@@ -56,6 +95,11 @@ public class ZsSkayrEntity extends Monster implements GeoEntity {
     private int boltCooldown = 35;
     private int summonCooldown = 600;
     private int blinkCooldown = 400;
+    private AttackKind attackKind = AttackKind.NONE;
+    private int attackTicks;
+    private boolean firstSightLineSpoken;
+    private boolean summonLineSpoken;
+    private boolean blinkLineSpoken;
 
     public ZsSkayrEntity(EntityType<? extends ZsSkayrEntity> type, Level level) {
         super(type, level);
@@ -69,6 +113,7 @@ public class ZsSkayrEntity extends Monster implements GeoEntity {
         return Monster.createMonsterAttributes()
             .add(Attributes.FOLLOW_RANGE, 48)
             .add(Attributes.MOVEMENT_SPEED, 0.28)
+            .add(Attributes.FLYING_SPEED, 0.6)
             .add(Attributes.ATTACK_DAMAGE, 12)
             .add(Attributes.ARMOR, 12)
             .add(Attributes.KNOCKBACK_RESISTANCE, 1.0)
@@ -91,13 +136,75 @@ public class ZsSkayrEntity extends Monster implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "controller", 5, this::movementAnimation)
-            .triggerableAnim("attack", ATTACK)
+        controllers.add(new LocomotionController<>(this, "move", 6, IDLE,
+                Gait.inFlight(FLY, FLY_CLIP_SPEED)));
+        controllers.add(new ActionController<>(this, "attack", 3).triggerableAnim("bolt", BOLT)
             .triggerableAnim("summon", SUMMON));
     }
 
-    private PlayState movementAnimation(AnimationState<ZsSkayrEntity> state) {
-        return state.setAndContinue(state.isMoving() ? FLY : IDLE);
+    public AttackKind getAttackKind() {
+        return this.attackKind;
+    }
+
+    public boolean isAttacking() {
+        return this.attackKind != AttackKind.NONE;
+    }
+
+    /**
+     * Begins an attack: the clip starts now on every client, the effect lands after the wind-up.
+     */
+    public boolean startAttack(AttackKind kind) {
+        if (isAttacking() || kind == AttackKind.NONE || this.level().isClientSide) {
+            return false;
+        }
+        this.attackKind = kind;
+        this.attackTicks = 0;
+        getNavigation().stop();
+        triggerAnim("attack", kind.name().toLowerCase(Locale.ROOT));
+        return true;
+    }
+
+    /** Starts a shadow bolt at the target: it leaves after the wind-up, not on this tick. */
+    public boolean startShadowBolt(LivingEntity target) {
+        if (isAttacking() || target == null || !target.isAlive()) {
+            return false;
+        }
+        setTarget(target);
+        return startAttack(AttackKind.BOLT);
+    }
+
+    private void tickAttack() {
+        if (this.attackKind == AttackKind.NONE) {
+            return;
+        }
+        LivingEntity target = getTarget();
+        this.attackTicks++;
+        getNavigation().stop();
+        if (this.attackKind == AttackKind.BOLT && target != null) {
+            getLookControl().setLookAt(target, 40.0F, 40.0F);
+        }
+        if (this.attackTicks == this.attackKind.windUpTicks) {
+            resolveAttack(target);
+        }
+        if (this.attackTicks >= this.attackKind.windUpTicks + this.attackKind.recoveryTicks) {
+            this.attackKind = AttackKind.NONE;
+            this.attackTicks = 0;
+        }
+    }
+
+    /** The wind-up is over: fire or summon, but a bolt only at a target that is still in sight. */
+    private void resolveAttack(LivingEntity target) {
+        switch (this.attackKind) {
+            case BOLT -> {
+                if (target != null && target.isAlive() && distanceToSqr(target) <= 1_024.0
+                        && hasLineOfSight(target)) {
+                    shootShadowBolt(target);
+                }
+            }
+            case SUMMON -> summonPrisoners();
+            default -> {
+            }
+        }
     }
 
     @Override
@@ -113,22 +220,38 @@ public class ZsSkayrEntity extends Monster implements GeoEntity {
         }
         this.bossEvent
             .setProgress(this.getMaxHealth() <= 0 ? 0 : this.getHealth() / this.getMaxHealth());
-        if (--this.boltCooldown <= 0) {
+        if (isDeadOrDying()) {
+            return;
+        }
+        if (!this.firstSightLineSpoken) {
+            Player nearest = this.level().getNearestPlayer(this, 24.0);
+            if (nearest != null) {
+                this.firstSightLineSpoken = BossChatter.sayVariant(this, ChatFormatting.DARK_PURPLE,
+                        "zsskayr.sighting", 2, nearest.getName());
+            }
+        }
+        tickAttack();
+        if (!isAttacking() && --this.boltCooldown <= 0) {
             LivingEntity target = getTarget();
             if (target != null && target.isAlive() && distanceToSqr(target) <= 1_024.0
-                    && hasLineOfSight(target)) {
-                shootShadowBolt(target);
+                    && hasLineOfSight(target) && startAttack(AttackKind.BOLT)) {
                 this.boltCooldown = 35;
             } else {
                 this.boltCooldown = 10;
             }
         }
-        if (--this.summonCooldown <= 0) {
-            summonPrisoners();
+        if (!isAttacking() && --this.summonCooldown <= 0) {
+            if (prisonerCount() < 6) {
+                startAttack(AttackKind.SUMMON);
+            }
             this.summonCooldown = 600;
         }
         if (--this.blinkCooldown <= 0) {
             addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 40, 0, true, false));
+            if (!this.blinkLineSpoken) {
+                this.blinkLineSpoken = BossChatter.sayVariant(this, ChatFormatting.DARK_PURPLE,
+                        "zsskayr.blink", 2);
+            }
             this.blinkCooldown = 400;
         }
     }
@@ -140,25 +263,34 @@ public class ZsSkayrEntity extends Monster implements GeoEntity {
         bolt.shoot(target.getX() - origin.x, target.getEyeY() - origin.y, target.getZ() - origin.z,
                 0.8F, 1.0F);
         this.level().addFreshEntity(bolt);
-        triggerAnim("controller", "attack");
         this.level()
             .playSound(null, blockPosition(), SoundEvents.BLAZE_SHOOT, SoundSource.HOSTILE, 0.8F,
                     0.65F);
+    }
+
+    private int prisonerCount() {
+        if (!(this.level() instanceof ServerLevel serverLevel)) {
+            return 0;
+        }
+        return (int) serverLevel
+            .getEntitiesOfClass(NullVoidPrisonerEntity.class, getBoundingBox().inflate(32))
+            .stream()
+            .filter(Entity::isAlive)
+            .count();
     }
 
     private void summonPrisoners() {
         if (!(this.level() instanceof ServerLevel serverLevel)) {
             return;
         }
-        int existing = (int) serverLevel
-            .getEntitiesOfClass(NullVoidPrisonerEntity.class, getBoundingBox().inflate(32))
-            .stream()
-            .filter(Entity::isAlive)
-            .count();
+        int existing = prisonerCount();
         if (existing >= 6) {
             return;
         }
-        triggerAnim("controller", "summon");
+        if (!this.summonLineSpoken) {
+            this.summonLineSpoken =
+                    BossChatter.sayVariant(this, ChatFormatting.DARK_PURPLE, "zsskayr.summon", 2);
+        }
         int count = Math.min(2 + this.random.nextInt(2), 6 - existing);
         for (int i = 0; i < count; i++) {
             NullVoidPrisonerEntity prisoner =
@@ -188,6 +320,7 @@ public class ZsSkayrEntity extends Monster implements GeoEntity {
 
     @Override
     public void die(DamageSource source) {
+        BossChatter.sayVariant(this, ChatFormatting.DARK_PURPLE, "zsskayr.death", 2);
         this.bossEvent.removeAllPlayers();
         super.die(source);
     }
@@ -216,6 +349,9 @@ public class ZsSkayrEntity extends Monster implements GeoEntity {
         tag.putInt("bolt_cooldown", this.boltCooldown);
         tag.putInt("summon_cooldown", this.summonCooldown);
         tag.putInt("blink_cooldown", this.blinkCooldown);
+        tag.putBoolean("chatter_sighting", this.firstSightLineSpoken);
+        tag.putBoolean("chatter_summon", this.summonLineSpoken);
+        tag.putBoolean("chatter_blink", this.blinkLineSpoken);
     }
 
     @Override
@@ -224,6 +360,9 @@ public class ZsSkayrEntity extends Monster implements GeoEntity {
         this.boltCooldown = tag.contains("bolt_cooldown") ? tag.getInt("bolt_cooldown") : 35;
         this.summonCooldown = tag.contains("summon_cooldown") ? tag.getInt("summon_cooldown") : 600;
         this.blinkCooldown = tag.contains("blink_cooldown") ? tag.getInt("blink_cooldown") : 400;
+        this.firstSightLineSpoken = tag.getBoolean("chatter_sighting");
+        this.summonLineSpoken = tag.getBoolean("chatter_summon");
+        this.blinkLineSpoken = tag.getBoolean("chatter_blink");
         setNoGravity(true);
         setPersistenceRequired();
     }

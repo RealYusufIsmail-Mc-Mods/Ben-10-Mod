@@ -1,47 +1,38 @@
 /*
- * BSD 3-Clause License
+ * Copyright 2026 Yusuf Ismail
  *
- * Copyright (c) 2021, Yusuf Ismail
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
  *
- * All rights reserved.
+ *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Redistribution and use in source and binary forms, with or without modification, are permitted
- * provided that the following conditions are met:
- *
- * 1. Redistributions of source code must retain the above copyright notice, this list of conditions
- * and the following disclaimer.
- *
- * 2. Redistributions in binary form must reproduce the above copyright notice, this list of
- * conditions and the following disclaimer in the documentation and/or other materials provided with
- * the distribution.
- *
- * 3. Neither the name of the copyright holder nor the names of its contributors may be used to
- * endorse or promote products derived from this software without specific prior written permission.
- *
- *
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR
- * IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND
- * FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
- * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
- * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
- * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY
- * WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
  */
-
 package io.github.realyusufismail.bentenmod.data.client;
 
 
 import io.github.realyusufismail.bentenmod.BenTenMod;
 import net.minecraft.data.DataGenerator;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraftforge.client.model.generators.ItemModelBuilder;
 import net.minecraftforge.client.model.generators.ItemModelProvider;
 import net.minecraftforge.client.model.generators.ModelFile;
 import net.minecraftforge.common.data.ExistingFileHelper;
 import io.github.realyusufismail.bentenmod.platform.registry.RegistryObject;
 
 import static io.github.realyusufismail.bentenmod.core.init.EntityTypesInit.CRAB_SPAWN_EGG;
+import static io.github.realyusufismail.bentenmod.core.init.EntityTypesInit.FOREVER_KNIGHT_SPAWN_EGG;
+import static io.github.realyusufismail.bentenmod.core.init.EntityTypesInit.MUTANT_BAT_SPAWN_EGG;
+import static io.github.realyusufismail.bentenmod.core.init.EntityTypesInit.MUTANT_FROG_SPAWN_EGG;
+import static io.github.realyusufismail.bentenmod.core.init.EntityTypesInit.OMNITRIX_COW_SPAWN_EGG;
+import static io.github.realyusufismail.bentenmod.core.init.EntityTypesInit.SIXSIX_SPAWN_EGG;
+import static io.github.realyusufismail.bentenmod.core.init.EntityTypesInit.TECHADON_SPAWN_EGG;
 import static io.github.realyusufismail.bentenmod.core.init.EntityTypesInit.VILGAX_DRONE_SPAWN_EGG;
 import static io.github.realyusufismail.bentenmod.core.init.EntityTypesInit.VILGAX_SPAWN_EGG;
 import static io.github.realyusufismail.bentenmod.core.init.ItemInit.*;
@@ -94,6 +85,28 @@ public class ModItemModelProvider extends ItemModelProvider {
             item(MASTER_CONTROL.get().toString());
         else if (itemAsAsString.equals(OMNITRIX_GUIDE.get().toString()))
             item(OMNITRIX_GUIDE.get().toString());
+        else if (itemAsAsString.equals(TAYDENITE.get().toString()))
+            item(TAYDENITE.get().toString());
+        else if (itemAsAsString.equals(NULL_GUARDIAN_MEMBRANE.get().toString()))
+            item(NULL_GUARDIAN_MEMBRANE.get().toString());
+        else if (itemAsAsString.equals(PRISONER_CUFFS.get().toString()))
+            item(PRISONER_CUFFS.get().toString());
+        else if (itemAsAsString.equals(CELL_KEY.get().toString()))
+            item(CELL_KEY.get().toString());
+        else if (itemAsAsString.equals(PLUMBER_BADGE.get().toString()))
+            item(PLUMBER_BADGE.get().toString());
+        else if (itemAsAsString.equals(PLUMBER_BLASTER.get().toString()))
+            tool(PLUMBER_BLASTER.get().toString());
+        else if (itemAsAsString.equals(NULL_VOID_GLIDER.get().toString()))
+            item(NULL_VOID_GLIDER.get().toString());
+        else if (itemAsAsString.equals(PLUMBER_HELMET.get().toString()))
+            item(PLUMBER_HELMET.get().toString());
+        else if (itemAsAsString.equals(PLUMBER_CHESTPLATE.get().toString()))
+            item(PLUMBER_CHESTPLATE.get().toString());
+        else if (itemAsAsString.equals(PLUMBER_LEGGINGS.get().toString()))
+            item(PLUMBER_LEGGINGS.get().toString());
+        else if (itemAsAsString.equals(PLUMBER_BOOTS.get().toString()))
+            item(PLUMBER_BOOTS.get().toString());
         else if (itemAsAsString.equals(OMNITRIX_WATCH.get().toString()))
             getBuilder(OMNITRIX_WATCH.get().toString())
                 .parent(new ModelFile.UncheckedModelFile(mcLoc("builtin/entity")));
@@ -119,6 +132,26 @@ public class ModItemModelProvider extends ItemModelProvider {
             spawnEgg(VILGAX_SPAWN_EGG.get().toString());
         else if (itemAsAsString.equals(VILGAX_DRONE_SPAWN_EGG.get().toString()))
             spawnEgg(VILGAX_DRONE_SPAWN_EGG.get().toString());
+        else if (itemAsAsString.equals(OMNITRIX_COW_SPAWN_EGG.get().toString()))
+            spawnEgg(OMNITRIX_COW_SPAWN_EGG.get().toString());
+        else if (itemAsAsString.equals(FOREVER_KNIGHT_SPAWN_EGG.get().toString()))
+            spawnEgg(FOREVER_KNIGHT_SPAWN_EGG.get().toString());
+        else if (itemAsAsString.equals(SIXSIX_SPAWN_EGG.get().toString()))
+            spawnEgg(SIXSIX_SPAWN_EGG.get().toString());
+        else if (itemAsAsString.equals(TECHADON_SPAWN_EGG.get().toString()))
+            spawnEgg(TECHADON_SPAWN_EGG.get().toString());
+        else if (itemAsAsString.equals(MUTANT_FROG_SPAWN_EGG.get().toString()))
+            spawnEgg(MUTANT_FROG_SPAWN_EGG.get().toString());
+        else if (itemAsAsString.equals(MUTANT_BAT_SPAWN_EGG.get().toString()))
+            spawnEgg(MUTANT_BAT_SPAWN_EGG.get().toString());
+        else if (itemAsAsString.equals(ANIMO_MUTAGEN.get().toString()))
+            item(ANIMO_MUTAGEN.get().toString());
+        else if (itemAsAsString.equals(TECHADON_CORE.get().toString()))
+            item(TECHADON_CORE.get().toString());
+        else if (itemAsAsString.equals(SIXSIX_WRIST_BLADE.get().toString()))
+            tool(SIXSIX_WRIST_BLADE.get().toString());
+        else if (itemAsAsString.equals(FOREVER_KNIGHT_SWORD.get().toString()))
+            tool(FOREVER_KNIGHT_SWORD.get().toString());
         else if (itemAsAsString.equals(RAW_LEGENDARY.get().toString()))
             item(RAW_LEGENDARY.get().toString());
         else if (itemAsAsString.equals(RAW_IMPERIUM.get().toString()))
@@ -150,9 +183,9 @@ public class ModItemModelProvider extends ItemModelProvider {
         else if (itemAsAsString.equals(AXE.get().toString()))
             tool(AXE.get().toString());
         else if (itemAsAsString.equals(SWORD.get().toString()))
-            tool(SWORD.get().toString());
+            bigTool(SWORD.get().toString());
         else if (itemAsAsString.equals(HEATBLAST_SWORD.get().toString()))
-            tool(HEATBLAST_SWORD.get().toString());
+            bigTool(HEATBLAST_SWORD.get().toString());
         else if (itemAsAsString.equals(IMPERIUM_AXE.get().toString()))
             tool(IMPERIUM_AXE.get().toString());
         else if (itemAsAsString.equals(IMPERIUM_PICKAXE.get().toString()))
@@ -231,6 +264,28 @@ public class ModItemModelProvider extends ItemModelProvider {
     private void tool(String name) {
         getBuilder(name).parent(getExistingFile(mcLoc("item/handheld")))
             .texture("layer0", "item/" + name);
+    }
+
+    /**
+     * A handheld tool drawn at 32x32 and held about 1.4x larger than vanilla (#140). The scale is
+     * the vanilla handheld scale times 1.4, and the translation is shifted so the hilt stays in the
+     * hand instead of sliding outwards with the bigger blade. GUI, ground and fixed transforms are
+     * inherited from item/handheld, so the icon still reads at 1x.
+     */
+    private void bigTool(String name) {
+        ItemModelBuilder.TransformsBuilder t =
+                getBuilder(name).parent(getExistingFile(mcLoc("item/handheld")))
+                    .texture("layer0", "item/" + name)
+                    .transforms();
+        held(t, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, 0, -90, 55, -1.39f, 4.98f, 2.2f, 1.19f);
+        held(t, ItemDisplayContext.THIRD_PERSON_LEFT_HAND, 0, 90, -55, 1.39f, 4.98f, -1.2f, 1.19f);
+        held(t, ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, 0, -90, 25, 0.56f, 4.43f, 2.49f, 0.95f);
+        held(t, ItemDisplayContext.FIRST_PERSON_LEFT_HAND, 0, 90, -25, 1.7f, 4.43f, -0.23f, 0.95f);
+    }
+
+    private static void held(ItemModelBuilder.TransformsBuilder t, ItemDisplayContext ctx, float rx,
+            float ry, float rz, float tx, float ty, float tz, float scale) {
+        t.transform(ctx).rotation(rx, ry, rz).translation(tx, ty, tz).scale(scale).end();
     }
 
     private void item(String name) {

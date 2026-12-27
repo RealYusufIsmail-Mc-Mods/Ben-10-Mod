@@ -1,55 +1,57 @@
 /*
- * BSD 3-Clause License
+ * Copyright 2026 Yusuf Ismail
  *
- * Copyright (c) 2021, Yusuf Ismail
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
  *
- * All rights reserved.
+ *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Redistribution and use in source and binary forms, with or without modification, are permitted
- * provided that the following conditions are met:
- *
- * 1. Redistributions of source code must retain the above copyright notice, this list of conditions
- * and the following disclaimer.
- *
- * 2. Redistributions in binary form must reproduce the above copyright notice, this list of
- * conditions and the following disclaimer in the documentation and/or other materials provided with
- * the distribution.
- *
- * 3. Neither the name of the copyright holder nor the names of its contributors may be used to
- * endorse or promote products derived from this software without specific prior written permission.
- *
- *
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR
- * IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND
- * FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
- * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
- * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
- * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY
- * WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
  */
-
 package io.github.realyusufismail.bentenmod.client;
 
-import io.github.realyusufismail.bentenmod.client.model.KraabModel;
 import io.github.realyusufismail.bentenmod.client.renderer.KraabRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.VilgaxDroneRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.VilgaxRenderer;
+import io.github.realyusufismail.bentenmod.client.renderer.DittoCloneRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.NullVoidPrisonerRenderer;
+import io.github.realyusufismail.bentenmod.client.renderer.NullGuardianRenderer;
+import io.github.realyusufismail.bentenmod.client.renderer.LepidopterranRenderer;
+import io.github.realyusufismail.bentenmod.client.renderer.ForeverKnightRenderer;
+import io.github.realyusufismail.bentenmod.client.renderer.MutantBatRenderer;
+import io.github.realyusufismail.bentenmod.client.renderer.MutantFrogRenderer;
+import io.github.realyusufismail.bentenmod.client.renderer.FlightRenderer;
+import io.github.realyusufismail.bentenmod.client.renderer.SixSixRenderer;
+import io.github.realyusufismail.bentenmod.client.renderer.TechadonRenderer;
+import io.github.realyusufismail.bentenmod.client.renderer.OmnitrixCowRenderer;
+import io.github.realyusufismail.bentenmod.client.renderer.PrisonWardenRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.ZsSkayrRenderer;
+import io.github.realyusufismail.bentenmod.client.renderer.PlumberBoltRenderer;
+import io.github.realyusufismail.bentenmod.client.renderer.NullVoidPortalRenderer;
 import io.github.realyusufismail.bentenmod.client.alien.AlienPlayerReplacementRenderer;
+import io.github.realyusufismail.bentenmod.client.alien.FourArmsActions;
+import io.github.realyusufismail.bentenmod.client.alien.OmnitrixTransformationEffect;
+import io.github.realyusufismail.bentenmod.client.alien.ScreenShake;
 import io.github.realyusufismail.bentenmod.client.OmnitrixWristLayer;
 import io.github.realyusufismail.bentenmod.OmnitrixNetwork;
-import io.github.realyusufismail.bentenmod.core.blocks.bententable.OmnnitrixCrafterScreen;
-import io.github.realyusufismail.bentenmod.core.omnitrix.OmnitrixDialScreen;
-import io.github.realyusufismail.bentenmod.core.omnitrix.OmnitrixGuideScreen;
+import io.github.realyusufismail.bentenmod.client.omnitrix.AlienPanelHud;
+import io.github.realyusufismail.bentenmod.client.omnitrix.DialAccess;
+import io.github.realyusufismail.bentenmod.client.omnitrix.OmnitrixDialScreen;
+import io.github.realyusufismail.bentenmod.client.omnitrix.OmnitrixGuideScreen;
+import io.github.realyusufismail.bentenmod.client.omnitrix.PortalTravelEffect;
+import io.github.realyusufismail.bentenmod.client.screen.OmnitrixCrafterScreen;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
 import io.github.realyusufismail.bentenmod.core.init.MenuTypeInit;
 import io.github.realyusufismail.bentenmod.core.item.ModSpawnEggItem;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixFlash;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixHud;
 import io.github.realyusufismail.bentenmod.omnitrix.ClientOmnitrixState;
+import io.github.realyusufismail.bentenmod.omnitrix.PowerKeyRepeat;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixClientHooks;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -58,41 +60,52 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
-import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import io.github.realyusufismail.bentenmod.client.omnitrix.TransformCutInView;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.NoopRenderer;
+import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
-import net.minecraft.world.phys.HitResult;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.network.FriendlyByteBuf;
 import org.lwjgl.glfw.GLFW;
 
 /** Fabric client registration: screens, entity renderers, model layers and item colours. */
 public class BenTenModFabricClient implements ClientModInitializer {
-    private static boolean useWasDown;
+    private static final PowerKeyRepeat POWER_REPEAT = new PowerKeyRepeat();
+    private static final PowerKeyRepeat SECONDARY_POWER_REPEAT = new PowerKeyRepeat();
     private static final KeyMapping OPEN_OMNITRIX = KeyBindingHelper.registerKeyBinding(
             new KeyMapping("key.bentenmod.omnitrix", GLFW.GLFW_KEY_G, "key.categories.bentenmod"));
     private static final KeyMapping USE_ALIEN_POWER =
             KeyBindingHelper.registerKeyBinding(new KeyMapping("key.bentenmod.use_alien_power",
                     GLFW.GLFW_KEY_V, "key.categories.bentenmod"));
+    private static final KeyMapping USE_ALIEN_SECONDARY_POWER = KeyBindingHelper
+        .registerKeyBinding(new KeyMapping("key.bentenmod.use_alien_secondary_power",
+                GLFW.GLFW_KEY_B, "key.categories.bentenmod"));
     private static final KeyMapping REVERT_TO_HUMAN =
             KeyBindingHelper.registerKeyBinding(new KeyMapping("key.bentenmod.revert_to_human",
                     GLFW.GLFW_KEY_H, "key.categories.bentenmod"));
 
+    private static final KeyMapping TOGGLE_ALIEN_PANEL =
+            KeyBindingHelper.registerKeyBinding(new KeyMapping("key.bentenmod.toggle_alien_panel",
+                    GLFW.GLFW_KEY_J, "key.categories.bentenmod"));
+
     @Override
     public void onInitializeClient() {
+        AlienPanelHud.install(OPEN_OMNITRIX, USE_ALIEN_POWER, USE_ALIEN_SECONDARY_POWER);
         ClientOmnitrixState.installLocalFormTransition((playerId, timedOut) -> {
             AlienPlayerReplacementRenderer.forgetPlayer(playerId);
             Minecraft client = Minecraft.getInstance();
             if (client.player != null && client.player.getUUID().equals(playerId)) {
+                TransformCutInView.stop();
                 OmnitrixFlash.trigger(timedOut);
             }
         });
+        ClientOmnitrixState.installTransformationEffect(OmnitrixTransformationEffect::play);
         ClientOmnitrixState.installDimensionRefresh(playerId -> {
             Minecraft client = Minecraft.getInstance();
             if (client.level != null) {
@@ -104,20 +117,34 @@ public class BenTenModFabricClient implements ClientModInitializer {
         });
         OmnitrixClientHooks.install(
                 () -> Minecraft.getInstance().setScreen(new OmnitrixDialScreen()),
-                BenTenModFabricClient::requestTransform, () -> requestTransform(null));
+                alien -> TransformCutInView.select(() -> requestTransform(alien)),
+                () -> requestTransform(null));
         OmnitrixClientHooks
             .installGuide(() -> Minecraft.getInstance().setScreen(new OmnitrixGuideScreen()));
+        OmnitrixClientHooks.installPortalTravel(PortalTravelEffect::trigger);
+        OmnitrixClientHooks.installFourArmsAction(FourArmsActions::accept);
+        ClientPlayNetworking.registerGlobalReceiver(OmnitrixNetwork.FOUR_ARMS_ACTION,
+                (client, handler, buffer, responseSender) -> {
+                    int entityId = buffer.readVarInt();
+                    int action = buffer.readByte();
+                    client.execute(() -> OmnitrixClientHooks.playFourArmsAction(entityId, action));
+                });
         ClientPlayNetworking.registerGlobalReceiver(OmnitrixNetwork.STATE_UPDATE,
                 (client, handler, buffer, responseSender) -> {
                     var snapshot = OmnitrixNetwork.decode(buffer);
                     client.execute(() -> ClientOmnitrixState.accept(snapshot));
                 });
+        ClientPlayNetworking.registerGlobalReceiver(OmnitrixNetwork.PORTAL_TRAVEL_EFFECT, (client,
+                handler, buffer, responseSender) -> client.execute(PortalTravelEffect::trigger));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            while (OPEN_OMNITRIX.consumeClick()) {
-                OmnitrixClientHooks.openDial();
+            if (USE_ALIEN_POWER.isDown() && isTransformed(client) && client.player != null
+                    && client.screen == null && POWER_REPEAT.tryFire(client.level.getGameTime())) {
+                sendPowerRequest(false);
             }
-            if (USE_ALIEN_POWER.consumeClick() && isTransformed(client)) {
-                ClientPlayNetworking.send(OmnitrixNetwork.POWER_REQUEST, PacketByteBufs.empty());
+            if (USE_ALIEN_SECONDARY_POWER.isDown() && isTransformed(client) && client.player != null
+                    && client.screen == null
+                    && SECONDARY_POWER_REPEAT.tryFire(client.level.getGameTime())) {
+                sendPowerRequest(true);
             }
             if (REVERT_TO_HUMAN.consumeClick() && isTransformed(client)) {
                 requestTransform(null);
@@ -125,22 +152,30 @@ public class BenTenModFabricClient implements ClientModInitializer {
                     client.setScreen(null);
                 }
             }
-            boolean useDown = client.options.keyUse.isDown();
-            if (useDown && !useWasDown && client.player != null && client.screen == null
-                    && !client.player.isShiftKeyDown() && client.player.getMainHandItem().isEmpty()
-                    && isDialAccessTarget(client.hitResult)
-                    && isOmnitrixEquipped(client.player.getUUID())) {
-                OmnitrixClientHooks.openDial();
+            while (TOGGLE_ALIEN_PANEL.consumeClick()) {
+                if (client.screen == null) {
+                    AlienPanelHud.cycle(client);
+                }
             }
-            useWasDown = useDown;
+            DialAccess.tick(client, OPEN_OMNITRIX);
             OmnitrixHud.tick(client);
+            TransformCutInView.tick(client);
             OmnitrixFlash.tick();
+            OmnitrixTransformationEffect.tick();
+            PortalTravelEffect.tick();
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             AlienPlayerReplacementRenderer.clearPlayerStates();
             ClientOmnitrixState.clear();
+            OmnitrixTransformationEffect.clear();
             OmnitrixHud.reset();
-            useWasDown = false;
+            PortalTravelEffect.reset();
+            TransformCutInView.stop();
+            DialAccess.reset();
+            POWER_REPEAT.reset();
+            SECONDARY_POWER_REPEAT.reset();
+            FourArmsActions.clear();
+            ScreenShake.reset();
         });
         HudRenderCallback.EVENT.register((graphics, tickDelta) -> {
             float alpha = OmnitrixFlash.alpha(tickDelta);
@@ -161,9 +196,10 @@ public class BenTenModFabricClient implements ClientModInitializer {
                 }
             }
             OmnitrixHud.render(graphics, Minecraft.getInstance());
+            PortalTravelEffect.render(graphics, tickDelta);
         });
         MenuScreens.register(MenuTypeInit.OmnitrixCrafterMenuType.get(),
-                OmnnitrixCrafterScreen::new);
+                OmnitrixCrafterScreen::new);
         EntityRendererRegistry.register(EntityTypesInit.CRAB_ENTITY.get(), KraabRenderer::new);
         EntityRendererRegistry.register(EntityTypesInit.CRAB_BOLT_ENTITY.get(), NoopRenderer::new);
         EntityRendererRegistry.register(EntityTypesInit.VILGAX_ENTITY.get(), VilgaxRenderer::new);
@@ -173,7 +209,31 @@ public class BenTenModFabricClient implements ClientModInitializer {
                 NullVoidPrisonerRenderer::new);
         EntityRendererRegistry.register(EntityTypesInit.ZS_SKAYR_ENTITY.get(),
                 ZsSkayrRenderer::new);
-        EntityModelLayerRegistry.registerModelLayer(ModModelLayers.KRAAB, KraabModel::createLayer);
+        EntityRendererRegistry.register(EntityTypesInit.DITTO_CLONE.get(), DittoCloneRenderer::new);
+        EntityRendererRegistry.register(EntityTypesInit.NULL_GUARDIAN.get(),
+                NullGuardianRenderer::new);
+        EntityRendererRegistry.register(EntityTypesInit.LEPIDOPTERAN.get(),
+                LepidopterranRenderer::new);
+        EntityRendererRegistry.register(EntityTypesInit.OMNITRIX_COW.get(),
+                OmnitrixCowRenderer::new);
+        EntityRendererRegistry.register(EntityTypesInit.FOREVER_KNIGHT.get(),
+                ForeverKnightRenderer::new);
+        EntityRendererRegistry.register(EntityTypesInit.TECHADON.get(), TechadonRenderer::new);
+        EntityRendererRegistry.register(EntityTypesInit.SIXSIX.get(), SixSixRenderer::new);
+        EntityRendererRegistry.register(EntityTypesInit.SIXSIX_MISSILE.get(),
+                context -> new FlightRenderer<>(context, "sixsix_missile", true));
+        EntityRendererRegistry.register(EntityTypesInit.CRYSTAL_SHARD.get(),
+                context -> new FlightRenderer<>(context, "crystal_shard", false));
+        EntityRendererRegistry.register(EntityTypesInit.MUTANT_FROG.get(), MutantFrogRenderer::new);
+        EntityRendererRegistry.register(EntityTypesInit.MUTANT_BAT.get(), MutantBatRenderer::new);
+        EntityRendererRegistry.register(EntityTypesInit.PRISON_WARDEN.get(),
+                PrisonWardenRenderer::new);
+        EntityRendererRegistry.register(EntityTypesInit.LEPIDOPTERAN_SLIME.get(),
+                ThrownItemRenderer::new);
+        EntityRendererRegistry.register(EntityTypesInit.PLUMBER_BOLT.get(),
+                PlumberBoltRenderer::new);
+        EntityRendererRegistry.register(EntityTypesInit.NULL_VOID_PORTAL.get(),
+                NullVoidPortalRenderer::new);
         LivingEntityFeatureRendererRegistrationCallback.EVENT
             .register((entityType, entityRenderer, registrationHelper, context) -> {
                 if (entityRenderer instanceof PlayerRenderer renderer) {
@@ -185,21 +245,18 @@ public class BenTenModFabricClient implements ClientModInitializer {
         }
     }
 
+    private static void sendPowerRequest(boolean secondary) {
+        FriendlyByteBuf buffer = PacketByteBufs.create();
+        buffer.writeBoolean(secondary);
+        ClientPlayNetworking.send(OmnitrixNetwork.POWER_REQUEST, buffer);
+    }
+
     private static void requestTransform(net.minecraft.resources.ResourceLocation alien) {
         FriendlyByteBuf buffer = PacketByteBufs.create();
         buffer.writeUtf(alien == null ? "" : alien.toString(), 256);
         ClientPlayNetworking.send(OmnitrixNetwork.DIAL_REQUEST, buffer);
     }
 
-    private static boolean isDialAccessTarget(HitResult hitResult) {
-        // Air only: right-clicking a chest or crafter must keep opening that block's menu.
-        return hitResult != null && hitResult.getType() == HitResult.Type.MISS;
-    }
-
-    private static boolean isOmnitrixEquipped(java.util.UUID playerId) {
-        var snapshot = ClientOmnitrixState.get(playerId);
-        return snapshot != null && snapshot.equipped();
-    }
 
     private static boolean isTransformed(Minecraft client) {
         if (client.player == null) {

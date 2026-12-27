@@ -2,15 +2,292 @@
 
 Read this first when you start, resume, or come back from a context compaction. It records what has been done, what was decided, and what comes next, so work can continue without the original conversation. Keep it current: update it after every milestone (see "How to update" at the bottom). `CLAUDE.md` has the stable project rules; this file has the moving state.
 
-## Current state (2026-10-14)
+## Current state (2026-12-27)
 
-- **Branch:** `release/2.0.0` (worktree `/Volumes/Yusuf's SSD/t3-worktrees/Ben-10-Mod/t3-74735a92`), PR #97 into `1.20.1`.
-- **PRs:** #88 and #89 merged into `main`; #90-#93 merged into `1.20.1`; #96 merged; #97 (release commit) open.
-- **Version branches:** `1.19.4` holds the original `main`; older versions have their own branches. The branch is the Minecraft version.
-- **Release 2.0.0: released 2026-10-14.** Uploaded to CurseForge (Forge and Fabric files) and tagged `v1.20.1-2.0.0` (GitHub release workflow). `publishCurseForge` reads `CURSEFORGE_TOKEN` from the user's `~/.zshenv`, so run it through `zsh -c`; uploads need the `Client`/`Server` game versions or CurseForge rejects them (error 1021).
-- **Client check:** no `runClient` for steps 4-7. In-world visuals still need a person's review on both loaders; NeoForge 1.20.1 is unverified.
+- **Branches:** every 2.2.0 PR is merged into `1.20.1`. The release itself is `release/2.2.0` (#170).
+- **Release in progress: 2.3.0 "Diagon"**, next row.
+- **2.3.0 "Diagon":** Diagon (#122), Plumber missions (#123), Rustbucket (#124), alien polish (#128), second powers (#164). It has to ship before 3.0.0 (Alien Force, from February 2027), because Alien X needs Diagon's DNA.
+- **Routing (2026-12-08):** Opus plans and reviews; Sonnet writes the code; Haiku scouts and checks diffs; Gemini gives optional reviews. See skill `build-loop`. Exception: the user asked for Opus to do the #133 animation work itself.
+- **Latest release:** 2.2.0 "The Original Series" (2026-12-27; the user gave the go for CurseForge). `publishCurseForge` reads `CURSEFORGE_TOKEN` from `~/.zshenv` (run through `zsh -c`); uploads need the `Client`/`Server` game versions.
+- **Client check:** nothing in 2.2.0 has had an in-game pass, and neither have the 2.1.0 round-3 fixes. NeoForge: the Forge jar runs on a NeoForge 47.1.106 server (2026-12-27: loads, all 15 mobs spawn, Null Void, loot, clean stop). The NeoForge client is untested.
+- **GitHub:** `1.20.1` is the default branch since 2026-12-27, so `Closes #N` works again. `main` is old and only has two Dependabot bumps of its own. Open issues sit in milestones 2.2.0 and 2.3.0.
 
 ## Done (newest first)
+
+### 2026-12-27: release 2.2.0 (#170), branch `release/2.2.0`
+
+- Version 2.2.0, changelog date, roadmap rows (2.2.0 released, 2.3.0 in progress).
+- Checked on the release commit: data run gives no diff, build, Forge 161/161, Fabric 156/156, wiki links.
+- Both files uploaded to CurseForge, tag `v1.20.1-2.2.0` pushed. `main` gets the same code through #173, which is left for the user to merge (merge commit, not squash). `main` requires the `build` check, so `gradle.yml` runs on PRs into `main` too.
+- To start both clients on GitHub again: branch `ci/client-check-2.2.0` has the workflow and script. It runs on a push to any `ci/client-check-*` branch and is not merged.
+- The in-game checklists in #121, #131-#134, #138, #140, #141 and #163 are still open: nobody has ticked them off. The lag after a death (#163) was never explained; only the lost clicks were fixed.
+- Both clients were started on a GitHub Linux runner with a virtual screen (temporary branch, not merged): join a world, wear the Omnitrix, open the dial, transform into Heatblast, creative inventory, summon Vilgax. No crashes. Local clients can't start while the Mac's screen is locked.
+- That run also showed `vilgaxMeleeCancelsWhenTargetLeavesReach` failing on Linux every time: the golem lands in a neighbouring Vilgax test and gets hit by that Vilgax. The Vilgax tests now ignore damage from other tests' mobs. `sixsixCirclesThenAttacks` failed in 2 of 18 Linux runs, cause not found (#172).
+- The primary worktree lost its `.gradle` (cache and `gradle-locked.sh`) when it was recreated. `alien-animations/.gradle/user-home` is the cache now.
+
+### 2026-12-27: dial memory and CI branches, branch `t3/168-dial-memory`
+
+- The dial opens on the last alien picked (`OmnitrixDialScreen.lastPicked`, kept until the game closes).
+- CodeQL and "Java CI with Gradle" now run on `1.20.1`; they only ran on `main`.
+
+### 2026-12-27: release polish (#166), branch `t3/166-release-polish`
+
+- Carries the three commits that missed #165. Kraab is named Kraab (id still `crab`) and follows `BountyHunt.isFairGame`: not in Creative or Spectator, not with `doMobSpawning` off. Armour names use title case.
+- GameTests: each loader's test world is now `build/gametest/world` and is deleted before every run. Forge used to keep `forge/run/world`, so the mobs of one failed run failed the next few. `spawn` in `GameTestChecks` waits until the mob's chunk is loaded. `sixsixCirclesThenAttacks` gets 240 ticks.
+- Checked: Forge 161/161 six times and Fabric 156/156 eight times in a row, wiki build and links. Not seen in game.
+
+### 2026-12-27: dial access, HUD hint and dial sections (#163), branch `t3/163-dial-access`
+
+- User's playtest: after a death, right-clicking was laggy and the dial did not open. PRs #158, #159 and #161 are merged into `1.20.1` (the user asked for it).
+- `client/omnitrix/DialAccess` replaces the copy in each loader's client class. The use key is reported from inside `startUseItem` (Forge `InteractionKeyMappingTriggered`, Fabric `UseKeyMixin`), because sampling `isDown` at the end of a tick lost quick clicks in slow frames. Right-click works on air only, with both hands empty, and only while human: a first version also took plain blocks, but beds, chiseled bookshelves and flower pots give the client no sign that they used the click. G is the main way in. Queued G presses open the dial once.
+- `AlienPanelHud` shows the dial key and recharge while human, in full for 5 seconds after joining, respawning or reverting.
+- `omnitrix/DialSections`: ten aliens per section, fixed order (also the icon atlas order). Add new aliens at the end of `ORDER`.
+- Second powers for the other 17 aliens are #164, planned for 2.3.0. The slot, key and HUD line already exist.
+- An Opus review of #162 and #163 found six defects, all fixed: shots aimed at a mob's feet (`rayEntity`), crystal shards drew a glow layer with no glowmask (likely black), item clicks could open the dial, shards lost ally protection after a reload (now `noSave`, protection from the owner), burning and poison ignored PvP rules, and attack clips could freeze after changing server.
+- `CHANGELOG.md` has its 2.2.0 entry (Unreleased). Left before release: the in-game pass on both loaders, merging the #166 PR, the release PR (version, dates, roadmap), then the user's go to publish.
+- Checked: build, GameTests Forge 160/160 and Fabric 155/155, hook points in both client jars. **Not reproduced or seen in game**: the Mac was locked. The cause of the lag itself was not found; the server log shows no overload after the death.
+
+### 2026-12-27: alien shooting and animation (#162), merged into `t3/2.2.0-test`
+
+- User's playtest: Diamondhead shot arrows, and the aliens looked stiff next to the mobs.
+- `CrystalShardEntity` replaces the arrows (same 10 damage). `aimFrom` in `OmnitrixPowerService` starts shots at the hand or mouth and converges on the crosshair. Stinkfly now spits slime instead of llama spit.
+- `tools/alien-gen/joints.py` adds pelvis, elbows, knees and ankles; `alien_clips.py` holds every alien clip. `test_motion.py` now checks the aliens too.
+- Client: `AlienMovementController`, `AlienActionController`, `AlienPlayerGeoModel`. Root cause of the stiffness: alien poses only updated 20 times a second (`getTick` lacked the partial tick) and heads never turned.
+- Checked: Forge 158/158, Fabric 153/153, `test_motion.py` 34 models, and a headless run of the real controllers for all 18 aliens. **Not seen in game**: the Mac was locked.
+
+### 2026-12-27: aliens batch 2 (#119), creative tab (#160) and review fixes, branch `t3/2.2.0-test`
+
+- Way Big (2.4 x 8.0, `omnitrix/GiantForm`: room check, step height, 6 blocks more reach, camera), Blitzwolfer, Snare-oh, Frankenstrike. Built by Sonnet, merged here.
+- Fabric now applies alien hitboxes (it never did before).
+- Creative tab order lives in `BenTenModItemGroup.sortedItems()`. The GameTest `creativeTabListsEveryItemOnce` fails when a new item has no place.
+- An Opus review found no blockers and 8 other defects, all fixed: any form taller or wider than the player is refused where it doesn't fit; client hitbox after a dimension change; Fabric reach for `handleUseItemOn` and `Item.getPlayerPOVHitResult`; Way Big in boats; secondary Cosmic Ray; SixSix's speed (`getFlyingSpeed`), targets in another dimension, missile blast through walls.
+- Checked: GameTests Forge 157/157 and Fabric 152/152, `test_motion.py`, wiki build and links. `dittoSplitSpawnsClonesThatExpire` failed once on Fabric and then passed three times in a row; its message now says where the clones were.
+- Known: containers more than 8 blocks from Way Big's feet close at once (vanilla rule, both loaders).
+
+### 2026-12-27: SixSix (#135 part 4), branch `t3/135-sixsix`
+
+- `entity/SixSixEntity`: 90 health, 8 armour, purple boss bar. He always flies: `CircleTargetGoal` keeps him 8 blocks out and 3.5 up. Attacks: `BLADES` (12 + 14 ticks; the dive direction is fixed at the strike) and `MISSILES` (16 + 20 ticks; three pairs, 3 ticks apart). Gravity comes back in `die`, so the body drops.
+- `entity/SixSixMissileEntity`: turns by a limited amount each tick, 6 damage within 1.8 blocks, never breaks blocks. Has its own generated model.
+- `omnitrix/BountyHunt`: called each player tick by both loaders. First hunt 1 to 2 days after equipping, then every 4 to 7 days. Needs open sky, Survival, `doMobSpawning` and a non-peaceful difficulty. The date is saved as `sixsix_hunt_at`. He has no biome spawns.
+- He targets only players who wear the watch, plus anyone who hits him. Guaranteed drop: `sixsix_wrist_blade` (diamond tier, 6 damage, faster than a sword).
+- Checked: `test_motion.py` OK, contact sheets of every clip, build, GameTests Forge 145/145 and Fabric 139/139, wiki build and links. Not checked: in game (look, flight feel, difficulty, sounds).
+
+### 2026-12-27: transformation cut-in (#121), branch `t3/121-transform-cut-in`
+
+- Picking an alien from human form plays 15 ticks of cut-in before the request goes to the server: the watch arm rises, the dial pops up, the other hand slams it, and the flash lands on the slam. A fresh press of sneak or attack skips it. Switching between aliens doesn't play it.
+- `omnitrix/TransformCutIn` is the timeline (no client classes, GameTested); `client/omnitrix/TransformCutInView` draws it. Hooks: Forge `RenderHandEvent` and a custom `ArmPose`; Fabric `ItemInHandRendererMixin` and `HumanoidModelMixin`.
+- Only the transforming player sees it. Others still see the burst and the morph, because the cut-in never reaches the server (the issue asks for client-side).
+- **Checks:** build and GameTests pass (Forge 138, Fabric 132). The poses were tuned in an offline render of the same maths. No in-game look yet.
+
+### 2026-12-26: realistic motion for Vilgax and every mob (#133), branch `t3/133-animation-realism`
+
+- **Why it looked wrong:** the generator's preview mirrored yaw and roll compared with GeckoLib, so poses came out backwards in game. Walk clips also jumped when the speed changed, feet slid, strikes landed after the damage tick, a `hurt` clip cut attacks off, and nothing looked at its target.
+- **Clips:** all 13 creatures rebuilt in `tools/alien-gen/clips.py` on `motion.py` (planted feet through IK, weight shift, follow-through). `review.py` draws contact sheets, `test_motion.py` checks the exported JSON. The sign rule and the controllers are in `docs/assets.md`, "Creature motion".
+- **Models:** ten creatures were re-rigged (extra joints; Kraab's legs no longer fold inwards). Textures changed only for the Forever Knight, the prisoner and the cow.
+- **Java:** `entity/animation/` has `EntityClockController` (each mob runs on its own time, because GeckoLib's shared clock froze or skipped clips after a pause), `LocomotionController`, `ActionController` and `DeathCollapse`. `CreatureGeoModel` adds head tracking, lean and flinch; `CollapsingRenderer` replaces vanilla's tip-over for Vilgax, the Techadon, the knight, the warden and the prisoner.
+- **Behaviour change:** those five leave a body for 1.5 to 2 seconds, which can't be hit. No mob finishes an attack after dying any more. The cow has a `gallop` clip for when it panics.
+- **Same sign mistake elsewhere:** every alien's transformation flourish (arms went through the body), Four Arms' guard and clap, and the wiki's 3D viewer.
+- **Mutant bat (user, 2026-12-27):** spawns in every overworld cave (8 or more blocks below the surface), and still on the surface of dark forests and old-growth taigas. Not in the deep dark or mushroom fields. `MutantBatSpawns.livesAt` decides; the biome modifier now uses `#minecraft:is_overworld`.
+- **Checks:** `./gradlew build` passes; GameTests Forge 137, Fabric 131, all passing (three new ones: a killed Vilgax or Kraab does not land its attack, and Vilgax's body lasts for his collapse); `test_motion.py`, wiki build and links OK. A fresh Opus review found nine issues, all fixed and rechecked. No in-game look yet.
+
+### 2026-12-09: Animo's mutants (#135 part 3), branch `t3/135-animo-mutants` (built on `t3/135-techadon`)
+
+- Two entities, both `Monster` + GeckoLib, models/textures/glow masks/clips from `tools/alien-gen` (`creatures.py` `mutant_frog`, `mutant_bat`; `export_creatures.py`). Both wear Animo's cyan tech (headset and implant) and have glowing eyes.
+- `mutant_frog` (`MutantFrogEntity`), 1.2 x 1.0, 24 health, speed 0.24, 6 attack damage. Walking is hops (a push-off every 12 ticks, matching the 0.6 s `hop` clip; the clip speed follows the walk speed). `AttackKind`: LEAP 12 ticks wind-up (crouch) + 22 recovery: on tick 12 it launches toward a target 3-8 blocks away, aiming 1 block short of it, and when it lands within about 2.9 blocks it deals the 6 damage (`doHurtTarget`). TONGUE 10 + 12: on tick 10, within 5.5 blocks, 4 damage and a pull toward the frog (the tongue bone is scaled along Z in the clip). Cooldowns 60 (leap) and 50 (tongue).
+- `mutant_bat` (`MutantBatEntity`), 1.0 x 0.9, 16 health, speed 0.4, flying speed 0.8, 5 attack damage. Flying setup copied from the Lepidopterran (`FlyingMoveControl`, `FlyingPathNavigation`, no gravity). `AttackKind`: SWOOP 10 + 12: hovers, on tick 10 dives at the target and deals 5 if it comes in reach within 8 ticks. SCREECH 14 + 14: on tick 14 every player within 6 blocks gets Slowness I for 60 ticks, with a sonic boom and rings of cloud particles. Cooldowns 40 (swoop) and 140 (screech).
+- Spawns: frog in swamp and mangrove swamp, weight 5, groups 1-2; bat in dark forest, old-growth pine and spruce taiga, lush caves and dripstone caves, weight 4, groups 1-3 (the deep dark is not listed). Both `Monster.checkMonsterSpawnRules` (night or dark), ON_GROUND. Forge: generated `add_mutant_frog_spawns` and `add_mutant_bat_spawns`; Fabric: `BiomeModifications` in `BenTenModFabric`.
+- Loot: frog slime balls 0-2 (looting) and `animo_mutagen` at 8% (+3% a looting level); bat leather 0-1 and `animo_mutagen` at 6%. New item `animo_mutagen` (glowing vial, icon from `tools/item-icons/animo_mutagen.py`), spawn eggs, lang, Field Guide chapter `animos_mutants`, two wiki sections on the Bosses page (`render_animos_mutants`).
+- Ten GameTests on both loaders: `mutantFrogHasAttributes`, `mutantFrogLeapHurtsOnlyAfterWindUp`, `mutantFrogTongueHurtsOnlyAfterWindUp`, `mutantFrogLootDrops`, `mutantFrogSpawnRulesAreRegistered`, `mutantBatHasAttributes`, `mutantBatSwoopHurtsOnlyAfterWindUp`, `mutantBatScreechSlowsOnlyAfterWindUp`, `mutantBatLootDrops`, `mutantBatSpawnRulesAreRegistered`. The bat is also in `flyingMobsCanFly`.
+- Gotchas: a `noAI` mob does not move at all (its velocity is never applied), so the leap test lets the frog keep its AI (the wind-up stops its navigation anyway). The screech test adds a `helper.makeMockPlayer()` to the level so `getEntitiesOfClass(Player.class, ...)` finds it.
+- Not verified: `runClient` on each loader (model, hop and wing timing, the tongue length against real distances, the sonic particles), a real night spawn, how the hop impulse feels on slopes and in water.
+
+### 2026-12-09: Techadon robot (#135 part 2), branch `t3/135-techadon` (built on `t3/135-forever-knights`)
+
+- Entity `techadon` (`TechadonEntity extends Monster`, GeckoLib), 1.4 x 3.2, 120 health, 10 armour, 0.9 knockback resistance, speed 0.2, 10 attack damage attribute. Boss bar (`ServerBossEvent`, white, notched) like Kraab. Model, texture, glow mask (visor, cannon muzzle, charge cube) and clips (`idle`, `walk`, `cannon`, `stomp`, `hurt`) come from `tools/alien-gen` (`creatures.techadon`, `export_creatures.techadon`). No death clip: a mob only lives 20 ticks after dying.
+- `AttackKind` state machine: CANNON 16 ticks wind-up + 12 recovery (charge particles during the wind-up; on tick 16 a `CrabBoltEntity` with base damage 8 at speed 1.0 leaves the muzzle, only if the target is within 24 blocks and in line of sight), STOMP 14 + 12 (on tick 14 the target and any player within 3.5 blocks take 10 damage and knockback 1.4, with block-crack particles). Attacks are started from `tick()` (stomp within 4 blocks, 50 tick cooldown; cannon between 5 and 24 blocks, 70 tick cooldown); the melee goal only walks the robot to its target.
+- Spawns (`TechadonSpawns`): Overworld desert and the three badlands, weight 1, single, `Monster.checkMonsterSpawnRules` (night or dark); Null Void through `worldgen/biome/null_void.json` at weight 1, same placement but `checkAnyLightMonsterSpawnRules` there. Wrecked Plumber outposts are a Null Void feature (`bentenmod:plumber_outpost`), so the Null Void entry covers them; no Overworld structure spawn. Forge: generated `add_techadon_spawns` modifier; Fabric: `BiomeModifications`.
+- Loot: a guaranteed `techadon_core` (new item, 16x16 icon from `tools/item-icons/techadon_core.py`), 1-3 iron ingots (looting), Taydenite at 30%. Spawn egg, lang, Field Guide chapter `techadon`, a Techadon section on the wiki Bosses page (`render_techadon`).
+- Five GameTests on both loaders: `techadonHasAttributes`, `techadonCannonFiresOnlyAfterWindUp`, `techadonStompHurtsOnlyAfterWindUp`, `techadonLootAlwaysDropsCore`, `techadonSpawnRulesAreRegistered`.
+- Known: `tools/wiki/check_links.py` fails on `bentenmod:forever_knight` (the Forever Knight wiki section from #154 is not in `build.py`); not caused by this branch.
+- Not verified: `runClient` on each loader (model, muzzle charge scale, clip timing), a real night spawn, the boss bar, the cannon's muzzle position against the raised arm.
+
+### 2026-12-09: Forever Knights (#135 part 1), branch `t3/135-forever-knights`
+
+- Entity `forever_knight` (`ForeverKnightEntity extends Monster`, GeckoLib), 0.6 x 1.95, 30 health, 4 armour, speed 0.23, 6 damage. Model, texture, glow mask and clips (`idle`, `walk`, `run`, `slash`, `block`, `hurt`) come from `tools/alien-gen` (`creatures.py`, `export_creatures.py`).
+- `AttackKind` state machine: SLASH 10 ticks wind-up + 10 recovery (damage lands on tick 10 if the target is still in reach), BLOCK 30 ticks with no recovery. While the shield is up (`isShieldUp()`, not `isBlocking()`, which vanilla reads), frontal melee and projectile damage is multiplied by 0.4 in `hurt`; a 100-tick cooldown follows each block. A knight starts a block at random (1 in 30 ticks) when a target is within 6 blocks and it is free.
+- Patrol: the first knight of a spawn group leads (`PatrolGroup` spawn data); the others follow it (`FollowLeaderGoal`) when they have no target.
+- Spawns: `ForeverKnightSpawns` (plains, forest, birch forest, dark forest; weight 6; groups 2-3; `Monster.checkMonsterSpawnRules`, so night or darkness only). Forge: generated `add_forever_knight_spawns` modifier. Fabric: `BiomeModifications` in `BenTenModFabric`.
+- Loot (`ModEntityLootTables`): 0-2 iron nuggets (looting), an iron ingot at 30%, `forever_knight_sword` at 5% (looting +2% a level). The sword is an iron-tier `SwordItem` (-2.2 attack speed), 16x16 texture from `tools/item-icons/forever_knight_source.py` plus `tools.py --only forever_knight_sword`.
+- Spawn egg, lang, a Field Guide chapter `forever_knights`, a wiki section on the Bosses page. Five GameTests on both loaders: `foreverKnightHasAttributes`, `foreverKnightSlashesOnlyAfterWindUp`, `foreverKnightBlockCutsFrontalDamage`, `foreverKnightLootDropsIron`, `foreverKnightSpawnRulesAreRegistered`.
+- Gotcha (solved 2026-12-09): the duplicated lines in `OmnitrixTriggers`, `IPlatformHelper` and both `*PlatformHelper` files were not Spotless. A leftover helper script named `platform.py` in the shared session scratchpad shadowed Python's `platform` module, so any scratchpad script that imported numpy or Pillow re-ran it and re-inserted `registerCriterion` into the current worktree. Never name helper scripts after standard modules, and run scratchpad Python with `-I`.
+- Not verified: `runClient` on each loader (model, animation timing, shield pose), a real night spawn, the guard-start frequency. The block pose tilts the shield across the chest; check it in game.
+
+### 2026-12-09: Omnitrix cow (#134), branch `t3/134-omnitrix-cow`
+
+- Entity `omnitrix_cow` (`OmnitrixCowEntity extends Cow`, GeckoLib), so bucket milking and wheat breeding are vanilla; `getBreedOffspring` gives an Omnitrix calf. Type is `CREATURE`, 0.9 x 1.4. Random `GrazeGoal` (about 1 in 1000 ticks, only on dirt-tag blocks) stops it and plays the `graze` clip. Model, texture and clips (`idle`, `walk`, `graze`) come from `creatures.py` / `export_creatures.py` (`omnitrix_cow`): black hide, noise-driven green patches, an Omnitrix hourglass plate on each flank, glowing green eyes. Renderer `OmnitrixCowRenderer` (calves drawn at half size) is registered in both client entry points.
+- Loot (Forge data run): Omnitrix Apple 0-2 plus looting, Enchanted Omnitrix Apple 1% (+1% per looting level), leather and beef like a cow.
+- Spawns: `OmnitrixCowSpawns` holds the biomes (plains, sunflower plains, meadow), weight 4, groups 2-3. Forge: generated `forge:add_spawns` biome modifier `add_omnitrix_cow_spawns`. Fabric: `BiomeModifications.addSpawn` in `BenTenModFabric.addOres`. Spawn placement (on ground, `Animal.checkAnimalSpawnRules`) registers through `BenTenMod.registerSpawnPlacements` with a small registrar interface: Forge via `SpawnPlacementRegisterEvent`, Fabric via `SpawnPlacements.register` (public there), so no new `IPlatformHelper` method.
+- Spawn egg (black and green) in the creative tab, lang, a new Field Guide chapter `omnitrix_cow`, and an "Omnitrix Cow" section on the wiki Bosses page (read from the loot table and biome modifier JSON).
+- GameTests on both loaders: `omnitrixCowHasAttributes`, `omnitrixCowLootDropsApples`, `omnitrixCowSpawnRulesAreRegistered` (placement type and heightmap, stone floor refused, spawner entry with weight and group size in the three biomes, absent in desert). Forge 105 and Fabric 99 tests pass.
+- Not verified: how the model, texture and the three clips look and play in game (needs `runClient` on each loader), real natural spawning rates, calf scale, and the new Field Guide page layout.
+
+### 2026-12-09: Tool polish (#140), branch `t3/140-tool-polish`
+
+- Textures: `tools/item-icons/tools.py` regenerates all 17 tool PNGs from the originals kept in `tools/item-icons/tool-src/` (documented in docs/assets.md). 15 tools stay 16x16 with a tidier ramp, no orphan pixels, top-left light and a shared handle ramp. ASCALON and the Heatblast Sword are redrawn at 32x32 on the same silhouette, with a bevelled blade and fuller, a drawn guard, grip and pommel, and a 1px outline. `tools_sheet.py` builds the before/after sheet.
+- Models: `ModItemModelProvider.bigTool` gives the two swords 1.19x (third person) and 0.95x (first person) held scale, 1.4x vanilla, with the translation shifted to keep the hilt in the hand. The generated model JSON changed only for `sword` and `heatblast_sword`.
+- Not verified: how the hold looks in game (hilt position and size in first and third person, both hands) needs `runClient`; the translation was computed, not eyeballed.
+
+### 2026-12-09: Mob animation pass B (#133 part 2B: Null Void mobs), branch `t3/133-mob-animation-b` (built on `t3/133-mob-animation-a`)
+
+- Prisoner, Null Guardian, Lepidopterran and Prison Warden get new clips from `export_creatures.py`: `idle`, `walk`/`fly` (clip speed scaled by real speed; ground walk cycles sized to the 0.6 x speed-attribute estimate, flyer clip speeds are estimates) and attack clips with wind-up, strike, recovery. New bones (cubes and UVs unchanged): `right_forearm`/`left_forearm` (prisoner, warden), `baton` (warden), `stalks` (lepidopterran).
+- Attack state machines (`AttackKind`, clip triggered at wind-up start, effect on the last wind-up tick): prisoner melee 8 + 12 ticks; guardian bump 8 + 12 and tractor beam (pull starts after a 12 tick wind-up, then the unchanged 40 tick pull and 100 tick cooldown); lepidopterran bite 6 + 14 and spit 10 + 12 (cooldown 60 counted from the shot); warden baton 12 + 8 and summon 23 + 7 (guards appear on the slam).
+- GameTests on both loaders: `prisonerSwingsOnlyAfterWindUp`, `wardenBatonLandsOnlyAfterWindUp`, `wardenGuardsAppearOnlyAfterWindUp`, `lepidopterranSpitLeavesOnlyAfterWindUp`, `guardianBeamPullsOnlyAfterWindUp`.
+- Not verified: the look in game (`runClient` on both loaders), flyer clip speeds, and the removal of the Lepidopterran's cosmetic dive clip (the dive impulse itself is unchanged).
+
+### 2026-12-09: Mob animation pass A (#133 part 2A: Kraab, drone, Zs'Skayr), branch `t3/133-mob-animation-a`
+
+- Kraab is now a GeckoLib entity: `tools/alien-gen/kraab.py` converts the old Tabula part tree (`KraabModel`, deleted along with `ModModelLayers`) to `geo/entity/kraab.geo.json` with box UVs into the original hand-drawn `textures/model/entities/kraab.png` (kept in place; `KraabRenderer` points at it). Clips: `idle`, `walk` (0.3 s scuttle, speed-scaled), `claw`, `shoot`, `hurt`.
+- Drone: new `antenna` bone (cubes and texture unchanged). Clips `idle`, `fly` (speed-scaled), `strike`, `dash`. Zs'Skayr: new `cloak` and `shawl` bones for follow-through. Clips `idle`, `fly`, `bolt` (replaces `attack`), `summon`.
+- Attack state machines (`AttackKind`, server triggers the clip at wind-up start, effect on the last wind-up tick): Kraab claw 8 + 12 ticks (damage only if still in reach, vanilla reach times 1.2), Kraab bolt 14 + 10 (bolt leaves at tick 14, aimed at the target then); drone strike 8 + 8 and dash 8 + 10 (the lunge impulse at tick 8); Zs'Skayr bolt 12 + 8 and summon 14 + 16 (prisoners appear at tick 14). Damage numbers, ranges and cooldowns are unchanged; `MeleeAttackGoal` is kept on the Kraab and drone but its swing now starts the state machine.
+- GameTests on both loaders: `kraabAttacksOnlyAfterWindUp`, `kraabBoltLeavesOnlyAfterWindUp`, `droneStrikesOnlyAfterWindUp`, `zsSkayrBoltLeavesOnlyAfterWindUp`.
+- Not verified: the look in game (needs `runClient` on both loaders): especially the Kraab geo conversion (rest-rotation signs, UVs) and the leg gait, which is a scuttle that cannot match the 0.16 blocks/tick estimate exactly. The Kraab walk speed is an estimate, not measured. The Null Void mobs are still stiff (another PR). Regenerating textures here changes the unmodified creature PNGs byte-wise (different numpy/Pillow), so the committed PNGs were kept.
+
+### 2026-12-09: Vilgax rework (#133 part 1), branch `t3/133-vilgax-animation`
+
+- Model: Vilgax redesigned in `tools/alien-gen/creatures.py` (broader armour, layered spiked pauldrons, chest core, raised back collar, seven squid-beard tentacles). Bone hierarchy: `pelvis` > `body` > `head`, `right_arm`/`left_arm` > `*_forearm`, legs > `*_shin`, and each beard tentacle is a chain `tent<i>_a/_b/_c`. Hitbox untouched (1.4 x 3.4).
+- Clips (export_creatures.py, never hand-edited): `idle`, `walk` (0.86 s), `run` (0.84 s), `melee`, `slam`, `summon`, `hurt`. Walk and run cycles are sized to the speeds measured in a GameTest (0.17 blocks/tick phase one, about 0.24 with phase two Speed); the client scales the clip speed by real speed.
+- Attacks are a state machine in `VilgaxEntity` (`AttackKind`): melee 10 ticks wind-up + 14 recovery (damage on tick 10 only if the target is still within 3.8 blocks), slam 16 + 24 (area damage at tick 16), summon 14 + 16 (drones appear at tick 14). The server calls `triggerAnim("attack", ...)` when the wind-up starts, so the clip plays before the damage. `VilgaxAttackGoal` replaces `MeleeAttackGoal`. Three GeckoLib controllers: `move` (locomotion, speed-scaled), `attack` (triggered, layers over movement), `reaction` (hurt flinch).
+- GameTests: `vilgaxMeleeDamagesOnlyAfterWindUp`, `vilgaxMeleeCancelsWhenTargetLeavesReach`, `vilgaxSlamLandsAfterWindUp` on both loaders.
+- Not verified: how it looks and feels in game (needs `runClient` on both loaders), and the custom death clip (Vilgax still uses the vanilla death tip-over). Part 2 (other mobs) is still to do.
+
+### 2026-12-08: Alien HUD panel (#132), branch `t3/132-alien-hud-panel`
+- Top-right panel while transformed: alien name, up to 4 passive lines, the primary and secondary power with the live key name (`KeyMapping.getTranslatedKeyMessage()`, so rebinding is followed) and Ready or seconds left, then move hints. Dark translucent box with an Omnitrix green edge. `client/omnitrix/AlienPanelHud` draws it from `OmnitrixHud.render`, so neither loader's render hook changed.
+- Sync choice: the display data rides in `OmnitrixSnapshot` as a new last field `AlienHud` (power ids, ability lang keys with args, hint lang keys), built on the server by `AlienHud.of(definition)` and written and read by `AlienHud.write/read` in common, called from both loaders' snapshot encode and decode. Chosen over syncing alien definitions because it is a few strings sent only to the owner, with no new packet, no reload hook and no client-side `Aliens.DATA`. Tracking snapshots carry `AlienHud.EMPTY`. Forge protocol bumped 6 to 7. All older snapshot constructors still work.
+- `Ability.hudLine()` (default empty) gives each ability its line: attribute, effect, flight, no fall damage. An arg starting with `t:` is a lang key the client translates (attribute and effect names, enchantment level numerals). New optional alien JSON field `hints` (list of lang keys); `fourarms.json` has "Sneak: guard" and "4-hit combo".
+- Behaviour: expands for 5 s after a form change, then collapses to one line (name, `[V]` and cooldown). New key `J` (`key.bentenmod.toggle_alien_panel`, both loaders) cycles expanded, collapsed, hidden. Hidden with F1, F3 or any screen open. It sits below vanilla effect icons (28 px with beneficial effects, 54 px with harmful ones) and keeps right of the boss bar by narrowing and clipping text. The old countdown and cooldown bars by the hotbar are unchanged.
+- GameTest `alienHudSnapshotCarriesFourArms` (both loaders, body in `GameTestChecks`): human and tracking snapshots carry none, Four Arms carries the two power ids, 4 passive lines (`+6`, jump boost level II), 2 hints, and the data survives a buffer round trip. Wiki controls table and getting-started text now mention J.
+- Verified: `:forge:runData` (only 12 new lang keys), `build`, both GameTest suites (Forge 91, Fabric 87), wiki `build.py` and `check_links.py`.
+- Not verified: how the panel looks and sits at GUI scales 1-4, with effects and a boss bar, and the `J` key, need `runClient` on each loader. The real Forge and Fabric network paths were not exercised (no client in GameTests).
+
+### 2026-12-08: Advancements overhaul (#141), branch `t3/141-advancements`
+- Two advancement tabs. **Ben 10** (`bentenmod:story/*`, root icon the Omnitrix watch, `omnitrix_block` background): 18 story advancements covering the watch, first transformation, DNA scan, 5 and all aliens, Four Arms haymaker and thunder clap, Cannonbolt roll, fail-safe, Kraab, summoning and beating Vilgax, the Null Void, glider, going home, Zs'Skayr and Master Control. **Alien Tech** (the old `bentenmod:root`, `black_diamond_block` background): the 42 old ids kept, text rewritten, gear is goal (50 XP), top-tier gear and the enchanted apple are challenge (100 XP). Two fixes: `black_diamond_block` now hangs off the ingot, the enchanted apple off the plain apple, and the Knight armour icon was a Heatblast chestplate.
+- New triggers in `common/.../advancement/OmnitrixTriggers.java`: `bentenmod:transformed`, `dna_scanned`, `power_used` (also fires `haymaker`), `aliens_unlocked` (`count` or `all`, so adding an alien needs no edit) and `event` (`fail_safe`, `master_control`, `vilgax_summoned`, `null_void_glide`, `null_void_return`). Registered from `BenTenMod.commonSetup()` through the new `IPlatformHelper.registerCriterion` (vanilla's `CriteriaTriggers.register` is private in common; Forge calls it, Fabric uses `CriterionRegistry`). Fired from `OmnitrixService`, `OmnitrixPowerService`, `FourArmsMoves`, `OmnitrixInteractions`, `VilgaxBeaconItem`, `NullVoidGliderItem` and `NullVoidProjectorItem.returnPlayer`. Boss kills use vanilla `player_killed_entity`, entering the void uses `changed_dimension`.
+- Data: `StoryAdvancements.java` beside `Advancements.java`; every title and description is in `ModEnLangProvider.advancement(...)`. Wiki: `advancements.html` generated from the advancement JSON plus lang.
+- Tests: `advancementTreesLoad`, `advancementsHaveText`, `storyAdvancementsFromOmnitrixHooks`, `storyAdvancementsFromWorldHooks` on both loaders. They use a plain `ServerPlayer` with a packet-dropping connection, because Forge's `PlayerAdvancements.award` refuses `FakePlayer`s. Fabric's GameTest server has no datapack dimensions, so the Null Void step fires vanilla's `CHANGED_DIMENSION` trigger by hand there and returns through the overworld-spawn path.
+- Not checked: the toasts and the advancement screen (both tabs, backgrounds, hidden challenges) need a `runClient` pass. Old advancements that hang off the changed root keep their ids; the root's criterion changed from a crafting table to the tick trigger, so it now unlocks both tabs straight away.
+
+### 2026-12-08: Null Void landing and spawns (#138), branch `t3/138-null-void-landing`
+- Cause, from the saved playtest world (`forge/run/saves/New World` of the #131 worktree), read with anvil-parser2: the player's last pos was `bentenmod:null_void` (4.44, -26.6, 36.0), still falling at -0.49 b/t with the glider (FallDistance 0). The landing itself was valid on the server: the arrival column (1, 6) holds `null_void_stone` at y 61-65, so `safeFeet` returned (1, 66, 6) and the heightmap matched the blocks (no stale or zero heightmap; checked all 256 columns of chunk 0,0). Terrain is thin plateaus (5 blocks thick near the origin, 47-71 further out) with open void under them, and the arrival spot was 3 blocks from the rim of a 16-wide strip, so one step east is a fall with nothing below to stop it.
+- Mobs in empty space: all 71 saved entities sit below the terrain (y -138 to 43, ground below them: none). Nothing in the mod registers a `SpawnPlacements` entry for `null_void_prisoner`, `null_guardian` or `lepidopterran`, so vanilla's default is no restriction. The monster spawner picks a random y from the world floor to the surface, so they spawn in void air under the islands (flyers hover there, prisoners fall).
+- Fix: `entity/NullVoidSpawns.hasGroundBelow` plus a `checkSpawnRules` override in the three entities (natural and chunk-generation spawns only; spawners, eggs and commands are untouched; flyers may hover up to 6 blocks above ground). `NullVoidProjectorItem.findSafeLanding` now prefers a spot with solid footing within 2 blocks every way (`hasFooting`), and falls back to the old rule if no island is that wide.
+- GameTests: `nullVoidLandingIsSolid` (Forge: real projector `transferPlayer` from the overworld, solid ground, air at feet and head, footing, and a zombie placed there stays put for 40 ticks), `nullVoidMobsNeedGround` and `nullVoidLandingKeepsFromEdges` (both loaders). `nullVoidMobsNeedGround` fails without the fix (a prisoner passes the spawn rules in mid-air). `nullVoidLandingUsesNearbySurface` now builds a 5x5 platform, since the landing wants footing. Fabric cannot run the projector test: its GameTest server never loads datapack dimensions.
+- Rescue (coordinator request): `worldgen/NullVoidRescue`, ticked from `OmnitrixService.tick` (both loaders), forgotten on logout on both. A non-spectator player in the Null Void below y 0 (the noise settings' min_y, so under every island) is teleported to the last sturdy, on-ground, non-fluid spot they stood on (kept in memory per player, dropped on leaving the dimension or logging out), else the arrival landing, else the fallback pad. Fall distance and motion are zeroed, with enderman sound, portal particles and the `message.bentenmod.null_void_rescued` action-bar text. Non-creative players take 4 magic damage (2 hearts) unless health is 4 or less. Mobs get nothing. GameTest `nullVoidRescuesFallenPlayers` is Forge only (Fabric cannot load the dimension). Wiki Null Void page has a paragraph on it. The glider needs no exception: it only slows a fall, and the rescue line sits far under every island.
+- Not checked in game: that islands render and the landing feels solid on a client (issue acceptance criterion 5). The thin plateaus with void underneath are a design question, not changed here.
+
+### 2026-12-08: Omnitrix item icons (#131), branch `t3/131-omnitrix-item-icons`
+- New generator `tools/item-icons/generate.py` redraws `omnitrix` (Ingot, vanilla ingot silhouette, gunmetal with a green inlay), `raw_omnitrix` (raw_iron silhouette, dark stone, green flecks), `omnitrix_core` (hexagon casing with a green crystal) and adds `omnitrix_watch_icon` (strap, bezel, hourglass). `tools/item-icons/sheet.py` builds the before/after sheet. Documented in `docs/assets.md`.
+- The watch keeps its `builtin/entity` model. `client/renderer/OmnitrixWatchItemRenderer` (shared by `ForgeOmnitrixWatchItem` and `FabricOmnitrixWatchItem`) draws a flat quad of the icon in GUI, GROUND (half size) and FIXED, and the GeckoLib model otherwise; it falls back to the 3D model if the texture is missing. No loader-specific model registration.
+- Creative tab icon is now the watch (`BenTenModItemGroup`).
+- Not checked in game: the flat icon's size, position and lighting in the slot, the ground and item-frame look, on both loaders (needs `runClient`).
+
+### 2026-12-08: Wiki interactive 3D viewer and home cleanup (#139), branch `t3/139-wiki-3d-viewer`
+- `wiki/viewer.js` (new) draws each alien from the mod's real assets: `geo/alien/<id>.geo.json`, `textures/entity/alien/<id>.png` (+ `_glowmask.png` as the emission map) and `animations/<id>.animation.json`, copied by `build.py` into `assets/models/`. three.js r128 from cdnjs with an SRI hash, loaded only when a viewer scrolls within 300 px. No build step.
+- Conventions match `tools/alien-gen`: geo x negated, per-face uv with signed `uv_size`, face table copied from `engine.py`, pose `(-rx, ry, -rz)` Z*Y*X about the pivot, position `(-px, py, pz)`. Linear and catmullrom keyframes, `loop`, scale channel (the root scale in `transform`). Non-looping clips play once, hold 0.7 s, replay.
+- Controls: drag orbit, wheel and pinch zoom, double-click reset, arrow keys, a clip button per animation in the JSON, Play/Pause, Spin. Canvas uses `touch-action: pan-y` so a vertical swipe scrolls the page on phones (horizontal drag rotates, pitch is mouse only on touch).
+- Fallback: no WebGL, a failed load or a lost context leave the poster and WebP tabs. Under `prefers-reduced-motion` the model is static until Play or a clip is pressed.
+- Home and site-wide: nav trimmed to six links plus a Reference menu (Menu drawer under 768 px), two-column footer, green ramp (`--accent-solid/-text/-tint/-border`), quiet link underlines, mono kickers instead of the hourglass before each H2, hero viewer capped at 4:3 with a name and link bar, first-steps cards with `<kbd>`, 3 x 3 field guide tiles, download callout, phone hero order (title, buttons, viewer, facts).
+- Checked headless (Playwright) at 1280 and 375 for cannonbolt, fourarms, stinkfly and home: canvas renders, drag, clip, zoom, reset, reduced motion and the three.js-blocked fallback work, no console errors. Not checked: a real phone, Safari.
+- Also fixed the Gemini option name in the `build-loop` and `alien-assets` skills (`thought_level`, not `thinking_level`).
+
+### 2026-12-08: Wiki animated previews and refresh (#127), branch `t3/127-wiki-animated-previews`
+- `tools/alien-gen/animate.py` renders, for all 14 aliens, a turntable, idle, walk and the special clip (Fly for Heatblast and Stinkfly, Float for Ghostfreak, Run for XLR8, Roll for Cannonbolt, Combo for Four Arms) as animated WebP (360 px, 12.5 fps) plus a PNG poster, still and review sheet, into `tools/alien-gen/out/anim/` (gitignored, CI-generated). It samples the keyframes from `export.animations(model)` and poses them through `Scene.draw`; nothing is re-authored. Engine pose is `(-rx, ry, -rz)` of a clip value, and `engine.bone_transforms` gained a `_pos` key for bone translations. Clips shorter than 0.5 s are time-stretched (run x3, roll x2.5, Four Arms combo x1.4).
+- `wiki.yaml` runs `animate.py` before `build.py`. `build.py` copies the clips into `assets/aliens/`, shows a tabbed viewer on each alien page (`<picture>` serves the poster under `prefers-reduced-motion`; `site.js` swaps stills instead of clips for those users), and falls back to the static render if the clips were not generated. Alien counts in the copy now come from the data.
+- `wiki/style.css` refreshed (flat panels, no glow, mono labels, auto-fill alien cards). `tools/page-assets/generate.py` reads `ALIENS`; `docs/images/aliens.png` and `banner.png` regenerated for 14.
+- Home page redone: copy left, a live Four Arms clip viewer right, numbered first-steps list and a ruled guide index instead of cards. Wide tables scroll in their own box on phones. Checked at 1280 and 375 px with no horizontal overflow on any page, and with `prefers-reduced-motion` emulated no animated WebP loads.
+- Not done: boss animations (`creatures.py`, see Next), an in-browser check on a real phone.
+
+### 2026-12-08: Four Arms moveset (#120), branch `t3/120-four-arms-moveset`
+- Server logic is one class, `omnitrix/FourArmsMoves`: four-hit combo (arms upper right, lower right, upper left, then a haymaker x1.5 with extra knockback applied a tick later, because vanilla knockback runs after the damage hook and halves earlier velocity), one combo step per game tick, 30-tick pause or a swing with no hit resets it, guard (sneaking, frontal 70 degree arc, not for `BYPASSES_ARMOR` damage, x0.4), `thunderClap` (6-block 60 degree cone, 10 damage, knockback, slowness 7 for 2 s, breaks glass and leaves where `mayInteract`). Power damage goes through `hurtWithoutCombo` so it does not step the combo.
+- Damage hook: Forge `LivingHurtEvent` in `BenTenModForge`; Fabric has no amount-changing event, so `LivingEntityHurtMixin` and `PlayerHurtMixin` modify the `actuallyHurt` argument (Player overrides it without calling super). Both call `FourArmsMoves.onHurt`.
+- Second power: `secondary_power` in `AlienDefinition`, `PowerTypes.THUNDER_CLAP`, `OmnitrixPowerService.use(player, secondary)`, `OmnitrixSnapshot.secondaryCooldownUntil` (13th component, a 12-argument constructor is kept), second HUD bar, key `key.bentenmod.use_alien_secondary_power` (default B; G is the dial, V power, H revert). `PowerRequest` now carries a boolean on both loaders; Forge protocol "6".
+- Arm sync: `IPlatformHelper.sendFourArmsAction` (Forge message 4, Fabric `four_arms_action`) to the player and trackers, handled through `OmnitrixClientHooks.playFourArmsAction` into `client/alien/FourArmsActions`, which the new `alien_guard` and `alien_arms` controllers in `AlienPlayerAnimatable` read. While guarding, a lower-arm punch is sent as the upper arm. `ScreenShake` (ticked from `OmnitrixHud.tick`) shakes the local view on a haymaker or clap.
+- Animations: `fourarms_animations()` in `tools/alien-gen/export.py` (punch x4, haymaker, guard loop, clap), written with `export.py --animations-only fourarms`, only additions to the existing JSON.
+- Build note: the repo wrapper is Gradle 9.8.1 and the foojay resolver 0.8.0 crashes on Gradle 9 when no JDK 17 is installed. Copy a provisioned `jdks/eclipse_adoptium-17-aarch64-os_x.2` folder (with `provisioned.ok`) from another worktree's `.gradle/user-home/jdks` into this one.
+- Verified: `:forge:runData` (lang only: the new key and power name), `build`, Forge 90/90, Fabric 86/86 (5 new GameTests per loader: combo and haymaker maths, real hit through the loader damage hook, guard maths, guard through a real survival `ServerPlayer.hurt` (a `new ServerPlayer` plus an unconnected `ServerGamePacketListenerImpl`; Forge's mock-player helper has no netty channel), thunder clap and second cooldown). Review fixes: clap respects `mayBuild`, mob griefing and the loaders' break hooks (`IPlatformHelper.canBreak`) and never breaks the floor; HUD bars read cooldown totals from the snapshot.
+- Not checked in game: all animation clips, especially the sign of the guard's crossed arms (inferred, see the comment in `fourarms_animations`), the screen shake feel, the HUD bar, the key. Real swing detection (`swinging && swingTime == 0` on a `ServerPlayer`) is only exercised through `onSwing` in GameTests; the 1.5 s timeout is the fallback.
+
+### 2026-12-08: Aliens batch 1 (#118), branch `t3/118-aliens-batch-1`
+- Cannonbolt, Wildvine, Ditto and Eye Guy: models in `tools/alien-gen/aliens.py` (appended to `ALIENS`, so dial icon slots 10-13; `ATLAS_ORDER` in `OmnitrixDialScreen` matches), `roll_animation()` in `export.py`, JSON in `data/bentenmod/aliens/`, lang, a new Field Guide chapter `more_aliens`, `GameTestChecks.aliensLoaded` now 14 ids.
+- Powers in `OmnitrixPowerService`: `cannon_roll` (30 ticks of forced forward velocity in `tick`, hits each mob once, stops at walls via `noCollision`), `vine_grab` (16-block ray; mob pulled by velocity, block grapples the player; returns false and keeps the cooldown when nothing is hit), `ditto_split` (two `DittoCloneEntity`, owner-allied, expire after 300 ticks, taunt idle or owner-hunting `Enemy` mobs every 10 ticks), `eye_beam` (24-block hitscan, 12 damage, 5 s fire, red dust line). New entity `bentenmod:ditto_clone` (attributes in `BenTenMod.registerEntityAttributes`, `DittoCloneRenderer` registered in both client entry points).
+- Client: `AlienFlight.shouldPlayRoll` plays `roll` when horizontal speed > 0.6 b/t; the server sends the motion with `hurtMarked`.
+- GameTests (9, wrappers in both loaders): DNA scans, roll move+hit, roll wall stop, vine mob pull, vine block grapple, vine miss keeps cooldown, ditto clones + taunt + expiry, eye beam damage+fire, eye beam blocked by a wall. Fabric lesson: `setPos`/`refreshDimensions` reset a fake player's hitbox to vanilla on Fabric until the next `OmnitrixService.tick`, and parallel tests share a world (an Iron Golem from another test stole a Zombie's target; use Endermite/Polar Bear targets).
+- Re-exporting all aliens changes the baked textures of the existing ten (non-deterministic shading), so only the new files and `gui/omnitrix.png` icon slots 10-13 were kept; run `export.py` for new aliens only if you can avoid touching the old textures.
+- Verified: `:forge:runData` (lang only), `build`, Forge 79/79, Fabric 75/75. Not checked in game: all four models, textures, the roll spin, the clone render, particles, the dial icons and the guide page fit.
+- Not done: `tools/page-assets/generate.py` still lists 10 aliens (wiki images), CHANGELOG entry (written at release).
+
+### 2026-12-08: Omnitrix fail-safe (#117), release plan, routing skills
+- `OmnitrixService.tryFailSafe`: lethal damage while transformed reverts to human with 6 HP, a red timeout flash, the totem sound and a 5-minute recharge (1 minute with Master Control). Skipped for `BYPASSES_INVULNERABILITY` (void, `/kill`) and while a Totem of Undying is held (Forge uses the totem before its death event; Fabric's ALLOW_DEATH runs first, so both loaders now match). Hooks: Forge `LivingDeathEvent` at `HIGHEST`, Fabric `ServerLivingEntityEvents.ALLOW_DEATH`; both send the snapshot and sync trackers. Lang `message.bentenmod.omnitrix_fail_safe`.
+- GameTests `failSafeCancelsLethalHit` (service) and `failSafeLoaderHook` (posts each loader's own death event; covers /kill, totem, Master Control recharge). Forge's FakePlayer ignores damage, so real `hurt()` isn't tested.
+- Opus review (fresh agent): no blocking issues; totem order, listener priority and test coverage fixed.
+- Verified: `:forge:runData` (only the new lang line), `build`, Forge 70/70, Fabric 66/66. Not checked in game.
+- Roadmap: 2.2.0 row rewritten for the combined release, 2.3.0 row removed, 3.0.0 "from February 2027".
+- Skills: new `.claude/skills/build-loop` (seats, builder brief, Gemini recipe: content inline, read-only, JSON only, one diff or image per run), T3 thread lookup in `handoff`, a Gemini image-review step in `alien-assets`; the `CLAUDE.md` routing line updated (Codex removed).
+- Gradle: worktrees share `GRADLE_USER_HOME` from `t3-74735a92/.gradle/user-home`.
+
+
+### 2026-10-15: Released 2.1.0
+- Release branch `release/2.1.0` from `1.20.1` at `4befe544`: changelog dated, roadmap 2.1.0 `Released 15 Oct 2026`, 2.2.0 `In progress`, Phase A heading marked released.
+- Verified: `:forge:runData` (no generated diff), `build`, Forge 68/68, Fabric 64/64; wiki build (115 items, 116 recipes) and link check pass. The network dropped mid-run, so the checks ran `--offline` with the Gradle home from worktree `t3-74735a92` (a fresh worktree's empty Gradle home can't resolve Loom 1.9-SNAPSHOT offline).
+- Uploaded to CurseForge (Forge + Fabric) and tagged `v1.20.1-2.1.0`.
+
+### 2026-10-15: Null Void rewards and playtest fixes (branch `t3/2.1.0-void-rewards`)
+- User playtest: warden reward felt missing, Stinkfly wings didn't visibly flap, the end-rod pillar on the fallback pad looked like it should do something, and there was no obvious way out of the Null Void.
+- Prison cells get two loot chests (`chests/prison_cell`); `chests/prison_vault` is richer (diamonds, 4-8 taydenite, two Plumber armour pieces, blaster or glider, golden/enchanted apple). Warden death sends a gold hint about the Cell Key and vault; every Null Void arrival shows an action-bar hint to use the projector again; guide chapter updated.
+- Fallback pad: end rods replaced with corner sea lanterns (the particle trail to the nearest island stays).
+- Stinkfly `fly` wingbeat: 4 beats per 0.8 s at 58 degrees (was 8 at 42, too fast to see). Changed in `tools/alien-gen/export.py`; only `stinkfly.animation.json` was regenerated.
+- GameTests: the projector round trip and warden cap were failing on `1.20.1` too. The round trip's fake player was never moved (`teleportTo` is deferred), and the Null Void chunks never become entity-ticking for a fake player, so the return leg now calls `NullVoidProjectorItem.transferPlayer` directly and the test runs in its own batch (its portal pushed the boss-resist test's mobs). The warden cap test calls `summonPrisoners` directly and checks no new prisoner appears. New `prisonChestLoot` test. Forge 64/64 twice, Fabric 61/61.
+- Also added the Apache headers missing from the #106 files (spotless).
+- XLR8 sprint: `run_animation` in `tools/alien-gen/export.py` adds `animation.xlr8.run` (0.3 s loop, 32 degree lean); only `xlr8.animation.json` was regenerated. `AlienFlight.shouldPlayRun` plays it while sprinting on foot for any alien with a `run` clip; `AlienFlightEffects` adds a blue dust streak and cloud puffs behind a sprinting XLR8. Needs an in-game look (third person).
+- Bug (user): V did nothing after respawning. The client throttled power requests with `player.tickCount`, which restarts at 0 for the new player entity after respawn or dimension change, so `tickCount - lastSent` stayed negative. Now `PowerKeyRepeat` (common, shared by both loaders) uses `level.getGameTime()`. `PlayerAnimationStateCache` and `AlienPlayerAnimatable.getTick` moved to game time for the same reason (transform animation could stick after a dimension change). GameTest `powerKeyRepeatsAfterRespawn`. Forge 65/65, Fabric 62/62.
+- User asked for XLR8 water running in 2.1.0 (moved from the 2.2.0 roadmap). `omnitrix/WaterRunning.keepOnSurface` lifts a sprinting player moving at 0.2+ blocks/tick back onto the topmost water surface and marks them on ground; the local client calls it at the end of each client tick when the form is XLR8 (`AlienFlightEffects`), with splash particles. No mixin (Forge has none). Sneak, slow down or stop sprinting to sink. GameTest `xlr8RunsOnWater`.
+- Bug (user): "no island spawning" in the Null Void. Two causes. (1) `noise_settings/null_void.json` used `minecraft:end_islands`, which leaves an empty ring from ~150 to ~1000 blocks around 0,0 (probe: 0 solid columns at r=160..800). Replaced with `worldgen/density_function/null_void_islands.json`: 2D island noise (`noise/null_void_islands`, wavelength ~128, threshold -0.05 => ~42% coverage), flat tops (falloff /6 above, /22 below a centre of y=70 +/- 25 from `noise/null_void_island_height`) plus 3D detail (`noise/null_void_detail`). (2) `safeFeet` used `Level#getHeightmapPos`, which returns min height for unloaded chunks, so arrivals almost always built the fallback pad; it now reads the heightmap from `level.getChunk(cx, cz)` (generates). Landings found 40/40 vs 7/40 before. Also the island hint ran after building the pad and found the pad itself. GameTest `nullVoidHasIslandsWherePlayersArrive` (own batch: it generates chunks). Already generated chunks keep the old (empty) terrain. Forge 68/68 twice, Fabric 64/64.
+- Null Void starter glider: the first arrival (new saved flag `null_void_glider_given`) gives a Null Void Glider; full inventory puts it in a chest beside the player, else drops it. GameTest `starterGliderFallsBackToChest`. Players who already visited also get one on their next arrival, since the flag is new.
+- Roadmap: a Null Void research list for 2.3.0 (show structures and creatures: D'Void's Citadel, the mine, the resistance camp, Max's Hovel, Galvan prison ruins, D'Void/Animo boss, mutant animals, settlers). For the user to choose from later; not scheduled.
+- Roadmap (user decision): 2.2.0 gains a Four Arms moveset (four-hit combo, guard stance, thunder clap) and the Omnitrix fail-safe (lethal hit while transformed reverts you instead, then a ~5 min recharge). Details in `docs/design/roadmap.md`, section "Alien movesets and the Omnitrix fail-safe". Not built yet; 2.1.0 is still in progress.
+
+### 2026-10-15: Released 2.0.1
+- Hotfix from tag `v1.20.1-2.0.0` on branch `release/2.0.1`: `flying_speed` for Zs'Skayr and Vilgax drones (FlyingMoveControl crashed without it). Forge 45/45, Fabric 43/43.
+- Uploaded to CurseForge (Forge + Fabric) and GitHub release `v1.20.1-2.0.1` created with both jars (the 2.0.0-based tree still has the old RELEASE_TOKEN workflow, so the release was made with `gh`).
+- Roadmap row and changelog section added on `1.20.1`; wiki rebuilt.
+
+### 2026-10-15: Fix six failed 2.1.0 playtest GameTests
+- Corrected test setup in `common/src/main/java/io/github/realyusufismail/bentenmod/gametest/GameTestChecks.java`: positions now use the GameTest structure origin, projector checks select their own portal, and the round-trip fake player is registered in the level and transferred through normal scheduled ticks.
+- The failures were test issues. Portal pull and boss-resistance tests had moved helper-spawned portals to absolute coordinates; the Four Arms player was likewise outside its helper-spawned Vilgax's structure-relative radius. The Plumber Bolt test now clears the Zombie's armour before asserting six effective damage. Boss resistance coverage includes Vilgax, Zs'Skayr, the prison warden and Kraab (`CrabEntity`). No game code changed.
+- Verification: `git diff --check` passed. Did not run Gradle or the game; root verification is pending.
+
+### 2026-10-15: Playtest follow-up — alien camera, effects, powers and portals
+- Added shared pose-aware camera height scaling for transformed players, client-side transformation bursts and third-person morphs, held-power repeat, cooldown HUD sync, and tuned cooldowns/damage. Heatblast now hits fire-immune bosses with non-fire damage.
+- Added the fixed six-damage Plumber energy bolt, namespaced armour material paths and relocated legacy layer textures, plus shared tests for camera height, boss damage, bolt damage and armour resources.
+- The Null Void Projector now spawns a walkable portal with pull, boss resistance, lifetime, travel effects, wider island search, a lit fallback pad, and arrival hints. Added boss chatter and shared tests for portal behavior and chatter cooldown; Forge retains the dimension round trip and adds a landing-surface test.
+- Added generated bolt and portal textures and documented them in `docs/assets.md`. Updated power cooldown docs and the 2.1.0 changelog. The requested `git mv` was blocked by worktree index permissions; textures were moved inside the writable workspace and Git can detect them as renames.
+- Validation: not run (sandbox). Root should run Forge `runData`, `build` and both GameTest servers. Do not run the game; in-world camera, morph, particle, sound and portal visuals still need review.
+
+### 2026-10-15: Cleanup and modernisation
+- Removed dead `EntitySpawingInit`/`OmnitrixScreen` classes, obsolete commented smithing recipes and a commented superclass call, two stale TODOs, and tracked root runtime logs. Removed unused copper/emerald block textures, the obsolete Infinitum ore front texture, four replaced Crafter/recipe-book GUI textures, unused backpack/Omnitrix glowmask/copper/Vilgax spawn-egg item textures, and the legacy Vilgax texture path. Kept wiki `placeholder.png`, source `.bbmodel` files, entity glow masks and `OmnitrixPowerService` dispatch data because they still serve tooling/rendering/data use or are ambiguous.
+- Moved client screens under `client`, `PlumberArmorMaterial` under `core/material`, and advancement sources into the correctly spelled `data/advancements` package. Corrected the Crafter recipe class name and private typos (`toghness`, `creterionId`, `OMNTRIX` constants); behavior and IDs are unchanged.
+- Simplified item model provider classification, modernized recipe category and target pattern matching, removed the unused common Sponge/Mixin dependency and its repositories (Fabric mixin classes come from `fabric-loader`), and removed unused imports. Generated resources were not edited.
+- Static reference, legacy-name and import checks passed; `git diff --check` passed. Forge `runData`, builds and both GameTest servers remain pending root verification.
+
+### 2026-10-14: 2.1.0 integrated and verified
+- Merged three workstreams: Luna (gameplay), Sonnet (art in `b10-art`: three GeckoLib mobs, items, blocks, Plumber armour layers, `fly` animations for Heatblast/Stinkfly/Ghostfreak, `AlienFlight`/`AlienFlightEffects`), Haiku (#99 balance in `b10-balance`).
+- Root fixes: Luna's compile errors (`levelgen.feature.Feature`, `loot.parameters.LootContextParamSets`, `SpawnerBlockEntity.setEntityId(type, random)`, `SoundEvents.BLAZE_SHOOT` is not a holder); Plumber leggings recipe didn't use Taydenite; armour durability now uses vanilla's base table (11/16/15/13 x multiplier) in `CustomArmorMaterial` and `PlumberArmorMaterial` (was multiplier x defense, about half of vanilla).
+- Verified: `runData`, `build`, Forge 51/51, Fabric 49/49; wiki builds (115 items, 116 recipes) and links check.
+- Not seen in game: new mobs and their glow/translucency, flight animation direction, Heatblast flame trail, Plumber armour on the player model, glider feel, prison and outpost structures.
+
+### 2026-10-14: 2.1.0 Living Null Void gameplay implementation
+- Added prisoner pack/flank/flee behavior, neutral tractor-beam Null Guardians, Lepidopterran slime spitters and the persistent prison warden. Added rare floating prison and Plumber outpost features, Taydenite ore, the key-locked prison vault, Plumber equipment, loot, recipes, tags, translations and render registration on Forge/Fabric.
+- Added shared GameTests and both loader wrappers for mob attributes, drops, vault use, glider, blaster recipe, Taydenite drops, structure features and the warden summon cap. Updated `tools/wiki/build.py` and marked Phase A gameplay complete; Plumber missions remain deferred.
+- Validation: not run (sandbox). Root should run data generation, builds and both GameTest servers after integrating the art worker's assets. Do not launch `runClient` for this task.
 
 ### 2026-10-14: Release prep for 2.0.0
 - Fixed: dying while transformed kept the alien form (`OmnitrixService.onRespawn`, called from both loaders' respawn events; returning from the End keeps the form). GameTest `deathRevertsToHuman`.
@@ -121,13 +398,20 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 ## Next
 
-1. User: paste `docs/curseforge/description.md` into the CurseForge page (Markdown) and add `docs/images/*.png` to the gallery; merge PR #97.
-2. In-game QA of 2.0.0 on both loaders (never done for the powers, HUD, guide, wrist model, bosses, Null Void). Fix what turns up in 2.0.x.
-3. 2.1.0 Living Null Void and flight animations, per `docs/design/roadmap.md`. Consider Modrinth publishing for Fabric update notices.
+0. Wiki: boss previews (Vilgax, drone, Zs'Skayr, prisoner) as clips from `creatures.py`/`export_creatures.py`, same approach as `animate.py` (left out of #127).
+1. In-game check of the new motion (#133) on both loaders, then the fail-safe and the 2.1.0 round-3 fixes.
+2. Merge the #133 PR once that look is fine.
+3. The rest of 2.2.0: SixSix (#135), cut-in (#121), aliens batch 2 (#119).
+4. 2.3.0: Diagon (#122, with an Opus plan first), missions (#123), Rustbucket (#124), alien polish (#128).
+
+## Open questions
+
+- Which of the old 2.3.0 Null Void research items (roadmap) to build.
+- Does the mod load on NeoForge 1.20.1?
 
 ## Gotchas
 
-- Build with JDK 21 and an in-repo Gradle home: `export JAVA_HOME="$(/usr/libexec/java_home -v 21)" GRADLE_USER_HOME="$PWD/.gradle/user-home"`. The default JDK 25 can't run Gradle 8.11.
+- Build with JDK 21 and an in-repo Gradle home: `export JAVA_HOME="$(/usr/libexec/java_home -v 21)" GRADLE_USER_HOME="$PWD/.gradle/user-home"`. A new worktree without a JDK 17 toolchain fails with `JvmVendorSpec IBM_SEMERU`: copy `jdks` and the caches from another worktree's `.gradle/user-home`.
 - `common` can't see Forge/Fabric classes. Vanilla equivalents: `TagKey.create` (not `BlockTags.create`); anonymous `RecipeType` (not `RecipeType.simple`); `inventoryTick` (not `onArmorTick`); subclass protected tool constructors (`ModTools`).
 - GeckoLib's Fabric build needs `com.eliotlash.mclib` from the GeckoLib Maven (allowed in `buildSrc/.../multiloader-common.gradle`).
 - Fabric's GameTest server refuses to start with zero tests.

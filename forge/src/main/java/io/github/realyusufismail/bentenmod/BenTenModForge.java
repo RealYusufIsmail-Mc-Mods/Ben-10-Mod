@@ -1,41 +1,28 @@
 /*
- * BSD 3-Clause License
+ * Copyright 2026 Yusuf Ismail
  *
- * Copyright (c) 2021, Yusuf Ismail
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
  *
- * All rights reserved.
+ *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Redistribution and use in source and binary forms, with or without modification, are permitted
- * provided that the following conditions are met:
- *
- * 1. Redistributions of source code must retain the above copyright notice, this list of conditions
- * and the following disclaimer.
- *
- * 2. Redistributions in binary form must reproduce the above copyright notice, this list of
- * conditions and the following disclaimer in the documentation and/or other materials provided with
- * the distribution.
- *
- * 3. Neither the name of the copyright holder nor the names of its contributors may be used to
- * endorse or promote products derived from this software without specific prior written permission.
- *
- *
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR
- * IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND
- * FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
- * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
- * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
- * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY
- * WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
  */
-
 package io.github.realyusufismail.bentenmod;
 
 import io.github.realyusufismail.bentenmod.ability.AbilityTicker;
 import io.github.realyusufismail.bentenmod.data.DataGenerators;
+import io.github.realyusufismail.bentenmod.omnitrix.FourArmsMoves;
+import io.github.realyusufismail.bentenmod.omnitrix.BountyHunt;
+import io.github.realyusufismail.bentenmod.omnitrix.GiantForm;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixService;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixInteractions;
+import io.github.realyusufismail.bentenmod.omnitrix.AlienEyeHeight;
 import io.github.realyusufismail.bentenmod.omnitrix.ClientOmnitrixState;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixSnapshot;
 import net.minecraft.server.level.ServerPlayer;
@@ -43,12 +30,26 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.AddReloadListenerEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.SpawnPlacementRegisterEvent;
+import io.github.realyusufismail.bentenmod.entity.OmnitrixCowSpawns;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.level.levelgen.Heightmap;
+import java.util.UUID;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraftforge.common.ForgeMod;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.event.entity.EntityEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
@@ -58,6 +59,11 @@ import software.bernie.geckolib.GeckoLib;
 /** Forge entry point. Game content lives in common code; this wires it to Forge's events. */
 @Mod(BenTenMod.MOD_ID)
 public class BenTenModForge {
+    private static final UUID BLOCK_REACH_ID =
+            UUID.fromString("6f0f3a52-5b3b-4c6a-9a53-1b7f6a1a2e10");
+    private static final UUID ENTITY_REACH_ID =
+            UUID.fromString("6f0f3a52-5b3b-4c6a-9a53-1b7f6a1a2e11");
+
 
     @SuppressWarnings("removal")
     public BenTenModForge() {
@@ -67,6 +73,7 @@ public class BenTenModForge {
 
         bus.addListener(this::commonSetup);
         bus.addListener(this::onEntityAttributes);
+        bus.addListener(this::onSpawnPlacements);
         bus.addListener(DataGenerators::gatherData);
 
         MinecraftForge.EVENT_BUS.addListener(this::onAddReloadListeners);
@@ -74,6 +81,8 @@ public class BenTenModForge {
         MinecraftForge.EVENT_BUS.addListener(this::onPlayerLoggedOut);
         MinecraftForge.EVENT_BUS.addListener(this::onPlayerLoggedIn);
         MinecraftForge.EVENT_BUS.addListener(this::onPlayerRespawn);
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGHEST, this::onLivingDeath);
+        MinecraftForge.EVENT_BUS.addListener(this::onLivingHurt);
         MinecraftForge.EVENT_BUS.addListener(this::onPlayerChangedDimension);
         MinecraftForge.EVENT_BUS.addListener(this::onStartTracking);
         MinecraftForge.EVENT_BUS.addListener(this::onEntitySize);
@@ -96,16 +105,40 @@ public class BenTenModForge {
             boolean transformedStateChanged = OmnitrixService.tick(player,
                     player.serverLevel().getServer().overworld().getGameTime());
             OmnitrixService.tickHunterSpawn(player);
+            BountyHunt.tick(player);
             AbilityTicker.tick(player);
+            updateGiantReach(player);
             if (transformedStateChanged) {
                 OmnitrixNetwork.syncTrackers(player);
             }
         }
     }
 
+    /** A giant's eyes are too high for ordinary reach to get to the ground. */
+    private static void updateGiantReach(ServerPlayer player) {
+        double bonus = GiantForm.reachBonus(player);
+        setReachBonus(player, ForgeMod.BLOCK_REACH.get(), BLOCK_REACH_ID, bonus);
+        setReachBonus(player, ForgeMod.ENTITY_REACH.get(), ENTITY_REACH_ID, bonus);
+    }
+
+    private static void setReachBonus(ServerPlayer player, Attribute attribute, UUID id,
+            double bonus) {
+        AttributeInstance instance = player.getAttribute(attribute);
+        if (instance == null || (instance.getModifier(id) != null) == (bonus > 0)) {
+            return;
+        }
+        if (bonus > 0) {
+            instance.addTransientModifier(new AttributeModifier(id, "Giant form reach", bonus,
+                    AttributeModifier.Operation.ADDITION));
+        } else {
+            instance.removeModifier(id);
+        }
+    }
+
     private void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             AbilityTicker.forget(player);
+            io.github.realyusufismail.bentenmod.worldgen.NullVoidRescue.forget(player);
             OmnitrixService.forgetTransient(player);
         }
     }
@@ -124,8 +157,23 @@ public class BenTenModForge {
         }
     }
 
+    private void onLivingHurt(LivingHurtEvent event) {
+        event.setAmount(
+                FourArmsMoves.onHurt(event.getEntity(), event.getSource(), event.getAmount()));
+    }
+
+    private void onLivingDeath(LivingDeathEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player
+                && OmnitrixService.tryFailSafe(player, event.getSource())) {
+            event.setCanceled(true);
+            OmnitrixNetwork.sendToPlayer(player, OmnitrixService.snapshot(player));
+            OmnitrixNetwork.syncTrackers(player);
+        }
+    }
+
     private void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            OmnitrixService.onDimensionChange(player);
             OmnitrixNetwork.syncTrackers(player);
         }
     }
@@ -180,6 +228,17 @@ public class BenTenModForge {
         BenTenMod.registerEntityAttributes(event::put);
     }
 
+    private void onSpawnPlacements(SpawnPlacementRegisterEvent event) {
+        BenTenMod.registerSpawnPlacements(new OmnitrixCowSpawns.SpawnPlacementRegistrar() {
+            @Override
+            public <T extends Mob> void register(EntityType<T> type, SpawnPlacements.Type placement,
+                    Heightmap.Types heightmap, SpawnPlacements.SpawnPredicate<T> predicate) {
+                event.register(type, placement, heightmap, predicate,
+                        SpawnPlacementRegisterEvent.Operation.REPLACE);
+            }
+        });
+    }
+
     private void onEntitySize(EntityEvent.Size event) {
         if (!(event.getEntity() instanceof Player player)) {
             return;
@@ -203,5 +262,6 @@ public class BenTenModForge {
             height = snapshot.height();
         }
         event.setNewSize(EntityDimensions.scalable(width, height), true);
+        event.setNewEyeHeight(AlienEyeHeight.forPose(height, event.getPose()));
     }
 }

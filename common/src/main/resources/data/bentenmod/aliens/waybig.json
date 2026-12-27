@@ -1,0 +1,57 @@
+{
+  "width": 2.4,
+  "height": 8.0,
+  "unlocked_by_default": false,
+  "duration_ticks": 2400,
+  "recharge_ticks": 2400,
+  "power": {
+    "type": "bentenmod:cosmic_ray",
+    "cooldown_ticks": 200
+  },
+  "dna_sources": {
+    "entities": [
+      "minecraft:warden"
+    ]
+  },
+  "abilities": [
+    {
+      "type": "bentenmod:no_fall_damage"
+    },
+    {
+      "type": "bentenmod:attribute",
+      "attribute": "minecraft:generic.max_health",
+      "operation": "addition",
+      "amount": 40
+    },
+    {
+      "type": "bentenmod:attribute",
+      "attribute": "minecraft:generic.attack_damage",
+      "operation": "addition",
+      "amount": 14
+    },
+    {
+      "type": "bentenmod:attribute",
+      "attribute": "minecraft:generic.attack_speed",
+      "operation": "multiply_base",
+      "amount": -0.35
+    },
+    {
+      "type": "bentenmod:attribute",
+      "attribute": "minecraft:generic.armor",
+      "operation": "addition",
+      "amount": 8
+    },
+    {
+      "type": "bentenmod:attribute",
+      "attribute": "minecraft:generic.knockback_resistance",
+      "operation": "addition",
+      "amount": 0.9
+    },
+    {
+      "type": "bentenmod:attribute",
+      "attribute": "minecraft:generic.movement_speed",
+      "operation": "multiply_base",
+      "amount": 0.2
+    }
+  ]
+}

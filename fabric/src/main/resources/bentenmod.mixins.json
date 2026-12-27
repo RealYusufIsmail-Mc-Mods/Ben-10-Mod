@@ -3,11 +3,23 @@
   "package": "io.github.realyusufismail.bentenmod.mixin",
   "compatibilityLevel": "JAVA_17",
   "mixins": [
-    "EntityDimensionsMixin"
+    "EntityDimensionsMixin",
+    "LivingEntityHurtMixin",
+    "PlayerHurtMixin",
+    "PlayerEyeHeightMixin",
+    "GiantPacketReachMixin",
+    "GiantBreakReachMixin",
+    "GiantItemReachMixin"
   ],
   "client": [
+    "HumanoidModelMixin",
+    "ItemInHandRendererMixin",
     "LivingEntityRendererMixin",
-    "PlayerRendererMixin"
+    "PlayerRendererMixin",
+    "GiantCameraMixin",
+    "GiantPickRangeMixin",
+    "GiantEntityPickMixin",
+    "UseKeyMixin"
   ],
   "injectors": {
     "defaultRequire": 1

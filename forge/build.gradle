@@ -32,7 +32,9 @@ legacyForge {
                     '--existing', rootProject.file('common/src/main/resources').absolutePath
         }
         configureEach {
-            gameDirectory = project.file('run')
+            // the tests get a world of their own, away from the one you play in
+            gameDirectory = name == 'gameTestServer'
+                    ? project.layout.buildDirectory.dir('gametest').get().asFile : project.file('run')
         }
     }
     mods {
@@ -65,4 +67,11 @@ tasks.register('publishCurseForge', TaskPublishCurseForge) {
     mainFile.addGameVersion(minecraft_version)
     mainFile.addGameVersion('Client', 'Server')
     mainFile.addRequirement('geckolib')
+}
+
+// A failed test leaves its mobs and blocks in the saved world, which then fails the next run too.
+tasks.named('runGameTestServer') {
+    doFirst {
+        project.delete(project.layout.buildDirectory.dir('gametest/world'))
+    }
 }

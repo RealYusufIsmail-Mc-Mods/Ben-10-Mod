@@ -1,35 +1,18 @@
 /*
- * BSD 3-Clause License
+ * Copyright 2026 Yusuf Ismail
  *
- * Copyright (c) 2021, Yusuf Ismail
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
  *
- * All rights reserved.
+ *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Redistribution and use in source and binary forms, with or without modification, are permitted
- * provided that the following conditions are met:
- *
- * 1. Redistributions of source code must retain the above copyright notice, this list of conditions
- * and the following disclaimer.
- *
- * 2. Redistributions in binary form must reproduce the above copyright notice, this list of
- * conditions and the following disclaimer in the documentation and/or other materials provided with
- * the distribution.
- *
- * 3. Neither the name of the copyright holder nor the names of its contributors may be used to
- * endorse or promote products derived from this software without specific prior written permission.
- *
- *
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR
- * IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND
- * FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
- * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
- * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
- * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY
- * WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
  */
-
 package io.github.realyusufismail.bentenmod.data.tags;
 
 import io.github.realyusufismail.bentenmod.BenTenMod;
@@ -86,6 +69,8 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
         tag(Tags.Blocks.ORES).addTag(TagsInit.Blocks.ORES_BLACK_DIAMONDS);
 
         tag(Tags.Blocks.ORES).add(BlockInit.NULL_CRYSTAL_ORE.get());
+        tag(TagsInit.Blocks.ORES_TAYDENITE).add(BlockInit.TAYDENITE_ORE.get());
+        tag(Tags.Blocks.ORES).addTag(TagsInit.Blocks.ORES_TAYDENITE);
 
         // blocks
         tag(TagsInit.Blocks.STORAGE_LEGENDARY).add(BlockInit.LEGENDARY_BLOCK.get());
@@ -105,6 +90,7 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
 
         tag(TagsInit.Blocks.STORAGE_BLACK_DIAMOND).add(BlockInit.BLACK_DIAMOND_BLOCK.get());
         tag(Tags.Blocks.ORES).addTag(TagsInit.Blocks.STORAGE_BLACK_DIAMOND);
+        tag(TagsInit.Blocks.STORAGE_TAYDENITE).add(BlockInit.TAYDENITE_BLOCK.get());
 
         tag(BlockTags.MINEABLE_WITH_PICKAXE).add(BlockInit.FIRE_ORE.get(),
                 BlockInit.OMNITRIX_ORE.get(), BlockInit.DEEPSLATE_OMNITRIX_ORE.get(),
@@ -133,8 +119,12 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
         tag(BlockTags.MINEABLE_WITH_PICKAXE).add(BlockInit.OMNITRIX_POD.get());
         tag(BlockTags.NEEDS_IRON_TOOL).add(BlockInit.OMNITRIX_POD.get());
         tag(BlockTags.MINEABLE_WITH_PICKAXE).add(BlockInit.NULL_VOID_STONE.get(),
-                BlockInit.NULL_VOID_STONE_BRICKS.get(), BlockInit.NULL_CRYSTAL_ORE.get());
-        tag(BlockTags.NEEDS_IRON_TOOL).add(BlockInit.NULL_CRYSTAL_ORE.get());
+                BlockInit.NULL_VOID_STONE_BRICKS.get(), BlockInit.NULL_CRYSTAL_ORE.get(),
+                BlockInit.TAYDENITE_ORE.get(), BlockInit.TAYDENITE_BLOCK.get(),
+                BlockInit.PRISON_WALL.get(), BlockInit.PLUMBER_HULL.get(),
+                BlockInit.PRISON_VAULT.get());
+        tag(BlockTags.NEEDS_IRON_TOOL).add(BlockInit.NULL_CRYSTAL_ORE.get(),
+                BlockInit.TAYDENITE_ORE.get(), BlockInit.TAYDENITE_BLOCK.get());
     }
 }
 

@@ -1,43 +1,29 @@
 /*
- * BSD 3-Clause License
+ * Copyright 2026 Yusuf Ismail
  *
- * Copyright (c) 2021, Yusuf Ismail
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
  *
- * All rights reserved.
+ *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Redistribution and use in source and binary forms, with or without modification, are permitted
- * provided that the following conditions are met:
- *
- * 1. Redistributions of source code must retain the above copyright notice, this list of conditions
- * and the following disclaimer.
- *
- * 2. Redistributions in binary form must reproduce the above copyright notice, this list of
- * conditions and the following disclaimer in the documentation and/or other materials provided with
- * the distribution.
- *
- * 3. Neither the name of the copyright holder nor the names of its contributors may be used to
- * endorse or promote products derived from this software without specific prior written permission.
- *
- *
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR
- * IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND
- * FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
- * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
- * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
- * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY
- * WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
  */
-
 package io.github.realyusufismail.bentenmod.data.client;
 
 import io.github.realyusufismail.bentenmod.BenTenMod;
+import io.github.realyusufismail.bentenmod.core.blocks.PrisonVaultBlock;
 import io.github.realyusufismail.bentenmod.core.init.BlockInit;
 import net.minecraft.data.DataGenerator;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.core.Direction;
 import net.minecraftforge.client.model.generators.BlockModelBuilder;
+import net.minecraftforge.client.model.generators.ConfiguredModel;
 import net.minecraftforge.client.model.generators.BlockStateProvider;
 import net.minecraftforge.client.model.generators.ModelFile;
 import net.minecraftforge.common.data.ExistingFileHelper;
@@ -85,6 +71,11 @@ public class ModBlockStateProvider extends BlockStateProvider {
         normalBlock(BlockInit.NULL_VOID_STONE.get());
         normalBlock(BlockInit.NULL_VOID_STONE_BRICKS.get());
         normalBlock(BlockInit.NULL_CRYSTAL_ORE.get());
+        normalBlock(BlockInit.TAYDENITE_ORE.get());
+        normalBlock(BlockInit.TAYDENITE_BLOCK.get());
+        normalBlock(BlockInit.PRISON_WALL.get());
+        normalBlock(BlockInit.PLUMBER_HULL.get());
+        prisonVault();
         omnitrixBlock();
         infinitumOre();
     }
@@ -126,6 +117,29 @@ public class ModBlockStateProvider extends BlockStateProvider {
 
         this.simpleBlockItem(BlockInit.INFINITUM_ORE.get(), builder);
         this.simpleBlock(BlockInit.INFINITUM_ORE.get(), builder);
+    }
+
+    private void prisonVault() {
+        BlockModelBuilder locked = this.models()
+            .withExistingParent("prison_vault", mcLoc("block/orientable"))
+            .texture("front", modLoc("block/prison_vault_front"))
+            .texture("side", modLoc("block/prison_vault_side"))
+            .texture("top", modLoc("block/prison_vault_top"));
+        BlockModelBuilder opened = this.models()
+            .withExistingParent("prison_vault_open", mcLoc("block/orientable"))
+            .texture("front", mcLoc("block/iron_block"))
+            .texture("side", modLoc("block/prison_vault_side"))
+            .texture("top", modLoc("block/prison_vault_top"));
+
+        this.getVariantBuilder(BlockInit.PRISON_VAULT.get()).forAllStates(state -> {
+            Direction facing = state.getValue(PrisonVaultBlock.FACING);
+            BlockModelBuilder model = state.getValue(PrisonVaultBlock.OPEN) ? opened : locked;
+            return ConfiguredModel.builder()
+                .modelFile(model)
+                .rotationY((int) facing.toYRot())
+                .build();
+        });
+        this.simpleBlockItem(BlockInit.PRISON_VAULT.get(), locked);
     }
 
     public void normalBlock(Block block) {

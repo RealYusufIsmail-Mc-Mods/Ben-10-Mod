@@ -368,15 +368,16 @@ def rot_matrix(rx, ry, rz):
 
 
 def bone_transforms(model, pose):
-    """World (R, t) for each bone. pose: {bone: (rx, ry, rz)} plus optional '_root' (offset, scale, ry)."""
+    """World (R, t) for each bone. pose: {bone: (rx, ry, rz)} plus optional '_root' (offset, scale, ry)
+    and '_pos' / '_scl' ({bone: (x, y, z)} local translations and scales, used by animate.py)."""
     out = {}
 
     def get(name):
         if name in out:
             return out[name]
         b = model.bones[name]
-        R = rot_matrix(*pose.get(name, (0, 0, 0)))
-        t = b.pivot - R @ b.pivot
+        R = rot_matrix(*pose.get(name, (0, 0, 0))) @ np.diag(pose.get("_scl", {}).get(name, (1.0, 1.0, 1.0)))
+        t = b.pivot - R @ b.pivot + np.array(pose.get("_pos", {}).get(name, (0, 0, 0)), float)
         if b.parent:
             PR, Pt = get(b.parent)
             R, t = PR @ R, PR @ t + Pt

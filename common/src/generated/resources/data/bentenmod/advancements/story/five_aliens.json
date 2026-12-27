@@ -1,0 +1,35 @@
+{
+  "parent": "bentenmod:story/first_scan",
+  "criteria": {
+    "unlocked": {
+      "conditions": {
+        "count": 5
+      },
+      "trigger": "bentenmod:aliens_unlocked"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancements.bentenmod.story.five_aliens.description"
+    },
+    "frame": "goal",
+    "hidden": false,
+    "icon": {
+      "item": "bentenmod:raw_omnitrix"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancements.bentenmod.story.five_aliens.title"
+    }
+  },
+  "requirements": [
+    [
+      "unlocked"
+    ]
+  ],
+  "rewards": {
+    "experience": 50
+  },
+  "sends_telemetry_event": true
+}

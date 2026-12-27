@@ -1,35 +1,18 @@
 /*
- * BSD 3-Clause License
+ * Copyright 2026 Yusuf Ismail
  *
- * Copyright (c) 2021, Yusuf Ismail
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
  *
- * All rights reserved.
+ *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Redistribution and use in source and binary forms, with or without modification, are permitted
- * provided that the following conditions are met:
- *
- * 1. Redistributions of source code must retain the above copyright notice, this list of conditions
- * and the following disclaimer.
- *
- * 2. Redistributions in binary form must reproduce the above copyright notice, this list of
- * conditions and the following disclaimer in the documentation and/or other materials provided with
- * the distribution.
- *
- * 3. Neither the name of the copyright holder nor the names of its contributors may be used to
- * endorse or promote products derived from this software without specific prior written permission.
- *
- *
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR
- * IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND
- * FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
- * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
- * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
- * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY
- * WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
  */
-
 package io.github.realyusufismail.bentenmod.gametest;
 
 import com.mojang.authlib.GameProfile;
@@ -55,8 +38,289 @@ public class FabricGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void foreverKnightHasAttributes(GameTestHelper helper) {
+        GameTestChecks.foreverKnightHasAttributes(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void foreverKnightSlashesOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.foreverKnightSlashesOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void foreverKnightBlockCutsFrontalDamage(GameTestHelper helper) {
+        GameTestChecks.foreverKnightBlockCutsFrontalDamage(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void foreverKnightLootDropsIron(GameTestHelper helper) {
+        GameTestChecks.foreverKnightLootDropsIron(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void foreverKnightSpawnRulesAreRegistered(GameTestHelper helper) {
+        GameTestChecks.foreverKnightSpawnRulesAreRegistered(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void creativeTabListsEveryItemOnce(GameTestHelper helper) {
+        GameTestChecks.creativeTabListsEveryItemOnce(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void tallFormsRefusedInLowTunnel(GameTestHelper helper) {
+        GameTestChecks.tallFormsRefusedInLowTunnel(helper,
+                player(helper, "tallFormsRefusedInLowTunnel"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void wayBigReachesGroundWithItems(GameTestHelper helper) {
+        GameTestChecks.wayBigReachesGroundWithItems(helper,
+                player(helper, "wayBigReachesGroundWithItems"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void sixsixHasAttributes(GameTestHelper helper) {
+        GameTestChecks.sixsixHasAttributes(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void sixsixBladesHurtOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.sixsixBladesHurtOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void sixsixMissilesFlyOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.sixsixMissilesFlyOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 240)
+    public void sixsixCirclesThenAttacks(GameTestHelper helper) {
+        GameTestChecks.sixsixCirclesThenAttacks(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void sixsixLootAlwaysDropsBlade(GameTestHelper helper) {
+        GameTestChecks.sixsixLootAlwaysDropsBlade(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void sixsixHuntsOnlyOmnitrixWearers(GameTestHelper helper) {
+        GameTestChecks.sixsixHuntsOnlyOmnitrixWearers(helper,
+                player(helper, "sixsixHuntsOnlyOmnitrixWearers"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void sixsixFliesInAboveHisMark(GameTestHelper helper) {
+        GameTestChecks.sixsixFliesInAboveHisMark(helper,
+                player(helper, "sixsixFliesInAboveHisMark"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void techadonHasAttributes(GameTestHelper helper) {
+        GameTestChecks.techadonHasAttributes(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void techadonCannonFiresOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.techadonCannonFiresOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void techadonStompHurtsOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.techadonStompHurtsOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void techadonLootAlwaysDropsCore(GameTestHelper helper) {
+        GameTestChecks.techadonLootAlwaysDropsCore(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void techadonSpawnRulesAreRegistered(GameTestHelper helper) {
+        GameTestChecks.techadonSpawnRulesAreRegistered(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void mutantFrogHasAttributes(GameTestHelper helper) {
+        GameTestChecks.mutantFrogHasAttributes(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void mutantFrogLeapHurtsOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.mutantFrogLeapHurtsOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void mutantFrogTongueHurtsOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.mutantFrogTongueHurtsOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void mutantFrogLootDrops(GameTestHelper helper) {
+        GameTestChecks.mutantFrogLootDrops(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void mutantFrogSpawnRulesAreRegistered(GameTestHelper helper) {
+        GameTestChecks.mutantFrogSpawnRulesAreRegistered(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void mutantBatHasAttributes(GameTestHelper helper) {
+        GameTestChecks.mutantBatHasAttributes(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void mutantBatSwoopHurtsOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.mutantBatSwoopHurtsOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void mutantBatScreechSlowsOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.mutantBatScreechSlowsOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void mutantBatLootDrops(GameTestHelper helper) {
+        GameTestChecks.mutantBatLootDrops(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void mutantBatSpawnRulesAreRegistered(GameTestHelper helper) {
+        GameTestChecks.mutantBatSpawnRulesAreRegistered(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void flyingMobsCanFly(GameTestHelper helper) {
+        GameTestChecks.flyingMobsCanFly(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void omnitrixCowHasAttributes(GameTestHelper helper) {
+        GameTestChecks.omnitrixCowHasAttributes(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void omnitrixCowLootDropsApples(GameTestHelper helper) {
+        GameTestChecks.omnitrixCowLootDropsApples(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void omnitrixCowSpawnRulesAreRegistered(GameTestHelper helper) {
+        GameTestChecks.omnitrixCowSpawnRulesAreRegistered(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void livingNullVoidMobsHaveAttributes(GameTestHelper helper) {
+        GameTestChecks.livingNullVoidMobsHaveAttributes(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void nullVoidLootTablesContainDrops(GameTestHelper helper) {
+        GameTestChecks.nullVoidLootTablesContainDrops(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void prisonVaultUsesKeyAndOpens(GameTestHelper helper) {
+        GameTestChecks.prisonVaultUsesKeyAndOpens(helper,
+                player(helper, "prisonVaultUsesKeyAndOpens"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void nullVoidGliderSlowsFalling(GameTestHelper helper) {
+        GameTestChecks.nullVoidGliderSlowsFalling(helper,
+                player(helper, "nullVoidGliderSlowsFalling"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void plumberBlasterRecipeLoads(GameTestHelper helper) {
+        GameTestChecks.plumberBlasterRecipeLoads(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 500)
+    public void prisonWardenRespectsPrisonerCap(GameTestHelper helper) {
+        GameTestChecks.prisonWardenRespectsPrisonerCap(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void vilgaxSwitchesPhaseAtHalfHealth(GameTestHelper helper) {
         GameTestChecks.vilgaxSwitchesPhaseAtHalfHealth(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void deadVilgaxDropsItsSwing(GameTestHelper helper) {
+        GameTestChecks.deadVilgaxDropsItsSwing(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void deadKraabDropsItsClaw(GameTestHelper helper) {
+        GameTestChecks.deadKraabDropsItsClaw(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void vilgaxBodyLastsForItsCollapse(GameTestHelper helper) {
+        GameTestChecks.vilgaxBodyLastsForItsCollapse(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void vilgaxMeleeDamagesOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.vilgaxMeleeDamagesOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void kraabAttacksOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.kraabAttacksOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void kraabBoltLeavesOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.kraabBoltLeavesOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void droneStrikesOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.droneStrikesOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void prisonerSwingsOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.prisonerSwingsOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void wardenBatonLandsOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.wardenBatonLandsOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void wardenGuardsAppearOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.wardenGuardsAppearOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void lepidopterranSpitLeavesOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.lepidopterranSpitLeavesOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void guardianBeamPullsOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.guardianBeamPullsOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void zsSkayrBoltLeavesOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.zsSkayrBoltLeavesOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void vilgaxMeleeCancelsWhenTargetLeavesReach(GameTestHelper helper) {
+        GameTestChecks.vilgaxMeleeCancelsWhenTargetLeavesReach(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void vilgaxSlamLandsAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.vilgaxSlamLandsAfterWindUp(helper);
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
@@ -107,6 +371,44 @@ public class FabricGameTests implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
     public void nullVoidProjectorRecipeLoads(GameTestHelper helper) {
         GameTestChecks.nullVoidProjectorRecipeLoads(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void cutInAsksForTheAlienOnce(GameTestHelper helper) {
+        GameTestChecks.cutInAsksForTheAlienOnce(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void powerKeyRepeatsAfterRespawn(GameTestHelper helper) {
+        GameTestChecks.powerKeyRepeatsAfterRespawn(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void xlr8RunsOnWater(GameTestHelper helper) {
+        GameTestChecks.xlr8RunsOnWater(helper, player(helper, "xlr8RunsOnWater"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void starterGliderFallsBackToChest(GameTestHelper helper) {
+        GameTestChecks.starterGliderFallsBackToChest(helper,
+                player(helper, "starterGliderFallsBackToChest"));
+    }
+
+    // The projector landing test needs the Null Void dimension, which Fabric's GameTest server
+    // never loads, so Fabric runs the parts that do not: spawn rules and the footing check.
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void nullVoidMobsNeedGround(GameTestHelper helper) {
+        GameTestChecks.nullVoidMobsNeedGround(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void nullVoidLandingKeepsFromEdges(GameTestHelper helper) {
+        GameTestChecks.nullVoidLandingKeepsFromEdges(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void prisonChestLoot(GameTestHelper helper) {
+        GameTestChecks.prisonChestLoot(helper);
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
@@ -218,6 +520,28 @@ public class FabricGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void shotsClearALowWall(GameTestHelper helper) {
+        GameTestChecks.shotsClearALowWall(helper, player(helper, "shotsClearALowWall"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void huntersLeaveCreativePlayersAlone(GameTestHelper helper) {
+        GameTestChecks.huntersLeaveCreativePlayersAlone(helper,
+                player(helper, "huntersLeaveCreative"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void dialGroupsAliensInTens(GameTestHelper helper) {
+        GameTestChecks.dialGroupsAliensInTens(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void diamondheadFiresCrystalShards(GameTestHelper helper) {
+        GameTestChecks.diamondheadFiresCrystalShards(helper,
+                player(helper, "diamondheadFiresCrystalShards"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void heatblastPowerSpawnsFireball(GameTestHelper helper) {
         GameTestChecks.heatblastPowerSpawnsFireball(helper,
                 player(helper, "heatblastPowerSpawnsFireball"));
@@ -227,6 +551,180 @@ public class FabricGameTests implements FabricGameTest {
     public void alienPowerCooldownBlocksImmediateUse(GameTestHelper helper) {
         GameTestChecks.alienPowerCooldownBlocksImmediateUse(helper,
                 player(helper, "alienPowerCooldownBlocksImmediateUse"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void alienEyeHeightTracksTransformation(GameTestHelper helper) {
+        GameTestChecks.alienEyeHeightTracksTransformation(helper,
+                player(helper, "alienEyeHeightTracksTransformation"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void heatblastFireballDamagesVilgax(GameTestHelper helper) {
+        GameTestChecks.heatblastFireballDamagesVilgax(helper,
+                player(helper, "heatblastFireballDamagesVilgax"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void fourArmsSlamDamagesVilgax(GameTestHelper helper) {
+        GameTestChecks.fourArmsSlamDamagesVilgax(helper,
+                player(helper, "fourArmsSlamDamagesVilgax"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void fourArmsComboCyclesAndHaymaker(GameTestHelper helper) {
+        GameTestChecks.fourArmsComboCyclesAndHaymaker(helper,
+                player(helper, "fourArmsComboCyclesAndHaymaker"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void fourArmsLoaderHookAdvancesCombo(GameTestHelper helper) {
+        GameTestChecks.fourArmsLoaderHookAdvancesCombo(helper,
+                player(helper, "fourArmsLoaderHookAdvancesCombo"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void fourArmsGuardCutsFrontalDamage(GameTestHelper helper) {
+        GameTestChecks.fourArmsGuardCutsFrontalDamage(helper,
+                player(helper, "fourArmsGuardCutsFrontalDamage"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void fourArmsThunderClap(GameTestHelper helper) {
+        GameTestChecks.fourArmsThunderClap(helper, player(helper, "fourArmsThunderClap"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void alienHudSnapshotCarriesFourArms(GameTestHelper helper) {
+        GameTestChecks.alienHudSnapshotCarriesFourArms(helper,
+                player(helper, "alienHudSnapshotCarriesFourArms"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void fourArmsGuardRealHurt(GameTestHelper helper) {
+        GameTestChecks.fourArmsGuardRealHurt(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void originalSeriesDnaSourcesUnlock(GameTestHelper helper) {
+        GameTestChecks.originalSeriesDnaSourcesUnlock(helper,
+                player(helper, "originalSeriesDnaSourcesUnlock"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void cannonRollMovesPlayerAndHitsMobs(GameTestHelper helper) {
+        GameTestChecks.cannonRollMovesPlayerAndHitsMobs(helper,
+                player(helper, "cannonRollMovesPlayerAndHitsMobs"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void cannonRollStopsAtWall(GameTestHelper helper) {
+        GameTestChecks.cannonRollStopsAtWall(helper, player(helper, "cannonRollStopsAtWall"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void vineGrabPullsMobCloser(GameTestHelper helper) {
+        GameTestChecks.vineGrabPullsMobCloser(helper, player(helper, "vineGrabPullsMobCloser"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void vineGrabPullsPlayerToBlock(GameTestHelper helper) {
+        GameTestChecks.vineGrabPullsPlayerToBlock(helper,
+                player(helper, "vineGrabPullsPlayerToBlock"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void vineGrabWithNothingInRangeKeepsCooldown(GameTestHelper helper) {
+        GameTestChecks.vineGrabWithNothingInRangeKeepsCooldown(helper,
+                player(helper, "vineGrabWithNothingInRangeKeepsCooldown"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void dittoSplitSpawnsClonesThatExpire(GameTestHelper helper) {
+        GameTestChecks.dittoSplitSpawnsClonesThatExpire(helper,
+                player(helper, "dittoSplitSpawnsClonesThatExpire"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void eyeBeamDamagesAndIgnitesTarget(GameTestHelper helper) {
+        GameTestChecks.eyeBeamDamagesAndIgnitesTarget(helper,
+                player(helper, "eyeBeamDamagesAndIgnitesTarget"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void eyeBeamIsBlockedByWalls(GameTestHelper helper) {
+        GameTestChecks.eyeBeamIsBlockedByWalls(helper, player(helper, "eyeBeamIsBlockedByWalls"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void vineGrabRefusesBossesAndOwnClones(GameTestHelper helper) {
+        GameTestChecks.vineGrabRefusesBossesAndOwnClones(helper,
+                player(helper, "vineGrabRefusesBossesAndOwnClones"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void vineGrabIgnoresGrassInTheWay(GameTestHelper helper) {
+        GameTestChecks.vineGrabIgnoresGrassInTheWay(helper,
+                player(helper, "vineGrabIgnoresGrassInTheWay"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void cannonRollEndsOnRevert(GameTestHelper helper) {
+        GameTestChecks.cannonRollEndsOnRevert(helper, player(helper, "cannonRollEndsOnRevert"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void cannonRollEndsWhenPowerIsGone(GameTestHelper helper) {
+        GameTestChecks.cannonRollEndsWhenPowerIsGone(helper,
+                player(helper, "cannonRollEndsWhenPowerIsGone"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void cannonRollClimbsSlabs(GameTestHelper helper) {
+        GameTestChecks.cannonRollClimbsSlabs(helper, player(helper, "cannonRollClimbsSlabs"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void eyeBeamSkipsOwnersClone(GameTestHelper helper) {
+        GameTestChecks.eyeBeamSkipsOwnersClone(helper, player(helper, "eyeBeamSkipsOwnersClone"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void armorLayerTexturesExist(GameTestHelper helper) {
+        GameTestChecks.armorLayerTexturesExist(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void plumberBoltDealsFixedDamage(GameTestHelper helper) {
+        GameTestChecks.plumberBoltDealsFixedDamage(helper,
+                player(helper, "plumberBoltDealsFixedDamage"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void nullVoidProjectorOpensPortal(GameTestHelper helper) {
+        GameTestChecks.nullVoidProjectorOpensPortal(helper,
+                player(helper, "nullVoidProjectorOpensPortal"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 80)
+    public void nullVoidPortalPullsZombie(GameTestHelper helper) {
+        GameTestChecks.nullVoidPortalPullsZombie(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 80)
+    public void nullVoidPortalResistsBosses(GameTestHelper helper) {
+        GameTestChecks.nullVoidPortalResistsBosses(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 240)
+    public void nullVoidPortalCloses(GameTestHelper helper) {
+        GameTestChecks.nullVoidPortalCloses(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void bossChatterRespectsCooldown(GameTestHelper helper) {
+        GameTestChecks.bossChatterRespectsCooldown(helper,
+                player(helper, "bossChatterRespectsCooldown"));
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
@@ -250,6 +748,19 @@ public class FabricGameTests implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
     public void deathRevertsToHuman(GameTestHelper helper) {
         GameTestChecks.deathRevertsToHuman(helper, player(helper, "deathRevertsToHuman"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void failSafeCancelsLethalHit(GameTestHelper helper) {
+        GameTestChecks.failSafeCancelsLethalHit(helper, player(helper, "failSafeCancelsLethalHit"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void failSafeLoaderHook(GameTestHelper helper) {
+        GameTestChecks.failSafeLoaderHook(helper, player(helper, "failSafeLoaderHook"), (player,
+                source) -> net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.ALLOW_DEATH
+                    .invoker()
+                    .allowDeath(player, source, 100.0F));
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
@@ -277,6 +788,96 @@ public class FabricGameTests implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
     public void legendaryNeedsFullSet(GameTestHelper helper) {
         GameTestChecks.legendaryNeedsFullSet(helper, player(helper, "legendaryNeedsFullSet"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void advancementTreesLoad(GameTestHelper helper) {
+        GameTestChecks.advancementTreesLoad(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void advancementsHaveText(GameTestHelper helper) {
+        GameTestChecks.advancementsHaveText(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void storyAdvancementsFromOmnitrixHooks(GameTestHelper helper) {
+        GameTestChecks.storyAdvancementsFromOmnitrixHooks(helper,
+                advancementPlayer(helper, "storyAdvancementsFromOmnitrixHooks"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void storyAdvancementsFromWorldHooks(GameTestHelper helper) {
+        GameTestChecks.storyAdvancementsFromWorldHooks(helper,
+                advancementPlayer(helper, "storyAdvancementsFromWorldHooks"), false);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void batch2DnaSourcesUnlock(GameTestHelper helper) {
+        GameTestChecks.batch2DnaSourcesUnlock(helper, player(helper, "batch2DnaSources"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void cosmicRayChargesThenHits(GameTestHelper helper) {
+        GameTestChecks.cosmicRayChargesThenHits(helper, player(helper, "cosmicRayCharges"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void cosmicRayCancelledByRevert(GameTestHelper helper) {
+        GameTestChecks.cosmicRayCancelledByRevert(helper, player(helper, "cosmicRayCancell"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void howlHitsOnlyInFront(GameTestHelper helper) {
+        GameTestChecks.howlHitsOnlyInFront(helper, player(helper, "howlHitsOnlyInFr"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void bandageGrabPullsAndBinds(GameTestHelper helper) {
+        GameTestChecks.bandageGrabPullsAndBinds(helper, player(helper, "bandageGrabPulls"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void lightningStrikeChains(GameTestHelper helper) {
+        GameTestChecks.lightningStrikeChains(helper, player(helper, "lightningStrikeC"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void wayBigRefusedWithoutRoom(GameTestHelper helper) {
+        GameTestChecks.wayBigRefusedWithoutRoom(helper, player(helper, "wayBigRefusedWit"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void wayBigShiftsAwayFromWall(GameTestHelper helper) {
+        GameTestChecks.wayBigShiftsAwayFromWall(helper, player(helper, "wayBigShiftsAway"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void wayBigRevertsWhenRoomIsLost(GameTestHelper helper) {
+        GameTestChecks.wayBigRevertsWhenRoomIsLost(helper, player(helper, "wayBigRevertsWhe"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void wayBigSizeAndStepRestored(GameTestHelper helper) {
+        GameTestChecks.wayBigSizeAndStepRestored(helper, player(helper, "wayBigSizeAndSte"));
+    }
+
+    /**
+     * Like Forge, Fabric's fake players don't earn advancements, so the advancement tests use a
+     * plain ServerPlayer with a connection that drops every packet.
+     */
+    private static ServerPlayer advancementPlayer(GameTestHelper helper, String name) {
+        var server = helper.getLevel().getServer();
+        ServerPlayer player = new ServerPlayer(server, helper.getLevel(),
+                new GameProfile(UUID.randomUUID(), name));
+        new net.minecraft.server.network.ServerGamePacketListenerImpl(server,
+                new net.minecraft.network.Connection(
+                        net.minecraft.network.protocol.PacketFlow.CLIENTBOUND),
+                player) {
+            @Override
+            public void send(net.minecraft.network.protocol.Packet<?> packet) {}
+        };
+        return player;
     }
 
     private static ServerPlayer player(GameTestHelper helper, String name) {

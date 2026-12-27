@@ -1,3 +1,18 @@
+/*
+ * Copyright 2026 Yusuf Ismail
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package io.github.realyusufismail.bentenmod.omnitrix;
 
 import io.github.realyusufismail.bentenmod.alien.Aliens;
@@ -99,6 +114,20 @@ public final class OmnitrixSavedData extends SavedData {
         return true;
     }
 
+    /** When SixSix next comes for this player, in overworld game time, or -1 if nothing is set. */
+    public long bountyHuntAt(UUID playerId) {
+        PlayerState state = players.get(playerId);
+        return state == null ? -1 : state.bountyHuntAt;
+    }
+
+    public void scheduleBountyHunt(UUID playerId, long huntAt) {
+        PlayerState state = players.get(playerId);
+        if (state != null) {
+            state.bountyHuntAt = huntAt;
+            setDirty();
+        }
+    }
+
     public boolean hasSpawnedHunter(UUID playerId) {
         PlayerState state = this.players.get(playerId);
         return state != null && state.hunterSpawned;
@@ -117,8 +146,13 @@ public final class OmnitrixSavedData extends SavedData {
             playerTag.putBoolean("equipped", state.equipped);
             playerTag.putBoolean("timeout_disabled", state.timeoutDisabled);
             playerTag.putBoolean("guide_given", state.guideGiven);
+            playerTag.putBoolean("null_void_arrival_hint", state.nullVoidArrivalHintShown);
+            playerTag.putBoolean("null_void_glider_given", state.nullVoidGliderGiven);
+            playerTag.putLong("transition_id", state.transitionId);
+            playerTag.putInt("transition_kind", state.transitionKind);
             playerTag.putLong("kraab_hunter_at", state.hunterSpawnAt);
             playerTag.putBoolean("kraab_hunter_spawned", state.hunterSpawned);
+            playerTag.putLong("sixsix_hunt_at", state.bountyHuntAt);
             if (state.returnPoint != null) {
                 CompoundTag returnTag = new CompoundTag();
                 returnTag.putString("dimension", state.returnPoint.dimension().toString());
@@ -162,10 +196,16 @@ public final class OmnitrixSavedData extends SavedData {
             state.equipped = playerTag.getBoolean("equipped");
             state.timeoutDisabled = playerTag.getBoolean("timeout_disabled");
             state.guideGiven = playerTag.getBoolean("guide_given");
+            state.nullVoidArrivalHintShown = playerTag.getBoolean("null_void_arrival_hint");
+            state.nullVoidGliderGiven = playerTag.getBoolean("null_void_glider_given");
+            state.transitionId = playerTag.getLong("transition_id");
+            state.transitionKind = playerTag.getInt("transition_kind");
             state.hunterSpawnAt =
                     playerTag.contains("kraab_hunter_at") ? playerTag.getLong("kraab_hunter_at")
                             : -1;
             state.hunterSpawned = playerTag.getBoolean("kraab_hunter_spawned");
+            state.bountyHuntAt =
+                    playerTag.contains("sixsix_hunt_at") ? playerTag.getLong("sixsix_hunt_at") : -1;
             if (playerTag.contains("projector_return", Tag.TAG_COMPOUND)) {
                 CompoundTag returnTag = playerTag.getCompound("projector_return");
                 ResourceLocation dimension =
@@ -189,9 +229,14 @@ public final class OmnitrixSavedData extends SavedData {
         private boolean equipped;
         private boolean timeoutDisabled;
         private boolean guideGiven;
+        private boolean nullVoidArrivalHintShown;
+        private boolean nullVoidGliderGiven;
+        private long transitionId;
+        private int transitionKind;
         private ReturnPoint returnPoint;
         private long hunterSpawnAt = -1;
         private boolean hunterSpawned;
+        private long bountyHuntAt = -1;
 
         private PlayerState(Set<ResourceLocation> unlockedAlienIds) {
             this.unlockedAlienIds = new LinkedHashSet<>(unlockedAlienIds);
@@ -203,6 +248,10 @@ public final class OmnitrixSavedData extends SavedData {
 
         public boolean unlock(ResourceLocation alien) {
             return unlockedAlienIds.add(alien);
+        }
+
+        public int unlockedCount() {
+            return unlockedAlienIds.size();
         }
 
         public ResourceLocation currentAlien() {
@@ -229,8 +278,38 @@ public final class OmnitrixSavedData extends SavedData {
             return guideGiven;
         }
 
+        public long transitionId() {
+            return transitionId;
+        }
+
+        public int transitionKind() {
+            return transitionKind;
+        }
+
         public void markGuideGiven() {
             guideGiven = true;
+        }
+
+        /** Returns true the first time, when the starter glider should be handed out. */
+        public boolean markNullVoidGliderGiven() {
+            if (nullVoidGliderGiven) {
+                return false;
+            }
+            nullVoidGliderGiven = true;
+            return true;
+        }
+
+        public boolean markNullVoidArrivalHintShown() {
+            if (nullVoidArrivalHintShown) {
+                return false;
+            }
+            nullVoidArrivalHintShown = true;
+            return true;
+        }
+
+        public void markTransition(int kind) {
+            transitionId++;
+            transitionKind = kind;
         }
 
         public void disableTimeout() {
@@ -276,7 +355,7 @@ public final class OmnitrixSavedData extends SavedData {
             List<ResourceLocation> unlocked = new ArrayList<>(unlockedAlienIds);
             unlocked.sort(ResourceLocation::compareTo);
             return new OmnitrixSnapshot(playerId, currentAlien, expiresAt, equipped, unlocked, 0, 0,
-                    timeoutDisabled, rechargeUntil);
+                    timeoutDisabled, rechargeUntil, 0, transitionId, transitionKind);
         }
     }
 

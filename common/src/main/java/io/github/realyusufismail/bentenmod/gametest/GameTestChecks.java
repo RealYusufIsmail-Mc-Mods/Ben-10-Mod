@@ -1,57 +1,81 @@
 /*
- * BSD 3-Clause License
+ * Copyright 2026 Yusuf Ismail
  *
- * Copyright (c) 2021, Yusuf Ismail
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
  *
- * All rights reserved.
+ *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Redistribution and use in source and binary forms, with or without modification, are permitted
- * provided that the following conditions are met:
- *
- * 1. Redistributions of source code must retain the above copyright notice, this list of conditions
- * and the following disclaimer.
- *
- * 2. Redistributions in binary form must reproduce the above copyright notice, this list of
- * conditions and the following disclaimer in the documentation and/or other materials provided with
- * the distribution.
- *
- * 3. Neither the name of the copyright holder nor the names of its contributors may be used to
- * endorse or promote products derived from this software without specific prior written permission.
- *
- *
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR
- * IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND
- * FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
- * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
- * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
- * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY
- * WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
  */
-
 package io.github.realyusufismail.bentenmod.gametest;
 
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.server.level.TicketType;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.biome.Biomes;
+import io.github.realyusufismail.bentenmod.entity.MutantBatSpawns;
 import io.github.realyusufismail.bentenmod.BenTenMod;
 import io.github.realyusufismail.bentenmod.core.init.BlockInit;
+import io.github.realyusufismail.bentenmod.core.blocks.PrisonVaultBlock;
 import io.github.realyusufismail.bentenmod.ability.AbilityTicker;
 import io.github.realyusufismail.bentenmod.alien.Aliens;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
-import io.github.realyusufismail.bentenmod.core.init.FeatureInit;
 import io.github.realyusufismail.bentenmod.core.init.ItemInit;
+import io.github.realyusufismail.bentenmod.core.itemgroup.BenTenModItemGroup;
 import io.github.realyusufismail.bentenmod.core.init.RecipeTypeInit;
+import io.github.realyusufismail.bentenmod.entity.CrystalShardEntity;
+import io.github.realyusufismail.bentenmod.entity.DittoCloneEntity;
+import io.github.realyusufismail.bentenmod.entity.CrabBoltEntity;
+import io.github.realyusufismail.bentenmod.entity.CrabEntity;
+import io.github.realyusufismail.bentenmod.entity.VilgaxDroneEntity;
 import io.github.realyusufismail.bentenmod.entity.VilgaxEntity;
 import io.github.realyusufismail.bentenmod.entity.ZsSkayrEntity;
+import io.github.realyusufismail.bentenmod.entity.BossChatter;
+import io.github.realyusufismail.bentenmod.entity.LepidopterranEntity;
+import io.github.realyusufismail.bentenmod.entity.ForeverKnightEntity;
+import io.github.realyusufismail.bentenmod.entity.SixSixEntity;
+import io.github.realyusufismail.bentenmod.entity.SixSixMissileEntity;
+import io.github.realyusufismail.bentenmod.entity.TechadonEntity;
+import io.github.realyusufismail.bentenmod.entity.MutantBatEntity;
+import io.github.realyusufismail.bentenmod.entity.MutantFrogEntity;
+import io.github.realyusufismail.bentenmod.entity.NullGuardianEntity;
+import io.github.realyusufismail.bentenmod.entity.NullVoidPortalEntity;
+import io.github.realyusufismail.bentenmod.entity.NullVoidPrisonerEntity;
+import io.github.realyusufismail.bentenmod.entity.NullVoidSpawns;
+import io.github.realyusufismail.bentenmod.entity.PlumberBoltEntity;
+import io.github.realyusufismail.bentenmod.entity.PrisonWardenEntity;
+import io.github.realyusufismail.bentenmod.omnitrix.DialSections;
+import io.github.realyusufismail.bentenmod.omnitrix.AlienHud;
+import io.github.realyusufismail.bentenmod.omnitrix.FourArmsMoves;
+import io.github.realyusufismail.bentenmod.omnitrix.GiantForm;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixService;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixInteractions;
+import io.github.realyusufismail.bentenmod.omnitrix.BountyHunt;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixSavedData;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixSnapshot;
+import io.github.realyusufismail.bentenmod.omnitrix.AlienEyeHeight;
+import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixPowerService;
+import io.github.realyusufismail.bentenmod.core.item.NullVoidProjectorItem;
 import io.github.realyusufismail.bentenmod.omnitrix.PlayerAnimationStateCache;
+import io.github.realyusufismail.bentenmod.omnitrix.TransformCutIn;
 import io.github.realyusufismail.bentenmod.platform.registry.RegistryObject;
 import io.github.realyusufismail.bentenmod.worldgen.ModOrePlacements;
 import io.github.realyusufismail.bentenmod.worldgen.OmnitrixCrashSiteWorldgen;
+import io.github.realyusufismail.bentenmod.worldgen.NullVoidRescue;
 import io.github.realyusufismail.bentenmod.worldgen.NullVoidWorldgen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
@@ -71,17 +95,26 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.SmallFireball;
+import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.Random;
+import java.util.Collections;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -116,6 +149,228 @@ public final class GameTestChecks {
         helper.succeed();
     }
 
+    public static void livingNullVoidMobsHaveAttributes(GameTestHelper helper) {
+        var guardian = helper.spawn(EntityTypesInit.NULL_GUARDIAN.get(), new BlockPos(1, 2, 1));
+        var scout = helper.spawn(EntityTypesInit.LEPIDOPTERAN.get(), new BlockPos(4, 2, 1));
+        var warden = helper.spawn(EntityTypesInit.PRISON_WARDEN.get(), new BlockPos(7, 2, 1));
+        helper.assertTrue(guardian.getMaxHealth() == 60.0F, "Null Guardian should have 60 health");
+        helper.assertTrue(scout.getMaxHealth() == 20.0F, "Lepidopterran should have 20 health");
+        helper.assertTrue(scout.getAttributeValue(Attributes.MOVEMENT_SPEED) >= 0.4,
+                "Lepidopterran should be fast");
+        helper.assertTrue(warden.getMaxHealth() == 150.0F, "Prison Warden should have 150 health");
+        helper.assertTrue(warden.getAttributeValue(Attributes.ARMOR) >= 10.0,
+                "Prison Warden should have boss armour");
+        helper.succeed();
+    }
+
+    public static void omnitrixCowHasAttributes(GameTestHelper helper) {
+        var cow = helper.spawn(EntityTypesInit.OMNITRIX_COW.get(), new BlockPos(1, 2, 1));
+        helper.assertTrue(cow instanceof net.minecraft.world.entity.animal.Cow,
+                "the Omnitrix cow should be a cow, so milking and wheat breeding work");
+        helper.assertTrue(cow.getMaxHealth() == 10.0F, "Omnitrix cow should have 10 health");
+        helper.assertTrue(Math.abs(cow.getAttributeValue(Attributes.MOVEMENT_SPEED) - 0.2) < 1.0E-6,
+                "Omnitrix cow should walk at cow speed");
+        var calf = cow.getBreedOffspring(helper.getLevel(), cow);
+        helper.assertTrue(
+                calf instanceof io.github.realyusufismail.bentenmod.entity.OmnitrixCowEntity,
+                "breeding two Omnitrix cows should give an Omnitrix calf");
+        helper.succeed();
+    }
+
+    public static void omnitrixCowLootDropsApples(GameTestHelper helper) {
+        var cow = helper.spawn(EntityTypesInit.OMNITRIX_COW.get(), new BlockPos(1, 2, 1));
+        assertLootExists(helper, "entities/omnitrix_cow", cow, ItemInit.OMNITRIX_APPLE.get(), 100);
+        assertLootExists(helper, "entities/omnitrix_cow", cow,
+                ItemInit.ENCHANTED_OMNITRIX_APPLE.get(), 5000);
+        assertLootExists(helper, "entities/omnitrix_cow", cow, Items.BEEF, 100);
+        // the enchanted apple is rare: far fewer than half of 200 kills may drop one
+        LootTable table = entityLootTable(helper, "entities/omnitrix_cow");
+        LootParams params = new LootParams.Builder(helper.getLevel())
+            .withParameter(LootContextParams.THIS_ENTITY, cow)
+            .withParameter(LootContextParams.ORIGIN, cow.position())
+            .withParameter(LootContextParams.DAMAGE_SOURCE, cow.damageSources().generic())
+            .create(LootContextParamSets.ENTITY);
+        int enchanted = 0;
+        for (long seed = 0; seed < 2000; seed++) {
+            if (table.getRandomItems(params, seed)
+                .stream()
+                .anyMatch(stack -> stack.is(ItemInit.ENCHANTED_OMNITRIX_APPLE.get()))) {
+                enchanted++;
+            }
+        }
+        helper.assertTrue(enchanted < 100,
+                "the enchanted Omnitrix apple dropped " + enchanted + " times in 2000 kills");
+        helper.succeed();
+    }
+
+    public static void omnitrixCowSpawnRulesAreRegistered(GameTestHelper helper) {
+        var type = EntityTypesInit.OMNITRIX_COW.get();
+        helper.assertTrue(
+                net.minecraft.world.entity.SpawnPlacements.getPlacementType(
+                        type) == net.minecraft.world.entity.SpawnPlacements.Type.ON_GROUND,
+                "the Omnitrix cow has no on-ground spawn placement on this loader");
+        helper.assertTrue(net.minecraft.world.entity.SpawnPlacements.getHeightmapType(
+                type) == net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                "the Omnitrix cow spawn placement uses the wrong heightmap");
+        // an animal spawn rule needs a grass block underneath, so bare stone must be refused
+        BlockPos floor = new BlockPos(1, 1, 1);
+        helper.setBlock(floor, net.minecraft.world.level.block.Blocks.STONE);
+        helper.assertTrue(
+                !net.minecraft.world.entity.SpawnPlacements.checkSpawnRules(type, helper.getLevel(),
+                        net.minecraft.world.entity.MobSpawnType.NATURAL,
+                        helper.absolutePos(new BlockPos(1, 2, 1)), helper.getLevel().getRandom()),
+                "the Omnitrix cow spawned on bare stone");
+        var biomes = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        for (var key : io.github.realyusufismail.bentenmod.entity.OmnitrixCowSpawns.BIOMES) {
+            var spawns = biomes.getOrThrow(key)
+                .getMobSettings()
+                .getMobs(net.minecraft.world.entity.MobCategory.CREATURE)
+                .unwrap();
+            var entry = spawns.stream().filter(data -> data.type == type).findFirst();
+            helper.assertTrue(entry.isPresent(),
+                    "Omnitrix cows are missing from the spawns of " + key.location());
+            entry.ifPresent(data -> helper.assertTrue(data.getWeight()
+                .asInt() == io.github.realyusufismail.bentenmod.entity.OmnitrixCowSpawns.WEIGHT
+                    && data.minCount == 2 && data.maxCount == 3,
+                    "wrong Omnitrix cow spawn weight or group size in " + key.location()));
+        }
+        var desert = biomes.getOrThrow(net.minecraft.world.level.biome.Biomes.DESERT);
+        helper.assertTrue(
+                desert.getMobSettings()
+                    .getMobs(net.minecraft.world.entity.MobCategory.CREATURE)
+                    .unwrap()
+                    .stream()
+                    .noneMatch(data -> data.type == type),
+                "Omnitrix cows should not spawn in deserts");
+        helper.succeed();
+    }
+
+    public static void flyingMobsCanFly(GameTestHelper helper) {
+        var flyers = java.util.List.of(EntityTypesInit.NULL_GUARDIAN.get(),
+                EntityTypesInit.LEPIDOPTERAN.get(), EntityTypesInit.ZS_SKAYR_ENTITY.get(),
+                EntityTypesInit.VILGAX_DRONE_ENTITY.get(), EntityTypesInit.MUTANT_BAT.get());
+        int x = 1;
+        for (var type : flyers) {
+            var mob = helper.spawn(type, new BlockPos(x, 4, 1));
+            helper.assertTrue(mob.getAttribute(Attributes.FLYING_SPEED) != null,
+                    type.getDescriptionId() + " has no flying_speed attribute");
+            mob.setOnGround(false);
+            mob.getMoveControl().setWantedPosition(mob.getX(), mob.getY() + 2, mob.getZ(), 1.0);
+            mob.getMoveControl().tick();
+            x += 3;
+        }
+        helper.succeed();
+    }
+
+    public static void nullVoidLootTablesContainDrops(GameTestHelper helper) {
+        var prisoner =
+                helper.spawn(EntityTypesInit.NULL_VOID_PRISONER.get(), new BlockPos(1, 2, 1));
+        var guardian = helper.spawn(EntityTypesInit.NULL_GUARDIAN.get(), new BlockPos(4, 2, 1));
+        var scout = helper.spawn(EntityTypesInit.LEPIDOPTERAN.get(), new BlockPos(7, 2, 1));
+        var warden = helper.spawn(EntityTypesInit.PRISON_WARDEN.get(), new BlockPos(10, 2, 1));
+        assertLootExists(helper, "entities/null_void_prisoner", prisoner,
+                ItemInit.PRISONER_CUFFS.get(), 200);
+        assertLootExists(helper, "entities/null_guardian", guardian,
+                ItemInit.NULL_GUARDIAN_MEMBRANE.get(), 1);
+        assertLootExists(helper, "entities/lepidopterran", scout, Items.SLIME_BALL, 100);
+        assertLootExists(helper, "entities/lepidopterran", scout, ItemInit.TAYDENITE.get(), 300);
+        assertLootExists(helper, "entities/prison_warden", warden, ItemInit.CELL_KEY.get(), 1);
+        assertLootExists(helper, "entities/prison_warden", warden, ItemInit.PRISONER_CUFFS.get(),
+                200);
+        helper.succeed();
+    }
+
+    public static void prisonVaultUsesKeyAndOpens(GameTestHelper helper, ServerPlayer player) {
+        BlockPos relative = new BlockPos(3, 2, 3);
+        BlockPos pos = helper.absolutePos(relative);
+        player.getAbilities().instabuild = false;
+        helper.setBlock(relative, BlockInit.PRISON_VAULT.get());
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+        player.setPos(pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 1.5);
+
+        InteractionResult refused = BlockInit.PRISON_VAULT.get()
+            .use(helper.getLevel().getBlockState(pos), helper.getLevel(), pos, player,
+                    InteractionHand.MAIN_HAND, hit);
+        helper.assertTrue(refused.consumesAction(), "vault did not handle the no-key interaction");
+        helper.assertFalse(helper.getLevel().getBlockState(pos).getValue(PrisonVaultBlock.OPEN),
+                "vault opened without a cell key");
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ItemInit.CELL_KEY.get()));
+        InteractionResult opened = BlockInit.PRISON_VAULT.get()
+            .use(helper.getLevel().getBlockState(pos), helper.getLevel(), pos, player,
+                    InteractionHand.MAIN_HAND, hit);
+        helper.assertTrue(opened.consumesAction(), "cell key did not open the vault");
+        helper.assertTrue(helper.getLevel().getBlockState(pos).getValue(PrisonVaultBlock.OPEN),
+                "vault did not enter its opened state");
+        helper.assertTrue(player.getItemInHand(InteractionHand.MAIN_HAND).isEmpty(),
+                "cell key was not consumed");
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ItemInit.CELL_KEY.get()));
+        BlockInit.PRISON_VAULT.get()
+            .use(helper.getLevel().getBlockState(pos), helper.getLevel(), pos, player,
+                    InteractionHand.MAIN_HAND, hit);
+        helper.assertTrue(
+                player.getItemInHand(InteractionHand.MAIN_HAND).is(ItemInit.CELL_KEY.get()),
+                "opened vault consumed a second key");
+        helper.succeed();
+    }
+
+    public static void nullVoidGliderSlowsFalling(GameTestHelper helper, ServerPlayer player) {
+        ItemStack glider = new ItemStack(ItemInit.NULL_VOID_GLIDER.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, glider);
+        BlockPos pos = helper.absolutePos(new BlockPos(1, 10, 1));
+        player.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+        player.setDeltaMovement(0.0, -1.0, 0.0);
+        ItemInit.NULL_VOID_GLIDER.get().inventoryTick(glider, helper.getLevel(), player, 0, true);
+        helper.assertTrue(player.hasEffect(MobEffects.SLOW_FALLING),
+                "held glider did not grant Slow Falling while descending");
+        helper.assertTrue(player.fallDistance == 0.0F, "glider did not reset fall distance");
+        helper.succeed();
+    }
+
+    public static void plumberBlasterRecipeLoads(GameTestHelper helper) {
+        var recipe = helper.getLevel()
+            .getRecipeManager()
+            .byKey(BenTenMod.getModIdAndName("plumber_blaster"));
+        helper.assertTrue(recipe.isPresent(), "Plumber Blaster Crafter recipe is missing");
+        if (recipe.isEmpty()) {
+            return;
+        }
+        helper.assertTrue(
+                recipe.orElseThrow()
+                    .getResultItem(helper.getLevel().registryAccess())
+                    .is(ItemInit.PLUMBER_BLASTER.get()),
+                "Plumber Blaster recipe has the wrong result");
+        helper.succeed();
+    }
+
+    public static void prisonWardenRespectsPrisonerCap(GameTestHelper helper) {
+        prepareArena(helper, 1, 1, 7, 7, 4);
+        var warden = helper.spawn(EntityTypesInit.PRISON_WARDEN.get(), new BlockPos(4, 2, 4));
+        helper.spawn(EntityTypesInit.NULL_VOID_PRISONER.get(), new BlockPos(2, 2, 2));
+        helper.spawn(EntityTypesInit.NULL_VOID_PRISONER.get(), new BlockPos(6, 2, 2));
+        helper.spawn(EntityTypesInit.NULL_VOID_PRISONER.get(), new BlockPos(2, 2, 6));
+        helper.spawn(EntityTypesInit.NULL_VOID_PRISONER.get(), new BlockPos(6, 2, 6));
+        helper.runAtTickTime(1, () -> {
+            var known = helper.getLevel()
+                .getEntitiesOfClass(
+                        io.github.realyusufismail.bentenmod.entity.NullVoidPrisonerEntity.class,
+                        warden.getBoundingBox().inflate(40.0))
+                .stream()
+                .map(net.minecraft.world.entity.Entity::getUUID)
+                .collect(java.util.stream.Collectors.toSet());
+            warden.summonPrisoners(helper.getLevel());
+            boolean summoned = helper.getLevel()
+                .getEntitiesOfClass(
+                        io.github.realyusufismail.bentenmod.entity.NullVoidPrisonerEntity.class,
+                        warden.getBoundingBox().inflate(40.0))
+                .stream()
+                .anyMatch(prisoner -> !known.contains(prisoner.getUUID()));
+            helper.assertFalse(summoned, "Prison Warden summoned beyond its cap of four prisoners");
+            helper.succeed();
+        });
+    }
+
     public static void vilgaxSwitchesPhaseAtHalfHealth(GameTestHelper helper) {
         VilgaxEntity vilgax =
                 helper.spawn(EntityTypesInit.VILGAX_ENTITY.get(), new BlockPos(1, 2, 1));
@@ -128,6 +383,983 @@ public final class GameTestChecks {
         helper.assertTrue(vilgax.hasEffect(MobEffects.DAMAGE_RESISTANCE),
                 "phase two did not grant Resistance");
         helper.succeed();
+    }
+
+    /** A noAI Vilgax and a noAI golem two blocks apart: the golem is only hurt by the swing. */
+    private static VilgaxEntity[] vilgaxAndDummy(GameTestHelper helper,
+            net.minecraft.world.entity.animal.IronGolem[] dummyOut) {
+        prepareArena(helper, -1, -1, 3, 4, 4);
+        VilgaxEntity vilgax =
+                spawn(helper, EntityTypesInit.VILGAX_ENTITY.get(), new BlockPos(1, 2, 1));
+        var dummy = spawn(helper, EntityType.IRON_GOLEM, new BlockPos(1, 2, 3));
+        vilgax.setNoAi(true);
+        dummy.setNoAi(true);
+        dummyOut[0] = dummy;
+        DUMMY_ATTACKER.put(dummy, vilgax);
+        return new VilgaxEntity[] {vilgax};
+    }
+
+    public static void vilgaxMeleeDamagesOnlyAfterWindUp(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        VilgaxEntity vilgax = vilgaxAndDummy(helper, dummyBox)[0];
+        var dummy = dummyBox[0];
+        float full = dummy.getHealth();
+        helper.assertTrue(vilgax.startMelee(dummy),
+                "Vilgax did not start a swing at a close target");
+        helper.assertTrue(vilgax.getAttackKind() == VilgaxEntity.AttackKind.MELEE,
+                "the melee swing is not the current attack");
+        helper.assertFalse(vilgax.startMelee(dummy), "Vilgax started a second swing mid-attack");
+        helper.runAfterDelay(1, () -> helper.assertTrue(untouchedByAttacker(dummy, full),
+                "the swing hurt the target on the first tick, with no wind-up"));
+        int windUp = VilgaxEntity.AttackKind.MELEE.windUpTicks;
+        helper.runAfterDelay(windUp - 3, () -> helper.assertTrue(untouchedByAttacker(dummy, full),
+                "the swing hurt the target before the wind-up finished"));
+        helper.runAfterDelay(windUp + 4, () -> {
+            helper.assertTrue(dummy.getHealth() < full, "the swing never landed after the wind-up");
+            finish(helper);
+        });
+    }
+
+    /** Killed in the middle of a swing, Vilgax must not land it from the floor. */
+    public static void deadVilgaxDropsItsSwing(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        VilgaxEntity vilgax = vilgaxAndDummy(helper, dummyBox)[0];
+        var dummy = dummyBox[0];
+        float full = dummy.getHealth();
+        helper.assertTrue(vilgax.startMelee(dummy),
+                "Vilgax did not start a swing at a close target");
+        helper.runAfterDelay(2, vilgax::kill);
+        helper.runAfterDelay(VilgaxEntity.AttackKind.MELEE.windUpTicks + 6, () -> {
+            helper.assertTrue(vilgax.isDeadOrDying(), "Vilgax survived being killed");
+            helper.assertTrue(untouchedByAttacker(dummy, full),
+                    "a dead Vilgax still landed his swing");
+            finish(helper);
+        });
+    }
+
+    /** Mobs without a collapse clip die the same way: no claw swing from the grave. */
+    public static void deadKraabDropsItsClaw(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        CrabEntity crab = mobAndDummy(helper, EntityTypesInit.CRAB_ENTITY.get(), 3, dummyBox);
+        var dummy = dummyBox[0];
+        helper.assertTrue(crab.startClaw(dummy), "the Kraab did not start a claw swing");
+        helper.runAfterDelay(2, crab::kill);
+        helper.runAfterDelay(CrabEntity.AttackKind.CLAW.windUpTicks + 6, () -> {
+            helper.assertTrue(crab.isDeadOrDying(), "the Kraab survived being killed");
+            // not getLastHurtByMob: the golem forgets an attacker that has died
+            var blow = dummy.getLastDamageSource();
+            helper.assertFalse(blow != null && blow.getEntity() == crab,
+                    "a dead Kraab still landed its claw");
+            finish(helper);
+        });
+    }
+
+    /** The body has to stay for the whole collapse clip, longer than vanilla's 20 ticks. */
+    public static void vilgaxBodyLastsForItsCollapse(GameTestHelper helper) {
+        prepareArena(helper, -1, -1, 3, 4, 4);
+        VilgaxEntity vilgax =
+                spawn(helper, EntityTypesInit.VILGAX_ENTITY.get(), new BlockPos(1, 2, 1));
+        vilgax.setNoAi(true);
+        vilgax.kill();
+        helper.runAfterDelay(30, () -> helper.assertFalse(vilgax.isRemoved(),
+                "Vilgax's body vanished before his collapse finished"));
+        helper.runAfterDelay(50, () -> {
+            helper.assertTrue(vilgax.isRemoved(), "Vilgax's body was never removed");
+            finish(helper);
+        });
+    }
+
+    /**
+     * A noAI mob, and a noAI golem `dummyZ` blocks along +Z: the golem is only hurt by the attack.
+     */
+    private static <T extends net.minecraft.world.entity.Mob> T mobAndDummy(GameTestHelper helper,
+            EntityType<T> type, int dummyZ,
+            net.minecraft.world.entity.animal.IronGolem[] dummyOut) {
+        prepareArena(helper, -1, -1, 3, dummyZ + 1, 4);
+        T mob = spawn(helper, type, new BlockPos(1, 2, 1));
+        var dummy = spawn(helper, EntityType.IRON_GOLEM, new BlockPos(1, 2, dummyZ));
+        mob.setNoAi(true);
+        dummy.setNoAi(true);
+        dummyOut[0] = dummy;
+        DUMMY_ATTACKER.put(dummy, mob);
+        return mob;
+    }
+
+    /** Which mob each wind-up dummy belongs to, so damage from neighbouring tests is ignored. */
+    private static final java.util.Map<net.minecraft.world.entity.Entity, net.minecraft.world.entity.Entity> DUMMY_ATTACKER =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /**
+     * True while the dummy hasn't been hurt by its own attacker (other tests' stray bolts don't
+     * count).
+     */
+    private static boolean untouchedByAttacker(net.minecraft.world.entity.animal.IronGolem dummy,
+            float full) {
+        if (dummy.getHealth() == full) {
+            return true;
+        }
+        var attacker = DUMMY_ATTACKER.get(dummy);
+        return attacker != null && dummy.getLastHurtByMob() != attacker;
+    }
+
+    /**
+     * The golem is untouched until the wind-up is over, then it is hurt (`flight` ticks later at
+     * most).
+     */
+    private static void assertHurtOnlyAfterWindUp(GameTestHelper helper,
+            net.minecraft.world.entity.animal.IronGolem dummy, int windUp, int flight,
+            String what) {
+        float full = dummy.getHealth();
+        helper.runAfterDelay(1, () -> helper.assertTrue(untouchedByAttacker(dummy, full),
+                what + " hurt the target on the first tick, with no wind-up"));
+        helper.runAfterDelay(windUp - 3, () -> helper.assertTrue(untouchedByAttacker(dummy, full),
+                what + " hurt the target before the wind-up finished"));
+        helper.runAfterDelay(windUp + flight, () -> {
+            helper.assertTrue(dummy.getHealth() < full, what + " never landed after the wind-up");
+            finish(helper);
+        });
+    }
+
+    public static void kraabAttacksOnlyAfterWindUp(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        CrabEntity crab = mobAndDummy(helper, EntityTypesInit.CRAB_ENTITY.get(), 3, dummyBox);
+        var dummy = dummyBox[0];
+        helper.assertTrue(crab.startClaw(dummy), "the Kraab did not start a claw swing");
+        helper.assertTrue(crab.getAttackKind() == CrabEntity.AttackKind.CLAW,
+                "the claw swing is not the current attack");
+        helper.assertFalse(crab.startClaw(dummy), "the Kraab started a second swing mid-attack");
+        assertHurtOnlyAfterWindUp(helper, dummy, CrabEntity.AttackKind.CLAW.windUpTicks, 4,
+                "the claw swing");
+    }
+
+    public static void kraabBoltLeavesOnlyAfterWindUp(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        CrabEntity crab = mobAndDummy(helper, EntityTypesInit.CRAB_ENTITY.get(), 4, dummyBox);
+        var dummy = dummyBox[0];
+        crab.performRangedAttack(dummy, 1.0F);
+        helper.assertTrue(crab.getAttackKind() == CrabEntity.AttackKind.SHOOT,
+                "the ranged attack did not start a shot");
+        // the bolt leaves after the wind-up and then needs a few ticks to cross the arena
+        assertHurtOnlyAfterWindUp(helper, dummy, CrabEntity.AttackKind.SHOOT.windUpTicks, 6,
+                "the bolt");
+    }
+
+    public static void droneStrikesOnlyAfterWindUp(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        VilgaxDroneEntity drone =
+                mobAndDummy(helper, EntityTypesInit.VILGAX_DRONE_ENTITY.get(), 2, dummyBox);
+        var dummy = dummyBox[0];
+        helper.assertTrue(drone.startStrike(dummy), "the drone did not start a strike");
+        helper.assertTrue(drone.getAttackKind() == VilgaxDroneEntity.AttackKind.STRIKE,
+                "the strike is not the current attack");
+        helper.assertFalse(drone.startStrike(dummy),
+                "the drone started a second strike mid-attack");
+        assertHurtOnlyAfterWindUp(helper, dummy, VilgaxDroneEntity.AttackKind.STRIKE.windUpTicks, 4,
+                "the strike");
+    }
+
+    public static void zsSkayrBoltLeavesOnlyAfterWindUp(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        ZsSkayrEntity skayr =
+                mobAndDummy(helper, EntityTypesInit.ZS_SKAYR_ENTITY.get(), 3, dummyBox);
+        var dummy = dummyBox[0];
+        helper.assertTrue(skayr.startShadowBolt(dummy), "Zs'Skayr did not start a shadow bolt");
+        helper.assertTrue(skayr.getAttackKind() == ZsSkayrEntity.AttackKind.BOLT,
+                "the shadow bolt is not the current attack");
+        helper.assertFalse(skayr.startShadowBolt(dummy),
+                "Zs'Skayr started a second bolt mid-attack");
+        assertHurtOnlyAfterWindUp(helper, dummy, ZsSkayrEntity.AttackKind.BOLT.windUpTicks, 6,
+                "the shadow bolt");
+    }
+
+    // ------------------------------------------------------------------ Techadon (#135)
+
+    public static void techadonHasAttributes(GameTestHelper helper) {
+        var robot = helper.spawn(EntityTypesInit.TECHADON.get(), new BlockPos(1, 2, 1));
+        helper.assertTrue(robot.getMaxHealth() == 120.0F, "Techadon should have 120 health");
+        helper.assertTrue(robot.getAttributeValue(Attributes.ARMOR) == 10.0,
+                "Techadon should have 10 armour");
+        helper.assertTrue(robot.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) >= 0.8,
+                "Techadon should barely be knocked back");
+        helper.assertTrue(
+                Math.abs(robot.getAttributeValue(Attributes.MOVEMENT_SPEED) - 0.2) < 1.0E-6,
+                "Techadon should walk slowly, at 0.2");
+        helper.assertTrue(
+                Math.abs(robot.getBbWidth() - 1.4F) < 1.0E-4
+                        && Math.abs(robot.getBbHeight() - 3.2F) < 1.0E-4,
+                "Techadon should be 1.4 wide and 3.2 tall");
+        helper.succeed();
+    }
+
+    public static void techadonCannonFiresOnlyAfterWindUp(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        var robot = mobAndDummy(helper, EntityTypesInit.TECHADON.get(), 5, dummyBox);
+        var dummy = dummyBox[0];
+        helper.assertTrue(robot.startCannon(dummy), "Techadon did not start its cannon");
+        helper.assertTrue(robot.getAttackKind() == TechadonEntity.AttackKind.CANNON,
+                "the cannon is not the current attack");
+        helper.assertFalse(robot.startCannon(dummy), "Techadon started a second shot mid-attack");
+        helper.assertFalse(robot.startStomp(dummy), "Techadon stomped mid-cannon");
+        int windUp = TechadonEntity.AttackKind.CANNON.windUpTicks;
+        helper.runAfterDelay(windUp - 2,
+                () -> helper.assertTrue(helper.getLevel()
+                    .getEntitiesOfClass(CrabBoltEntity.class, robot.getBoundingBox().inflate(16.0),
+                            bolt -> bolt.getOwner() == robot)
+                    .isEmpty(), "a bolt left the cannon before the wind-up finished"));
+        assertHurtOnlyAfterWindUp(helper, dummy, windUp, 8, "the cannon bolt");
+    }
+
+    public static void techadonStompHurtsOnlyAfterWindUp(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        var robot = mobAndDummy(helper, EntityTypesInit.TECHADON.get(), 3, dummyBox);
+        var dummy = dummyBox[0];
+        helper.assertTrue(robot.startStomp(dummy), "Techadon did not start a stomp");
+        helper.assertTrue(robot.getAttackKind() == TechadonEntity.AttackKind.STOMP,
+                "the stomp is not the current attack");
+        helper.assertFalse(robot.startStomp(dummy), "Techadon started a second stomp mid-attack");
+        helper.assertFalse(robot.startCannon(dummy), "Techadon fired mid-stomp");
+        assertHurtOnlyAfterWindUp(helper, dummy, TechadonEntity.AttackKind.STOMP.windUpTicks, 2,
+                "the stomp");
+    }
+
+    public static void techadonLootAlwaysDropsCore(GameTestHelper helper) {
+        var robot = helper.spawn(EntityTypesInit.TECHADON.get(), new BlockPos(1, 2, 1));
+        LootTable table = entityLootTable(helper, "entities/techadon");
+        helper.assertTrue(table != null, "Missing entity loot table: entities/techadon");
+        LootParams params = new LootParams.Builder(helper.getLevel())
+            .withParameter(LootContextParams.THIS_ENTITY, robot)
+            .withParameter(LootContextParams.ORIGIN, robot.position())
+            .withParameter(LootContextParams.DAMAGE_SOURCE, robot.damageSources().generic())
+            .create(LootContextParamSets.ENTITY);
+        boolean taydenite = false;
+        for (long seed = 0; seed < 200; seed++) {
+            var drops = table.getRandomItems(params, seed);
+            helper.assertTrue(drops.stream().anyMatch(s -> s.is(ItemInit.TECHADON_CORE.get())),
+                    "Techadon did not drop a Techadon Core (seed " + seed + ")");
+            int iron = drops.stream()
+                .filter(s -> s.is(Items.IRON_INGOT))
+                .mapToInt(ItemStack::getCount)
+                .sum();
+            helper.assertTrue(iron >= 1 && iron <= 3,
+                    "Techadon dropped " + iron + " iron ingots, expected 1 to 3");
+            taydenite |= drops.stream().anyMatch(s -> s.is(ItemInit.TAYDENITE.get()));
+        }
+        helper.assertTrue(taydenite, "Techadon never dropped Taydenite in 200 kills");
+        helper.succeed();
+    }
+
+    public static void techadonSpawnRulesAreRegistered(GameTestHelper helper) {
+        var type = EntityTypesInit.TECHADON.get();
+        helper.assertTrue(
+                net.minecraft.world.entity.SpawnPlacements.getPlacementType(
+                        type) == net.minecraft.world.entity.SpawnPlacements.Type.ON_GROUND,
+                "Techadon has no on-ground spawn placement on this loader");
+        helper.assertTrue(net.minecraft.world.entity.SpawnPlacements.getHeightmapType(
+                type) == net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                "the Techadon spawn placement uses the wrong heightmap");
+        var biomes = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        var keys = new java.util.ArrayList<>(
+                io.github.realyusufismail.bentenmod.entity.TechadonSpawns.BIOMES);
+        keys.add(net.minecraft.resources.ResourceKey.create(Registries.BIOME,
+                BenTenMod.getModIdAndName("null_void")));
+        for (var key : keys) {
+            var entry = biomes.getOrThrow(key)
+                .getMobSettings()
+                .getMobs(net.minecraft.world.entity.MobCategory.MONSTER)
+                .unwrap()
+                .stream()
+                .filter(data -> data.type == type)
+                .findFirst();
+            helper.assertTrue(entry.isPresent(),
+                    "Techadon is missing from the spawns of " + key.location());
+            entry.ifPresent(data -> helper.assertTrue(
+                    data.getWeight().asInt() == 1 && data.minCount == 1 && data.maxCount == 1,
+                    "Techadon should be a weight 1 single spawn in " + key.location()));
+        }
+        helper.assertFalse(biomes.getOrThrow(net.minecraft.world.level.biome.Biomes.PLAINS)
+            .getMobSettings()
+            .getMobs(net.minecraft.world.entity.MobCategory.MONSTER)
+            .unwrap()
+            .stream()
+            .anyMatch(data -> data.type == type), "Techadon should not spawn in plains");
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------ Animo's mutants (#135)
+
+    public static void mutantFrogHasAttributes(GameTestHelper helper) {
+        var frog = helper.spawn(EntityTypesInit.MUTANT_FROG.get(), new BlockPos(1, 2, 1));
+        helper.assertTrue(frog instanceof net.minecraft.world.entity.monster.Monster,
+                "the mutant frog should be a hostile monster");
+        helper.assertTrue(frog.getMaxHealth() == 24.0F, "the mutant frog should have 24 health");
+        helper.assertTrue(frog.getAttributeValue(Attributes.ATTACK_DAMAGE) == 6.0,
+                "the mutant frog's leap should hit for 6");
+        helper.assertTrue(
+                Math.abs(frog.getAttributeValue(Attributes.MOVEMENT_SPEED) - 0.24) < 1.0E-6,
+                "the mutant frog should move at 0.24");
+        helper.assertTrue(
+                Math.abs(frog.getBbWidth() - 1.2F) < 1.0E-4
+                        && Math.abs(frog.getBbHeight() - 1.0F) < 1.0E-4,
+                "the mutant frog should be 1.2 wide and 1.0 tall");
+        helper.succeed();
+    }
+
+    public static void mutantFrogLeapHurtsOnlyAfterWindUp(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        // the dummy is 4 blocks away: inside the 3 to 8 block leap range
+        var frog = mobAndDummy(helper, EntityTypesInit.MUTANT_FROG.get(), 5, dummyBox);
+        var dummy = dummyBox[0];
+        // a noAI mob never moves, so the pounce would go nowhere: the frog keeps its AI here
+        frog.setNoAi(false);
+        helper.assertTrue(frog.startLeap(dummy), "the frog did not start a leap");
+        helper.assertTrue(frog.getAttackKind() == MutantFrogEntity.AttackKind.LEAP,
+                "the leap is not the current attack");
+        helper.assertFalse(frog.startLeap(dummy), "the frog started a second leap mid-attack");
+        helper.assertFalse(frog.startTongue(dummy), "the frog used its tongue mid-leap");
+        // the pounce leaves after the wind-up, then it needs its flight to land next to the dummy
+        assertHurtOnlyAfterWindUp(helper, dummy, MutantFrogEntity.AttackKind.LEAP.windUpTicks, 20,
+                "the leap");
+    }
+
+    public static void mutantFrogTongueHurtsOnlyAfterWindUp(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        // the dummy is 3 blocks away: inside the tongue's 5 block reach
+        var frog = mobAndDummy(helper, EntityTypesInit.MUTANT_FROG.get(), 4, dummyBox);
+        var dummy = dummyBox[0];
+        double startZ = dummy.getZ();
+        helper.assertTrue(frog.startTongue(dummy), "the frog did not start its tongue");
+        helper.assertTrue(frog.getAttackKind() == MutantFrogEntity.AttackKind.TONGUE,
+                "the tongue is not the current attack");
+        helper.assertFalse(frog.startTongue(dummy), "the frog started a second tongue mid-attack");
+        helper.assertFalse(frog.startLeap(dummy), "the frog leapt mid-tongue");
+        int windUp = MutantFrogEntity.AttackKind.TONGUE.windUpTicks;
+        helper.runAfterDelay(windUp + 2,
+                () -> helper.assertTrue(
+                        dummy.getZ() < startZ - 0.01 || dummy.getDeltaMovement().z < -0.01,
+                        "the tongue did not pull the target toward the frog"));
+        assertHurtOnlyAfterWindUp(helper, dummy, windUp, 2, "the tongue");
+    }
+
+    public static void mutantFrogLootDrops(GameTestHelper helper) {
+        var frog = helper.spawn(EntityTypesInit.MUTANT_FROG.get(), new BlockPos(1, 2, 1));
+        assertLootExists(helper, "entities/mutant_frog", frog, Items.SLIME_BALL, 100);
+        assertLootExists(helper, "entities/mutant_frog", frog, ItemInit.ANIMO_MUTAGEN.get(), 3000);
+        helper.assertTrue(mutagenDrops(helper, "entities/mutant_frog", frog, 2000) < 400,
+                "the mutant frog drops the mutagen too often (it should be rare)");
+        helper.succeed();
+    }
+
+    public static void mutantFrogSpawnRulesAreRegistered(GameTestHelper helper) {
+        assertMutantSpawns(helper, EntityTypesInit.MUTANT_FROG.get(),
+                io.github.realyusufismail.bentenmod.entity.MutantFrogSpawns.BIOMES, 5, 1, 2,
+                java.util.List.of(net.minecraft.world.level.biome.Biomes.PLAINS,
+                        net.minecraft.world.level.biome.Biomes.DESERT));
+        helper.succeed();
+    }
+
+    /**
+     * Every registered item has its own place in the creative tab, and the Omnitrix comes first.
+     */
+    public static void creativeTabListsEveryItemOnce(GameTestHelper helper) {
+        var sorted = BenTenModItemGroup.sortedItems();
+        helper.assertTrue(sorted.get(0) == ItemInit.OMNITRIX_WATCH.get(),
+                "the Omnitrix is not the first item in the creative tab");
+        helper.assertTrue(new java.util.HashSet<>(sorted).size() == sorted.size(),
+                "an item is listed twice in the creative tab order");
+        var unsorted = ItemInit.ITEMS.getEntries()
+            .stream()
+            .filter(item -> !sorted.contains(item.get().asItem()))
+            .map(item -> item.getId().getPath())
+            .toList();
+        helper.assertTrue(unsorted.isEmpty(),
+                "items with no place in the creative tab order: " + unsorted);
+        helper.succeed();
+    }
+
+    public static void sixsixHasAttributes(GameTestHelper helper) {
+        var hunter = helper.spawn(EntityTypesInit.SIXSIX.get(), new BlockPos(1, 3, 1));
+        helper.assertTrue(hunter.getMaxHealth() == 90.0F, "SixSix should have 90 health");
+        helper.assertTrue(hunter.getAttributeValue(Attributes.ARMOR) == 8.0,
+                "SixSix should have 8 armour");
+        helper.assertTrue(hunter.isNoGravity(), "SixSix should hover");
+        helper.succeed();
+    }
+
+    public static void sixsixBladesHurtOnlyAfterWindUp(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        var hunter = mobAndDummy(helper, EntityTypesInit.SIXSIX.get(), 3, dummyBox);
+        var dummy = dummyBox[0];
+        helper.assertTrue(hunter.startBlades(dummy), "SixSix did not start a dive");
+        helper.assertTrue(hunter.getAttackKind() == SixSixEntity.AttackKind.BLADES,
+                "the dive is not the current attack");
+        helper.assertFalse(hunter.startMissiles(dummy), "SixSix fired mid-dive");
+        assertHurtOnlyAfterWindUp(helper, dummy, SixSixEntity.AttackKind.BLADES.windUpTicks, 2,
+                "the blade dive");
+    }
+
+    public static void sixsixMissilesFlyOnlyAfterWindUp(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        var hunter = mobAndDummy(helper, EntityTypesInit.SIXSIX.get(), 6, dummyBox);
+        var dummy = dummyBox[0];
+        var fired = new java.util.HashSet<Integer>();
+        helper.assertTrue(hunter.startMissiles(dummy), "SixSix did not start a volley");
+        helper.assertFalse(hunter.startBlades(dummy), "SixSix dived mid-volley");
+        helper.onEachTick(() -> helper.getLevel()
+            .getEntitiesOfClass(SixSixMissileEntity.class, hunter.getBoundingBox().inflate(16.0),
+                    missile -> missile.getOwner() == hunter)
+            .forEach(missile -> fired.add(missile.getId())));
+        int windUp = SixSixEntity.AttackKind.MISSILES.windUpTicks;
+        helper.runAfterDelay(windUp - 2, () -> helper.assertTrue(fired.isEmpty(),
+                "a missile left the rack before the wind-up finished"));
+        helper.runAfterDelay(windUp + 10, () -> helper.assertTrue(fired.size() == 6,
+                "SixSix fired " + fired.size() + " missiles, expected 6"));
+        assertHurtOnlyAfterWindUp(helper, dummy, windUp, 16, "the missile volley");
+    }
+
+    /** Blocks per tick of a sprinting player, whom SixSix has to be able to catch. */
+    private static final double SPRINT_SPEED = 0.28;
+
+    /**
+     * With his own brain on: he takes off, keeps above the target and picks an attack himself. His
+     * turns and attacks are random, so he gets 240 ticks.
+     */
+    public static void sixsixCirclesThenAttacks(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        var hunter = mobAndDummy(helper, EntityTypesInit.SIXSIX.get(), 5, dummyBox);
+        var dummy = dummyBox[0];
+        var start = hunter.position();
+        double[] travelled = {0.0, 0.0, 0.0};
+        hunter.setNoAi(false);
+        hunter.setTarget(dummy);
+        helper.onEachTick(() -> {
+            travelled[0] = Math.max(travelled[0], hunter.position().distanceTo(start));
+            travelled[1] = Math.max(travelled[1], hunter.getY() - dummy.getY());
+            if (!hunter.isAttacking()) {
+                travelled[2] =
+                        Math.max(travelled[2], hunter.getDeltaMovement().horizontalDistance());
+            }
+            if (hunter.isAttacking() && travelled[0] > 2.0 && travelled[1] > 1.5
+                    && travelled[2] > SPRINT_SPEED) {
+                finish(helper); // before a missile can reach a neighbouring test
+            }
+        });
+        helper.runAfterDelay(235,
+                () -> helper
+                    .fail("SixSix never flew and attacked: moved " + travelled[0] + " blocks, "
+                            + travelled[1] + " above the target, top speed " + travelled[2]));
+    }
+
+    public static void sixsixLootAlwaysDropsBlade(GameTestHelper helper) {
+        var hunter = helper.spawn(EntityTypesInit.SIXSIX.get(), new BlockPos(1, 3, 1));
+        LootTable table = entityLootTable(helper, "entities/sixsix");
+        LootParams params = new LootParams.Builder(helper.getLevel())
+            .withParameter(LootContextParams.THIS_ENTITY, hunter)
+            .withParameter(LootContextParams.ORIGIN, hunter.position())
+            .withParameter(LootContextParams.DAMAGE_SOURCE, hunter.damageSources().generic())
+            .create(LootContextParamSets.ENTITY);
+        for (long seed = 0; seed < 100; seed++) {
+            helper.assertTrue(
+                    table.getRandomItems(params, seed)
+                        .stream()
+                        .anyMatch(s -> s.is(ItemInit.SIXSIX_WRIST_BLADE.get())),
+                    "SixSix did not drop a wrist blade (seed " + seed + ")");
+        }
+        helper.succeed();
+    }
+
+    /** Only a player who wears the watch is hunted, and the date survives a save. */
+    public static void sixsixHuntsOnlyOmnitrixWearers(GameTestHelper helper, ServerPlayer player) {
+        OmnitrixSavedData data = OmnitrixSavedData.get(player.serverLevel());
+        BountyHunt.tick(player);
+        helper.assertTrue(data.bountyHuntAt(player.getUUID()) < 0,
+                "a player without the Omnitrix was put on SixSix's list");
+        helper.assertTrue(data.getOrCreate(player).equip(), "could not equip the Omnitrix");
+        BountyHunt.tick(player);
+        long now = player.serverLevel().getServer().overworld().getGameTime();
+        long huntAt = data.bountyHuntAt(player.getUUID());
+        helper.assertTrue(
+                huntAt >= now + BountyHunt.FIRST_HUNT_MIN
+                        && huntAt <= now + BountyHunt.FIRST_HUNT_MAX,
+                "the first hunt is not one or two days away");
+        BountyHunt.tick(player);
+        helper.assertTrue(data.bountyHuntAt(player.getUUID()) == huntAt,
+                "the hunt was rescheduled before it was due");
+        helper.assertTrue(OmnitrixSavedData.load(data.save(new CompoundTag()))
+            .bountyHuntAt(player.getUUID()) == huntAt, "the hunt was lost in a save");
+        helper.succeed();
+    }
+
+    public static void sixsixFliesInAboveHisMark(GameTestHelper helper, ServerPlayer player) {
+        var level = helper.getLevel();
+        player.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 2.0, 1.5)));
+        SixSixEntity hunter = BountyHunt.spawnNear(player, level);
+        helper.assertTrue(hunter != null, "SixSix found no way in");
+        boolean hunting = hunter.getTarget() == player;
+        double away = hunter.position().subtract(player.position()).horizontalDistance();
+        double up = hunter.getY() - player.getY();
+        hunter.discard();
+        helper.assertTrue(hunting, "SixSix arrived without the player as his target");
+        helper.assertTrue(away >= 23.0 && away <= 37.0, "SixSix arrived " + away + " blocks away");
+        helper.assertTrue(up >= 9.0, "SixSix arrived only " + up + " blocks up");
+        helper.succeed();
+    }
+
+    public static void mutantBatHasAttributes(GameTestHelper helper) {
+        var bat = helper.spawn(EntityTypesInit.MUTANT_BAT.get(), new BlockPos(1, 4, 1));
+        helper.assertTrue(bat instanceof net.minecraft.world.entity.monster.Monster,
+                "the mutant bat should be a hostile monster");
+        helper.assertTrue(bat.getMaxHealth() == 16.0F, "the mutant bat should have 16 health");
+        helper.assertTrue(bat.getAttributeValue(Attributes.ATTACK_DAMAGE) == 5.0,
+                "the mutant bat's swoop should hit for 5");
+        helper.assertTrue(bat.getAttribute(Attributes.FLYING_SPEED) != null,
+                "the mutant bat has no flying_speed attribute");
+        helper.assertTrue(bat.isNoGravity(), "the mutant bat should fly, not fall");
+        helper.assertTrue(
+                Math.abs(bat.getBbWidth() - 1.0F) < 1.0E-4
+                        && Math.abs(bat.getBbHeight() - 0.9F) < 1.0E-4,
+                "the mutant bat should be 1.0 wide and 0.9 tall");
+        helper.succeed();
+    }
+
+    public static void mutantBatSwoopHurtsOnlyAfterWindUp(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        var bat = mobAndDummy(helper, EntityTypesInit.MUTANT_BAT.get(), 3, dummyBox);
+        var dummy = dummyBox[0];
+        helper.assertTrue(bat.startSwoop(dummy), "the bat did not start a swoop");
+        helper.assertTrue(bat.getAttackKind() == MutantBatEntity.AttackKind.SWOOP,
+                "the swoop is not the current attack");
+        helper.assertFalse(bat.startSwoop(dummy), "the bat started a second swoop mid-attack");
+        helper.assertFalse(bat.startScreech(), "the bat screeched mid-swoop");
+        assertHurtOnlyAfterWindUp(helper, dummy, MutantBatEntity.AttackKind.SWOOP.windUpTicks, 6,
+                "the swoop");
+    }
+
+    public static void mutantBatScreechSlowsOnlyAfterWindUp(GameTestHelper helper) {
+        prepareArena(helper, -1, -1, 3, 10, 4);
+        var bat = spawn(helper, EntityTypesInit.MUTANT_BAT.get(), new BlockPos(1, 2, 1));
+        bat.setNoAi(true);
+        var near = mockPlayerAt(helper, new Vec3(1.5, 2.0, 3.5));
+        var far = mockPlayerAt(helper, new Vec3(1.5, 2.0, 9.5));
+        helper.assertTrue(bat.startScreech(), "the bat did not start a screech");
+        helper.assertTrue(bat.getAttackKind() == MutantBatEntity.AttackKind.SCREECH,
+                "the screech is not the current attack");
+        helper.assertFalse(bat.startScreech(), "the bat started a second screech mid-attack");
+        int windUp = MutantBatEntity.AttackKind.SCREECH.windUpTicks;
+        helper.runAfterDelay(1,
+                () -> helper.assertFalse(near.hasEffect(MobEffects.MOVEMENT_SLOWDOWN),
+                        "the screech slowed a player on the first tick, with no wind-up"));
+        helper.runAfterDelay(windUp - 3,
+                () -> helper.assertFalse(near.hasEffect(MobEffects.MOVEMENT_SLOWDOWN),
+                        "the screech slowed a player before the wind-up finished"));
+        helper.runAfterDelay(windUp + 2, () -> {
+            helper.assertTrue(near.hasEffect(MobEffects.MOVEMENT_SLOWDOWN),
+                    "the screech did not slow a player within 6 blocks");
+            helper.assertTrue(near.getEffect(MobEffects.MOVEMENT_SLOWDOWN).getAmplifier() == 0,
+                    "the screech should apply Slowness I");
+            helper.assertTrue(near.getEffect(MobEffects.MOVEMENT_SLOWDOWN).getDuration() > 40,
+                    "the screech should slow for about 3 seconds");
+            helper.assertFalse(far.hasEffect(MobEffects.MOVEMENT_SLOWDOWN),
+                    "the screech slowed a player 8 blocks away");
+            finish(helper);
+        });
+    }
+
+    public static void mutantBatLootDrops(GameTestHelper helper) {
+        var bat = helper.spawn(EntityTypesInit.MUTANT_BAT.get(), new BlockPos(1, 4, 1));
+        assertLootExists(helper, "entities/mutant_bat", bat, Items.LEATHER, 100);
+        assertLootExists(helper, "entities/mutant_bat", bat, ItemInit.ANIMO_MUTAGEN.get(), 3000);
+        helper.assertTrue(mutagenDrops(helper, "entities/mutant_bat", bat, 2000) < 400,
+                "the mutant bat drops the mutagen too often (it should be rare)");
+        helper.succeed();
+    }
+
+    public static void mutantBatSpawnRulesAreRegistered(GameTestHelper helper) {
+        assertMutantSpawns(helper, EntityTypesInit.MUTANT_BAT.get(),
+                java.util.List.of(Biomes.DARK_FOREST, Biomes.PLAINS, Biomes.DESERT,
+                        Biomes.STONY_PEAKS, Biomes.LUSH_CAVES, Biomes.DRIPSTONE_CAVES),
+                4, 1, 3, java.util.List.of(Biomes.NETHER_WASTES, Biomes.THE_END));
+        var biomes = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        var plains = biomes.getHolderOrThrow(Biomes.PLAINS);
+        int cave = MutantBatSpawns.CAVE_DEPTH;
+        helper.assertTrue(MutantBatSpawns.livesAt(plains, cave), "no bats in caves under plains");
+        helper.assertFalse(MutantBatSpawns.livesAt(plains, 0), "bats on the surface of plains");
+        helper.assertTrue(MutantBatSpawns.livesAt(biomes.getHolderOrThrow(Biomes.DARK_FOREST), 0),
+                "no bats on the surface of dark forests");
+        for (var avoided : java.util.List.of(Biomes.DEEP_DARK, Biomes.MUSHROOM_FIELDS)) {
+            helper.assertFalse(MutantBatSpawns.livesAt(biomes.getHolderOrThrow(avoided), 5 * cave),
+                    "bats in " + avoided.location());
+        }
+        helper.succeed();
+    }
+
+    /** How many of `kills` loot rolls include the Animo Mutagen. */
+    private static int mutagenDrops(GameTestHelper helper, String path,
+            net.minecraft.world.entity.Mob mob, int kills) {
+        LootTable table = entityLootTable(helper, path);
+        LootParams params = new LootParams.Builder(helper.getLevel())
+            .withParameter(LootContextParams.THIS_ENTITY, mob)
+            .withParameter(LootContextParams.ORIGIN, mob.position())
+            .withParameter(LootContextParams.DAMAGE_SOURCE, mob.damageSources().generic())
+            .create(LootContextParamSets.ENTITY);
+        int count = 0;
+        for (long seed = 0; seed < kills; seed++) {
+            if (table.getRandomItems(params, seed)
+                .stream()
+                .anyMatch(stack -> stack.is(ItemInit.ANIMO_MUTAGEN.get()))) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /**
+     * The mob has an on-ground placement, is in the spawn list of each given biome with the given
+     * weight and group size, and is missing from the `absent` biomes.
+     */
+    private static <T extends net.minecraft.world.entity.Mob> void assertMutantSpawns(
+            GameTestHelper helper, EntityType<T> type,
+            java.util.List<net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome>> present,
+            int weight, int min, int max,
+            java.util.List<net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome>> absent) {
+        helper.assertTrue(
+                net.minecraft.world.entity.SpawnPlacements.getPlacementType(
+                        type) == net.minecraft.world.entity.SpawnPlacements.Type.ON_GROUND,
+                type.getDescriptionId() + " has no on-ground spawn placement on this loader");
+        helper.assertTrue(net.minecraft.world.entity.SpawnPlacements.getHeightmapType(
+                type) == net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                type.getDescriptionId() + " spawn placement uses the wrong heightmap");
+        var biomes = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        for (var key : present) {
+            var entry = biomes.getOrThrow(key)
+                .getMobSettings()
+                .getMobs(net.minecraft.world.entity.MobCategory.MONSTER)
+                .unwrap()
+                .stream()
+                .filter(data -> data.type == type)
+                .findFirst();
+            helper.assertTrue(entry.isPresent(),
+                    type.getDescriptionId() + " is missing from the spawns of " + key.location());
+            entry.ifPresent(data -> helper.assertTrue(
+                    data.getWeight().asInt() == weight && data.minCount == min
+                            && data.maxCount == max,
+                    "wrong spawn weight or group size for " + type.getDescriptionId() + " in "
+                            + key.location()));
+        }
+        for (var key : absent) {
+            helper.assertTrue(
+                    biomes.getOrThrow(key)
+                        .getMobSettings()
+                        .getMobs(net.minecraft.world.entity.MobCategory.MONSTER)
+                        .unwrap()
+                        .stream()
+                        .noneMatch(data -> data.type == type),
+                    type.getDescriptionId() + " should not spawn in " + key.location());
+        }
+    }
+
+    /**
+     * A mock player standing at the given spot of the test, added to the level and cleaned up by
+     * finish.
+     */
+    private static net.minecraft.world.entity.player.Player mockPlayerAt(GameTestHelper helper,
+            Vec3 relative) {
+        var player = helper.makeMockPlayer();
+        Vec3 spot = helper.absoluteVec(relative);
+        player.moveTo(spot.x, spot.y, spot.z, 0.0F, 0.0F);
+        helper.getLevel().addFreshEntity(player);
+        SPAWNED.computeIfAbsent(helper, h -> new java.util.ArrayList<>()).add(player);
+        return player;
+    }
+
+    // ------------------------------------------------------------------ Forever Knight (#135)
+
+    public static void foreverKnightHasAttributes(GameTestHelper helper) {
+        var knight = helper.spawn(EntityTypesInit.FOREVER_KNIGHT.get(), new BlockPos(1, 2, 1));
+        helper.assertTrue(knight instanceof net.minecraft.world.entity.monster.Monster,
+                "the Forever Knight should be a hostile monster");
+        helper.assertTrue(knight.getMaxHealth() == 30.0F, "Forever Knight should have 30 health");
+        helper.assertTrue(knight.getAttributeValue(Attributes.ARMOR) == 4.0,
+                "Forever Knight should have 4 armour");
+        helper.assertTrue(
+                Math.abs(knight.getAttributeValue(Attributes.MOVEMENT_SPEED) - 0.23) < 1.0E-6,
+                "Forever Knight should walk at zombie speed");
+        helper.assertTrue(knight.getAttributeValue(Attributes.ATTACK_DAMAGE) == 6.0,
+                "Forever Knight should slash for 6");
+        helper.succeed();
+    }
+
+    public static void foreverKnightSlashesOnlyAfterWindUp(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        // 2 blocks apart sat right at the strike's reach (about 2.13 blocks), so any drift made
+        // the slash miss; 1 block keeps the target well inside it.
+        var knight = mobAndDummy(helper, EntityTypesInit.FOREVER_KNIGHT.get(), 2, dummyBox);
+        var dummy = dummyBox[0];
+        helper.assertTrue(knight.startSlash(dummy), "the knight did not start a slash");
+        helper.assertTrue(knight.getAttackKind() == ForeverKnightEntity.AttackKind.SLASH,
+                "the slash is not the current attack");
+        helper.assertFalse(knight.startSlash(dummy),
+                "the knight started a second slash mid-attack");
+        helper.assertFalse(knight.startBlock(), "the knight raised its shield mid-slash");
+        assertHurtOnlyAfterWindUp(helper, dummy, ForeverKnightEntity.AttackKind.SLASH.windUpTicks,
+                4, "the slash");
+    }
+
+    public static void foreverKnightBlockCutsFrontalDamage(GameTestHelper helper) {
+        prepareArena(helper, -1, -1, 8, 5, 4);
+        var frontBlocker =
+                spawn(helper, EntityTypesInit.FOREVER_KNIGHT.get(), new BlockPos(1, 2, 1));
+        var free = spawn(helper, EntityTypesInit.FOREVER_KNIGHT.get(), new BlockPos(4, 2, 1));
+        var rearBlocker =
+                spawn(helper, EntityTypesInit.FOREVER_KNIGHT.get(), new BlockPos(7, 2, 1));
+        var frontGolem = spawn(helper, EntityType.IRON_GOLEM, new BlockPos(1, 2, 3));
+        var freeGolem = spawn(helper, EntityType.IRON_GOLEM, new BlockPos(4, 2, 3));
+        var rearGolem = spawn(helper, EntityType.IRON_GOLEM, new BlockPos(7, 2, -1));
+        for (var mob : java.util.List.of(frontBlocker, free, rearBlocker, frontGolem, freeGolem,
+                rearGolem)) {
+            mob.setNoAi(true);
+        }
+        helper.assertTrue(frontBlocker.startBlock() && rearBlocker.startBlock(),
+                "the knights did not raise their shields");
+        helper.assertTrue(frontBlocker.isShieldUp() && !free.isShieldUp(),
+                "only the knights that started a block should be blocking");
+        helper.assertFalse(frontBlocker.startSlash(frontGolem),
+                "the knight slashed while its shield was up");
+        helper.runAfterDelay(2, () -> {
+            float full = free.getHealth();
+            free.hurt(free.damageSources().mobAttack(freeGolem), 10.0F);
+            frontBlocker.hurt(frontBlocker.damageSources().mobAttack(frontGolem), 10.0F);
+            rearBlocker.hurt(rearBlocker.damageSources().mobAttack(rearGolem), 10.0F);
+            float lostFree = full - free.getHealth();
+            float lostFront = frontBlocker.getMaxHealth() - frontBlocker.getHealth();
+            float lostRear = rearBlocker.getMaxHealth() - rearBlocker.getHealth();
+            helper.assertTrue(lostFree > 0.0F, "an unguarded knight took no damage");
+            helper.assertTrue(lostFront > 0.0F && lostFront < lostFree * 0.6F,
+                    "a raised shield should cut frontal damage by about 60%: lost " + lostFront
+                            + " against " + lostFree + " unguarded");
+            helper.assertTrue(Math.abs(lostRear - lostFree) < 0.01F,
+                    "a raised shield should not stop a hit from behind: lost " + lostRear
+                            + " against " + lostFree);
+        });
+        helper.runAfterDelay(ForeverKnightEntity.AttackKind.BLOCK.windUpTicks + 3, () -> {
+            helper.assertFalse(frontBlocker.isShieldUp(), "the shield stayed up past its 30 ticks");
+            finish(helper);
+        });
+    }
+
+    public static void foreverKnightLootDropsIron(GameTestHelper helper) {
+        var knight = helper.spawn(EntityTypesInit.FOREVER_KNIGHT.get(), new BlockPos(1, 2, 1));
+        assertLootExists(helper, "entities/forever_knight", knight, Items.IRON_NUGGET, 100);
+        assertLootExists(helper, "entities/forever_knight", knight, Items.IRON_INGOT, 200);
+        assertLootExists(helper, "entities/forever_knight", knight,
+                ItemInit.FOREVER_KNIGHT_SWORD.get(), 4000);
+        // the sword is rare (about 5%): far fewer than 15% of 2000 kills may drop one
+        LootTable table = entityLootTable(helper, "entities/forever_knight");
+        LootParams params = new LootParams.Builder(helper.getLevel())
+            .withParameter(LootContextParams.THIS_ENTITY, knight)
+            .withParameter(LootContextParams.ORIGIN, knight.position())
+            .withParameter(LootContextParams.DAMAGE_SOURCE, knight.damageSources().generic())
+            .create(LootContextParamSets.ENTITY);
+        int swords = 0;
+        for (long seed = 0; seed < 2000; seed++) {
+            if (table.getRandomItems(params, seed)
+                .stream()
+                .anyMatch(stack -> stack.is(ItemInit.FOREVER_KNIGHT_SWORD.get()))) {
+                swords++;
+            }
+        }
+        helper.assertTrue(swords > 0 && swords < 300,
+                "the Forever Knight sword dropped " + swords + " times in 2000 kills");
+        helper.succeed();
+    }
+
+    public static void foreverKnightSpawnRulesAreRegistered(GameTestHelper helper) {
+        var type = EntityTypesInit.FOREVER_KNIGHT.get();
+        helper.assertTrue(
+                net.minecraft.world.entity.SpawnPlacements.getPlacementType(
+                        type) == net.minecraft.world.entity.SpawnPlacements.Type.ON_GROUND,
+                "the Forever Knight has no on-ground spawn placement on this loader");
+        helper.assertTrue(net.minecraft.world.entity.SpawnPlacements.getHeightmapType(
+                type) == net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                "the Forever Knight spawn placement uses the wrong heightmap");
+        var biomes = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        for (var key : io.github.realyusufismail.bentenmod.entity.ForeverKnightSpawns.BIOMES) {
+            var spawns = biomes.getOrThrow(key)
+                .getMobSettings()
+                .getMobs(net.minecraft.world.entity.MobCategory.MONSTER)
+                .unwrap();
+            var entry = spawns.stream().filter(data -> data.type == type).findFirst();
+            helper.assertTrue(entry.isPresent(),
+                    "Forever Knights are missing from the spawns of " + key.location());
+            entry.ifPresent(data -> helper.assertTrue(data.getWeight()
+                .asInt() == io.github.realyusufismail.bentenmod.entity.ForeverKnightSpawns.WEIGHT
+                    && data.minCount == 2 && data.maxCount == 3,
+                    "wrong Forever Knight spawn weight or group size in " + key.location()));
+        }
+        for (var key : java.util.List.of(net.minecraft.world.level.biome.Biomes.PLAINS,
+                net.minecraft.world.level.biome.Biomes.FOREST,
+                net.minecraft.world.level.biome.Biomes.BIRCH_FOREST,
+                net.minecraft.world.level.biome.Biomes.DARK_FOREST)) {
+            helper.assertTrue(
+                    biomes.getOrThrow(key)
+                        .getMobSettings()
+                        .getMobs(net.minecraft.world.entity.MobCategory.MONSTER)
+                        .unwrap()
+                        .stream()
+                        .anyMatch(data -> data.type == type),
+                    "Forever Knights should spawn in " + key.location());
+        }
+        var desert = biomes.getOrThrow(net.minecraft.world.level.biome.Biomes.DESERT);
+        helper.assertTrue(
+                desert.getMobSettings()
+                    .getMobs(net.minecraft.world.entity.MobCategory.MONSTER)
+                    .unwrap()
+                    .stream()
+                    .noneMatch(data -> data.type == type),
+                "Forever Knights should not spawn in deserts");
+        helper.succeed();
+    }
+
+    public static void prisonerSwingsOnlyAfterWindUp(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        NullVoidPrisonerEntity prisoner =
+                mobAndDummy(helper, EntityTypesInit.NULL_VOID_PRISONER.get(), 3, dummyBox);
+        var dummy = dummyBox[0];
+        helper.assertTrue(prisoner.startMelee(dummy), "the prisoner did not start a swing");
+        helper.assertTrue(prisoner.getAttackKind() == NullVoidPrisonerEntity.AttackKind.MELEE,
+                "the swing is not the current attack");
+        helper.assertFalse(prisoner.startMelee(dummy),
+                "the prisoner started a second swing mid-attack");
+        assertHurtOnlyAfterWindUp(helper, dummy,
+                NullVoidPrisonerEntity.AttackKind.MELEE.windUpTicks, 4, "the swing");
+    }
+
+    public static void wardenBatonLandsOnlyAfterWindUp(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        PrisonWardenEntity warden =
+                mobAndDummy(helper, EntityTypesInit.PRISON_WARDEN.get(), 3, dummyBox);
+        var dummy = dummyBox[0];
+        helper.assertTrue(warden.startMelee(dummy), "the warden did not start a baton swing");
+        helper.assertTrue(warden.getAttackKind() == PrisonWardenEntity.AttackKind.ATTACK,
+                "the baton swing is not the current attack");
+        helper.assertFalse(warden.startMelee(dummy),
+                "the warden started a second swing mid-attack");
+        assertHurtOnlyAfterWindUp(helper, dummy, PrisonWardenEntity.AttackKind.ATTACK.windUpTicks,
+                4, "the baton swing");
+    }
+
+    public static void wardenGuardsAppearOnlyAfterWindUp(GameTestHelper helper) {
+        prepareArena(helper, 1, 1, 7, 7, 4);
+        var warden = spawn(helper, EntityTypesInit.PRISON_WARDEN.get(), new BlockPos(4, 2, 4));
+        warden.setNoAi(true);
+        java.util.function.Supplier<java.util.List<NullVoidPrisonerEntity>> prisoners =
+                () -> helper.getLevel()
+                    .getEntitiesOfClass(NullVoidPrisonerEntity.class,
+                            warden.getBoundingBox().inflate(40.0));
+        helper.runAtTickTime(1, () -> {
+            var known = prisoners.get()
+                .stream()
+                .map(net.minecraft.world.entity.Entity::getUUID)
+                .collect(java.util.stream.Collectors.toSet());
+            if (!warden.startSummon(helper.getLevel())) {
+                // other tests' prisoners may already fill the warden's cap of four
+                helper.assertTrue(known.size() >= 4,
+                        "the warden would not start a summon although there is room");
+                finish(helper);
+                return;
+            }
+            helper.assertTrue(warden.getAttackKind() == PrisonWardenEntity.AttackKind.SUMMON,
+                    "the summon is not the current attack");
+            helper.runAfterDelay(1,
+                    () -> helper.assertTrue(
+                            prisoners.get().stream().allMatch(p -> known.contains(p.getUUID())),
+                            "guards appeared on the first tick, with no wind-up"));
+            int windUp = PrisonWardenEntity.AttackKind.SUMMON.windUpTicks;
+            helper.runAfterDelay(windUp - 3,
+                    () -> helper.assertTrue(
+                            prisoners.get().stream().allMatch(p -> known.contains(p.getUUID())),
+                            "guards appeared before the wind-up finished"));
+            helper.runAfterDelay(windUp + 3, () -> {
+                var fresh =
+                        prisoners.get().stream().filter(p -> !known.contains(p.getUUID())).toList();
+                helper.assertTrue(!fresh.isEmpty(), "no guards appeared after the wind-up");
+                fresh.forEach(net.minecraft.world.entity.Entity::discard);
+                finish(helper);
+            });
+        });
+    }
+
+    public static void lepidopterranSpitLeavesOnlyAfterWindUp(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        LepidopterranEntity bug =
+                mobAndDummy(helper, EntityTypesInit.LEPIDOPTERAN.get(), 5, dummyBox);
+        var dummy = dummyBox[0];
+        helper.assertTrue(bug.startSpit(dummy), "the lepidopterran did not start a spit");
+        helper.assertTrue(bug.getAttackKind() == LepidopterranEntity.AttackKind.SPIT,
+                "the spit is not the current attack");
+        helper.assertFalse(bug.startSpit(dummy),
+                "the lepidopterran started a second spit mid-attack");
+        // the spit leaves after the wind-up and then needs a few ticks to cross the arena
+        assertHurtOnlyAfterWindUp(helper, dummy, LepidopterranEntity.AttackKind.SPIT.windUpTicks, 8,
+                "the spit");
+    }
+
+    public static void guardianBeamPullsOnlyAfterWindUp(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        NullGuardianEntity guardian =
+                mobAndDummy(helper, EntityTypesInit.NULL_GUARDIAN.get(), 6, dummyBox);
+        var dummy = dummyBox[0];
+        helper.assertTrue(guardian.startBeam(dummy), "the guardian did not start its beam");
+        helper.assertTrue(guardian.getAttackKind() == NullGuardianEntity.AttackKind.BEAM,
+                "the beam is not the current attack");
+        helper.assertFalse(guardian.startBeam(dummy),
+                "the guardian started a second beam mid-attack");
+        // a noAI golem does not travel, so the pull shows up as motion toward the guardian (-Z)
+        helper.runAfterDelay(1, () -> helper.assertTrue(dummy.getDeltaMovement().z == 0.0,
+                "the beam pulled the target on the first tick, with no wind-up"));
+        int windUp = NullGuardianEntity.AttackKind.BEAM.windUpTicks;
+        helper.runAfterDelay(windUp - 3, () -> helper.assertTrue(dummy.getDeltaMovement().z == 0.0,
+                "the beam pulled the target before the wind-up finished"));
+        helper.runAfterDelay(windUp + 8, () -> {
+            helper.assertTrue(dummy.getDeltaMovement().z < -0.05,
+                    "the beam never pulled the target after the wind-up");
+            finish(helper);
+        });
+    }
+
+    public static void vilgaxMeleeCancelsWhenTargetLeavesReach(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        VilgaxEntity vilgax = vilgaxAndDummy(helper, dummyBox)[0];
+        var dummy = dummyBox[0];
+        float full = dummy.getHealth();
+        helper.assertTrue(vilgax.startMelee(dummy),
+                "Vilgax did not start a swing at a close target");
+        // the dummy is moved 12 blocks along +X, so that spot needs ground and air as well
+        prepareArena(helper, 12, 2, 14, 4, 4);
+        helper.runAfterDelay(3,
+                () -> dummy.setPos(dummy.getX() + 12.0, dummy.getY(), dummy.getZ()));
+        helper.runAfterDelay(VilgaxEntity.AttackKind.MELEE.windUpTicks + 6, () -> {
+            helper.assertTrue(untouchedByAttacker(dummy, full),
+                    "the swing hurt a target that had left reach");
+            helper.assertTrue(vilgax.isAttacking(),
+                    "a missed swing should still play out its recovery");
+            finish(helper);
+        });
+    }
+
+    public static void vilgaxSlamLandsAfterWindUp(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        VilgaxEntity vilgax = vilgaxAndDummy(helper, dummyBox)[0];
+        var dummy = dummyBox[0];
+        float full = dummy.getHealth();
+        helper.assertTrue(vilgax.startAttack(VilgaxEntity.AttackKind.SLAM),
+                "Vilgax did not start the ground slam");
+        int windUp = VilgaxEntity.AttackKind.SLAM.windUpTicks;
+        helper.runAfterDelay(windUp - 3, () -> helper.assertTrue(untouchedByAttacker(dummy, full),
+                "the slam hurt the target before the wind-up finished"));
+        helper.runAfterDelay(windUp + 4, () -> {
+            helper.assertTrue(dummy.getHealth() < full, "the slam never landed after the wind-up");
+            finish(helper);
+        });
     }
 
     public static void kraabLootDropsClaw(GameTestHelper helper) {
@@ -205,6 +1437,15 @@ public final class GameTestChecks {
 
     public static void nullVoidProjectorRoundTrips(GameTestHelper helper, ServerPlayer player) {
         ServerLevel source = player.serverLevel();
+        BlockPos feet = helper.absolutePos(new BlockPos(1, 2, 1));
+        source.setBlockAndUpdate(feet.below(),
+                net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+        source.setBlockAndUpdate(feet,
+                net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        source.setBlockAndUpdate(feet.above(),
+                net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        player.moveTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, 0.0F, 0.0F);
+        source.addNewPlayer(player);
         double x = player.getX();
         double y = player.getY();
         double z = player.getZ();
@@ -216,30 +1457,52 @@ public final class GameTestChecks {
         InteractionResult entered = ItemInit.NULL_VOID_PROJECTOR.get()
             .use(player.level(), player, InteractionHand.MAIN_HAND)
             .getResult();
-        helper.assertTrue(entered.consumesAction(), "projector did not enter the Null Void");
-        helper.assertTrue(player.serverLevel().dimension().equals(NullVoidWorldgen.DIMENSION),
-                "projector entered the wrong dimension");
-        OmnitrixSavedData.ReturnPoint point =
-                OmnitrixSavedData.get(player.serverLevel()).returnPoint(player.getUUID());
-        helper.assertTrue(point != null && point.dimension().equals(source.dimension().location()),
-                "projector did not save the return dimension");
+        helper.assertTrue(entered.consumesAction(), "projector did not open a portal");
+        NullVoidPortalEntity entryPortal = source
+            .getEntitiesOfClass(NullVoidPortalEntity.class, player.getBoundingBox().inflate(8.0))
+            .stream()
+            .filter(portal -> portal.ownerId().filter(player.getUUID()::equals).isPresent())
+            .findFirst()
+            .orElse(null);
+        helper.assertTrue(entryPortal != null, "projector did not spawn its portal entity");
+        if (entryPortal == null) {
+            return;
+        }
+        helper.assertTrue(projector.getDamageValue() == 1,
+                "opening the portal did not cost one durability");
+        entryPortal.setPos(player.getX(), player.getY(), player.getZ());
+        helper.runAfterDelay(25, () -> {
+            helper.assertTrue(player.serverLevel().dimension().equals(NullVoidWorldgen.DIMENSION),
+                    "portal did not carry the player into the Null Void");
+            OmnitrixSavedData.ReturnPoint point =
+                    OmnitrixSavedData.get(player.serverLevel()).returnPoint(player.getUUID());
+            helper.assertTrue(
+                    point != null && point.dimension().equals(source.dimension().location()),
+                    "projector did not save the return dimension");
 
-        player.getCooldowns().removeCooldown(ItemInit.NULL_VOID_PROJECTOR.get());
-        InteractionResult returned = ItemInit.NULL_VOID_PROJECTOR.get()
-            .use(player.level(), player, InteractionHand.MAIN_HAND)
-            .getResult();
-        helper.assertTrue(returned.consumesAction(), "projector did not return the player");
-        helper.assertTrue(player.serverLevel() == source, "projector returned to the wrong level");
-        helper.assertTrue(
-                Math.abs(player.getX() - x) < 0.01 && Math.abs(player.getY() - y) < 0.01
-                        && Math.abs(player.getZ() - z) < 0.01,
-                "projector ignored the saved return point");
-        helper.assertTrue(
-                Math.abs(player.getYRot() - yaw) < 0.01
-                        && Math.abs(player.getXRot() - pitch) < 0.01,
-                "projector did not restore the saved rotation");
-        helper.assertTrue(projector.getDamageValue() == 2, "projector did not cost durability");
-        helper.succeed();
+            player.getCooldowns().removeCooldown(ItemInit.NULL_VOID_PROJECTOR.get());
+            InteractionResult returned = ItemInit.NULL_VOID_PROJECTOR.get()
+                .use(player.level(), player, InteractionHand.MAIN_HAND)
+                .getResult();
+            helper.assertTrue(returned.consumesAction(),
+                    "projector did not open the return portal");
+            helper.assertTrue(NullVoidProjectorItem.transferPlayer(player),
+                    "the return portal could not carry the player home");
+            helper.assertTrue(player.serverLevel() == source,
+                    "projector returned to the wrong level");
+            helper.assertTrue(
+                    Math.abs(player.getX() - x) < 0.01 && Math.abs(player.getY() - y) < 0.01
+                            && Math.abs(player.getZ() - z) < 0.01,
+                    "projector ignored the saved return point: expected " + x + " " + y + " " + z
+                            + ", got " + player.position());
+            helper.assertTrue(
+                    Math.abs(player.getYRot() - yaw) < 0.01
+                            && Math.abs(player.getXRot() - pitch) < 0.01,
+                    "projector did not restore the saved rotation");
+            helper.assertTrue(projector.getDamageValue() == 2,
+                    "opening the return portal did not cost one durability");
+            helper.succeed();
+        });
     }
 
     public static void zsSkayrAttributesAndLoot(GameTestHelper helper) {
@@ -313,6 +1576,28 @@ public final class GameTestChecks {
                 helper.getLevel(), absolute, null, null, ironPickaxe);
         helper.assertTrue(drops.stream().anyMatch(stack -> stack.is(ItemInit.NULL_CRYSTAL.get())),
                 "Null Crystal Ore did not drop a Null Crystal");
+
+        BlockPos taydenitePos = new BlockPos(2, 2, 1);
+        helper.setBlock(taydenitePos, BlockInit.TAYDENITE_ORE.get());
+        BlockPos taydeniteAbsolute = helper.absolutePos(taydenitePos);
+        ItemStack fortunePickaxe = new ItemStack(Items.IRON_PICKAXE);
+        fortunePickaxe.enchant(Enchantments.BLOCK_FORTUNE, 3);
+        List<ItemStack> taydeniteDrops =
+                Block.getDrops(BlockInit.TAYDENITE_ORE.get().defaultBlockState(), helper.getLevel(),
+                        taydeniteAbsolute, null, null, fortunePickaxe);
+        helper.assertTrue(
+                taydeniteDrops.stream().anyMatch(stack -> stack.is(ItemInit.TAYDENITE.get())),
+                "Taydenite Ore did not drop Taydenite with Fortune");
+
+        ItemStack silkPickaxe = new ItemStack(Items.IRON_PICKAXE);
+        silkPickaxe.enchant(Enchantments.SILK_TOUCH, 1);
+        List<ItemStack> silkDrops =
+                Block.getDrops(BlockInit.TAYDENITE_ORE.get().defaultBlockState(), helper.getLevel(),
+                        taydeniteAbsolute, null, null, silkPickaxe);
+        helper.assertTrue(
+                silkDrops.stream()
+                    .anyMatch(stack -> stack.is(BlockInit.TAYDENITE_ORE.get().asItem())),
+                "Silk Touch did not drop Taydenite Ore itself");
         helper.succeed();
     }
 
@@ -329,6 +1614,316 @@ public final class GameTestChecks {
                     .getResultItem(helper.getLevel().registryAccess())
                     .is(ItemInit.NULL_VOID_PROJECTOR.get()),
                 "Null Void Projector recipe has the wrong result");
+        helper.succeed();
+    }
+
+    public static void powerKeyRepeatsAfterRespawn(GameTestHelper helper) {
+        var repeat = new io.github.realyusufismail.bentenmod.omnitrix.PowerKeyRepeat();
+        helper.assertTrue(repeat.tryFire(5000), "the first power request was blocked");
+        helper.assertFalse(repeat.tryFire(5001),
+                "power requests repeated faster than every 2 ticks");
+        helper.assertTrue(repeat.tryFire(5002), "a held power key stopped repeating");
+        helper.assertTrue(repeat.tryFire(10), "the power key stayed blocked after the clock reset");
+        var states = new PlayerAnimationStateCache();
+        var state = states.bind(java.util.UUID.randomUUID(),
+                new ResourceLocation(BenTenMod.MOD_ID, "heatblast"), 9000L, 5000L);
+        helper.assertTrue(state.isTransforming(5019) && !state.isTransforming(5020),
+                "the transform animation window is not 20 ticks of game time");
+        helper.succeed();
+    }
+
+    public static void cutInAsksForTheAlienOnce(GameTestHelper helper) {
+        int[] requests = {0};
+        var cutIn = new TransformCutIn();
+        helper.assertTrue(cutIn.begin(() -> requests[0]++), "the cut-in did not start");
+        helper.assertFalse(cutIn.begin(() -> requests[0]++), "a second cut-in started on top");
+        for (int i = 0; i < 10; i++) {
+            cutIn.tick(false, false);
+        }
+        helper.assertTrue(cutIn.age() == 0, "the cut-in ran behind the dial screen");
+        for (int i = 1; i < TransformCutIn.SLAM_TICK; i++) {
+            cutIn.tick(true, false);
+        }
+        helper.assertTrue(requests[0] == 0, "the alien was requested before the slam");
+        cutIn.tick(true, false);
+        helper.assertTrue(requests[0] == 1, "the slam did not request the alien");
+        for (int i = 0; i < 20; i++) {
+            cutIn.tick(true, false);
+        }
+        helper.assertTrue(requests[0] == 1, "the alien was requested more than once");
+        helper.assertFalse(cutIn.isActive(), "a refused transformation left the arms up");
+
+        cutIn.begin(() -> requests[0]++);
+        cutIn.tick(true, false);
+        cutIn.tick(true, true);
+        helper.assertTrue(requests[0] == 2 && !cutIn.isActive(),
+                "skipping did not request the alien at once");
+        cutIn.begin(() -> requests[0]++);
+        cutIn.stop();
+        cutIn.tick(true, false);
+        helper.assertTrue(requests[0] == 2, "a cancelled cut-in still requested the alien");
+        helper.succeed();
+    }
+
+    public static void xlr8RunsOnWater(GameTestHelper helper, ServerPlayer player) {
+        BlockPos water = helper.absolutePos(new BlockPos(2, 2, 2));
+        helper.getLevel().setBlockAndUpdate(water, Blocks.WATER.defaultBlockState());
+        helper.getLevel().setBlockAndUpdate(water.above(), Blocks.AIR.defaultBlockState());
+        double surface = water.getY()
+                + helper.getLevel().getFluidState(water).getHeight(helper.getLevel(), water);
+        player.setSprinting(true);
+        player.moveTo(water.getX() + 0.5, surface - 0.15, water.getZ() + 0.5);
+        player.setDeltaMovement(0.3, -0.08, 0.0);
+        helper.assertTrue(
+                io.github.realyusufismail.bentenmod.omnitrix.WaterRunning.keepOnSurface(player),
+                "a fast sprint did not hold the player on the water");
+        helper.assertTrue(
+                Math.abs(player.getY() - surface) < 1.0e-6 && player.onGround()
+                        && player.getDeltaMovement().y >= 0.0,
+                "the player was not standing on the water surface");
+
+        player.moveTo(water.getX() + 0.5, surface - 0.15, water.getZ() + 0.5);
+        player.setDeltaMovement(0.05, -0.08, 0.0);
+        helper.assertFalse(
+                io.github.realyusufismail.bentenmod.omnitrix.WaterRunning.keepOnSurface(player),
+                "a slow player stayed on the water");
+        player.setDeltaMovement(0.3, -0.08, 0.0);
+        player.setSprinting(false);
+        helper.assertFalse(
+                io.github.realyusufismail.bentenmod.omnitrix.WaterRunning.keepOnSurface(player),
+                "a walking player stayed on the water");
+        helper.succeed();
+    }
+
+    public static void starterGliderFallsBackToChest(GameTestHelper helper, ServerPlayer player) {
+        BlockPos feet = helper.absolutePos(new BlockPos(2, 2, 2));
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                helper.getLevel()
+                    .setBlockAndUpdate(feet.offset(dx, -1, dz), Blocks.STONE.defaultBlockState());
+                helper.getLevel()
+                    .setBlockAndUpdate(feet.offset(dx, 0, dz), Blocks.AIR.defaultBlockState());
+            }
+        }
+        player.moveTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5);
+        player.getInventory().clearContent();
+        NullVoidProjectorItem.giveStarterGlider(player);
+        helper.assertTrue(
+                player.getInventory().contains(new ItemStack(ItemInit.NULL_VOID_GLIDER.get())),
+                "the starter glider did not go into an empty inventory");
+
+        for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+            player.getInventory().setItem(slot, new ItemStack(Blocks.DIRT, 64));
+        }
+        NullVoidProjectorItem.giveStarterGlider(player);
+        boolean inChest = false;
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            if (helper.getLevel()
+                .getBlockEntity(feet.relative(
+                        side)) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest
+                    && chest.getItem(0).is(ItemInit.NULL_VOID_GLIDER.get())) {
+                inChest = true;
+            }
+        }
+        helper.assertTrue(inChest, "a full inventory did not get the glider in a chest");
+        helper.succeed();
+    }
+
+    public static void nullVoidHasIslandsWherePlayersArrive(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel().getServer().getLevel(NullVoidWorldgen.DIMENSION);
+        helper.assertTrue(level != null, "the Null Void dimension is not loaded");
+        if (level == null) {
+            return;
+        }
+        // 150-1000 blocks from 0,0 was an empty ring when the Null Void reused the End's islands.
+        int[][] arrivals =
+                {{0, 0}, {240, 90}, {-410, 330}, {650, -520}, {-880, -140}, {3100, 2700}};
+        for (int[] arrival : arrivals) {
+            helper.assertTrue(
+                    NullVoidProjectorItem.findSafeLanding(level,
+                            new BlockPos(arrival[0], 0, arrival[1])) != null,
+                    "no island to land on near " + arrival[0] + ", " + arrival[1]);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Enters the Null Void through the real projector path from the overworld, then checks that the
+     * player is on solid ground and that a mob placed at the same spot stays on it.
+     */
+    public static void nullVoidLandingIsSolid(GameTestHelper helper, ServerPlayer player) {
+        ServerLevel source = player.serverLevel();
+        ServerLevel target = source.getServer().getLevel(NullVoidWorldgen.DIMENSION);
+        helper.assertTrue(target != null, "the Null Void dimension is not loaded");
+        if (target == null) {
+            return;
+        }
+        player.moveTo(1.5, 93.0, 6.5, 0.0F, 0.0F);
+        source.addNewPlayer(player);
+        helper.assertTrue(NullVoidProjectorItem.transferPlayer(player),
+                "the projector could not carry the player into the Null Void");
+        helper.assertTrue(player.serverLevel() == target, "the player did not arrive");
+        BlockPos at = player.blockPosition();
+        BlockPos ground = at.below();
+        helper.assertTrue(target.getBlockState(ground).isFaceSturdy(target, ground, Direction.UP),
+                "nothing solid under the arriving player at " + at);
+        helper.assertTrue(
+                target.getBlockState(at).isAir() && target.getBlockState(at.above()).isAir(),
+                "the arriving player is inside blocks at " + at);
+        helper.assertTrue(NullVoidProjectorItem.hasFooting(target, at, 1),
+                "the arriving player stands on a single block at " + at);
+        Zombie zombie = EntityType.ZOMBIE.create(target);
+        zombie.setPos(player.getX() + 1.0, player.getY(), player.getZ());
+        target.addFreshEntity(zombie);
+        double startY = zombie.getY();
+        helper.runAfterDelay(40, () -> {
+            helper.assertTrue(zombie.getY() > startY - 2.0,
+                    "a mob placed at the landing fell from " + startY + " to " + zombie.getY());
+            zombie.discard();
+            helper.succeed();
+        });
+    }
+
+    /**
+     * The Null Void's natural monsters have no registered spawn placement, so vanilla let them
+     * spawn in any air at a random height under the islands (#138). They must need ground.
+     */
+    public static void nullVoidMobsNeedGround(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        // Sealed cells keep daylight out, since vanilla monsters also refuse bright spots.
+        BlockPos onFloor = helper.absolutePos(new BlockPos(1, 25, 1));
+        BlockPos midAir = helper.absolutePos(new BlockPos(1, 50, 1));
+        sealedCell(level, onFloor, 1);
+        sealedCell(level, midAir, NullVoidSpawns.FLYER_HEIGHT + 4);
+        helper.runAfterDelay(10, () -> {
+            for (EntityType<? extends net.minecraft.world.entity.Mob> type : java.util.List.of(
+                    EntityTypesInit.NULL_VOID_PRISONER.get(), EntityTypesInit.NULL_GUARDIAN.get(),
+                    EntityTypesInit.LEPIDOPTERAN.get())) {
+                net.minecraft.world.entity.Mob mob = type.create(level);
+                helper.assertTrue(mob != null, "could not create " + type);
+                if (mob == null) {
+                    return;
+                }
+                mob.moveTo(onFloor.getX() + 0.5, onFloor.getY(), onFloor.getZ() + 0.5);
+                helper.assertTrue(
+                        mob.checkSpawnRules(level, net.minecraft.world.entity.MobSpawnType.NATURAL),
+                        type + " cannot spawn on solid ground");
+                mob.moveTo(midAir.getX() + 0.5, midAir.getY(), midAir.getZ() + 0.5);
+                helper.assertFalse(
+                        mob.checkSpawnRules(level, net.minecraft.world.entity.MobSpawnType.NATURAL),
+                        type + " can spawn in mid-air");
+                helper.assertFalse(
+                        mob.checkSpawnRules(level,
+                                net.minecraft.world.entity.MobSpawnType.CHUNK_GENERATION),
+                        type + " can generate in mid-air");
+                helper.assertTrue(
+                        mob.checkSpawnRules(level, net.minecraft.world.entity.MobSpawnType.SPAWNER),
+                        type + " cannot be spawned by a spawner in mid-air");
+                mob.discard();
+            }
+            helper.succeed();
+        });
+    }
+
+    /** A sealed stone box 5 wide with its floor {@code floorDepth} blocks under {@code centre}. */
+    private static void sealedCell(ServerLevel level, BlockPos centre, int floorDepth) {
+        for (int x = -2; x <= 2; x++) {
+            for (int z = -2; z <= 2; z++) {
+                for (int y = -floorDepth; y <= 3; y++) {
+                    boolean shell =
+                            Math.abs(x) == 2 || Math.abs(z) == 2 || y == -floorDepth || y == 3;
+                    level.setBlockAndUpdate(centre.offset(x, y, z),
+                            shell ? Blocks.STONE.defaultBlockState()
+                                    : Blocks.AIR.defaultBlockState());
+                }
+            }
+        }
+    }
+
+    /** A landing needs ground on every side, not just under the player's feet (#138). */
+    public static void nullVoidLandingKeepsFromEdges(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos corner = helper.absolutePos(new BlockPos(0, 30, 0));
+        // The test world is solid rock up here, so carve out the air around the island first.
+        for (int x = -3; x < 10; x++) {
+            for (int z = -3; z < 10; z++) {
+                for (int y = -3; y < 4; y++) {
+                    level.setBlockAndUpdate(corner.offset(x, y, z), Blocks.AIR.defaultBlockState());
+                }
+            }
+        }
+        for (int x = 0; x < 7; x++) {
+            for (int z = 0; z < 7; z++) {
+                level.setBlockAndUpdate(corner.offset(x, 0, z), Blocks.STONE.defaultBlockState());
+            }
+        }
+        BlockPos centre = corner.offset(3, 1, 3);
+        BlockPos rim = corner.offset(0, 1, 3);
+        helper.assertTrue(NullVoidProjectorItem.hasFooting(level, centre, 2),
+                "the middle of a 7x7 island is not accepted as a landing");
+        helper.assertFalse(NullVoidProjectorItem.hasFooting(level, rim, 2),
+                "the rim of an island is accepted as a landing");
+        helper.succeed();
+    }
+
+    /** Falling under the islands throws the player back to the last ground they stood on (#138). */
+    public static void nullVoidRescuesFallenPlayers(GameTestHelper helper, ServerPlayer player) {
+        ServerLevel source = player.serverLevel();
+        ServerLevel target = source.getServer().getLevel(NullVoidWorldgen.DIMENSION);
+        helper.assertTrue(target != null, "the Null Void dimension is not loaded");
+        if (target == null) {
+            return;
+        }
+        player.moveTo(1.5, 93.0, 6.5, 0.0F, 0.0F);
+        source.addNewPlayer(player);
+        helper.assertTrue(NullVoidProjectorItem.transferPlayer(player), "could not enter");
+        player.setOnGround(true);
+        NullVoidRescue.tick(player);
+        Vec3 ground = player.position();
+        player.moveTo(ground.x + 4.0, NullVoidRescue.RESCUE_Y - 10.0, ground.z);
+        player.setOnGround(false);
+        player.fallDistance = 12.0F;
+        player.setDeltaMovement(0.0, -2.0, 0.0);
+        helper.assertTrue(NullVoidRescue.shouldHurt(player), "survival players take damage");
+        NullVoidRescue.tick(player);
+        helper.assertTrue(player.position().distanceTo(ground) < 0.01,
+                "the player was not returned to the last ground: " + player.position());
+        helper.assertTrue(player.fallDistance == 0.0F,
+                "fall distance was not reset: " + player.fallDistance);
+        helper.assertTrue(player.getDeltaMovement().lengthSqr() == 0.0, "motion was not reset");
+        BlockPos under = player.blockPosition().below();
+        helper.assertTrue(target.getBlockState(under).isFaceSturdy(target, under, Direction.UP),
+                "the rescue did not land on solid ground");
+
+        // A player on the last two hearts is rescued without damage.
+        player.setHealth(4.0F);
+        player.moveTo(ground.x, NullVoidRescue.RESCUE_Y - 10.0, ground.z);
+        NullVoidRescue.tick(player);
+        helper.assertFalse(NullVoidRescue.shouldHurt(player), "a player on 2 hearts is hurt");
+        helper.assertTrue(player.getY() >= NullVoidRescue.RESCUE_Y,
+                "low-health player not rescued");
+        helper.succeed();
+    }
+
+    public static void prisonChestLoot(GameTestHelper helper) {
+        LootParams params = new LootParams.Builder(helper.getLevel())
+            .withParameter(LootContextParams.ORIGIN, Vec3.ZERO)
+            .create(LootContextParamSets.CHEST);
+        LootTable vault = entityLootTable(helper, "chests/prison_vault");
+        LootTable cell = entityLootTable(helper, "chests/prison_cell");
+        helper.assertTrue(vault != null && cell != null, "Prison chest loot tables are missing");
+        if (vault == null || cell == null) {
+            return;
+        }
+        List<ItemStack> vaultDrops = vault.getRandomItems(params);
+        helper.assertTrue(vaultDrops.stream().anyMatch(stack -> stack.is(Items.DIAMOND)),
+                "Prison vault loot is missing diamonds");
+        helper.assertTrue(vaultDrops.stream()
+            .filter(stack -> stack.is(ItemInit.TAYDENITE.get()))
+            .mapToInt(ItemStack::getCount)
+            .sum() >= 4, "Prison vault gives too little taydenite");
+        helper.assertTrue(vaultDrops.size() >= 8, "Prison vault loot is too small");
+        helper.assertTrue(!cell.getRandomItems(params).isEmpty(), "Prison cell chest is empty");
         helper.succeed();
     }
 
@@ -400,6 +1995,27 @@ public final class GameTestChecks {
             .getElement(new LootDataId<>(LootDataType.TABLE, lootId));
     }
 
+    private static void assertLootExists(GameTestHelper helper, String path,
+            net.minecraft.world.entity.Mob entity, Item expected, int seeds) {
+        LootTable table = entityLootTable(helper, path);
+        helper.assertTrue(table != null, "Missing entity loot table: " + path);
+        if (table == null) {
+            return;
+        }
+        LootParams params = new LootParams.Builder(helper.getLevel())
+            .withParameter(LootContextParams.THIS_ENTITY, entity)
+            .withParameter(LootContextParams.ORIGIN, entity.position())
+            .withParameter(LootContextParams.DAMAGE_SOURCE, entity.damageSources().generic())
+            .create(LootContextParamSets.ENTITY);
+        boolean found = false;
+        for (long seed = 0; seed < seeds && !found; seed++) {
+            found = table.getRandomItems(params, seed)
+                .stream()
+                .anyMatch(stack -> stack.is(expected));
+        }
+        helper.assertTrue(found, "Loot table " + path + " never returned " + expected);
+    }
+
     private static java.util.List<ItemStack> entityLoot(GameTestHelper helper,
             net.minecraft.world.entity.Mob entity, LootTable table) {
         LootParams params = new LootParams.Builder(helper.getLevel())
@@ -419,8 +2035,14 @@ public final class GameTestChecks {
                     "missing placed feature " + key.location()));
         helper.assertTrue(placed.containsKey(NullVoidWorldgen.NULL_CRYSTAL_ORE_PLACED),
                 "Null Void crystal ore placed feature is missing");
+        helper.assertTrue(placed.containsKey(NullVoidWorldgen.TAYDENITE_ORE_PLACED),
+                "Taydenite ore placed feature is missing");
         helper.assertTrue(placed.containsKey(NullVoidWorldgen.FORTRESS_PLACED),
                 "Null Void fortress placed feature is missing");
+        helper.assertTrue(placed.containsKey(NullVoidWorldgen.FLOATING_PRISON_PLACED),
+                "Floating prison placed feature is missing");
+        helper.assertTrue(placed.containsKey(NullVoidWorldgen.PLUMBER_OUTPOST_PLACED),
+                "Plumber outpost placed feature is missing");
         helper.succeed();
     }
 
@@ -544,11 +2166,12 @@ public final class GameTestChecks {
         helper.succeed();
     }
 
-    /** All ten alien definitions parse (a bad JSON file is skipped and logged, not loaded). */
+    /** All eighteen alien definitions parse (a bad JSON file is skipped and logged, not loaded). */
     public static void aliensLoaded(GameTestHelper helper) {
         var aliens = Aliens.DATA.all();
         List.of("heatblast", "wildmutt", "diamondhead", "xlr8", "greymatter", "fourarms",
-                "stinkfly", "ripjaws", "upgrade", "ghostfreak")
+                "stinkfly", "ripjaws", "upgrade", "ghostfreak", "cannonbolt", "wildvine", "ditto",
+                "eyeguy", "waybig", "blitzwolfer", "snareoh", "frankenstrike")
             .forEach(id -> helper.assertTrue(aliens.containsKey(BenTenMod.getModIdAndName(id)),
                     "alien missing: " + id));
         long starters = aliens.values().stream().filter(a -> a.unlockedByDefault()).count();
@@ -661,6 +2284,59 @@ public final class GameTestChecks {
         helper.succeed();
     }
 
+    /** Three crystal shards, not arrows, that leave the hand and still land on the crosshair. */
+    public static void diamondheadFiresCrystalShards(GameTestHelper helper, ServerPlayer player) {
+        BlockPos pos = arenaAt(helper, 140, 12, 4);
+        standAt(helper, player, pos);
+        helper.assertTrue(turnInto(player, "diamondhead"), "could not transform");
+        Zombie zombie = still(helper, EntityType.ZOMBIE, pos.offset(0, 0, 7));
+        Wolf wolf = pet(helper, player, pos.offset(0, 0, 7));
+        lookAtCentreOf(player, zombie);
+        float health = zombie.getHealth();
+        float wolfHealth = wolf.getHealth();
+        helper.assertTrue(OmnitrixService.usePower(player), "the volley was refused");
+        var around = player.getBoundingBox().inflate(4);
+        var shards = player.level().getEntitiesOfClass(CrystalShardEntity.class, around);
+        helper.assertTrue(shards.size() == 3, "expected 3 shards, found " + shards.size());
+        helper.assertTrue(player.level().getEntitiesOfClass(AbstractArrow.class, around).isEmpty(),
+                "the volley fired arrows");
+        for (CrystalShardEntity shard : shards) {
+            helper.assertTrue(shard.getY() < player.getEyeY() - 0.2,
+                    "a shard left from the eyes, not the hand");
+            for (int tick = 0; tick < 10 && !shard.isRemoved(); tick++) {
+                shard.tick();
+            }
+        }
+        helper.assertTrue(zombie.getHealth() < health, "no shard hit the mob under the crosshair");
+        helper.assertTrue(wolf.getHealth() == wolfHealth, "a shard hurt a tamed pet");
+        finish(helper);
+    }
+
+    /** A shot aims at the point under the crosshair, not at the feet, so it clears a low wall. */
+    public static void shotsClearALowWall(GameTestHelper helper, ServerPlayer player) {
+        BlockPos pos = arenaAt(helper, 260, 12, 4);
+        standAt(helper, player, pos);
+        helper.assertTrue(turnInto(player, "diamondhead"), "could not transform");
+        // no further: chunks outside the test's own area may not be loaded
+        Zombie zombie = still(helper, EntityType.ZOMBIE, pos.offset(0, 0, 7));
+        zombie.setBaby(false); // a baby is lower than the wall
+        for (int x = -2; x <= 2; x++) {
+            helper.setBlock(pos.offset(x, 0, 6), Blocks.STONE);
+        }
+        player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
+                zombie.position().add(0, zombie.getBbHeight() * 0.85, 0));
+        float health = zombie.getHealth();
+        helper.assertTrue(OmnitrixService.usePower(player), "the volley was refused");
+        for (CrystalShardEntity shard : player.level()
+            .getEntitiesOfClass(CrystalShardEntity.class, player.getBoundingBox().inflate(4))) {
+            for (int tick = 0; tick < 20 && !shard.isRemoved(); tick++) {
+                shard.tick();
+            }
+        }
+        helper.assertTrue(zombie.getHealth() < health, "the shards hit the wall, not the mob");
+        finish(helper);
+    }
+
     public static void alienPowerCooldownBlocksImmediateUse(GameTestHelper helper,
             ServerPlayer player) {
         equipWithWatch(player);
@@ -669,6 +2345,1215 @@ public final class GameTestChecks {
         helper.assertTrue(OmnitrixService.usePower(player), "first power use was refused");
         helper.assertFalse(OmnitrixService.usePower(player),
                 "power cooldown allowed a second immediate use");
+        helper.succeed();
+    }
+
+    public static void alienEyeHeightTracksTransformation(GameTestHelper helper,
+            ServerPlayer player) {
+        helper.assertTrue(Math.abs(AlienEyeHeight.forPose(2.0F, Pose.STANDING) - 1.8F) < 0.001F,
+                "standing eye height is not 90 percent of the hitbox");
+        float expectedCrouch = 2.0F * 0.9F * (1.27F / 1.62F);
+        helper.assertTrue(
+                Math.abs(AlienEyeHeight.forPose(2.0F, Pose.CROUCHING) - expectedCrouch) < 0.001F,
+                "crouching eye height did not scale from the standing ratio");
+        helper.assertTrue(AlienEyeHeight.forPose(0.2F, Pose.STANDING) <= 0.2F,
+                "eye height exceeded the hitbox");
+
+        player.getAbilities().instabuild = true;
+        equipWithWatch(player);
+        ResourceLocation greyMatter = BenTenMod.getModIdAndName("greymatter");
+        ResourceLocation fourArms = BenTenMod.getModIdAndName("fourarms");
+        helper.assertTrue(OmnitrixService.transform(player, greyMatter),
+                "Grey Matter transformation failed");
+        player.refreshDimensions();
+        helper.assertTrue(player.getEyeHeight() < 1.0F,
+                "Grey Matter camera height was not scaled below one block");
+        helper.assertTrue(OmnitrixService.revert(player), "Grey Matter revert failed");
+        helper.assertTrue(OmnitrixService.transform(player, fourArms),
+                "Four Arms transformation failed");
+        player.refreshDimensions();
+        helper.assertTrue(player.getEyeHeight() > 2.0F,
+                "Four Arms camera height was not scaled above two blocks");
+        helper.assertTrue(OmnitrixService.revert(player), "Four Arms revert failed");
+        player.refreshDimensions();
+        helper.assertTrue(Math.abs(player.getEyeHeight() - 1.62F) < 0.02F,
+                "reverting did not restore vanilla standing eye height");
+        helper.succeed();
+    }
+
+    public static void heatblastFireballDamagesVilgax(GameTestHelper helper, ServerPlayer player) {
+        prepareArena(helper, 4, 0, 6, 2, 4);
+        VilgaxEntity vilgax =
+                helper.spawn(EntityTypesInit.VILGAX_ENTITY.get(), new BlockPos(5, 2, 1));
+        vilgax.setNoAi(true);
+        equipWithWatch(player);
+        helper.assertTrue(OmnitrixService.transform(player, BenTenMod.getModIdAndName("heatblast")),
+                "Heatblast transformation failed");
+        SmallFireball projectile = new SmallFireball(helper.getLevel(), player, 1, 0, 0);
+        float health = vilgax.getHealth();
+        OmnitrixPowerService.applyFireballHit(player, projectile, vilgax);
+        helper.assertTrue(vilgax.getHealth() < health,
+                "Heatblast fireball did no non-fire damage to fire-immune Vilgax");
+        helper.assertFalse(vilgax.isOnFire(), "fire-immune Vilgax was set on fire");
+        helper.succeed();
+    }
+
+    public static void fourArmsSlamDamagesVilgax(GameTestHelper helper, ServerPlayer player) {
+        prepareArena(helper, 0, 0, 4, 2, 4);
+        BlockPos playerFeet = helper.absolutePos(new BlockPos(1, 2, 1));
+        player.setPos(playerFeet.getX() + 0.5, playerFeet.getY(), playerFeet.getZ() + 0.5);
+        VilgaxEntity vilgax =
+                helper.spawn(EntityTypesInit.VILGAX_ENTITY.get(), new BlockPos(3, 2, 1));
+        vilgax.setNoAi(true);
+        player.getAbilities().instabuild = true;
+        equipWithWatch(player);
+        helper.assertTrue(OmnitrixService.transform(player, BenTenMod.getModIdAndName("fourarms")),
+                "Four Arms transformation failed");
+        float health = vilgax.getHealth();
+        helper.assertTrue(OmnitrixService.usePower(player), "Four Arms slam was refused");
+        helper.assertTrue(vilgax.getHealth() < health, "Four Arms slam did no damage to Vilgax");
+        helper.succeed();
+    }
+
+    private static void becomeFourArms(GameTestHelper helper, ServerPlayer player) {
+        equipWithWatch(player);
+        helper.assertTrue(OmnitrixService.transform(player, BenTenMod.getModIdAndName("fourarms")),
+                "Four Arms transformation failed");
+    }
+
+    /** The combo cycles the arms, the fourth hit is a haymaker, and the timers reset it. */
+    public static void fourArmsComboCyclesAndHaymaker(GameTestHelper helper, ServerPlayer player) {
+        becomeFourArms(helper, player);
+        FourArmsMoves.forget(player);
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 2, 1));
+        zombie.setNoAi(true);
+        var hit = player.damageSources().playerAttack(player);
+        for (int i = 0; i < 4; i++) {
+            float out = FourArmsMoves.onHurt(zombie, hit, 4.0F, 1000 + i * 10L);
+            float expected = i < 3 ? 4.0F : 4.0F * FourArmsMoves.HAYMAKER_MULTIPLIER;
+            helper.assertTrue(out == expected,
+                    "hit " + (i + 1) + " of the combo dealt " + out + ", expected " + expected);
+        }
+        helper.assertTrue(FourArmsMoves.comboStep(player) == 0,
+                "the combo did not wrap after the haymaker");
+        helper.assertTrue(
+                FourArmsMoves.onHurt(zombie, hit, 4.0F, 2000) == 4.0F
+                        && FourArmsMoves.comboStep(player) == 1,
+                "first hit of a new combo was wrong");
+        helper.assertTrue(
+                FourArmsMoves.onHurt(zombie, hit, 4.0F, 2000) == 4.0F
+                        && FourArmsMoves.comboStep(player) == 1,
+                "a second hit in the same tick advanced the combo");
+        FourArmsMoves.onHurt(zombie, hit, 4.0F, 2010);
+        helper.assertTrue(FourArmsMoves.comboStep(player) == 2, "second hit did not advance");
+        FourArmsMoves.onHurt(zombie, hit, 4.0F, 2010 + FourArmsMoves.COMBO_TIMEOUT_TICKS + 1);
+        helper.assertTrue(FourArmsMoves.comboStep(player) == 1,
+                "a pause longer than the timeout did not reset the combo");
+        FourArmsMoves.onSwing(player, 2010 + FourArmsMoves.COMBO_TIMEOUT_TICKS + 2);
+        helper.assertTrue(FourArmsMoves.comboStep(player) == 1,
+                "a swing that came with the hit reset the combo");
+        FourArmsMoves.onSwing(player, 2010 + FourArmsMoves.COMBO_TIMEOUT_TICKS + 10);
+        helper.assertTrue(FourArmsMoves.comboStep(player) == 0,
+                "a swing that hit nothing did not reset the combo");
+        FourArmsMoves.forget(player);
+        helper.succeed();
+    }
+
+    /**
+     * Goes through the loader's own damage hook (Forge LivingHurtEvent, Fabric mixin) with a real
+     * hit, and checks that a power's damage does not advance the combo.
+     */
+    public static void fourArmsLoaderHookAdvancesCombo(GameTestHelper helper, ServerPlayer player) {
+        BlockPos feet = helper.absolutePos(new BlockPos(1, 2, 1));
+        player.setPos(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5);
+        becomeFourArms(helper, player);
+        FourArmsMoves.forget(player);
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(2, 2, 1));
+        zombie.setNoAi(true);
+        float health = zombie.getHealth();
+        helper.assertTrue(zombie.hurt(player.damageSources().playerAttack(player), 4.0F),
+                "a punch did not hurt the zombie");
+        // zombies have 2 armour, so a 4 damage punch lands a little under 4
+        helper.assertTrue(health - zombie.getHealth() > 3.0F && health - zombie.getHealth() <= 4.0F,
+                "the first punch dealt " + (health - zombie.getHealth()) + " damage");
+        helper.assertTrue(FourArmsMoves.comboStep(player) == 1,
+                "the loader's damage hook did not advance the combo");
+        zombie.invulnerableTime = 0;
+        helper.assertTrue(OmnitrixService.usePower(player), "Four Arms slam was refused");
+        helper.assertTrue(zombie.getHealth() < health - 4.0F, "the slam did no damage");
+        helper.assertTrue(FourArmsMoves.comboStep(player) == 1,
+                "slam damage advanced the punch combo");
+        FourArmsMoves.forget(player);
+        helper.succeed();
+    }
+
+    /** Guarding cuts damage from the front only, and only while sneaking. */
+    public static void fourArmsGuardCutsFrontalDamage(GameTestHelper helper, ServerPlayer player) {
+        prepareArena(helper, 0, -1, 2, 3, 3);
+        BlockPos feet = helper.absolutePos(new BlockPos(1, 2, 1));
+        player.setPos(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5);
+        player.setYRot(0.0F);
+        Zombie front = spawn(helper, EntityType.ZOMBIE, new BlockPos(1, 2, 3));
+        Zombie behind = spawn(helper, EntityType.ZOMBIE, new BlockPos(1, 2, -1));
+        front.setNoAi(true);
+        behind.setNoAi(true);
+        var fromFront = player.damageSources().mobAttack(front);
+        var fromBehind = player.damageSources().mobAttack(behind);
+        player.setShiftKeyDown(true);
+        helper.assertTrue(FourArmsMoves.onHurt(player, fromFront, 10.0F, 5000) == 10.0F,
+                "guard worked in human form while sneaking");
+        becomeFourArms(helper, player);
+        player.setShiftKeyDown(false);
+        helper.assertTrue(FourArmsMoves.onHurt(player, fromFront, 10.0F, 5000) == 10.0F,
+                "guard worked without sneaking");
+        player.setShiftKeyDown(true);
+        float guarded = FourArmsMoves.onHurt(player, fromFront, 10.0F, 5000);
+        helper.assertTrue(Math.abs(guarded - 10.0F * FourArmsMoves.GUARD_MULTIPLIER) < 0.001F,
+                "a frontal hit was cut to " + guarded);
+        helper.assertTrue(FourArmsMoves.onHurt(player, fromBehind, 10.0F, 5000) == 10.0F,
+                "guard cut a hit from behind");
+        helper.assertTrue(FourArmsMoves.onHurt(player, player.damageSources().fellOutOfWorld(),
+                10.0F, 5000) == 10.0F, "guard cut void damage");
+        player.setShiftKeyDown(false);
+        finish(helper);
+    }
+
+    /**
+     * A real survival {@link ServerPlayer} (not a FakePlayer, which is invulnerable) is hurt
+     * through the real {@code hurt} path, so each loader's damage hook is what applies the guard.
+     */
+    public static void fourArmsGuardRealHurt(GameTestHelper helper) {
+        prepareArena(helper, 0, 0, 2, 3, 3);
+        var level = helper.getLevel();
+        // A real survival ServerPlayer with an unconnected listener: damage broadcasts need
+        // player.connection, and Forge's mock-player helper can't be used (no netty channel).
+        ServerPlayer player = new ServerPlayer(level.getServer(), level,
+                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "fourArmsGuard"));
+        new net.minecraft.server.network.ServerGamePacketListenerImpl(level.getServer(),
+                new net.minecraft.network.Connection(
+                        net.minecraft.network.protocol.PacketFlow.SERVERBOUND),
+                player);
+        // a fresh ServerPlayer ignores damage for its first 3 seconds; find that timer by value
+        try {
+            for (var field : ServerPlayer.class.getDeclaredFields()) {
+                if (field.getType() == int.class
+                        && !java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
+                    field.setAccessible(true);
+                    if (field.getInt(player) == 60) {
+                        field.setInt(player, 0);
+                    }
+                }
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        BlockPos feet = helper.absolutePos(new BlockPos(1, 2, 1));
+        player.setPos(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5);
+        player.setYRot(0.0F);
+        becomeFourArms(helper, player);
+        Zombie front = spawn(helper, EntityType.ZOMBIE, new BlockPos(1, 2, 3));
+        front.setNoAi(true);
+        var source = player.damageSources().mobAttack(front);
+        player.setShiftKeyDown(false);
+        player.setHealth(player.getMaxHealth());
+        float before = player.getHealth();
+        try {
+            player.hurt(source, 0.0F);
+        } catch (RuntimeException e) {
+            e.printStackTrace();
+            throw e;
+        }
+        helper.assertTrue(player.hurt(source, 10.0F), "the unguarded hit did not land");
+        float plainLoss = before - player.getHealth();
+        helper.assertTrue(plainLoss > 0.0F, "the unguarded hit did no damage");
+        player.invulnerableTime = 0;
+        player.setHealth(player.getMaxHealth());
+        player.setShiftKeyDown(true);
+        before = player.getHealth();
+        helper.assertTrue(player.hurt(source, 10.0F), "the guarded hit did not land");
+        float guardedLoss = before - player.getHealth();
+        helper.assertTrue(
+                Math.abs(guardedLoss - plainLoss * FourArmsMoves.GUARD_MULTIPLIER) < plainLoss
+                        * 0.05F,
+                "guarded loss " + guardedLoss + " was not about 40% of " + plainLoss);
+        player.setShiftKeyDown(false);
+        finish(helper);
+    }
+
+    /** The second power has its own cooldown and the clap pushes, stuns and breaks glass. */
+    public static void fourArmsThunderClap(GameTestHelper helper, ServerPlayer player) {
+        prepareArena(helper, -1, -2, 3, 5, 3);
+        BlockPos feet = helper.absolutePos(new BlockPos(1, 2, 1));
+        player.setPos(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5);
+        player.setYRot(0.0F);
+        helper.assertFalse(OmnitrixService.useSecondaryPower(player),
+                "the second power fired in human form");
+        becomeFourArms(helper, player);
+        var definition = OmnitrixService.activeDefinition(player).orElseThrow();
+        helper.assertTrue(
+                definition.secondaryPower().isPresent() && definition.secondaryPower()
+                    .orElseThrow()
+                    .type()
+                    .equals(BenTenMod.getModIdAndName("thunder_clap")),
+                "fourarms.json has no thunder_clap secondary power");
+        var level = helper.getLevel();
+        BlockPos glass = helper.absolutePos(new BlockPos(1, 3, 3));
+        BlockPos leaves = helper.absolutePos(new BlockPos(2, 3, 4));
+        BlockPos stone = helper.absolutePos(new BlockPos(0, 3, 3));
+        level.setBlock(glass, Blocks.GLASS.defaultBlockState(), 3);
+        level.setBlock(leaves, Blocks.OAK_LEAVES.defaultBlockState(), 3);
+        level.setBlock(stone, Blocks.STONE.defaultBlockState(), 3);
+        BlockPos floorGlass = helper.absolutePos(new BlockPos(1, 1, 2));
+        level.setBlock(floorGlass, Blocks.GLASS.defaultBlockState(), 3);
+        Zombie front = spawn(helper, EntityType.ZOMBIE, new BlockPos(1, 2, 4));
+        Zombie behind = spawn(helper, EntityType.ZOMBIE, new BlockPos(1, 2, -2));
+        front.setNoAi(true);
+        behind.setNoAi(true);
+        float frontHealth = front.getHealth();
+        float behindHealth = behind.getHealth();
+        helper.assertTrue(OmnitrixService.useSecondaryPower(player), "Thunder Clap was refused");
+        helper.assertTrue(front.getHealth() < frontHealth, "the clap did no damage in front");
+        helper.assertTrue(front.getDeltaMovement().z > 0.3, "the clap did not knock back");
+        helper.assertTrue(front.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN),
+                "the clap did not stun");
+        helper.assertTrue(behind.getHealth() == behindHealth, "the clap hit a mob behind");
+        helper.assertTrue(level.getBlockState(glass).isAir(), "the clap did not break glass");
+        helper.assertTrue(level.getBlockState(leaves).isAir(), "the clap did not break leaves");
+        helper.assertTrue(level.getBlockState(stone).is(Blocks.STONE), "the clap broke stone");
+        helper.assertTrue(level.getBlockState(floorGlass).is(Blocks.GLASS),
+                "the clap broke glass in the floor below the player's feet");
+        long now = level.getServer().overworld().getGameTime();
+        helper.assertTrue(OmnitrixPowerService.secondaryCooldownUntil(player) > now,
+                "the second power started no cooldown");
+        helper.assertTrue(OmnitrixService.snapshot(player).secondaryCooldownUntil() > now,
+                "the snapshot does not carry the second cooldown");
+        helper.assertFalse(OmnitrixService.useSecondaryPower(player),
+                "the second power ignored its cooldown");
+        helper.assertTrue(OmnitrixService.snapshot(player).powerCooldownUntil() <= now,
+                "the second power used the first power's cooldown");
+        level.setBlock(stone, Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(floorGlass, Blocks.AIR.defaultBlockState(), 3);
+        finish(helper);
+    }
+
+    /**
+     * The snapshot carries what the HUD panel needs (power ids, passive lines, hints), it survives
+     * the buffer round trip both loaders use, and tracking snapshots and human form carry none.
+     */
+    public static void alienHudSnapshotCarriesFourArms(GameTestHelper helper, ServerPlayer player) {
+        helper.assertTrue(OmnitrixService.snapshot(player).hud().equals(AlienHud.EMPTY),
+                "the human-form snapshot carries HUD data");
+        becomeFourArms(helper, player);
+        AlienHud hud = OmnitrixService.snapshot(player).hud();
+        helper.assertTrue(BenTenMod.getModIdAndName("ground_slam").equals(hud.power()),
+                "the snapshot has no ground_slam primary power: " + hud.power());
+        helper.assertTrue(BenTenMod.getModIdAndName("thunder_clap").equals(hud.secondaryPower()),
+                "the snapshot has no thunder_clap secondary power: " + hud.secondaryPower());
+        helper.assertTrue(hud.abilities().size() == 4,
+                "expected 4 passive lines, got " + hud.abilities());
+        AlienHud.Line attack = hud.abilities().get(0);
+        helper.assertTrue(
+                attack.key().equals("hud.bentenmod.ability.attribute") && attack.args()
+                    .equals(java.util.List.of("+6", "t:attribute.name.generic.attack_damage")),
+                "the attack damage line is wrong: " + attack);
+        AlienHud.Line jump = hud.abilities().get(3);
+        helper.assertTrue(
+                jump.key().equals("hud.bentenmod.ability.effect")
+                        && jump.args()
+                            .equals(java.util.List.of("t:effect.minecraft.jump_boost",
+                                    "t:enchantment.level.2")),
+                "the jump boost line is wrong: " + jump);
+        helper.assertTrue(
+                hud.hints()
+                    .equals(java.util.List.of("hint.bentenmod.fourarms.guard",
+                            "hint.bentenmod.fourarms.combo")),
+                "the hints are wrong: " + hud.hints());
+        var buffer = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        hud.write(buffer);
+        helper.assertTrue(AlienHud.read(buffer).equals(hud),
+                "the HUD data changed over the buffer round trip");
+        helper.assertTrue(OmnitrixService.trackingSnapshot(player).hud().equals(AlienHud.EMPTY),
+                "the tracking snapshot carries the owner's HUD data");
+        OmnitrixService.revert(player);
+        helper.assertTrue(OmnitrixService.snapshot(player).hud().equals(AlienHud.EMPTY),
+                "the snapshot keeps HUD data after reverting");
+        finish(helper);
+    }
+
+    private static final java.util.Map<GameTestHelper, java.util.List<net.minecraft.world.entity.Entity>> SPAWNED =
+            new java.util.WeakHashMap<>();
+
+    /** Like {@code helper.spawn}, but remembers the entity so {@link #finish} can remove it. */
+    private static <T extends net.minecraft.world.entity.Entity> T spawn(GameTestHelper helper,
+            EntityType<T> type, BlockPos pos) {
+        // outside the template a chunk may still be loading, and its mobs can't be hit until it has
+        ServerLevel level = helper.getLevel();
+        BlockPos at = helper.absolutePos(pos);
+        level.getChunkSource().addRegionTicket(TicketType.PORTAL, new ChunkPos(at), 1, at);
+        T entity = helper.spawn(type, pos);
+        long giveUp = System.nanoTime() + 5_000_000_000L;
+        while (level.getEntity(entity.getUUID()) == null && System.nanoTime() < giveUp) {
+            if (!level.getChunkSource().pollTask()) {
+                Thread.onSpinWait();
+            }
+        }
+        helper.assertTrue(level.getEntity(entity.getUUID()) != null,
+                "the chunk of " + type.toShortString() + " never finished loading");
+        SPAWNED.computeIfAbsent(helper, h -> new java.util.ArrayList<>()).add(entity);
+        return entity;
+    }
+
+    /**
+     * Removes the mobs this test spawned, then passes. These tests spawn mobs outside the 3x3x3
+     * template bounds, and the framework only clears entities inside it, so leftovers would push
+     * around other tests' mobs.
+     */
+    private static void finish(GameTestHelper helper) {
+        var spawned = SPAWNED.remove(helper);
+        if (spawned != null) {
+            spawned.forEach(net.minecraft.world.entity.Entity::discard);
+        }
+        helper.succeed();
+    }
+
+    /** Stone floor under the test area: the empty structure has no floor of its own. */
+    private static void testFloor(GameTestHelper helper) {
+        floor(helper, -3, -3, 8, 12);
+    }
+
+    private static void floor(GameTestHelper helper, int minX, int minZ, int maxX, int maxZ) {
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) {
+                helper.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+            }
+        }
+    }
+
+    /**
+     * Makes the footprint a known place: stone at y=1 and air from y=2 up to {@code 1 + height}.
+     * The test grid only clears each structure's own 3x3x3 box, so anything a test spawns, rays
+     * through or pushes outside it would otherwise depend on natural terrain and on what other
+     * tests left behind. Keep the footprint to what the test uses, since neighbouring tests run at
+     * the same time. Build walls and other fixtures after calling this.
+     */
+    private static void prepareArena(GameTestHelper helper, int minX, int minZ, int maxX, int maxZ,
+            int height) {
+        floor(helper, minX, minZ, maxX, maxZ);
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) {
+                for (int y = 2; y <= 1 + height; y++) {
+                    helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+                }
+            }
+        }
+    }
+
+    /** Stands the player at (1, 2, 1) facing +Z and transforms them (creative skips unlocks). */
+    private static void transformAtOrigin(GameTestHelper helper, ServerPlayer player,
+            String alien) {
+        player.getAbilities().instabuild = true;
+        equipWithWatch(player);
+        BlockPos feet = helper.absolutePos(new BlockPos(1, 2, 1));
+        player.moveTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, 0.0F, 0.0F);
+        helper.assertTrue(OmnitrixService.transform(player, BenTenMod.getModIdAndName(alien)),
+                alien + " transformation failed");
+        OmnitrixService.tick(player, player.serverLevel().getServer().overworld().getGameTime());
+    }
+
+    private static void lookAtCentreOf(ServerPlayer player,
+            net.minecraft.world.entity.Entity target) {
+        player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
+                target.position().add(0, target.getBbHeight() * 0.5, 0));
+    }
+
+    public static void originalSeriesDnaSourcesUnlock(GameTestHelper helper, ServerPlayer player) {
+        equipWithWatch(player);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.setShiftKeyDown(true);
+        BlockPos pos = new BlockPos(1, 2, 1);
+        var scans = List.of(new Object[] {"cannonbolt", spawn(helper, EntityType.TURTLE, pos)},
+                new Object[] {"ditto", spawn(helper, EntityType.SLIME, pos)},
+                new Object[] {"eyeguy", spawn(helper, EntityType.SPIDER, pos)});
+        for (Object[] scan : scans) {
+            ResourceLocation alien = BenTenMod.getModIdAndName((String) scan[0]);
+            player.getCooldowns().removeCooldown(ItemInit.OMNITRIX_WATCH.get());
+            InteractionResult result = OmnitrixInteractions.scanEntity(player,
+                    (net.minecraft.world.entity.Entity) scan[1]);
+            helper.assertTrue(result.consumesAction(), scan[0] + " scan was not accepted");
+            helper.assertTrue(OmnitrixService.snapshot(player).unlockedAlienIds().contains(alien),
+                    "scanning did not unlock " + scan[0]);
+        }
+        ResourceLocation wildvine = BenTenMod.getModIdAndName("wildvine");
+        List<ResourceLocation> wildvineBlocks =
+                Aliens.DATA.get(wildvine).orElseThrow().dnaSources().blocks();
+        helper.assertTrue(
+                wildvineBlocks.contains(new ResourceLocation("minecraft:vine")) && wildvineBlocks
+                    .contains(new ResourceLocation("minecraft:flowering_azalea")),
+                "Wildvine should list vines and flowering azalea as DNA sources");
+        helper.assertFalse(OmnitrixService.snapshot(player).unlockedAlienIds().contains(wildvine),
+                "Wildvine was unlocked before scanning");
+        player.getCooldowns().removeCooldown(ItemInit.OMNITRIX_WATCH.get());
+        InteractionResult vine =
+                OmnitrixInteractions.scanBlock(player, Blocks.VINE.defaultBlockState());
+        helper.assertTrue(vine.consumesAction(), "vine scan was not accepted");
+        helper.assertTrue(OmnitrixService.snapshot(player).unlockedAlienIds().contains(wildvine),
+                "scanning vines did not unlock Wildvine");
+        finish(helper);
+    }
+
+    /*
+     * The batch 2 aliens. Their arenas are stacked high above the test grid, one height each, so
+     * long rays and an eight-block body don't touch other tests' fixtures or mobs.
+     */
+
+    private static BlockPos arenaAt(GameTestHelper helper, int y, int maxZ, int height) {
+        for (int x = -2; x <= 4; x++) {
+            for (int z = -3; z <= maxZ; z++) {
+                helper.setBlock(new BlockPos(x, y, z), Blocks.STONE);
+                for (int up = 1; up <= height; up++) {
+                    helper.setBlock(new BlockPos(x, y + up, z), Blocks.AIR);
+                }
+            }
+        }
+        return new BlockPos(1, y + 1, 1);
+    }
+
+    private static void standAt(GameTestHelper helper, ServerPlayer player, BlockPos pos) {
+        player.getAbilities().instabuild = true;
+        equipWithWatch(player);
+        BlockPos feet = helper.absolutePos(pos);
+        player.moveTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, 0.0F, 0.0F);
+    }
+
+    private static boolean turnInto(ServerPlayer player, String alien) {
+        return OmnitrixService.transform(player, BenTenMod.getModIdAndName(alien));
+    }
+
+    private static <T extends Mob> T still(GameTestHelper helper, EntityType<T> type,
+            BlockPos pos) {
+        T mob = spawn(helper, type, pos);
+        mob.setNoAi(true);
+        return mob;
+    }
+
+    private static Wolf pet(GameTestHelper helper, ServerPlayer owner, BlockPos pos) {
+        Wolf wolf = still(helper, EntityType.WOLF, pos);
+        wolf.setTame(true);
+        wolf.setOwnerUUID(owner.getUUID());
+        return wolf;
+    }
+
+    private static long overworldTime(ServerPlayer player) {
+        return player.serverLevel().getServer().overworld().getGameTime();
+    }
+
+    public static void batch2DnaSourcesUnlock(GameTestHelper helper, ServerPlayer player) {
+        BlockPos pos = arenaAt(helper, 20, 3, 4);
+        standAt(helper, player, pos);
+        player.getAbilities().instabuild = false;
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.setShiftKeyDown(true);
+        var scans = List.of(new Object[] {"waybig", still(helper, EntityType.WARDEN, pos)},
+                new Object[] {"blitzwolfer", still(helper, EntityType.FOX, pos)},
+                new Object[] {"snareoh", still(helper, EntityType.HUSK, pos)},
+                new Object[] {"frankenstrike", still(helper, EntityType.ZOMBIE_VILLAGER, pos)});
+        for (Object[] scan : scans) {
+            ResourceLocation alien = BenTenMod.getModIdAndName((String) scan[0]);
+            helper.assertFalse(OmnitrixService.snapshot(player).unlockedAlienIds().contains(alien),
+                    scan[0] + " was unlocked before scanning");
+            player.getCooldowns().removeCooldown(ItemInit.OMNITRIX_WATCH.get());
+            helper.assertTrue(OmnitrixInteractions
+                .scanEntity(player, (net.minecraft.world.entity.Entity) scan[1])
+                .consumesAction(), scan[0] + " scan was not accepted");
+            helper.assertTrue(OmnitrixService.snapshot(player).unlockedAlienIds().contains(alien),
+                    "scanning did not unlock " + scan[0]);
+        }
+        helper.assertTrue(
+                Aliens.DATA.get(BenTenMod.getModIdAndName("frankenstrike"))
+                    .orElseThrow()
+                    .dnaSources()
+                    .blocks()
+                    .contains(new ResourceLocation("minecraft:lightning_rod")),
+                "Frankenstrike should list the lightning rod as a DNA source");
+        finish(helper);
+    }
+
+    public static void cosmicRayChargesThenHits(GameTestHelper helper, ServerPlayer player) {
+        BlockPos pos = arenaAt(helper, 40, 14, 10);
+        standAt(helper, player, pos);
+        helper.assertTrue(turnInto(player, "waybig"), "Way Big refused in open space");
+        BlockPos far = pos.offset(0, 0, 11);
+        IronGolem golem = still(helper, EntityType.IRON_GOLEM, far);
+        Zombie beside = still(helper, EntityType.ZOMBIE, far.offset(2, 0, 0));
+        Wolf wolf = pet(helper, player, far.offset(-2, 0, 0));
+        lookAtCentreOf(player, golem);
+        float golemHealth = golem.getHealth();
+        float besideHealth = beside.getHealth();
+        float wolfHealth = wolf.getHealth();
+        float ownHealth = player.getHealth();
+        helper.assertTrue(OmnitrixService.usePower(player), "Cosmic Ray was refused");
+        long now = overworldTime(player);
+        OmnitrixPowerService.tick(player, now + 1);
+        helper.assertTrue(OmnitrixPowerService.isChargingCosmicRay(player), "no charge");
+        helper.assertTrue(golem.getHealth() == golemHealth, "the ray fired without charging");
+        OmnitrixPowerService.tick(player, now + OmnitrixPowerService.COSMIC_CHARGE_TICKS + 1);
+        helper.assertTrue(golem.getHealth() <= golemHealth - 19.0F,
+                "Cosmic Ray did not do its damage: " + golem.getHealth());
+        helper.assertTrue(beside.getHealth() < besideHealth, "no splash damage");
+        helper.assertTrue(wolf.getHealth() == wolfHealth, "the splash hurt a tamed pet");
+        helper.assertTrue(player.getHealth() == ownHealth, "the ray hurt the caster");
+        helper.assertFalse(OmnitrixService.usePower(player), "no cooldown");
+        AbilityTicker.forget(player);
+        finish(helper);
+    }
+
+    public static void cosmicRayCancelledByRevert(GameTestHelper helper, ServerPlayer player) {
+        BlockPos pos = arenaAt(helper, 60, 14, 10);
+        standAt(helper, player, pos);
+        helper.assertTrue(turnInto(player, "waybig"), "Way Big refused in open space");
+        IronGolem golem = still(helper, EntityType.IRON_GOLEM, pos.offset(0, 0, 9));
+        lookAtCentreOf(player, golem);
+        float health = golem.getHealth();
+        helper.assertTrue(OmnitrixService.usePower(player), "Cosmic Ray was refused");
+        helper.assertTrue(OmnitrixService.revert(player), "could not revert");
+        helper.assertFalse(OmnitrixPowerService.isChargingCosmicRay(player),
+                "the charge outlived the form");
+        OmnitrixPowerService.tick(player,
+                overworldTime(player) + OmnitrixPowerService.COSMIC_CHARGE_TICKS + 1);
+        helper.assertTrue(golem.getHealth() == health, "a reverted player still fired the ray");
+        finish(helper);
+    }
+
+    public static void howlHitsOnlyInFront(GameTestHelper helper, ServerPlayer player) {
+        BlockPos pos = arenaAt(helper, 80, 12, 4);
+        standAt(helper, player, pos);
+        helper.assertTrue(turnInto(player, "blitzwolfer"), "could not transform");
+        Zombie front = still(helper, EntityType.ZOMBIE, pos.offset(0, 0, 4));
+        Zombie behind = still(helper, EntityType.ZOMBIE, pos.offset(0, 0, -3));
+        Wolf wolf = pet(helper, player, pos.offset(-1, 0, 6));
+        float health = front.getHealth();
+        float wolfHealth = wolf.getHealth();
+        helper.assertTrue(OmnitrixService.usePower(player), "Howl was refused");
+        helper.assertTrue(front.getHealth() < health, "Howl did no damage");
+        helper.assertTrue(front.getDeltaMovement().z > 0.5,
+                "Howl did not knock back: " + front.getDeltaMovement());
+        helper.assertTrue(front.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "Howl did not slow");
+        helper.assertTrue(behind.getHealth() == behind.getMaxHealth(), "Howl hit behind");
+        helper.assertTrue(
+                wolf.getHealth() == wolfHealth && !wolf.hasEffect(MobEffects.MOVEMENT_SLOWDOWN),
+                "Howl affected a tamed pet");
+        finish(helper);
+    }
+
+    public static void bandageGrabPullsAndBinds(GameTestHelper helper, ServerPlayer player) {
+        BlockPos pos = arenaAt(helper, 100, 12, 4);
+        standAt(helper, player, pos);
+        helper.assertTrue(turnInto(player, "snareoh"), "could not transform");
+        player.setDeltaMovement(Vec3.ZERO);
+        helper.assertFalse(OmnitrixService.usePower(player), "grabbed with nothing there");
+        helper.assertTrue(OmnitrixPowerService.cooldownUntil(player) == 0,
+                "a miss started the cooldown");
+        Wolf wolf = pet(helper, player, pos.offset(0, 0, 5));
+        lookAtCentreOf(player, wolf);
+        float wolfHealth = wolf.getHealth();
+        OmnitrixService.usePower(player);
+        helper.assertTrue(
+                wolf.getHealth() == wolfHealth && !wolf.hasEffect(MobEffects.MOVEMENT_SLOWDOWN),
+                "grabbed a tamed pet");
+        wolf.discard();
+        Zombie zombie = still(helper, EntityType.ZOMBIE, pos.offset(0, 0, 9));
+        lookAtCentreOf(player, zombie);
+        float health = zombie.getHealth();
+        player.setDeltaMovement(Vec3.ZERO);
+        helper.assertTrue(OmnitrixService.usePower(player), "Bandage Grab found no target");
+        helper.assertTrue(zombie.getHealth() < health, "no damage");
+        helper.assertTrue(zombie.getDeltaMovement().z < -0.3,
+                "the mob was not pulled: " + zombie.getDeltaMovement());
+        var slow = zombie.getEffect(MobEffects.MOVEMENT_SLOWDOWN);
+        helper.assertTrue(slow != null && slow.getAmplifier() >= 5, "the mob was not bound");
+        helper.assertTrue(player.getDeltaMovement().lengthSqr() < 1.0e-6,
+                "the player was pulled: " + player.getDeltaMovement());
+        finish(helper);
+    }
+
+    public static void lightningStrikeChains(GameTestHelper helper, ServerPlayer player) {
+        BlockPos pos = arenaAt(helper, 120, 16, 4);
+        standAt(helper, player, pos);
+        helper.assertTrue(turnInto(player, "frankenstrike"), "could not transform");
+        helper.assertFalse(OmnitrixService.usePower(player), "struck with nothing there");
+        List<Zombie> line = new java.util.ArrayList<>();
+        for (int z = 4; z <= 12; z += 2) {
+            line.add(still(helper, EntityType.ZOMBIE, pos.offset(0, 0, z)));
+        }
+        Cow cow = still(helper, EntityType.COW, pos.offset(2, 0, 4));
+        Wolf wolf = pet(helper, player, pos.offset(-2, 0, 4));
+        float cowHealth = cow.getHealth();
+        float wolfHealth = wolf.getHealth();
+        lookAtCentreOf(player, line.get(0));
+        helper.assertTrue(OmnitrixService.usePower(player), "Lightning Strike found no target");
+        float[] lost = new float[line.size()];
+        for (int i = 0; i < lost.length; i++) {
+            lost[i] = line.get(i).getMaxHealth() - line.get(i).getHealth();
+        }
+        helper.assertTrue(
+                lost[0] > lost[1] && lost[1] > lost[2] && lost[2] > lost[3] && lost[3] > 0,
+                "the chain did not weaken: " + java.util.Arrays.toString(lost));
+        helper.assertTrue(lost[4] == 0, "the chain went past three more targets");
+        helper.assertTrue(cow.getHealth() == cowHealth, "the chain hurt a passive mob");
+        helper.assertTrue(wolf.getHealth() == wolfHealth, "the chain hurt a tamed pet");
+        finish(helper);
+    }
+
+    public static void wayBigRefusedWithoutRoom(GameTestHelper helper, ServerPlayer player) {
+        BlockPos pos = arenaAt(helper, 140, 3, 10);
+        for (int x = -2; x <= 4; x++) {
+            for (int z = -3; z <= 3; z++) {
+                helper.setBlock(new BlockPos(x, pos.getY() + 3, z), Blocks.STONE);
+            }
+        }
+        standAt(helper, player, pos);
+        Vec3 before = player.position();
+        float health = player.getHealth();
+        helper.assertFalse(turnInto(player, "waybig"), "Way Big appeared under a low ceiling");
+        helper.assertTrue(OmnitrixService.activeDefinition(player).isEmpty(), "transformed anyway");
+        helper.assertTrue(player.position().equals(before) && player.getBbHeight() < 2.0F,
+                "the refused player was moved or resized");
+        helper.assertTrue(player.getHealth() == health, "the refused player was hurt");
+        helper.assertTrue(turnInto(player, "blitzwolfer"), "the refusal used up the watch");
+        finish(helper);
+    }
+
+    /** A form taller than a two-block tunnel would suffocate in it; a small one is fine. */
+    public static void tallFormsRefusedInLowTunnel(GameTestHelper helper, ServerPlayer player) {
+        BlockPos pos = arenaAt(helper, 220, 3, 10);
+        for (int x = -2; x <= 4; x++) {
+            for (int z = -3; z <= 3; z++) {
+                helper.setBlock(new BlockPos(x, pos.getY() + 2, z), Blocks.STONE);
+            }
+        }
+        standAt(helper, player, pos);
+        helper.assertFalse(turnInto(player, "frankenstrike"), "Frankenstrike fits a low tunnel");
+        helper.assertTrue(turnInto(player, "greymatter"), "Grey Matter was refused in a tunnel");
+        finish(helper);
+    }
+
+    /** Buckets look for their block themselves, so they need the giant's reach too. */
+    public static void wayBigReachesGroundWithItems(GameTestHelper helper, ServerPlayer player) {
+        BlockPos pos = arenaAt(helper, 240, 3, 10);
+        standAt(helper, player, pos);
+        helper.assertTrue(turnInto(player, "waybig"), "Way Big refused in open space");
+        player.setXRot(90.0F);
+        ItemStack bucket = new ItemStack(Items.WATER_BUCKET);
+        player.setItemInHand(InteractionHand.MAIN_HAND, bucket);
+        bucket.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+        boolean placed = helper.getBlockState(pos).is(Blocks.WATER);
+        helper.setBlock(pos, Blocks.AIR);
+        helper.assertTrue(placed, "Way Big's bucket did not reach the ground");
+        finish(helper);
+    }
+
+    public static void wayBigShiftsAwayFromWall(GameTestHelper helper, ServerPlayer player) {
+        BlockPos pos = arenaAt(helper, 160, 4, 10);
+        for (int z = -3; z <= 4; z++) {
+            for (int up = 0; up < 10; up++) {
+                helper.setBlock(new BlockPos(2, pos.getY() + up, z), Blocks.STONE);
+            }
+        }
+        standAt(helper, player, pos);
+        double wall = helper.absolutePos(new BlockPos(2, pos.getY(), 1)).getX();
+        helper.assertTrue(turnInto(player, "waybig"), "no room found beside a wall");
+        helper.assertTrue(player.getBoundingBox().maxX <= wall + 1.0e-6,
+                "Way Big stands inside the wall: " + player.getBoundingBox());
+        finish(helper);
+    }
+
+    public static void wayBigRevertsWhenRoomIsLost(GameTestHelper helper, ServerPlayer player) {
+        BlockPos pos = arenaAt(helper, 180, 3, 10);
+        standAt(helper, player, pos);
+        helper.assertTrue(turnInto(player, "waybig"), "Way Big refused in open space");
+        for (int x = -2; x <= 4; x++) {
+            for (int z = -3; z <= 3; z++) {
+                helper.setBlock(new BlockPos(x, pos.getY() + 3, z), Blocks.STONE);
+            }
+        }
+        OmnitrixService.tick(player, overworldTime(player));
+        helper.assertTrue(OmnitrixService.activeDefinition(player).isEmpty(),
+                "a squeezed Way Big did not change back");
+        helper.assertTrue(player.getBbHeight() < 2.0F && player.maxUpStep() < GiantForm.STEP_HEIGHT,
+                "the change back left the giant's size or step");
+        helper.assertTrue(turnInto(player, "blitzwolfer"), "the watch was left recharging");
+        finish(helper);
+    }
+
+    public static void wayBigSizeAndStepRestored(GameTestHelper helper, ServerPlayer player) {
+        BlockPos pos = arenaAt(helper, 200, 3, 10);
+        standAt(helper, player, pos);
+        float step = player.maxUpStep();
+        float eye = player.getEyeHeight();
+        helper.assertTrue(turnInto(player, "waybig"), "Way Big refused in open space");
+        OmnitrixService.tick(player, overworldTime(player));
+        helper.assertTrue(player.maxUpStep() >= 1.25F, "Way Big has no taller step");
+        helper.assertTrue(player.getBbHeight() > 7.9F && player.getBbWidth() > 2.3F,
+                "wrong size: " + player.getBbWidth() + " x " + player.getBbHeight());
+        helper.assertTrue(player.getEyeHeight() > 7.0F, "eye height " + player.getEyeHeight());
+        helper.assertTrue(OmnitrixService.revert(player), "could not revert");
+        helper.assertTrue(player.maxUpStep() == step, "step not restored: " + player.maxUpStep());
+        helper.assertTrue(player.getBbHeight() < 1.9F && player.getBbWidth() < 0.7F,
+                "size not restored");
+        helper.assertTrue(player.getEyeHeight() == eye, "eye height not restored");
+        finish(helper);
+    }
+
+    public static void cannonRollMovesPlayerAndHitsMobs(GameTestHelper helper,
+            ServerPlayer player) {
+        testFloor(helper);
+        prepareArena(helper, -1, -1, 3, 6, 3);
+        transformAtOrigin(helper, player, "cannonbolt");
+        AbilityTicker.tick(player);
+        helper.assertTrue(player.getAttributeValue(Attributes.ARMOR) >= 8.0,
+                "Cannonbolt did not gain armour");
+        helper.assertTrue(player.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) >= 1.0,
+                "Cannonbolt did not gain knockback resistance");
+        Zombie zombie = spawn(helper, EntityType.ZOMBIE, new BlockPos(1, 2, 2));
+        zombie.setNoAi(true);
+        float health = zombie.getHealth();
+        helper.assertTrue(OmnitrixService.usePower(player), "Cannon Roll was refused");
+        helper.assertTrue(OmnitrixPowerService.isRolling(player), "Cannon Roll did not start");
+        Vec3 motion = player.getDeltaMovement();
+        helper.assertTrue(motion.horizontalDistance() > 1.0 && motion.z > 0,
+                "Cannon Roll did not launch the player forward: " + motion);
+        long now = player.serverLevel().getServer().overworld().getGameTime();
+        OmnitrixPowerService.tick(player, now + 1);
+        helper.assertTrue(zombie.getHealth() < health, "Cannon Roll did not hurt the mob");
+        helper.assertTrue(zombie.getDeltaMovement().z > 0,
+                "Cannon Roll did not knock the mob back");
+        OmnitrixPowerService.tick(player, now + OmnitrixPowerService.ROLL_TICKS);
+        helper.assertFalse(OmnitrixPowerService.isRolling(player), "Cannon Roll never ended");
+        helper.assertFalse(OmnitrixService.usePower(player),
+                "Cannon Roll cooldown allowed a second immediate use");
+        AbilityTicker.forget(player);
+        finish(helper);
+    }
+
+    public static void cannonRollStopsAtWall(GameTestHelper helper, ServerPlayer player) {
+        testFloor(helper);
+        prepareArena(helper, -1, -1, 3, 4, 4);
+        for (int y = 2; y <= 5; y++) {
+            for (int x = -1; x <= 3; x++) {
+                helper.setBlock(new BlockPos(x, y, 3), Blocks.STONE);
+            }
+        }
+        transformAtOrigin(helper, player, "cannonbolt");
+        helper.assertTrue(OmnitrixService.usePower(player), "Cannon Roll was refused");
+        long now = player.serverLevel().getServer().overworld().getGameTime();
+        OmnitrixPowerService.tick(player, now + 1);
+        helper.assertTrue(OmnitrixPowerService.isRolling(player),
+                "Cannon Roll stopped with open space ahead");
+        player.setPos(player.getX(), player.getY(), player.getZ() + 0.6);
+        // setPos rebuilds the vanilla hitbox; the service tick puts the Cannonbolt one back, as
+        // it does every tick in game
+        OmnitrixService.tick(player, now + 2);
+        OmnitrixPowerService.tick(player, now + 3);
+        helper.assertFalse(OmnitrixPowerService.isRolling(player),
+                "Cannon Roll did not stop at the wall: box=" + player.getBoundingBox() + " wall="
+                        + helper.absolutePos(new BlockPos(1, 2, 3)));
+        helper.assertTrue(player.getDeltaMovement().horizontalDistance() < 0.3,
+                "the player kept their speed after hitting the wall");
+        finish(helper);
+    }
+
+    public static void vineGrabPullsMobCloser(GameTestHelper helper, ServerPlayer player) {
+        testFloor(helper);
+        prepareArena(helper, 0, 0, 2, 8, 3);
+        transformAtOrigin(helper, player, "wildvine");
+        Zombie zombie = spawn(helper, EntityType.ZOMBIE, new BlockPos(1, 2, 7));
+        lookAtCentreOf(player, zombie);
+        double before = zombie.distanceTo(player);
+        helper.assertTrue(OmnitrixService.usePower(player), "Vine Grab found no target");
+        Vec3 toPlayer = player.position().subtract(zombie.position()).multiply(1, 0, 1).normalize();
+        helper.assertTrue(zombie.getDeltaMovement().multiply(1, 0, 1).dot(toPlayer) > 0.3,
+                "Vine Grab did not pull the mob toward the player");
+        helper.runAfterDelay(15, () -> {
+            helper.assertTrue(zombie.distanceTo(player) < before - 1.0,
+                    "the mob was not pulled closer: " + before + " -> "
+                            + zombie.distanceTo(player));
+            finish(helper);
+        });
+    }
+
+    public static void vineGrabPullsPlayerToBlock(GameTestHelper helper, ServerPlayer player) {
+        testFloor(helper);
+        prepareArena(helper, 0, 0, 2, 8, 4);
+        transformAtOrigin(helper, player, "wildvine");
+        BlockPos anchor = new BlockPos(1, 5, 8);
+        helper.setBlock(anchor, Blocks.STONE);
+        Vec3 centre = Vec3.atCenterOf(helper.absolutePos(anchor));
+        player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, centre);
+        helper.assertTrue(OmnitrixService.usePower(player), "Vine Grab found no block");
+        Vec3 toward = centre.subtract(player.getEyePosition()).normalize();
+        helper.assertTrue(player.getDeltaMovement().dot(toward) > 0.5,
+                "Vine Grab did not pull the player toward the block: " + player.getDeltaMovement());
+        finish(helper);
+    }
+
+    public static void vineGrabWithNothingInRangeKeepsCooldown(GameTestHelper helper,
+            ServerPlayer player) {
+        testFloor(helper);
+        prepareArena(helper, 1, 1, 1, 1, 20);
+        transformAtOrigin(helper, player, "wildvine");
+        player.setXRot(-90.0F);
+        helper.assertFalse(OmnitrixService.usePower(player), "Vine Grab fired at the sky");
+        helper.assertTrue(OmnitrixPowerService.cooldownUntil(player) == 0,
+                "a missed Vine Grab started the cooldown");
+        finish(helper);
+    }
+
+    public static void dittoSplitSpawnsClonesThatExpire(GameTestHelper helper,
+            ServerPlayer player) {
+        testFloor(helper);
+        prepareArena(helper, -1, -1, 7, 8, 3);
+        transformAtOrigin(helper, player, "ditto");
+        helper.assertTrue(
+                net.minecraft.world.entity.ai.attributes.DefaultAttributes
+                    .hasSupplier(EntityTypesInit.DITTO_CLONE.get()),
+                "Ditto clones have no registered attributes");
+        helper.assertTrue(DittoCloneEntity.LIFETIME_TICKS == 300, "clones should live 15 seconds");
+        // an Endermite only hunts players, so other tests' mobs can't steal its target
+        var hostile = spawn(helper, EntityType.ENDERMITE, new BlockPos(1, 2, 6));
+        hostile.setNoAi(true);
+        hostile.setTarget(player);
+        // a bystander that isn't after anyone must be left alone
+        var bystander = spawn(helper, EntityType.ZOMBIE, new BlockPos(5, 2, 6));
+        bystander.setNoAi(true);
+        helper.assertTrue(OmnitrixService.usePower(player), "Ditto split was refused");
+        List<DittoCloneEntity> clones = helper.getLevel()
+            .getEntitiesOfClass(DittoCloneEntity.class, player.getBoundingBox().inflate(8),
+                    clone -> player.getUUID().equals(clone.getOwnerUUID()));
+        helper.assertTrue(clones.size() == 2, "expected two clones, found " + clones.size());
+        for (DittoCloneEntity clone : clones) {
+            helper.assertTrue(clone.remainingTicks() == DittoCloneEntity.LIFETIME_TICKS,
+                    "a fresh clone did not have its full lifetime");
+            helper.assertTrue(clone.isAlliedTo(player), "a clone is not allied to its owner");
+        }
+        helper.startSequence().thenIdle(15).thenExecute(() -> {
+            helper.assertTrue(hostile.getTarget() instanceof DittoCloneEntity,
+                    "the hostile mob did not switch to a clone: " + hostile.getTarget());
+            helper.assertTrue(bystander.getTarget() == null,
+                    "a clone provoked a mob that was not hunting anyone");
+            clones.forEach(clone -> clone.setRemainingTicks(3));
+        }).thenIdle(10).thenExecute(() -> {
+            helper.assertTrue(clones.stream().allMatch(DittoCloneEntity::isRemoved),
+                    "the clones did not expire: " + clones.stream()
+                        .map(clone -> clone.blockPosition() + " ticks=" + clone.tickCount + " left="
+                                + clone.remainingTicks() + " removed=" + clone.isRemoved()
+                                + " ticking="
+                                + helper.getLevel().isPositionEntityTicking(clone.blockPosition()))
+                        .toList() + ", test at " + helper.absolutePos(BlockPos.ZERO));
+        }).thenExecute(() -> finish(helper)).thenSucceed();
+    }
+
+    public static void eyeBeamDamagesAndIgnitesTarget(GameTestHelper helper, ServerPlayer player) {
+        testFloor(helper);
+        prepareArena(helper, 0, 0, 2, 8, 3);
+        transformAtOrigin(helper, player, "eyeguy");
+        AbilityTicker.tick(player);
+        helper.assertTrue(player.hasEffect(MobEffects.NIGHT_VISION),
+                "Eye Guy did not gain night vision");
+        var golem = spawn(helper, EntityType.POLAR_BEAR, new BlockPos(1, 2, 7));
+        golem.setNoAi(true);
+        lookAtCentreOf(player, golem);
+        float health = golem.getHealth();
+        helper.assertTrue(OmnitrixService.usePower(player), "Eye Beam was refused");
+        helper.assertTrue(golem.getHealth() < health, "Eye Beam did no damage");
+        helper.assertTrue(golem.isOnFire(), "Eye Beam did not set the target on fire");
+        AbilityTicker.forget(player);
+        finish(helper);
+    }
+
+    public static void vineGrabRefusesBossesAndOwnClones(GameTestHelper helper,
+            ServerPlayer player) {
+        testFloor(helper);
+        prepareArena(helper, -1, 0, 3, 9, 4);
+        transformAtOrigin(helper, player, "wildvine");
+        var vilgax = spawn(helper, EntityTypesInit.VILGAX_ENTITY.get(), new BlockPos(1, 2, 7));
+        vilgax.setNoAi(true);
+        lookAtCentreOf(player, vilgax);
+        helper.assertFalse(OmnitrixService.usePower(player), "Vine Grab pulled a boss");
+        helper.assertTrue(Math.abs(vilgax.getDeltaMovement().z) < 1.0e-6,
+                "a full-knockback-resistance mob was pulled: " + vilgax.getDeltaMovement());
+        helper.assertTrue(OmnitrixPowerService.cooldownUntil(player) == 0,
+                "a refused Vine Grab started the cooldown");
+        vilgax.discard();
+
+        DittoCloneEntity clone =
+                spawn(helper, EntityTypesInit.DITTO_CLONE.get(), new BlockPos(1, 2, 7));
+        clone.setNoAi(true);
+        clone.setOwner(player.getUUID());
+        lookAtCentreOf(player, clone);
+        // the ray passes through the clone (it may still grapple the floor behind it)
+        OmnitrixService.usePower(player);
+        helper.assertTrue(Math.abs(clone.getDeltaMovement().z) < 1.0e-6,
+                "the owner's clone was pulled: " + clone.getDeltaMovement());
+        finish(helper);
+    }
+
+    public static void vineGrabIgnoresGrassInTheWay(GameTestHelper helper, ServerPlayer player) {
+        testFloor(helper);
+        prepareArena(helper, 0, 0, 2, 8, 3);
+        transformAtOrigin(helper, player, "wildvine");
+        helper.setBlock(new BlockPos(1, 2, 3), Blocks.TALL_GRASS);
+        Zombie zombie = spawn(helper, EntityType.ZOMBIE, new BlockPos(1, 2, 7));
+        zombie.setNoAi(true);
+        lookAtCentreOf(player, zombie);
+        helper.assertTrue(OmnitrixService.usePower(player),
+                "grass in the way blocked the Vine Grab");
+        helper.assertTrue(zombie.getDeltaMovement().z < -0.3,
+                "the mob was not pulled past the grass");
+        finish(helper);
+    }
+
+    public static void cannonRollEndsOnRevert(GameTestHelper helper, ServerPlayer player) {
+        testFloor(helper);
+        prepareArena(helper, -1, -1, 3, 5, 3);
+        transformAtOrigin(helper, player, "cannonbolt");
+        helper.assertTrue(OmnitrixService.usePower(player), "Cannon Roll was refused");
+        helper.assertTrue(OmnitrixService.revert(player), "could not revert");
+        helper.assertFalse(OmnitrixPowerService.isRolling(player), "the roll outlived the form");
+        player.setDeltaMovement(Vec3.ZERO);
+        long now = player.serverLevel().getServer().overworld().getGameTime();
+        OmnitrixPowerService.tick(player, now + 1);
+        helper.assertTrue(player.getDeltaMovement().horizontalDistance() < 1.0e-6,
+                "the roll still moved a reverted player: " + player.getDeltaMovement());
+        finish(helper);
+    }
+
+    public static void cannonRollEndsWhenPowerIsGone(GameTestHelper helper, ServerPlayer player) {
+        testFloor(helper);
+        prepareArena(helper, -1, -1, 3, 5, 3);
+        transformAtOrigin(helper, player, "cannonbolt");
+        helper.assertTrue(OmnitrixService.usePower(player), "Cannon Roll was refused");
+        // change form without going through revert()
+        helper.assertTrue(OmnitrixService.transform(player, BenTenMod.getModIdAndName("xlr8")),
+                "could not switch form");
+        player.setDeltaMovement(Vec3.ZERO);
+        long now = player.serverLevel().getServer().overworld().getGameTime();
+        OmnitrixPowerService.tick(player, now + 1);
+        helper.assertFalse(OmnitrixPowerService.isRolling(player),
+                "the roll survived a form change");
+        helper.assertTrue(player.getDeltaMovement().horizontalDistance() < 0.2,
+                "the roll kept driving a player in another form");
+        finish(helper);
+    }
+
+    public static void cannonRollClimbsSlabs(GameTestHelper helper, ServerPlayer player) {
+        testFloor(helper);
+        prepareArena(helper, -1, -1, 3, 5, 3);
+        helper.setBlock(new BlockPos(1, 2, 3),
+                Blocks.STONE_SLAB.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.SlabBlock.TYPE,
+                            net.minecraft.world.level.block.state.properties.SlabType.BOTTOM));
+        transformAtOrigin(helper, player, "cannonbolt");
+        helper.assertTrue(OmnitrixService.usePower(player), "Cannon Roll was refused");
+        long now = player.serverLevel().getServer().overworld().getGameTime();
+        player.setPos(player.getX(), player.getY(), player.getZ() + 0.9);
+        OmnitrixService.tick(player, now + 1);
+        helper.assertTrue(OmnitrixPowerService.isRolling(player),
+                "a slab the player can step onto stopped the roll");
+        finish(helper);
+    }
+
+    public static void eyeBeamSkipsOwnersClone(GameTestHelper helper, ServerPlayer player) {
+        testFloor(helper);
+        prepareArena(helper, 0, 0, 2, 6, 3);
+        transformAtOrigin(helper, player, "eyeguy");
+        DittoCloneEntity clone =
+                spawn(helper, EntityTypesInit.DITTO_CLONE.get(), new BlockPos(1, 2, 5));
+        clone.setNoAi(true);
+        clone.setOwner(player.getUUID());
+        lookAtCentreOf(player, clone);
+        float health = clone.getHealth();
+        OmnitrixService.usePower(player);
+        helper.assertTrue(clone.getHealth() == health, "Eye Beam damaged the owner's clone");
+        helper.assertFalse(clone.isOnFire(), "Eye Beam ignited the owner's clone");
+        finish(helper);
+    }
+
+    public static void eyeBeamIsBlockedByWalls(GameTestHelper helper, ServerPlayer player) {
+        testFloor(helper);
+        prepareArena(helper, -1, 0, 3, 8, 6);
+        for (int y = 2; y <= 7; y++) {
+            for (int x = -1; x <= 3; x++) {
+                helper.setBlock(new BlockPos(x, y, 4), Blocks.STONE);
+            }
+        }
+        transformAtOrigin(helper, player, "eyeguy");
+        var golem = spawn(helper, EntityType.POLAR_BEAR, new BlockPos(1, 2, 7));
+        golem.setNoAi(true);
+        lookAtCentreOf(player, golem);
+        float health = golem.getHealth();
+        helper.assertTrue(OmnitrixService.usePower(player), "Eye Beam was refused");
+        helper.assertTrue(golem.getHealth() == health, "Eye Beam went through a wall");
+        helper.assertFalse(golem.isOnFire(), "Eye Beam ignited a target behind a wall");
+        finish(helper);
+    }
+
+    public static void armorLayerTexturesExist(GameTestHelper helper) {
+        int armorPieces = 0;
+        for (Item item : BuiltInRegistries.ITEM) {
+            if (!(item instanceof ArmorItem armor)
+                    || !"bentenmod".equals(BuiltInRegistries.ITEM.getKey(item).getNamespace())) {
+                continue;
+            }
+            armorPieces++;
+            String[] material = armor.getMaterial().getName().split(":", 2);
+            String namespace = material.length == 2 ? material[0] : "minecraft";
+            String path = material.length == 2 ? material[1] : material[0];
+            for (int layer = 1; layer <= 2; layer++) {
+                String resource = "assets/" + namespace + "/textures/models/armor/" + path
+                        + "_layer_" + layer + ".png";
+                helper.assertTrue(
+                        GameTestChecks.class.getClassLoader().getResource(resource) != null,
+                        "missing armour layer resource " + resource);
+            }
+        }
+        helper.assertTrue(armorPieces > 0, "no mod armour items were registered");
+        helper.succeed();
+    }
+
+    public static void plumberBoltDealsFixedDamage(GameTestHelper helper, ServerPlayer player) {
+        prepareArena(helper, 4, 0, 6, 2, 3);
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(5, 2, 1));
+        zombie.setNoAi(true);
+        zombie.getAttribute(Attributes.ARMOR).setBaseValue(0.0);
+        for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST,
+                EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+            zombie.setItemSlot(slot, ItemStack.EMPTY);
+        }
+        PlumberBoltEntity bolt = new PlumberBoltEntity(helper.getLevel(), player);
+        helper.assertTrue(bolt.isNoGravity(), "Plumber Bolt should not have gravity");
+        float health = zombie.getHealth();
+        bolt.damageTarget(player, zombie);
+        helper.assertTrue(
+                Math.abs((health - zombie.getHealth()) - PlumberBoltEntity.DAMAGE) < 0.01F,
+                "Plumber Bolt should deal exactly six damage");
+        helper.succeed();
+    }
+
+    public static void nullVoidProjectorOpensPortal(GameTestHelper helper, ServerPlayer player) {
+        BlockPos playerFeet = helper.absolutePos(new BlockPos(1, 2, 1));
+        player.setPos(playerFeet.getX() + 0.5, playerFeet.getY(), playerFeet.getZ() + 0.5);
+        player.setYRot(0.0F);
+        player.setXRot(0.0F);
+        ItemStack projector = new ItemStack(ItemInit.NULL_VOID_PROJECTOR.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, projector);
+        InteractionResult result = ItemInit.NULL_VOID_PROJECTOR.get()
+            .use(player.level(), player, InteractionHand.MAIN_HAND)
+            .getResult();
+        helper.assertTrue(result.consumesAction(), "projector did not open a portal");
+        NullVoidPortalEntity portal = helper.getLevel()
+            .getEntitiesOfClass(NullVoidPortalEntity.class, player.getBoundingBox().inflate(8.0))
+            .stream()
+            .filter(candidate -> candidate.ownerId().filter(player.getUUID()::equals).isPresent())
+            .findFirst()
+            .orElse(null);
+        helper.assertTrue(portal != null, "projector did not spawn a portal entity");
+        helper.assertTrue(projector.getDamageValue() == 1,
+                "opening the portal did not cost one durability");
+        if (portal != null) {
+            Vec3 look = player.getLookAngle();
+            Vec3 expected = new Vec3(player.getX() + look.x * 3.0, player.getEyeY() - 1.5,
+                    player.getZ() + look.z * 3.0);
+            helper.assertTrue(portal.position().distanceTo(expected) < 0.01,
+                    "portal did not spawn three blocks in front of the player");
+        }
+        helper.succeed();
+    }
+
+    public static void nullVoidPortalPullsZombie(GameTestHelper helper) {
+        prepareArena(helper, 1, 1, 7, 3, 4);
+        helper.spawn(EntityTypesInit.NULL_VOID_PORTAL.get(), new BlockPos(2, 2, 2));
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(6, 2, 2));
+        zombie.setNoAi(true);
+        zombie.setDeltaMovement(Vec3.ZERO);
+        helper.runAtTickTime(16, () -> {
+            helper.assertTrue(zombie.getDeltaMovement().x < -0.02,
+                    "nearby zombie was not pulled toward the portal");
+            helper.succeed();
+        });
+    }
+
+    public static void nullVoidPortalResistsBosses(GameTestHelper helper) {
+        prepareArena(helper, -1, -1, 7, 7, 4);
+        NullVoidPortalEntity portal =
+                helper.spawn(EntityTypesInit.NULL_VOID_PORTAL.get(), new BlockPos(2, 2, 2));
+        VilgaxEntity vilgax =
+                helper.spawn(EntityTypesInit.VILGAX_ENTITY.get(), new BlockPos(6, 2, 2));
+        ZsSkayrEntity zsSkayr =
+                helper.spawn(EntityTypesInit.ZS_SKAYR_ENTITY.get(), new BlockPos(2, 2, 6));
+        PrisonWardenEntity warden =
+                helper.spawn(EntityTypesInit.PRISON_WARDEN.get(), new BlockPos(2, 2, 0));
+        var kraab = helper.spawn(EntityTypesInit.CRAB_ENTITY.get(), new BlockPos(0, 2, 2));
+        net.minecraft.world.entity.Mob[] bosses = {vilgax, zsSkayr, warden, kraab};
+        for (net.minecraft.world.entity.Mob boss : bosses) {
+            boss.setNoAi(true);
+            boss.setDeltaMovement(Vec3.ZERO);
+        }
+        helper.runAtTickTime(16, () -> {
+            assertPushedAwayFromPortal(helper, vilgax, portal, "Vilgax");
+            assertPushedAwayFromPortal(helper, zsSkayr, portal, "Zs'Skayr");
+            assertPushedAwayFromPortal(helper, warden, portal, "prison warden");
+            assertPushedAwayFromPortal(helper, kraab, portal, "Kraab");
+            helper.succeed();
+        });
+    }
+
+    private static void assertPushedAwayFromPortal(GameTestHelper helper,
+            net.minecraft.world.entity.Mob boss, NullVoidPortalEntity portal, String name) {
+        Vec3 away = boss.position().subtract(portal.position()).multiply(1.0, 0.0, 1.0).normalize();
+        helper.assertTrue(boss.getDeltaMovement().dot(away) > 0.02,
+                "portal pulled " + name + " in instead of resisting them");
+    }
+
+    public static void nullVoidPortalCloses(GameTestHelper helper) {
+        NullVoidPortalEntity portal =
+                helper.spawn(EntityTypesInit.NULL_VOID_PORTAL.get(), new BlockPos(2, 2, 2));
+        helper.runAtTickTime(205, () -> {
+            helper.assertTrue(portal.isRemoved(), "portal was still alive after its lifetime");
+            helper.succeed();
+        });
+    }
+
+    public static void bossChatterRespectsCooldown(GameTestHelper helper, ServerPlayer player) {
+        VilgaxEntity vilgax =
+                helper.spawn(EntityTypesInit.VILGAX_ENTITY.get(), new BlockPos(2, 2, 2));
+        vilgax.setNoAi(true);
+        player.setPos(vilgax.getX(), vilgax.getY(), vilgax.getZ());
+        boolean first = BossChatter.say(vilgax, net.minecraft.ChatFormatting.DARK_RED,
+                "dialogue.bentenmod.vilgax.phase_two.1");
+        boolean second = BossChatter.say(vilgax, net.minecraft.ChatFormatting.DARK_RED,
+                "dialogue.bentenmod.vilgax.phase_two.2");
+        helper.assertTrue(first, "boss chatter rejected its first line");
+        helper.assertFalse(second, "boss chatter sent two lines inside its cooldown");
+        helper.succeed();
+    }
+
+    public static void nullVoidLandingUsesNearbySurface(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel().getServer().getLevel(NullVoidWorldgen.DIMENSION);
+        helper.assertTrue(level != null, "Null Void dimension is missing for landing test");
+        if (level == null) {
+            return;
+        }
+        BlockPos origin = new BlockPos(32000, 200, 32000);
+        BlockPos platform = origin;
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                level.setBlock(platform.offset(dx, 0, dz), Blocks.END_STONE.defaultBlockState(), 3);
+            }
+        }
+        BlockPos landing = NullVoidProjectorItem.findSafeLanding(level, origin);
+        helper.assertTrue(landing != null, "landing search missed the nearby island surface");
+        helper.assertTrue(landing != null && landing.equals(platform.above()),
+                "landing search chose the fallback pad instead of the nearby island");
         helper.succeed();
     }
 
@@ -724,6 +3609,123 @@ public final class GameTestChecks {
                 "returning from the End reverted the player");
         helper.assertTrue(OmnitrixService.onRespawn(player, false).currentAlien() == null,
                 "respawning after death kept the alien form");
+        OmnitrixSnapshot respawned = OmnitrixService.snapshot(player);
+        helper.assertTrue(respawned.equipped() && !respawned.unlockedAlienIds().isEmpty(),
+                "death took the Omnitrix or its aliens, so the dial would not open");
+        helper.succeed();
+    }
+
+    public static void huntersLeaveCreativePlayersAlone(GameTestHelper helper,
+            ServerPlayer player) {
+        ServerLevel level = helper.getLevel();
+        player.setHealth(player.getMaxHealth());
+        player.setGameMode(GameType.SURVIVAL);
+        // the two loaders' test worlds differ in whether mobs may spawn
+        boolean spawning = level.getDifficulty() != Difficulty.PEACEFUL
+                && level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING);
+        helper.assertTrue(BountyHunt.isFairGame(player, level) == spawning,
+                "hunters do not follow the world's spawn rules for a survival player");
+        player.setGameMode(GameType.CREATIVE);
+        helper.assertFalse(BountyHunt.isFairGame(player, level), "hunters chase a creative player");
+        equipWithWatch(player);
+        OmnitrixSavedData data = OmnitrixSavedData.get(level);
+        long now = level.getServer().overworld().getGameTime();
+        data.rescheduleHunterSpawn(player.getUUID(), now);
+        OmnitrixService.tickHunterSpawn(player);
+        helper.assertTrue(data.hunterSpawnAt(player.getUUID()) > now,
+                "Kraab came for a creative player instead of waiting");
+        helper.succeed();
+    }
+
+    /** The dial shows ten aliens at a time: the original ten first, whatever order they came in. */
+    public static void dialGroupsAliensInTens(GameTestHelper helper) {
+        List<ResourceLocation> all = new ArrayList<>(Aliens.DATA.all().keySet());
+        ResourceLocation extra = new ResourceLocation("a_data_pack", "custom");
+        all.add(extra);
+        Collections.shuffle(all, new Random(10));
+        List<ResourceLocation> sorted = DialSections.sort(all);
+        helper.assertTrue(sorted.size() == all.size() && sorted.containsAll(all),
+                "sorting the dial lost an alien");
+        helper.assertTrue(
+                sorted.subList(0, DialSections.SIZE)
+                    .stream()
+                    .map(ResourceLocation::getPath)
+                    .toList()
+                    .equals(DialSections.ORDER.subList(0, DialSections.SIZE)),
+                "the first section is not the original ten: " + sorted);
+        helper.assertTrue(sorted.get(sorted.size() - 1).equals(extra),
+                "an alien from a data pack is not last");
+        int[][] cases = {{0, 0, 0}, {1, 1, 1}, {10, 1, 10}, {11, 2, 1}, {18, 2, 8}, {30, 3, 10}};
+        for (int[] c : cases) {
+            int sections = DialSections.count(c[0]);
+            helper.assertTrue(
+                    sections == c[1] && DialSections.size(Math.max(0, sections - 1), c[0]) == c[2],
+                    c[0] + " aliens made " + sections + " sections");
+        }
+        helper.assertTrue(DialSections.of(9) == 0 && DialSections.of(10) == 1,
+                "the eleventh alien is not in the second section");
+        helper.succeed();
+    }
+
+    public static void failSafeCancelsLethalHit(GameTestHelper helper, ServerPlayer player) {
+        equipWithWatch(player);
+        player.setHealth(player.getMaxHealth());
+        helper.assertFalse(OmnitrixService.tryFailSafe(player, player.damageSources().generic()),
+                "fail-safe fired in human form");
+        helper.assertTrue(OmnitrixService.transform(player, BenTenMod.getModIdAndName("heatblast")),
+                "Heatblast transformation failed");
+        helper.assertFalse(
+                OmnitrixService.tryFailSafe(player, player.damageSources().fellOutOfWorld()),
+                "fail-safe stopped void damage");
+        helper.assertTrue(OmnitrixService.tryFailSafe(player, player.damageSources().generic()),
+                "fail-safe did not fire for a transformed player");
+        OmnitrixSnapshot state = OmnitrixService.snapshot(player);
+        long now = player.serverLevel().getServer().overworld().getGameTime();
+        helper.assertTrue(state.currentAlien() == null, "fail-safe kept the alien form");
+        helper.assertTrue(
+                state.rechargeUntil() - now >= OmnitrixService.FAIL_SAFE_RECHARGE_TICKS - 1,
+                "fail-safe did not start the long recharge");
+        helper.assertTrue(player.getHealth() == OmnitrixService.FAIL_SAFE_HEALTH,
+                "fail-safe did not restore health");
+        helper.assertFalse(
+                OmnitrixService.transform(player, BenTenMod.getModIdAndName("heatblast")),
+                "player transformed during the fail-safe recharge");
+        helper.assertFalse(OmnitrixService.tryFailSafe(player, player.damageSources().generic()),
+                "fail-safe fired twice in one recharge");
+        helper.succeed();
+    }
+
+    /**
+     * Runs the loader's own death hook ({@code allowsDeath} posts Forge's LivingDeathEvent or
+     * invokes Fabric's ALLOW_DEATH), so the registration on each loader is covered, plus the Master
+     * Control recharge, {@code /kill} and the totem rule.
+     */
+    public static void failSafeLoaderHook(GameTestHelper helper, ServerPlayer player,
+            java.util.function.BiPredicate<ServerPlayer, net.minecraft.world.damagesource.DamageSource> allowsDeath) {
+        equipWithWatch(player);
+        helper.assertTrue(OmnitrixService.applyMasterControl(player), "Master Control failed");
+        helper.assertTrue(OmnitrixService.transform(player, BenTenMod.getModIdAndName("heatblast")),
+                "Heatblast transformation failed");
+        helper.assertTrue(allowsDeath.test(player, player.damageSources().genericKill()),
+                "loader hook cancelled /kill");
+        player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND,
+                new ItemStack(net.minecraft.world.item.Items.TOTEM_OF_UNDYING));
+        helper.assertTrue(allowsDeath.test(player, player.damageSources().generic()),
+                "fail-safe fired while a totem was held");
+        player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        player.setHealth(0.0F);
+        helper.assertFalse(allowsDeath.test(player, player.damageSources().generic()),
+                "loader hook did not cancel a transformed player's death");
+        OmnitrixSnapshot state = OmnitrixService.snapshot(player);
+        long now = player.serverLevel().getServer().overworld().getGameTime();
+        helper.assertTrue(state.currentAlien() == null, "loader hook kept the alien form");
+        helper.assertTrue(
+                player.getHealth() == OmnitrixService.FAIL_SAFE_HEALTH && player.isAlive(),
+                "loader hook left the player dead");
+        long recharge = state.rechargeUntil() - now;
+        helper.assertTrue(
+                recharge > 0 && recharge <= OmnitrixService.FAIL_SAFE_MASTER_CONTROL_RECHARGE_TICKS,
+                "Master Control fail-safe recharge was not one minute");
         helper.succeed();
     }
 
@@ -847,6 +3849,280 @@ public final class GameTestChecks {
                 "legendary bonus from a single piece");
         AbilityTicker.forget(player);
         helper.succeed();
+    }
+
+    // ---- advancements (#141) ----
+
+    /** The 42 ids from before the overhaul, which must stay so earned progress survives. */
+    private static final String[] OLD_ADVANCEMENT_IDS = {"root", "ascalon", "black_diamond_armour",
+            "black_diamond_block", "black_diamond_ingot", "black_diamond_scrap",
+            "black_diamond_tools", "copper_block", "copper_ingot", "enchanted_omnitrix_apple",
+            "fire_apple", "fire_block", "fire_ingot", "fire_ore", "heatblast_armour",
+            "heatblast_sword", "imperium_block", "imperium_ingot", "imperium_ore", "imperium_tools",
+            "infinitum_armour", "infinitum_block", "infinitum_ingot", "infinitum_scrap",
+            "infinitum_tools", "knight_armour", "legendary_block", "legendary_ingot",
+            "legendary_ore", "omnitrix_apple", "omnitrix_block", "omnitrix_ingot", "omnitrix_ore",
+            "ruby_apple", "ruby_axe", "ruby_block", "ruby_ingot", "ruby_ore", "speed_block",
+            "speed_ingot", "upgraded_imperium_pickaxe", "xlr8_armour"};
+
+    private static final String[] STORY_ADVANCEMENT_IDS = {"story/root", "story/get_omnitrix",
+            "story/first_transformation", "story/first_scan", "story/five_aliens",
+            "story/all_aliens", "story/haymaker", "story/thunder_clap", "story/cannonbolt_roll",
+            "story/fail_safe", "story/defeat_kraab", "story/summon_vilgax", "story/defeat_vilgax",
+            "story/enter_null_void", "story/null_void_glider", "story/return_home",
+            "story/defeat_zs_skayr", "story/master_control"};
+
+    private static net.minecraft.advancements.Advancement advancement(GameTestHelper helper,
+            String path) {
+        return helper.getLevel()
+            .getServer()
+            .getAdvancements()
+            .getAdvancement(BenTenMod.getModIdAndName(path));
+    }
+
+    private static boolean advancementDone(ServerPlayer player, String path) {
+        var advancement = player.getServer()
+            .getAdvancements()
+            .getAdvancement(BenTenMod.getModIdAndName(path));
+        return advancement != null
+                && player.getAdvancements().getOrStartProgress(advancement).isDone();
+    }
+
+    private static void assertAdvancement(GameTestHelper helper, ServerPlayer player, String path) {
+        helper.assertTrue(advancement(helper, path) != null, path + " advancement is missing");
+        helper.assertTrue(advancementDone(player, path), path + " was not granted");
+    }
+
+    /** Both tabs load, every id is present, and the pre-overhaul ids are all still there. */
+    public static void advancementTreesLoad(GameTestHelper helper) {
+        for (String path : OLD_ADVANCEMENT_IDS) {
+            helper.assertTrue(advancement(helper, path) != null,
+                    "pre-overhaul advancement " + path + " is gone");
+        }
+        for (String path : STORY_ADVANCEMENT_IDS) {
+            helper.assertTrue(advancement(helper, path) != null,
+                    "story advancement " + path + " did not load");
+        }
+        for (String root : new String[] {"root", "story/root"}) {
+            var advancement = advancement(helper, root);
+            helper.assertTrue(
+                    advancement.getParent() == null && advancement.getDisplay() != null
+                            && advancement.getDisplay().getBackground() != null,
+                    root + " is not a tab root with a background");
+        }
+        for (String path : OLD_ADVANCEMENT_IDS) {
+            var advancement = advancement(helper, path);
+            if (!path.equals("root")) {
+                helper.assertTrue(advancement.getParent() != null,
+                        path + " lost its parent and became a tab root");
+            }
+        }
+        long total = helper.getLevel()
+            .getServer()
+            .getAdvancements()
+            .getAllAdvancements()
+            .stream()
+            .filter(a -> a.getId().getNamespace().equals(BenTenMod.MOD_ID)
+                    && !a.getId().getPath().startsWith("recipes/"))
+            .count();
+        helper.assertTrue(total == OLD_ADVANCEMENT_IDS.length + STORY_ADVANCEMENT_IDS.length,
+                "expected " + (OLD_ADVANCEMENT_IDS.length + STORY_ADVANCEMENT_IDS.length)
+                        + " advancements, found " + total);
+        helper.succeed();
+    }
+
+    /** Every advancement has a title and a description in the shipped en_us lang file. */
+    public static void advancementsHaveText(GameTestHelper helper) {
+        com.google.gson.JsonObject lang;
+        try (var stream =
+                GameTestChecks.class.getResourceAsStream("/assets/bentenmod/lang/en_us.json")) {
+            helper.assertTrue(stream != null, "en_us.json is not on the classpath");
+            lang = net.minecraft.util.GsonHelper.parse(
+                    new java.io.InputStreamReader(stream, java.nio.charset.StandardCharsets.UTF_8));
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+        var advancements = helper.getLevel().getServer().getAdvancements().getAllAdvancements();
+        int checked = 0;
+        for (var advancement : advancements) {
+            if (!advancement.getId().getNamespace().equals(BenTenMod.MOD_ID)
+                    || advancement.getId().getPath().startsWith("recipes/")) {
+                continue;
+            }
+            helper.assertTrue(advancement.getDisplay() != null,
+                    advancement.getId() + " has no display");
+            for (var component : new net.minecraft.network.chat.Component[] {
+                    advancement.getDisplay().getTitle(),
+                    advancement.getDisplay().getDescription()}) {
+                String key = ((net.minecraft.network.chat.contents.TranslatableContents) component
+                    .getContents()).getKey();
+                helper.assertTrue(lang.has(key) && !lang.get(key).getAsString().isBlank(),
+                        advancement.getId() + " is missing lang key " + key);
+                String text = lang.get(key).getAsString();
+                helper.assertTrue(!text.contains("  ") && !text.endsWith(" "),
+                        key + " has stray spaces");
+                if (key.endsWith(".title")) {
+                    int words = text.trim().split("\\s+").length;
+                    helper.assertTrue(words >= 1 && words <= 5,
+                            key + " should be 2-5 words, got '" + text + "'");
+                }
+            }
+            checked++;
+        }
+        helper.assertTrue(checked == OLD_ADVANCEMENT_IDS.length + STORY_ADVANCEMENT_IDS.length,
+                "checked " + checked + " advancements");
+        helper.succeed();
+    }
+
+    /** The Omnitrix hooks grant the story advancements they feed. */
+    public static void storyAdvancementsFromOmnitrixHooks(GameTestHelper helper,
+            ServerPlayer player) {
+        equipWithWatch(player);
+        ItemStack watch = new ItemStack(ItemInit.OMNITRIX_WATCH.get());
+        player.getInventory().add(watch.copy());
+        net.minecraft.advancements.CriteriaTriggers.INVENTORY_CHANGED.trigger(player,
+                player.getInventory(), watch);
+        assertAdvancement(helper, player, "story/get_omnitrix");
+
+        helper.assertFalse(advancementDone(player, "story/first_transformation"),
+                "first transformation was granted early");
+        Wolf wolf = spawn(helper, EntityType.WOLF, new BlockPos(1, 2, 1));
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.setShiftKeyDown(true);
+        OmnitrixInteractions.scanEntity(player, wolf);
+        player.setShiftKeyDown(false);
+        assertAdvancement(helper, player, "story/first_scan");
+
+        helper.assertTrue(OmnitrixService.transform(player, BenTenMod.getModIdAndName("fourarms")),
+                "Four Arms transformation failed");
+        assertAdvancement(helper, player, "story/first_transformation");
+
+        FourArmsMoves.forget(player);
+        Zombie zombie = spawn(helper, EntityType.ZOMBIE, new BlockPos(1, 2, 1));
+        zombie.setNoAi(true);
+        var hit = player.damageSources().playerAttack(player);
+        for (int i = 0; i < 4; i++) {
+            helper.assertFalse(advancementDone(player, "story/haymaker"),
+                    "haymaker granted before the fourth hit");
+            FourArmsMoves.onHurt(zombie, hit, 4.0F, 1000 + i * 10L);
+        }
+        assertAdvancement(helper, player, "story/haymaker");
+
+        helper.assertFalse(advancementDone(player, "story/thunder_clap"),
+                "thunder clap granted early");
+        helper.assertTrue(OmnitrixService.useSecondaryPower(player),
+                "Four Arms thunder clap was refused");
+        assertAdvancement(helper, player, "story/thunder_clap");
+
+        helper.assertFalse(advancementDone(player, "story/five_aliens"),
+                "five aliens granted before they were unlocked");
+        helper.assertTrue(OmnitrixService.applyMasterControl(player), "Master Control failed");
+        assertAdvancement(helper, player, "story/five_aliens");
+        assertAdvancement(helper, player, "story/all_aliens");
+        assertAdvancement(helper, player, "story/master_control");
+
+        helper.assertTrue(OmnitrixService.revert(player), "revert failed");
+        helper.assertTrue(
+                OmnitrixService.transform(player, BenTenMod.getModIdAndName("cannonbolt")),
+                "Cannonbolt transformation failed");
+        helper.assertFalse(advancementDone(player, "story/cannonbolt_roll"),
+                "cannonbolt roll granted early");
+        helper.assertTrue(OmnitrixService.usePower(player), "Cannonbolt roll was refused");
+        assertAdvancement(helper, player, "story/cannonbolt_roll");
+        OmnitrixPowerService.cancelOngoing(player);
+
+        helper.assertTrue(OmnitrixService.revert(player), "revert failed");
+        helper.assertTrue(OmnitrixService.transform(player, BenTenMod.getModIdAndName("heatblast")),
+                "Heatblast transformation failed");
+        helper.assertFalse(advancementDone(player, "story/fail_safe"), "fail-safe granted early");
+        helper.assertTrue(OmnitrixService.tryFailSafe(player, player.damageSources().generic()),
+                "fail-safe did not fire");
+        assertAdvancement(helper, player, "story/fail_safe");
+        finish(helper);
+    }
+
+    /** Kills a mob through a real player hit so the kill credit and vanilla triggers run. */
+    private static void killAs(net.minecraft.world.entity.LivingEntity victim,
+            ServerPlayer player) {
+        victim.hurt(player.damageSources().playerAttack(player), victim.getMaxHealth() * 10.0F);
+        if (victim.isAlive()) {
+            victim.setLastHurtByMob(player);
+            victim.die(player.damageSources().playerAttack(player));
+        }
+    }
+
+    /** Boss kills, the beacon, the glider and the Null Void trip grant their advancements. */
+    public static void storyAdvancementsFromWorldHooks(GameTestHelper helper, ServerPlayer player,
+            boolean nullVoidDimensionLoaded) {
+        var kraab = spawn(helper, EntityTypesInit.CRAB_ENTITY.get(), new BlockPos(1, 2, 1));
+        helper.assertFalse(advancementDone(player, "story/defeat_kraab"),
+                "Kraab kill granted early");
+        killAs(kraab, player);
+        assertAdvancement(helper, player, "story/defeat_kraab");
+
+        var vilgax = spawn(helper, EntityTypesInit.VILGAX_ENTITY.get(), new BlockPos(1, 2, 1));
+        killAs(vilgax, player);
+        assertAdvancement(helper, player, "story/defeat_vilgax");
+
+        var zsSkayr = spawn(helper, EntityTypesInit.ZS_SKAYR_ENTITY.get(), new BlockPos(1, 2, 1));
+        killAs(zsSkayr, player);
+        assertAdvancement(helper, player, "story/defeat_zs_skayr");
+
+        // the beacon: needs solid ground in the Overworld, with room for Vilgax above it
+        testFloor(helper);
+        prepareArena(helper, 0, 0, 2, 2, 5);
+        BlockPos ground = helper.absolutePos(new BlockPos(1, 1, 1));
+        ItemStack beacon = new ItemStack(ItemInit.VILGAX_BEACON.get());
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, beacon);
+        helper.assertFalse(advancementDone(player, "story/summon_vilgax"), "summon granted early");
+        var summon = ItemInit.VILGAX_BEACON.get()
+            .useOn(new net.minecraft.world.item.context.UseOnContext(player,
+                    net.minecraft.world.InteractionHand.MAIN_HAND,
+                    new BlockHitResult(Vec3.atCenterOf(ground), Direction.UP, ground, false)));
+        helper.assertTrue(summon.consumesAction(), "Vilgax beacon was refused: " + summon);
+        assertAdvancement(helper, player, "story/summon_vilgax");
+        helper.getLevel()
+            .getEntitiesOfClass(VilgaxEntity.class,
+                    new net.minecraft.world.phys.AABB(ground).inflate(8.0))
+            .forEach(net.minecraft.world.entity.Entity::discard);
+
+        // the glider: falling with it in hand
+        ItemStack glider = new ItemStack(ItemInit.NULL_VOID_GLIDER.get());
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, glider);
+        player.setOnGround(false);
+        player.setDeltaMovement(0.0, -0.5, 0.0);
+        helper.assertFalse(advancementDone(player, "story/null_void_glider"),
+                "glider granted early");
+        glider.inventoryTick(helper.getLevel(), player, 0, true);
+        assertAdvancement(helper, player, "story/null_void_glider");
+
+        // the Null Void trip: the player has to be in the level to change dimension
+        BlockPos feet = helper.absolutePos(new BlockPos(1, 2, 1));
+        player.moveTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, 0.0F, 0.0F);
+        helper.getLevel().addNewPlayer(player);
+        helper.assertFalse(advancementDone(player, "story/enter_null_void"),
+                "Null Void entry granted early");
+        helper.assertFalse(advancementDone(player, "story/return_home"),
+                "return home granted early");
+        if (nullVoidDimensionLoaded) {
+            helper.assertTrue(NullVoidProjectorItem.transferPlayer(player),
+                    "could not enter the Null Void");
+            assertAdvancement(helper, player, "story/enter_null_void");
+            helper.assertTrue(NullVoidProjectorItem.transferPlayer(player),
+                    "could not return from the Null Void");
+        } else {
+            // Fabric's GameTest server doesn't load datapack dimensions, so fire vanilla's
+            // trigger the way the teleport does, and return through the no-return-point path
+            // (Overworld spawn).
+            net.minecraft.advancements.CriteriaTriggers.CHANGED_DIMENSION.trigger(player,
+                    net.minecraft.world.level.Level.OVERWORLD, NullVoidWorldgen.DIMENSION);
+            assertAdvancement(helper, player, "story/enter_null_void");
+            helper.assertTrue(NullVoidProjectorItem.returnPlayer(player,
+                    OmnitrixSavedData.get(helper.getLevel())), "could not return home");
+        }
+        assertAdvancement(helper, player, "story/return_home");
+        player.discard();
+        finish(helper);
     }
 
     /**

@@ -67,7 +67,7 @@
     "description": {
       "translate": "advancements.bentenmod.infinitum_tools.description"
     },
-    "frame": "goal",
+    "frame": "challenge",
     "hidden": false,
     "icon": {
       "item": "bentenmod:infinitum_sword",
@@ -87,5 +87,8 @@
       "infinitum_hoe"
     ]
   ],
+  "rewards": {
+    "experience": 100
+  },
   "sends_telemetry_event": true
 }

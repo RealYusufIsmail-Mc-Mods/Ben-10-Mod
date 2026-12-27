@@ -1,35 +1,18 @@
 /*
- * BSD 3-Clause License
+ * Copyright 2026 Yusuf Ismail
  *
- * Copyright (c) 2021, Yusuf Ismail
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
  *
- * All rights reserved.
+ *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Redistribution and use in source and binary forms, with or without modification, are permitted
- * provided that the following conditions are met:
- *
- * 1. Redistributions of source code must retain the above copyright notice, this list of conditions
- * and the following disclaimer.
- *
- * 2. Redistributions in binary form must reproduce the above copyright notice, this list of
- * conditions and the following disclaimer in the documentation and/or other materials provided with
- * the distribution.
- *
- * 3. Neither the name of the copyright holder nor the names of its contributors may be used to
- * endorse or promote products derived from this software without specific prior written permission.
- *
- *
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR
- * IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND
- * FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
- * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
- * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
- * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY
- * WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
  */
-
 package io.github.realyusufismail.bentenmod.data.recipe;
 
 import io.github.realyusufismail.bentenmod.BenTenMod;
@@ -77,6 +60,18 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
             .requires(Items.LIME_DYE)
             .unlockedBy(HAS_ITEM, has(Items.BOOK))
             .save(consumer, modId("omnitrix_guide"));
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, BlockInit.TAYDENITE_BLOCK.get())
+            .define('#', ItemInit.TAYDENITE.get())
+            .pattern("###")
+            .pattern("###")
+            .pattern("###")
+            .unlockedBy(HAS_ITEM, has(ItemInit.TAYDENITE.get()))
+            .save(consumer, modId("taydenite_block"));
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ItemInit.TAYDENITE.get(), 9)
+            .requires(BlockInit.TAYDENITE_BLOCK.get())
+            .unlockedBy(HAS_ITEM, has(BlockInit.TAYDENITE_BLOCK.get()))
+            .save(consumer, modId("taydenite_from_block"));
 
         // blocks
         ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ItemInit.INFINITUM.get(), 9)
@@ -425,6 +420,40 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
                 ItemInit.FOURARMS_CHESTPLATE.get(), ItemInit.FOURARMS_LEGGINGS.get(),
                 ItemInit.FOURARMS_BOOT.get(), "fourarms_", null);
 
+        plumberArmorRecipe(consumer, ItemInit.PLUMBER_HELMET.get(), "plumber_helmet", "MMM", "M M",
+                "T T");
+        plumberArmorRecipe(consumer, ItemInit.PLUMBER_CHESTPLATE.get(), "plumber_chestplate", "M M",
+                "MTM", "MMM");
+        plumberArmorRecipe(consumer, ItemInit.PLUMBER_LEGGINGS.get(), "plumber_leggings", "MTM",
+                "M M", "M M");
+        crafter(OmnitrixCrafterCraftingBookCategory.ARMOUR, RecipeCategory.COMBAT,
+                ItemInit.PLUMBER_BOOTS.get()).define('M', ItemInit.PRISONER_CUFFS.get())
+                    .define('T', ItemInit.TAYDENITE.get())
+                    .pattern("M M")
+                    .pattern("T T")
+                    .unlockedBy(HAS_ITEM, has(ItemInit.PRISONER_CUFFS.get()))
+                    .save(consumer, modId("plumber_boots"));
+
+        crafter(OmnitrixCrafterCraftingBookCategory.TOOLS, RecipeCategory.COMBAT,
+                ItemInit.PLUMBER_BLASTER.get()).define('T', ItemInit.TAYDENITE.get())
+                    .define('I', Items.IRON_INGOT)
+                    .define('S', Items.STICK)
+                    .pattern(" TI")
+                    .pattern("III")
+                    .pattern("S  ")
+                    .unlockedBy(HAS_ITEM, has(ItemInit.TAYDENITE.get()))
+                    .save(consumer, modId("plumber_blaster"));
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ItemInit.NULL_VOID_GLIDER.get())
+            .define('M', ItemInit.NULL_GUARDIAN_MEMBRANE.get())
+            .define('T', ItemInit.TAYDENITE.get())
+            .define('S', Items.STICK)
+            .pattern("M M")
+            .pattern("MTM")
+            .pattern("S S")
+            .unlockedBy(HAS_ITEM, has(ItemInit.NULL_GUARDIAN_MEMBRANE.get()))
+            .save(consumer, modId("null_void_glider"));
+
         crafter(OmnitrixCrafterCraftingBookCategory.ARMOUR, RecipeCategory.COMBAT,
                 ItemInit.JACKET.get()).define('A', TagsInit.Items.INGOTS_OMNITRIX)
                     .pattern("A A")
@@ -682,110 +711,18 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
             .save(consumer, modId("jacket_blasting_smelt"));
 
 
-        /*
-         * // Upgrade table YusufUpgradeRecipeBuilder .smithing(RecipeCategory.TOOLS,
-         * Ingredient.of(Items.DIAMOND_SWORD), Ingredient.of(ItemInit.BLACK_DIAMOND.get()),
-         * ItemInit.BLACK_DIAMOND_SWORD.get()) .unlocks("has_item",
-         * has(TagsInit.Items.INGOTS_BLACK_DIAMOND)) .save(consumer, modId("black_diamond_sword"));
-         * 
-         * YusufUpgradeRecipeBuilder .smithing(RecipeCategory.TOOLS,
-         * Ingredient.of(Items.DIAMOND_AXE), Ingredient.of(ItemInit.BLACK_DIAMOND.get()),
-         * ItemInit.BLACK_DIAMOND_AXE.get()) .unlocks("has_item",
-         * has(TagsInit.Items.INGOTS_BLACK_DIAMOND)) .save(consumer, modId("black_diamond_axe"));
-         * 
-         * YusufUpgradeRecipeBuilder .smithing(RecipeCategory.TOOLS,
-         * Ingredient.of(Items.DIAMOND_PICKAXE), Ingredient.of(ItemInit.BLACK_DIAMOND.get()),
-         * ItemInit.BLACK_DIAMOND_PICKAXE.get()) .unlocks("has_item",
-         * has(TagsInit.Items.INGOTS_BLACK_DIAMOND)) .save(consumer,
-         * modId("black_diamond_pickaxe"));
-         * 
-         * YusufUpgradeRecipeBuilder .smithing(RecipeCategory.TOOLS,
-         * Ingredient.of(Items.DIAMOND_SHOVEL), Ingredient.of(ItemInit.BLACK_DIAMOND.get()),
-         * ItemInit.BLACK_DIAMOND_SHOVEL.get()) .unlocks("has_item",
-         * has(TagsInit.Items.INGOTS_BLACK_DIAMOND)) .save(consumer, modId("black_diamond_shovel"));
-         * 
-         * YusufUpgradeRecipeBuilder .smithing(RecipeCategory.TOOLS,
-         * Ingredient.of(Items.DIAMOND_HOE), Ingredient.of(ItemInit.BLACK_DIAMOND.get()),
-         * ItemInit.BLACK_DIAMOND_HOE.get()) .unlocks("has_item",
-         * has(TagsInit.Items.INGOTS_BLACK_DIAMOND)) .save(consumer, modId("black_diamond_hoe"));
-         * 
-         * 
-         * YusufUpgradeRecipeBuilder .smithing(RecipeCategory.COMBAT,
-         * Ingredient.of(Items.DIAMOND_HELMET), Ingredient.of(ItemInit.BLACK_DIAMOND.get()),
-         * ItemInit.BLACK_DIAMOND_HELMET.get()) .unlocks("has_item",
-         * has(TagsInit.Items.INGOTS_BLACK_DIAMOND)) .save(consumer, modId("black_diamond_helmet"));
-         * 
-         * YusufUpgradeRecipeBuilder .smithing(RecipeCategory.COMBAT,
-         * Ingredient.of(Items.DIAMOND_CHESTPLATE), Ingredient.of(ItemInit.BLACK_DIAMOND.get()),
-         * ItemInit.BLACK_DIAMOND_CHESTPLATE.get()) .unlocks("has_item",
-         * has(TagsInit.Items.INGOTS_BLACK_DIAMOND)) .save(consumer,
-         * modId("black_diamond_chestplate"));
-         * 
-         * YusufUpgradeRecipeBuilder .smithing(RecipeCategory.COMBAT,
-         * Ingredient.of(Items.DIAMOND_LEGGINGS), Ingredient.of(ItemInit.BLACK_DIAMOND.get()),
-         * ItemInit.BLACK_DIAMOND_LEGGINGS.get()) .unlocks("has_item",
-         * has(TagsInit.Items.INGOTS_BLACK_DIAMOND)) .save(consumer,
-         * modId("black_diamond_leggings"));
-         * 
-         * YusufUpgradeRecipeBuilder .smithing(RecipeCategory.COMBAT,
-         * Ingredient.of(Items.DIAMOND_BOOTS), Ingredient.of(ItemInit.BLACK_DIAMOND.get()),
-         * ItemInit.BLACK_DIAMOND_BOOTS.get()) .unlocks("has_item",
-         * has(TagsInit.Items.INGOTS_BLACK_DIAMOND)) .save(consumer, modId("black_diamond_boots"));
-         * 
-         * 
-         * YusufUpgradeRecipeBuilder .smithing(RecipeCategory.TOOLS,
-         * Ingredient.of(ItemInit.BLACK_DIAMOND_SWORD.get()),
-         * Ingredient.of(ItemInit.INFINITUM.get()), ItemInit.INFINITUM_SWORD.get())
-         * .unlocks("has_item", has(TagsInit.Items.INGOTS_INFINITUM)) .save(consumer,
-         * modId("infinitum_sword"));
-         * 
-         * YusufUpgradeRecipeBuilder .smithing(RecipeCategory.TOOLS,
-         * Ingredient.of(ItemInit.BLACK_DIAMOND_AXE.get()), Ingredient.of(ItemInit.INFINITUM.get()),
-         * ItemInit.INFINITUM_AXE.get()) .unlocks("has_item", has(TagsInit.Items.INGOTS_INFINITUM))
-         * .save(consumer, modId("infinitum_axe"));
-         * 
-         * YusufUpgradeRecipeBuilder .smithing(RecipeCategory.TOOLS,
-         * Ingredient.of(ItemInit.BLACK_DIAMOND_PICKAXE.get()),
-         * Ingredient.of(ItemInit.INFINITUM.get()), ItemInit.INFINITUM_PICKAXE.get())
-         * .unlocks("has_item", has(TagsInit.Items.INGOTS_INFINITUM)) .save(consumer,
-         * modId("infinitum_pickaxe"));
-         * 
-         * YusufUpgradeRecipeBuilder .smithing(RecipeCategory.TOOLS,
-         * Ingredient.of(ItemInit.BLACK_DIAMOND_SHOVEL.get()),
-         * Ingredient.of(ItemInit.INFINITUM.get()), ItemInit.INFINITUM_SHOVEL.get())
-         * .unlocks("has_item", has(TagsInit.Items.INGOTS_INFINITUM)) .save(consumer,
-         * modId("infinitum_shovel"));
-         * 
-         * YusufUpgradeRecipeBuilder .smithing(RecipeCategory.TOOLS,
-         * Ingredient.of(ItemInit.BLACK_DIAMOND_HOE.get()), Ingredient.of(ItemInit.INFINITUM.get()),
-         * ItemInit.INFINITUM_HOE.get()) .unlocks("has_item", has(TagsInit.Items.INGOTS_INFINITUM))
-         * .save(consumer, modId("infinitum_hoe"));
-         * 
-         * 
-         * YusufUpgradeRecipeBuilder .smithing(RecipeCategory.COMBAT,
-         * Ingredient.of(ItemInit.BLACK_DIAMOND_HELMET.get()),
-         * Ingredient.of(ItemInit.INFINITUM.get()), ItemInit.INFINITUM_HELMET.get())
-         * .unlocks("has_item", has(TagsInit.Items.INGOTS_INFINITUM)) .save(consumer,
-         * modId("infinitum_helmet"));
-         * 
-         * YusufUpgradeRecipeBuilder .smithing(RecipeCategory.COMBAT,
-         * Ingredient.of(ItemInit.BLACK_DIAMOND_CHESTPLATE.get()),
-         * Ingredient.of(ItemInit.INFINITUM.get()), ItemInit.INFINITUM_CHESTPLATE.get())
-         * .unlocks("has_item", has(TagsInit.Items.INGOTS_INFINITUM)) .save(consumer,
-         * modId("infinitum_chestplate"));
-         * 
-         * YusufUpgradeRecipeBuilder .smithing(RecipeCategory.COMBAT,
-         * Ingredient.of(ItemInit.BLACK_DIAMOND_LEGGINGS.get()),
-         * Ingredient.of(ItemInit.INFINITUM.get()), ItemInit.INFINITUM_LEGGINGS.get())
-         * .unlocks("has_item", has(TagsInit.Items.INGOTS_INFINITUM)) .save(consumer,
-         * modId("infinitum_leggings"));
-         * 
-         * YusufUpgradeRecipeBuilder .smithing(RecipeCategory.COMBAT,
-         * Ingredient.of(ItemInit.BLACK_DIAMOND_BOOTS.get()),
-         * Ingredient.of(ItemInit.INFINITUM.get()), ItemInit.INFINITUM_BOOTS.get())
-         * .unlocks("has_item", has(TagsInit.Items.INGOTS_INFINITUM)) .save(consumer,
-         * modId("infinitum_boots"));
-         **/
+    }
+
+    private void plumberArmorRecipe(Consumer<FinishedRecipe> consumer, ItemLike result,
+            String recipeId, String first, String second, String third) {
+        crafter(OmnitrixCrafterCraftingBookCategory.ARMOUR, RecipeCategory.COMBAT, result)
+            .define('M', ItemInit.PRISONER_CUFFS.get())
+            .define('T', ItemInit.TAYDENITE.get())
+            .pattern(first)
+            .pattern(second)
+            .pattern(third)
+            .unlockedBy(HAS_ITEM, has(ItemInit.PRISONER_CUFFS.get()))
+            .save(consumer, modId(recipeId));
     }
 
     private OmnitrixRecipeBuilder crafter(OmnitrixCrafterCraftingBookCategory category,

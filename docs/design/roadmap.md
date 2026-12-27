@@ -1,7 +1,7 @@
 # Roadmap after step 7 (proposal, 2026-10-14)
 
-Ideas from the user's first play session, grouped and ordered. Nothing here is built yet unless marked. Steps 1-7 are
-in [progression.md](progression.md).
+Ideas from the user's first play session, grouped and ordered. Completed items are marked. Steps 1-7 are in
+[progression.md](progression.md).
 
 ## Release plan
 
@@ -10,18 +10,19 @@ Each version is one PR (or a short stack), released to CurseForge for Forge and 
 in-game check on both loaders pass. Ideas that don't make a version move to the next one; dates aren't promised past
 2.0.0.
 
-| Version | Name | Scope |
-|---|---|---|
-| **2.0.0** (Fri 16 Oct 2026) | The Omnitrix | Everything in PR #93 (1.20.1 port, Forge + Fabric, Omnitrix and 10 aliens, DNA, Crafter chain, Kraab, Vilgax, the Null Void, Zs'Skayr, Master Control) + QA round 1 (powers on `V`, `H` revert, creative shows all aliens, visible timeout and recharge, Field Guide, new icon and wrist model) + death-while-transformed fix + the mob render crash fix. |
-| 2.1.0 | Living Null Void | Smarter prisoners, Null Guardians, Lepidopterrans, prison blocks with the warden, wrecked Plumber outposts, Taydenite caves, useful drops. Heatblast/Stinkfly/Ghostfreak flight animations. |
-| 2.2.0 | Plumbers | Plumber NPC and JSON missions, Plumber gear, original-series aliens batch (Cannonbolt, Wildvine, Ditto, Eye Guy). |
-| 2.3.0 | Diagon | Rift dimension, Diagon fight with healing pylons, Celestialsapien DNA, transformation cut-in. Rest of the original-series aliens (Way Big, Blitzwolfer, Snare-oh, Frankenstrike). |
-| 3.0.0 | Alien Force | Azmuth's workshop, recalibrated Omnitrix, DNA-helix animation, Alien X with the Serena/Bellicus Council, Alien Force aliens batch 1 (Swampfire, Humungousaur, Big Chill, Jetray, Echo Echo, Spidermonkey). |
-| 3.1.0 | Alien Force II | Chromastone, Brainstorm, Goop, Rath, Lodestar, Nanomech. |
-| 4.0.0 | Ultimate Alien | Albedo boss, Ultimatrix, Ultimate key and the seven ultimate forms. |
-| 4.1.0 | Ultimate Alien II | Water Hazard, AmpFibian, Armodrillo, Terraspin, NRG, Fasttrack, ChamAlien, Eatle, Clockwork, Juryrigg. |
-| 5.0.0 | Omniverse | Malware boss, Omniverse Omnitrix, playlists, first Omniverse aliens batch. |
-| 5.1.0 | Omniverse II | Remaining Omniverse aliens. |
+| Version | Status | Name | Scope |
+|---|---|---|---|
+| 2.0.0 | Released 14 Oct 2026 | The Omnitrix | Minecraft 1.20.1 on Forge and Fabric. The Omnitrix with 10 aliens in 3D, DNA scanning, alien powers on `V`, `H` to change back, a visible time limit and recharge, the Omnitrix Field Guide, the Crafter recipe chain, Kraab, Vilgax, the Null Void, Zs'Skayr and Master Control. |
+| 2.0.1 | Released 15 Oct 2026 | Hotfix | Fixes a crash when Zs'Skayr or a Vilgax drone took off from the ground. |
+| 2.1.0 | Released 15 Oct 2026 | Living Null Void | Smarter prisoners, Null Guardians, Lepidopterran scouts, floating prison blocks with the Prison Warden and a key-locked vault, wrecked Plumber outposts, Taydenite, Plumber blaster, armour and glider, flight animations for Heatblast, Stinkfly and Ghostfreak, an XLR8 sprint animation and water running, balanced armour and tools. From playtesting: camera height that matches the alien's size, a transformation burst and morph for every alien, rapid-fire powers, powers that damage bosses, a walk-through Null Void portal that can banish mobs, bosses that talk in chat, Plumber energy bolts, safer Null Void arrival with a starter glider, prison loot chests, a richer warden vault and in-game hints for the vault and the way home. |
+| 2.2.0 | Released 27 Dec 2026 | The Original Series | Eight more aliens, so all 18 of the original series are in: Cannonbolt, Wildvine, Ditto, Eye Guy (#118), Way Big, Blitzwolfer, Snare-oh and Frankenstrike (#119). The Omnitrix fail-safe (#117), Four Arms' combo, guard and thunder clap (#120), the transformation cut-in (#121), and new movement, attack and power animations for every alien (#162). New mobs: Forever Knights, the Techadon robot, Animo's mutant frog and bat, SixSix (#135) and the Omnitrix cow (#134). Vilgax and every other mob move realistically with readable attacks (#133). The alien panel (#132), the dial in sections of ten with a hint for opening it (#163, #168), new Omnitrix icons (#131), cleaner tools (#140), a sorted creative tab (#160) and new advancements (#141). Null Void landing fix (#138) and release polish (#166). Wiki: animated previews (#127) and a 3D alien viewer (#139). |
+| 2.3.0 | In progress (before 3.0.0) | Diagon | The Diagon final boss in its rift dimension with Celestialsapien DNA (#122), a Plumber NPC with JSON missions (#123), the Rustbucket (Grandpa Max's RV) you can drive with laser cannons and missiles (#124), and the alien texture and model polish pass (#128), and a second power for every alien on the second power key (#164). Has to ship before 3.0.0, because Alien X needs Diagon's DNA. |
+| 3.0.0 | Planned (from February 2027) | Alien Force | Azmuth's workshop, recalibrated Omnitrix, DNA-helix animation, Alien X with the Serena/Bellicus Council, Alien Force aliens batch 1 (Swampfire, Humungousaur, Big Chill, Jetray, Echo Echo, Spidermonkey). |
+| 3.1.0 | Planned | Alien Force II | Chromastone, Brainstorm, Goop, Rath, Lodestar, Nanomech. |
+| 4.0.0 | Planned | Ultimate Alien | Albedo boss, Ultimatrix, Ultimate key and the seven ultimate forms. |
+| 4.1.0 | Planned | Ultimate Alien II | Water Hazard, AmpFibian, Armodrillo, Terraspin, NRG, Fasttrack, ChamAlien, Eatle, Clockwork, Juryrigg. |
+| 5.0.0 | Planned | Omniverse | Malware boss, Omniverse Omnitrix, playlists, first Omniverse aliens batch. |
+| 5.1.0 | Planned | Omniverse II | Remaining Omniverse aliens. |
 
 ## Already being built (QA round 1)
 
@@ -34,22 +35,22 @@ in-game check on both loaders pass. Ideas that don't make a version move to the 
 - Dying while transformed keeps you as the alien after respawn. Fix: revert on death and on respawn. (Next round.)
 - New mobs crashed the client (doubled `entity/` model path). Fixed in PR #93.
 
-## Phase A: a living Null Void
+## Phase A: a living Null Void (released in 2.1.0)
 
-- **Smarter creatures.** Null Void Prisoners hunt in packs, flank and flee at low health, and fight each other
+- [x] **Smarter creatures.** Null Void Prisoners hunt in packs, flank and flee at low health, and fight each other
   sometimes. New mobs from the show:
-  - **Null Guardians**: big jellyfish-like flyers that patrol the islands, ignore you unless provoked, and pull you in
+  - [x] **Null Guardians**: big jellyfish-like flyers that patrol the islands, ignore you unless provoked, and pull you in
     with a tractor beam. They drop *Null Guardian membrane* (used for a Null Void glider).
-  - **Lepidopterran scouts** (Stinkfly's species): fast flyers that dive-bomb and spit slime.
-- **Loot places and dungeons.** Procedural structures beyond the fortress:
-  - *Floating prison block*: cell corridors, cell keys, prisoner spawners, a warden mini-boss, loot vault.
-  - *Wrecked Plumber outpost*: Plumber tech loot (badge, blaster, armour pieces).
-  - *Crystal caverns*: Taydenite crystals (the show's gem currency) in hollow islands.
-- **Drops worth having.** Every Null Void mob drops something used in a recipe (membrane, prisoner cuffs → Plumber
-  restraints, Taydenite).
-- **Missions.** A Plumber NPC at wrecked outposts gives missions: "capture 5 escaped prisoners", "clear a
+  - [x] **Lepidopterran scouts** (Stinkfly's species): fast flyers that dive-bomb and spit slime.
+- [x] **Loot places and dungeons.** Procedural structures beyond the fortress:
+  - [x] *Floating prison block*: cell corridors, cell keys, prisoner spawners, a warden mini-boss, loot vault.
+  - [x] *Wrecked Plumber outpost*: Plumber tech loot (badge, blaster, armour pieces).
+  - [x] *Taydenite ore*: generated in Null Void stone and available as a storage block.
+- [x] **Drops and gear.** Membrane, prisoner cuffs, cell keys and Taydenite have loot, crafting or vault uses; the badge
+  is collectible and Plumber equipment can be crafted or looted.
+- **Missions (deferred).** A Plumber NPC at wrecked outposts gives missions: "capture 5 escaped prisoners", "clear a
   prison block", "retrieve a Plumber data core". Rewards: Taydenite, DNA samples, Plumber gear. Missions are JSON so
-  more can be added without code.
+  more can be added without code. The badge currently says missions arrive in a future update.
 
 ## Phase B: the final boss and Alien X (the Ender Dragon equivalent)
 
@@ -76,6 +77,80 @@ in-game check on both loaders pass. Ideas that don't make a version move to the 
   4. **Dimension jump**: teleport to the Overworld, Nether, End or Null Void at the same coordinates (safe-spot search).
   5. **Reality edit**: set day or night, clear or start the weather, and heal everyone nearby.
 - Balance: very long recharge, and it only works once the final boss has been beaten.
+
+## Null Void from the show: research (2026-10-15, not scheduled)
+
+The user asked for show-accurate Null Void structures and creatures, to choose from later. The 2.1.0 terrain (floating
+islands everywhere) stays. Sources are fan wikis and episode recaps, so check the episodes before building; anything
+unconfirmed is marked.
+
+### What the show says the Null Void is
+- An alternate dimension the Galvan found and turned into a penal colony; other civilisations later sent their
+  prisoners there too. Prisoners who reformed settled down, and their descendants still live there.
+- The Galvan built the Null Guardians (grey, tentacled, bat-winged, non-sapient) to keep the settlers and the
+  criminals apart.
+- The landscape is endless floating rock.
+- In *Alien Force* "Voided" (sources disagree on the season and episode number), Dr. Animo had gone in to study new species, got stuck, took
+  control of the Null Guardians and ruled as **D'Void**. He forced the settlers to mine a mineral that powered his
+  drill and made him nearly invulnerable, and planned to open a wormhole to Earth. A resistance led by a character
+  called **the Wrench** fought him; Ben, Max, Helen and Manny ended his rule.
+- Named places: **Max's Hovel**, **D'Void's Citadel**, and (listed by fan wikis, unconfirmed as Null Void
+  locations) an Incarcecon and a Rooter headquarters.
+
+### Candidate structures
+| Idea | From the show | Game version | Size |
+|---|---|---|---|
+| D'Void's Citadel | Animo's fortress in "Voided" | Boss fortress on a large island: walls, a drill tower, Null Guardian roosts. Boss: D'Void with controlled Null Guardians and mutant animals | Large (structure + boss) |
+| The mineral mine | Settlers forced to mine D'Void's mineral | Mine cut into an island with ore veins, mine carts and guarded workers; the mineral is a crafting material | Medium |
+| Resistance camp | The Wrench's resistance | Settler camp: tents and lookouts, neutral settler NPCs who trade and give rewards for clearing D'Void's patrols | Medium (NPC + trades) |
+| Max's Hovel | Max's hideout when he was in the Null Void | Small hidden shelter with a bed, a map, a Plumber supply chest and a journal page | Small |
+| Galvan prison ruins | The Galvan penal colony | Old Galvan cell blocks and a broken Null Void projector array, the oldest buildings in the dimension | Medium |
+| Floating prisons and Plumber outposts | Already in 2.1.0 | Keep | Done |
+
+### Candidate creatures
+| Idea | From the show | Game version | Size |
+|---|---|---|---|
+| Null Guardians | Galvan-made wardens | Already in 2.1.0; add an "Alpha" Null Guardian that leads a flock | Small |
+| D'Void (Dr. Animo) | Ruler of the Null Void in "Voided" | Boss at the Citadel: controls nearby creatures, uses the mined mineral for a shield | Large |
+| Mutant animals | Animo's signature | D'Void's minions: mutated frog, bat and ant variants | Medium |
+| Null Void settlers | Descendants of reformed prisoners | Neutral villager-style NPCs in camps (trading, small quests) | Medium |
+| Lepidopterrans | Stinkfly's species; Animo is fascinated by them (no specific Null Void episode found) | Already in 2.1.0 as scouts | Done |
+| Exiled prisoners | Classic series villains were banished there | Named mini-bosses in prison cells; check which villains the show actually sent there | Open question |
+
+### Open questions
+- Which villains did the show actually send to the Null Void? This needs episode checks.
+- Does the Null Void need a "resistance vs D'Void" storyline in 2.3.0, or should it be one-off structures?
+- Should D'Void replace or join the Diagon arc in 2.3.0?
+
+Sources: [Null Void (Classic), Ben 10 Wiki](https://ben10.fandom.com/wiki/Null_Void_(Classic)),
+[Voided, Ben 10 Wiki](https://ben10.fandom.com/wiki/Voided),
+[Voided recap, TV Tropes](https://tvtropes.org/pmwiki/pmwiki.php/Recap/Ben10AlienForceS2E08Voided),
+[Dr. Animo (Classic), Ben 10 Wiki](https://ben10.fandom.com/wiki/Dr._Animo_(Classic)),
+[Null Guardian, Ben 10 list wiki](https://ben-10-list.fandom.com/wiki/Null_Guardian).
+
+## Alien movesets and the Omnitrix fail-safe (2.2.0, decided 2026-10-15)
+
+XLR8 running on water was pulled forward into 2.1.0 (user, 2026-10-15).
+
+### Four Arms moveset (built in 2.2.0, #120; needs an in-game pass)
+- **Four-hit combo:** consecutive hits cycle the arms (upper right, lower right, upper left, lower left). The fourth
+  hit in a row is a haymaker with extra knockback and a screen shake. A miss or a pause resets the combo.
+- **Guard stance:** while sneaking, the lower arms cross over the chest and cut damage from the front; the upper arms
+  can still punch.
+- **Thunder clap:** both pairs of hands clap and send a forward shockwave that knocks back, briefly stuns, and breaks
+  glass and leaves. A second power, so it needs a second power keybind and packet (or replaces the ground slam in
+  mid-air). Built as the `secondary_power` field of the alien JSON on its own key (default `B`), with its own
+  cooldown bar on the HUD.
+- Later, as a showpiece: grab a mob with the lower arms, carry it and throw it.
+
+### Omnitrix fail-safe
+- A hit that would kill a transformed player is cancelled. The player drops back to human with a few hearts, a red
+  flash and a warning sound.
+- The Omnitrix then enters a long recharge (about 5 minutes) before the next transformation, so it triggers at most
+  once per recharge. Master Control shortens the recharge.
+- Doesn't apply in human form, to the void or to `/kill`.
+- Needs a death-cancel hook on each loader (Forge `LivingDeathEvent`, Fabric `ServerLivingEntityEvents.ALLOW_DEATH`)
+  wired in each loader entry point, plus a GameTest.
 
 ## Phase C: polish
 

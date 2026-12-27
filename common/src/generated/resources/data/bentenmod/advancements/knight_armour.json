@@ -58,7 +58,7 @@
     "frame": "goal",
     "hidden": false,
     "icon": {
-      "item": "bentenmod:heatblast_chestplate",
+      "item": "bentenmod:chestplate",
       "nbt": "{Damage:0}"
     },
     "show_toast": true,
@@ -74,5 +74,8 @@
       "knight_boots"
     ]
   ],
+  "rewards": {
+    "experience": 50
+  },
   "sends_telemetry_event": true
 }

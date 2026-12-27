@@ -1,0 +1,35 @@
+{
+  "parent": "bentenmod:story/first_transformation",
+  "criteria": {
+    "roll": {
+      "conditions": {
+        "power": "bentenmod:cannon_roll"
+      },
+      "trigger": "bentenmod:power_used"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancements.bentenmod.story.cannonbolt_roll.description"
+    },
+    "frame": "goal",
+    "hidden": false,
+    "icon": {
+      "item": "minecraft:slime_ball"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancements.bentenmod.story.cannonbolt_roll.title"
+    }
+  },
+  "requirements": [
+    [
+      "roll"
+    ]
+  ],
+  "rewards": {
+    "experience": 50
+  },
+  "sends_telemetry_event": true
+}

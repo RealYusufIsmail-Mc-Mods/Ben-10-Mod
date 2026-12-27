@@ -1,0 +1,36 @@
+{
+  "parent": "bentenmod:story/first_transformation",
+  "criteria": {
+    "haymaker": {
+      "conditions": {
+        "power": "haymaker"
+      },
+      "trigger": "bentenmod:power_used"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancements.bentenmod.story.haymaker.description"
+    },
+    "frame": "goal",
+    "hidden": false,
+    "icon": {
+      "item": "minecraft:iron_sword",
+      "nbt": "{Damage:0}"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancements.bentenmod.story.haymaker.title"
+    }
+  },
+  "requirements": [
+    [
+      "haymaker"
+    ]
+  ],
+  "rewards": {
+    "experience": 50
+  },
+  "sends_telemetry_event": true
+}

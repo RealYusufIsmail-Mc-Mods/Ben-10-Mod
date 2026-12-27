@@ -2,6 +2,7 @@
 
 Run tools/alien-gen/preview.py and preview_creatures.py first; they write the renders into tools/alien-gen/out/.
 """
+import json
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -23,10 +24,19 @@ def font(size, idx):
     return ImageFont.truetype(AV, size, index=idx)
 
 
-ALIENS = [("heatblast", "Heatblast"), ("wildmutt", "Wildmutt"), ("diamondhead", "Diamondhead"),
-          ("xlr8", "XLR8"), ("greymatter", "Grey Matter"), ("fourarms", "Four Arms"),
-          ("stinkfly", "Stinkfly"), ("ripjaws", "Ripjaws"), ("upgrade", "Upgrade"),
-          ("ghostfreak", "Ghostfreak")]
+LANG = ROOT / "common/src/generated/resources/assets/bentenmod/lang/en_us.json"
+GEN = ROOT / "tools" / "alien-gen"
+
+
+def _alien_list():
+    """Every alien tools/alien-gen exports, in ALIENS order, named from the en_us lang file."""
+    import re
+    ids = re.findall(r'"(\w+)":\s*\w+', (GEN / "aliens.py").read_text().split("ALIENS = ", 1)[1].split("}", 1)[0])
+    lang = json.loads(LANG.read_text())
+    return [(i, lang.get(f"alien.bentenmod.{i}", i.replace("_", " ").title())) for i in ids]
+
+
+ALIENS = _alien_list()
 BOSSES = [("vilgax", "Vilgax", "Overworld boss, summoned with a beacon"),
           ("zs_skayr", "Zs'Skayr", "Null Void boss, drops Master Control"),
           ("vilgax_drone", "Vilgax drone", "Sent in waves when Vilgax is hurt"),
@@ -57,7 +67,7 @@ def banner():
     icon = Image.open(ICON).convert("RGBA").resize((128, 128), Image.NEAREST)
     img.alpha_composite(icon, (90, 110))
     d.text((90, 250), "Ben 10 Mod", font=font(96, 8), fill=INK)
-    d.text((94, 385), "The Omnitrix, 10 aliens in 3D,", font=font(38, 5), fill=INK)
+    d.text((94, 385), f"The Omnitrix, {len(ALIENS)} aliens in 3D,", font=font(38, 5), fill=INK)
     d.text((94, 433), "bosses and the Null Void.", font=font(38, 5), fill=INK)
     d.text((94, 505), "Minecraft 1.20.1  ·  Forge & Fabric", font=font(30, 2), fill=GREEN)
     picks = ["fourarms", "heatblast", "diamondhead"]
@@ -74,21 +84,23 @@ def banner():
 
 
 def aliens():
-    cell, pad = 260, 24
-    W = 5 * cell + 6 * pad
-    H = 2 * (cell + 54) + 3 * pad + 70
+    cols = 7 if len(ALIENS) > 10 else 5
+    rows = -(-len(ALIENS) // cols)
+    cell, pad = (210 if cols == 7 else 260), 24
+    W = cols * cell + (cols + 1) * pad
+    H = rows * (cell + 54) + (rows + 1) * pad + 70
     img = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(img)
-    centered(d, W // 2, 22, "The 10 aliens", font(44, 0), INK)
+    centered(d, W // 2, 22, f"The {len(ALIENS)} aliens", font(44, 0), INK)
     for i, (n, name) in enumerate(ALIENS):
-        col, row = i % 5, i // 5
+        col, row = i % cols, i // cols
         x = pad + col * (cell + pad)
         y = 92 + row * (cell + 54 + pad)
         im = square_crop(Image.open(RENDERS / f"{n}.png").convert("RGB"), cell)
         mask = Image.new("L", im.size, 0)
         ImageDraw.Draw(mask).rounded_rectangle((0, 0, cell - 1, cell - 1), 22, fill=255)
         img.paste(im, (x, y), mask)
-        centered(d, x + cell // 2, y + cell + 10, name, font(28, 2), GREEN)
+        centered(d, x + cell // 2, y + cell + 10, name, font(24 if cols == 7 else 28, 2), GREEN)
     img.save(OUT / "aliens.png", optimize=True)
 
 

@@ -1,35 +1,18 @@
 /*
- * BSD 3-Clause License
+ * Copyright 2026 Yusuf Ismail
  *
- * Copyright (c) 2021, Yusuf Ismail
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
  *
- * All rights reserved.
+ *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Redistribution and use in source and binary forms, with or without modification, are permitted
- * provided that the following conditions are met:
- *
- * 1. Redistributions of source code must retain the above copyright notice, this list of conditions
- * and the following disclaimer.
- *
- * 2. Redistributions in binary form must reproduce the above copyright notice, this list of
- * conditions and the following disclaimer in the documentation and/or other materials provided with
- * the distribution.
- *
- * 3. Neither the name of the copyright holder nor the names of its contributors may be used to
- * endorse or promote products derived from this software without specific prior written permission.
- *
- *
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR
- * IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND
- * FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
- * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
- * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
- * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY
- * WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
  */
-
 package io.github.realyusufismail.bentenmod.core.init;
 
 import io.github.realyusufismail.bentenmod.BenTenMod;
@@ -39,6 +22,10 @@ import io.github.realyusufismail.bentenmod.core.item.VilgaxBeaconItem;
 import io.github.realyusufismail.bentenmod.core.item.MasterControlItem;
 import io.github.realyusufismail.bentenmod.core.item.NullVoidProjectorItem;
 import io.github.realyusufismail.bentenmod.core.item.OmnitrixGuideItem;
+import io.github.realyusufismail.bentenmod.core.item.NullVoidGliderItem;
+import io.github.realyusufismail.bentenmod.core.material.PlumberArmorMaterial;
+import io.github.realyusufismail.bentenmod.core.item.PlumberBadgeItem;
+import io.github.realyusufismail.bentenmod.core.item.PlumberBlasterItem;
 import io.github.realyusufismail.bentenmod.platform.Services;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.*;
@@ -83,6 +70,37 @@ public class ItemInit {
             () -> new MasterControlItem(new Item.Properties().rarity(Rarity.EPIC)));
     public static final RegistryObject<Item> OMNITRIX_GUIDE =
             ITEMS.register("omnitrix_guide", () -> new OmnitrixGuideItem(new Item.Properties()));
+    public static final RegistryObject<Item> TAYDENITE = ITEMS.register("taydenite",
+            () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
+    public static final RegistryObject<Item> NULL_GUARDIAN_MEMBRANE =
+            register("null_guardian_membrane");
+    public static final RegistryObject<Item> PRISONER_CUFFS = register("prisoner_cuffs");
+    /** The guaranteed drop of Techadon, the robot mini-boss. */
+    public static final RegistryObject<Item> TECHADON_CORE = ITEMS.register("techadon_core",
+            () -> new Item(new Item.Properties().rarity(Rarity.RARE)));
+    /** The rare drop of Animo's mutants (the mutant frog and the mutant bat). */
+    public static final RegistryObject<Item> ANIMO_MUTAGEN = ITEMS.register("animo_mutagen",
+            () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
+    public static final RegistryObject<Item> CELL_KEY = register("cell_key");
+    public static final RegistryObject<Item> PLUMBER_BADGE =
+            ITEMS.register("plumber_badge", () -> new PlumberBadgeItem(new Item.Properties()));
+    public static final RegistryObject<Item> PLUMBER_BLASTER = ITEMS.register("plumber_blaster",
+            () -> new PlumberBlasterItem(new Item.Properties().durability(250)));
+    public static final RegistryObject<Item> NULL_VOID_GLIDER = ITEMS.register("null_void_glider",
+            () -> new NullVoidGliderItem(new Item.Properties().durability(360)));
+
+    public static final RegistryObject<Item> PLUMBER_HELMET =
+            ITEMS.register("plumber_helmet", () -> new ArmorItem(PlumberArmorMaterial.PLUMBER,
+                    ArmorItem.Type.HELMET, new Item.Properties()));
+    public static final RegistryObject<Item> PLUMBER_CHESTPLATE =
+            ITEMS.register("plumber_chestplate", () -> new ArmorItem(PlumberArmorMaterial.PLUMBER,
+                    ArmorItem.Type.CHESTPLATE, new Item.Properties()));
+    public static final RegistryObject<Item> PLUMBER_LEGGINGS =
+            ITEMS.register("plumber_leggings", () -> new ArmorItem(PlumberArmorMaterial.PLUMBER,
+                    ArmorItem.Type.LEGGINGS, new Item.Properties()));
+    public static final RegistryObject<Item> PLUMBER_BOOTS =
+            ITEMS.register("plumber_boots", () -> new ArmorItem(PlumberArmorMaterial.PLUMBER,
+                    ArmorItem.Type.BOOTS, new Item.Properties()));
 
     // tools
     public static final RegistryObject<SwordItem> SWORD =
@@ -136,6 +154,16 @@ public class ItemInit {
     public static final RegistryObject<ModTools.Hoe> INFINITUM_HOE =
             ITEMS.register("infinitum_hoe", () -> new ModTools.Hoe(CustomToolMaterial.INFINITUM_HOE,
                     0, 7f, new Item.Properties().stacksTo(1).durability(600)));
+
+    /** Iron tier, a little quicker than a vanilla iron sword (-2.2 against -2.4). */
+    public static final RegistryObject<SwordItem> FOREVER_KNIGHT_SWORD =
+            ITEMS.register("forever_knight_sword", () -> new SwordItem(Tiers.IRON, 3, -2.2F,
+                    new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
+
+    /** The guaranteed drop of SixSix, the bounty hunter: hits like diamond, swings faster. */
+    public static final RegistryObject<SwordItem> SIXSIX_WRIST_BLADE =
+            ITEMS.register("sixsix_wrist_blade", () -> new SwordItem(Tiers.DIAMOND, 2, -1.8F,
+                    new Item.Properties().rarity(net.minecraft.world.item.Rarity.RARE)));
 
     public static final RegistryObject<SwordItem> IMPERIUM_SWORD =
             ITEMS.register("imperium_sword", () -> new SwordItem(CustomToolMaterial.IMPERIUM_SWORD,

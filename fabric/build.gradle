@@ -60,3 +60,10 @@ tasks.register('publishCurseForge', TaskPublishCurseForge) {
     mainFile.addGameVersion('Client', 'Server')
     mainFile.addRequirement('fabric-api', 'geckolib')
 }
+
+// A failed test leaves its mobs and blocks in the saved world, which then fails the next run too.
+tasks.named('runGameTestServer') {
+    doFirst {
+        project.delete(project.layout.buildDirectory.dir('gametest/world'))
+    }
+}

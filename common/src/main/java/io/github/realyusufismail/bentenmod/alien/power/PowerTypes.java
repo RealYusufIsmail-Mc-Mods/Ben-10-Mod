@@ -1,3 +1,18 @@
+/*
+ * Copyright 2026 Yusuf Ismail
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package io.github.realyusufismail.bentenmod.alien.power;
 
 import com.mojang.serialization.Codec;
@@ -13,16 +28,25 @@ import java.util.Map;
 public final class PowerTypes {
     private static final Map<ResourceLocation, PowerType> TYPES = new LinkedHashMap<>();
 
-    public static final PowerType FIREBALL = register("fireball", 20);
-    public static final PowerType GROUND_SLAM = register("ground_slam", 80);
-    public static final PowerType DASH = register("dash", 40);
-    public static final PowerType CRYSTAL_SHARD_VOLLEY = register("crystal_shard_volley", 30);
-    public static final PowerType SLIME_SPIT = register("slime_spit", 30);
-    public static final PowerType POUNCE = register("pounce", 60);
-    public static final PowerType LUNGE_BITE = register("lunge_bite", 40);
-    public static final PowerType EMP_PULSE = register("emp_pulse", 160);
-    public static final PowerType PHASE = register("phase", 200);
-    public static final PowerType ANALYSE = register("analyse", 200);
+    public static final PowerType FIREBALL = register("fireball", 5);
+    public static final PowerType GROUND_SLAM = register("ground_slam", 40);
+    public static final PowerType DASH = register("dash", 10);
+    public static final PowerType CRYSTAL_SHARD_VOLLEY = register("crystal_shard_volley", 8);
+    public static final PowerType SLIME_SPIT = register("slime_spit", 8);
+    public static final PowerType POUNCE = register("pounce", 20);
+    public static final PowerType LUNGE_BITE = register("lunge_bite", 15);
+    public static final PowerType EMP_PULSE = register("emp_pulse", 100);
+    public static final PowerType PHASE = register("phase", 100);
+    public static final PowerType ANALYSE = register("analyse", 100);
+    public static final PowerType CANNON_ROLL = register("cannon_roll", 60);
+    public static final PowerType VINE_GRAB = register("vine_grab", 40);
+    public static final PowerType DITTO_SPLIT = register("ditto_split", 300);
+    public static final PowerType EYE_BEAM = register("eye_beam", 30);
+    public static final PowerType THUNDER_CLAP = register("thunder_clap", 160);
+    public static final PowerType COSMIC_RAY = register("cosmic_ray", 200);
+    public static final PowerType HOWL = register("howl", 80);
+    public static final PowerType BANDAGE_GRAB = register("bandage_grab", 60);
+    public static final PowerType LIGHTNING_STRIKE = register("lightning_strike", 40);
 
     private static final Codec<PowerType> TYPE_CODEC = ResourceLocation.CODEC.comapFlatMap(id -> {
         PowerType type = TYPES.get(id);

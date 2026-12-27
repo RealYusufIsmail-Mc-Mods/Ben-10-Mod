@@ -1,50 +1,40 @@
 /*
- * BSD 3-Clause License
+ * Copyright 2026 Yusuf Ismail
  *
- * Copyright (c) 2021, Yusuf Ismail
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
  *
- * All rights reserved.
+ *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Redistribution and use in source and binary forms, with or without modification, are permitted
- * provided that the following conditions are met:
- *
- * 1. Redistributions of source code must retain the above copyright notice, this list of conditions
- * and the following disclaimer.
- *
- * 2. Redistributions in binary form must reproduce the above copyright notice, this list of
- * conditions and the following disclaimer in the documentation and/or other materials provided with
- * the distribution.
- *
- * 3. Neither the name of the copyright holder nor the names of its contributors may be used to
- * endorse or promote products derived from this software without specific prior written permission.
- *
- *
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR
- * IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND
- * FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
- * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
- * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
- * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY
- * WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
  */
-
 package io.github.realyusufismail.bentenmod;
 
 import io.github.realyusufismail.bentenmod.ability.AbilityTicker;
+import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
 import io.github.realyusufismail.bentenmod.data.CodecJsonReloadListener;
+import io.github.realyusufismail.bentenmod.entity.ForeverKnightSpawns;
+import io.github.realyusufismail.bentenmod.entity.MutantBatSpawns;
+import io.github.realyusufismail.bentenmod.entity.MutantFrogSpawns;
+import io.github.realyusufismail.bentenmod.entity.TechadonSpawns;
+import io.github.realyusufismail.bentenmod.entity.OmnitrixCowSpawns;
+import io.github.realyusufismail.bentenmod.omnitrix.BountyHunt;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixService;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixInteractions;
 import io.github.realyusufismail.bentenmod.worldgen.ModOrePlacements;
 import io.github.realyusufismail.bentenmod.worldgen.OmnitrixCrashSiteWorldgen;
 import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
@@ -71,6 +61,17 @@ public class BenTenModFabric implements ModInitializer {
     public void onInitialize() {
         BenTenMod.init();
         BenTenMod.registerEntityAttributes(FabricDefaultAttributeRegistry::register);
+        BenTenMod.registerSpawnPlacements(new OmnitrixCowSpawns.SpawnPlacementRegistrar() {
+            @Override
+            public <T extends net.minecraft.world.entity.Mob> void register(
+                    net.minecraft.world.entity.EntityType<T> type,
+                    net.minecraft.world.entity.SpawnPlacements.Type placement,
+                    net.minecraft.world.level.levelgen.Heightmap.Types heightmap,
+                    net.minecraft.world.entity.SpawnPlacements.SpawnPredicate<T> predicate) {
+                net.minecraft.world.entity.SpawnPlacements.register(type, placement, heightmap,
+                        predicate);
+            }
+        });
         BenTenMod.commonSetup();
         addOres();
         OmnitrixNetwork.register();
@@ -93,6 +94,7 @@ public class BenTenModFabric implements ModInitializer {
             .register(server -> server.getPlayerList().getPlayers().forEach(player -> {
                 boolean changed = OmnitrixService.tick(player, server.overworld().getGameTime());
                 OmnitrixService.tickHunterSpawn(player);
+                BountyHunt.tick(player);
                 AbilityTicker.tick(player);
                 if (changed) {
                     OmnitrixNetwork.syncTrackers(player);
@@ -102,6 +104,7 @@ public class BenTenModFabric implements ModInitializer {
             .sendToPlayer(handler.player, OmnitrixService.onJoin(handler.player)));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             AbilityTicker.forget(handler.player);
+            io.github.realyusufismail.bentenmod.worldgen.NullVoidRescue.forget(handler.player);
             OmnitrixService.forgetTransient(handler.player);
         });
         EntityTrackingEvents.START_TRACKING.register((entity, player) -> {
@@ -109,12 +112,24 @@ public class BenTenModFabric implements ModInitializer {
                 OmnitrixNetwork.sendToPlayer(player, OmnitrixService.trackingSnapshot(target));
             }
         });
+        ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) -> {
+            if (entity instanceof net.minecraft.server.level.ServerPlayer player
+                    && OmnitrixService.tryFailSafe(player, source)) {
+                OmnitrixNetwork.sendToPlayer(player, OmnitrixService.snapshot(player));
+                OmnitrixNetwork.syncTrackers(player);
+                return false;
+            }
+            return true;
+        });
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
             OmnitrixNetwork.sendToPlayer(newPlayer, OmnitrixService.onRespawn(newPlayer, alive));
             OmnitrixNetwork.syncTrackers(newPlayer);
         });
         ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD
-            .register((player, origin, destination) -> OmnitrixNetwork.syncTrackers(player));
+            .register((player, origin, destination) -> {
+                OmnitrixService.onDimensionChange(player);
+                OmnitrixNetwork.syncTrackers(player);
+            });
     }
 
     /** Fabric needs an id on every reload listener; it wraps the shared one. */
@@ -146,6 +161,22 @@ public class BenTenModFabric implements ModInitializer {
         ModOrePlacements.NETHER_ORES
             .forEach(ore -> BiomeModifications.addFeature(BiomeSelectors.foundInTheNether(),
                     GenerationStep.Decoration.UNDERGROUND_ORES, ore));
+        BiomeModifications.addSpawn(BiomeSelectors.includeByKey(OmnitrixCowSpawns.BIOMES),
+                net.minecraft.world.entity.MobCategory.CREATURE, EntityTypesInit.OMNITRIX_COW.get(),
+                OmnitrixCowSpawns.WEIGHT, OmnitrixCowSpawns.MIN_GROUP, OmnitrixCowSpawns.MAX_GROUP);
+        BiomeModifications.addSpawn(BiomeSelectors.includeByKey(ForeverKnightSpawns.BIOMES),
+                net.minecraft.world.entity.MobCategory.MONSTER,
+                EntityTypesInit.FOREVER_KNIGHT.get(), ForeverKnightSpawns.WEIGHT,
+                ForeverKnightSpawns.MIN_GROUP, ForeverKnightSpawns.MAX_GROUP);
+        BiomeModifications.addSpawn(BiomeSelectors.includeByKey(TechadonSpawns.BIOMES),
+                net.minecraft.world.entity.MobCategory.MONSTER, EntityTypesInit.TECHADON.get(),
+                TechadonSpawns.WEIGHT, TechadonSpawns.MIN_GROUP, TechadonSpawns.MAX_GROUP);
+        BiomeModifications.addSpawn(BiomeSelectors.includeByKey(MutantFrogSpawns.BIOMES),
+                net.minecraft.world.entity.MobCategory.MONSTER, EntityTypesInit.MUTANT_FROG.get(),
+                MutantFrogSpawns.WEIGHT, MutantFrogSpawns.MIN_GROUP, MutantFrogSpawns.MAX_GROUP);
+        BiomeModifications.addSpawn(BiomeSelectors.tag(MutantBatSpawns.BIOMES),
+                net.minecraft.world.entity.MobCategory.MONSTER, EntityTypesInit.MUTANT_BAT.get(),
+                MutantBatSpawns.WEIGHT, MutantBatSpawns.MIN_GROUP, MutantBatSpawns.MAX_GROUP);
         BiomeModifications.addFeature(BiomeSelectors.tag(OmnitrixCrashSiteWorldgen.BIOMES),
                 GenerationStep.Decoration.SURFACE_STRUCTURES,
                 OmnitrixCrashSiteWorldgen.PLACED_FEATURE);

@@ -1,0 +1,36 @@
+{
+  "parent": "bentenmod:story/enter_null_void",
+  "criteria": {
+    "glide": {
+      "conditions": {
+        "event": "null_void_glide"
+      },
+      "trigger": "bentenmod:event"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancements.bentenmod.story.null_void_glider.description"
+    },
+    "frame": "goal",
+    "hidden": false,
+    "icon": {
+      "item": "bentenmod:null_void_glider",
+      "nbt": "{Damage:0}"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancements.bentenmod.story.null_void_glider.title"
+    }
+  },
+  "requirements": [
+    [
+      "glide"
+    ]
+  ],
+  "rewards": {
+    "experience": 50
+  },
+  "sends_telemetry_event": true
+}

@@ -43,7 +43,8 @@ Every listed piece must be worn. A set can list fewer slots (the jacket lists on
   "unlocked_by_default": true,
   "duration_ticks": 6000,
   "recharge_ticks": 1200,
-  "power": { "type": "bentenmod:fireball", "cooldown_ticks": 20 },
+  "power": { "type": "bentenmod:fireball", "cooldown_ticks": 5 },
+  "secondary_power": { "type": "bentenmod:thunder_clap", "cooldown_ticks": 160 },
   "dna_sources": {
     "entities": ["minecraft:wolf"],
     "blocks": ["minecraft:budding_amethyst"]
@@ -70,16 +71,24 @@ passive abilities. The optional `cooldown_ticks` field is measured in server tic
 
 | type | Default cooldown | Effect |
 |---|---:|---|
-| `bentenmod:fireball` | 20 | launches a Small Fireball |
-| `bentenmod:ground_slam` | 80 | damages and knocks back nearby enemies |
-| `bentenmod:dash` | 40 | bursts forward and prevents fall damage briefly |
-| `bentenmod:crystal_shard_volley` | 30 | fires three non-pickup arrows |
-| `bentenmod:slime_spit` | 30 | fires a slowing, poisoning spit projectile |
-| `bentenmod:pounce` | 60 | leaps forward and reveals nearby mobs |
-| `bentenmod:lunge_bite` | 40 | bites a mob in reach, with extra damage in water |
-| `bentenmod:emp_pulse` | 160 | slows hostile mobs and golems, and weakens them |
-| `bentenmod:phase` | 200 | turns invisible and clears nearby mob targets briefly |
-| `bentenmod:analyse` | 200 | reveals nearby mobs and grants Haste and Night Vision |
+| `bentenmod:fireball` | 5 | launches a damaging fireball |
+| `bentenmod:ground_slam` | 40 | damages and knocks back nearby enemies |
+| `bentenmod:dash` | 10 | bursts forward and prevents fall damage briefly |
+| `bentenmod:crystal_shard_volley` | 8 | fires three non-pickup shards |
+| `bentenmod:slime_spit` | 8 | fires a slowing, poisoning spit projectile |
+| `bentenmod:pounce` | 20 | leaps forward, damages close enemies and reveals nearby mobs |
+| `bentenmod:lunge_bite` | 15 | bites a mob in reach, with extra damage in water |
+| `bentenmod:emp_pulse` | 100 | damages, slows and weakens hostile mobs and golems |
+| `bentenmod:phase` | 100 | turns invisible and clears nearby mob targets briefly |
+| `bentenmod:analyse` | 100 | reveals nearby mobs and grants Haste and Night Vision |
+| `bentenmod:cannon_roll` | 60 | rolls forward for 1.5 s at high speed, hitting and knocking back mobs, and stops at walls |
+| `bentenmod:vine_grab` | 40 | raycast 16 blocks: pulls a mob to you, or pulls you to a block; no cooldown if nothing is hit |
+| `bentenmod:ditto_split` | 300 | spawns two 15 s Ditto clones that hostile mobs target and that punch weakly |
+| `bentenmod:eye_beam` | 30 | hitscan laser up to 24 blocks that damages and ignites its target |
+| `bentenmod:cosmic_ray` | 200 | after a 1 s charge, a ray up to 48 blocks: 20 damage, plus 8 within 3 blocks of where it lands; breaks no blocks |
+| `bentenmod:howl` | 80 | a 12-block sonic cone: 6 damage, strong knockback and short Slowness |
+| `bentenmod:bandage_grab` | 60 | 16 blocks: pulls a mob in, 4 damage and 3 s of heavy Slowness; never pulls the player; no cooldown if nothing is caught |
+| `bentenmod:lightning_strike` | 40 | 20 blocks: 8 damage, then jumps to up to 3 more hostile mobs within 5 blocks for 6, 4 and 3 |
 
 `dna_sources` is optional. A player holding the Omnitrix can scan a listed living entity or block
 while not transformed. The server persists and syncs the unlock; repeated scans do not add a second
@@ -87,12 +96,23 @@ unlock.
 
 The built-in scan sources are Wildmutt (`minecraft:wolf`), Diamondhead
 (`minecraft:budding_amethyst`), Grey Matter (`minecraft:frog`), Stinkfly (`minecraft:bee`), Ripjaws
-(`minecraft:guardian`), Upgrade (`minecraft:iron_golem`) and Ghostfreak (`minecraft:phantom`).
+(`minecraft:guardian`), Upgrade (`minecraft:iron_golem`), Ghostfreak (`minecraft:phantom`), Cannonbolt (`minecraft:turtle`), Wildvine
+(`minecraft:vine`, `minecraft:flowering_azalea`), Ditto (`minecraft:slime`), Eye Guy (`minecraft:spider`), Way Big (`minecraft:warden`), Blitzwolfer
+(`minecraft:fox`), Snare-oh (`minecraft:husk`) and Frankenstrike (`minecraft:zombie_villager`,
+`minecraft:lightning_rod`).
 
 The alien's id (`bentenmod:heatblast`) also selects its client assets through `AlienGeoModel`: `geo/alien/<id>.geo.json`, `textures/entity/alien/<id>.png` (+ `_glowmask`), `animations/<id>.animation.json`. Those come from `tools/alien-gen` (see `docs/assets.md`).
 
 Aliens and transformation are implemented in step 3. Their DNA sources are loaded with the alien
 definitions and checked by the GameTests.
+
+## Giant forms
+
+A form taller than 4 blocks (Way Big, 8) is handled by `omnitrix/GiantForm`: the watch refuses to
+transform where the hitbox doesn't fit (shifting the player up to 0.9 sideways or 1 up first), and
+changes them back without a recharge if a login or dimension change leaves them without room. While
+in the form they step up 1.25 blocks, reach 6 blocks further and have the third-person camera 10
+blocks further back. Forge does reach with its attributes and Fabric with mixins.
 
 ## Current values
 

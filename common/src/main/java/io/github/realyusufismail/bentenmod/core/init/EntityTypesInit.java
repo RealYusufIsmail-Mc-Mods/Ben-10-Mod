@@ -1,41 +1,39 @@
 /*
- * BSD 3-Clause License
+ * Copyright 2026 Yusuf Ismail
  *
- * Copyright (c) 2021, Yusuf Ismail
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
  *
- * All rights reserved.
+ *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Redistribution and use in source and binary forms, with or without modification, are permitted
- * provided that the following conditions are met:
- *
- * 1. Redistributions of source code must retain the above copyright notice, this list of conditions
- * and the following disclaimer.
- *
- * 2. Redistributions in binary form must reproduce the above copyright notice, this list of
- * conditions and the following disclaimer in the documentation and/or other materials provided with
- * the distribution.
- *
- * 3. Neither the name of the copyright holder nor the names of its contributors may be used to
- * endorse or promote products derived from this software without specific prior written permission.
- *
- *
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR
- * IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND
- * FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
- * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
- * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
- * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY
- * WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
  */
-
 package io.github.realyusufismail.bentenmod.core.init;
 
 import io.github.realyusufismail.bentenmod.BenTenMod;
 import io.github.realyusufismail.bentenmod.entity.CrabBoltEntity;
 import io.github.realyusufismail.bentenmod.entity.CrabEntity;
+import io.github.realyusufismail.bentenmod.entity.CrystalShardEntity;
+import io.github.realyusufismail.bentenmod.entity.DittoCloneEntity;
 import io.github.realyusufismail.bentenmod.entity.NullVoidPrisonerEntity;
+import io.github.realyusufismail.bentenmod.entity.NullGuardianEntity;
+import io.github.realyusufismail.bentenmod.entity.ForeverKnightEntity;
+import io.github.realyusufismail.bentenmod.entity.MutantBatEntity;
+import io.github.realyusufismail.bentenmod.entity.MutantFrogEntity;
+import io.github.realyusufismail.bentenmod.entity.TechadonEntity;
+import io.github.realyusufismail.bentenmod.entity.OmnitrixCowEntity;
+import io.github.realyusufismail.bentenmod.entity.LepidopterranEntity;
+import io.github.realyusufismail.bentenmod.entity.NullVoidPortalEntity;
+import io.github.realyusufismail.bentenmod.entity.PlumberBoltEntity;
+import io.github.realyusufismail.bentenmod.entity.PrisonWardenEntity;
+import io.github.realyusufismail.bentenmod.entity.SixSixEntity;
+import io.github.realyusufismail.bentenmod.entity.SixSixMissileEntity;
+import io.github.realyusufismail.bentenmod.entity.SlimeSpitEntity;
 import io.github.realyusufismail.bentenmod.entity.VilgaxDroneEntity;
 import io.github.realyusufismail.bentenmod.entity.VilgaxEntity;
 import io.github.realyusufismail.bentenmod.entity.ZsSkayrEntity;
@@ -72,9 +70,96 @@ public class EntityTypesInit {
             ENTITY_TYPES.register("null_void_prisoner",
                     () -> createStandardEntityType("null_void_prisoner",
                             NullVoidPrisonerEntity::new, MobCategory.MONSTER, 0.8F, 2.0F));
+    public static final RegistryObject<EntityType<NullGuardianEntity>> NULL_GUARDIAN =
+            ENTITY_TYPES.register("null_guardian", () -> createStandardEntityType("null_guardian",
+                    NullGuardianEntity::new, MobCategory.MONSTER, 2.2F, 2.0F));
+    public static final RegistryObject<EntityType<LepidopterranEntity>> LEPIDOPTERAN =
+            ENTITY_TYPES.register("lepidopterran", () -> createStandardEntityType("lepidopterran",
+                    LepidopterranEntity::new, MobCategory.MONSTER, 1.0F, 1.2F));
+    public static final RegistryObject<EntityType<PrisonWardenEntity>> PRISON_WARDEN =
+            ENTITY_TYPES.register("prison_warden", () -> createStandardEntityType("prison_warden",
+                    PrisonWardenEntity::new, MobCategory.MONSTER, 1.3F, 2.8F));
+    public static final RegistryObject<EntityType<SlimeSpitEntity>> LEPIDOPTERAN_SLIME =
+            ENTITY_TYPES.register("lepidopterran_slime",
+                    () -> createStandardEntityType("lepidopterran_slime", SlimeSpitEntity::new,
+                            MobCategory.MISC, 0.25F, 0.25F));
+    public static final RegistryObject<EntityType<PlumberBoltEntity>> PLUMBER_BOLT =
+            ENTITY_TYPES.register("plumber_bolt",
+                    () -> EntityType.Builder
+                        .<PlumberBoltEntity>of(PlumberBoltEntity::new, MobCategory.MISC)
+                        .sized(0.2F, 0.2F)
+                        .clientTrackingRange(64)
+                        .updateInterval(1)
+                        .build(BenTenMod.MOD_ID + ":plumber_bolt"));
+    public static final RegistryObject<EntityType<NullVoidPortalEntity>> NULL_VOID_PORTAL =
+            ENTITY_TYPES.register("null_void_portal",
+                    () -> EntityType.Builder.of(NullVoidPortalEntity::new, MobCategory.MISC)
+                        .sized(2.0F, 3.0F)
+                        .clientTrackingRange(48)
+                        .updateInterval(1)
+                        .build(BenTenMod.MOD_ID + ":null_void_portal"));
     public static final RegistryObject<EntityType<ZsSkayrEntity>> ZS_SKAYR_ENTITY =
             ENTITY_TYPES.register("zs_skayr", () -> createStandardEntityType("zs_skayr",
                     ZsSkayrEntity::new, MobCategory.MONSTER, 1.2F, 3.0F));
+    public static final RegistryObject<EntityType<DittoCloneEntity>> DITTO_CLONE =
+            ENTITY_TYPES.register("ditto_clone",
+                    () -> EntityType.Builder.of(DittoCloneEntity::new, MobCategory.MISC)
+                        .sized(0.6F, 1.2F)
+                        .clientTrackingRange(8)
+                        .build(BenTenMod.MOD_ID + ":ditto_clone"));
+    public static final RegistryObject<EntityType<OmnitrixCowEntity>> OMNITRIX_COW =
+            ENTITY_TYPES.register("omnitrix_cow",
+                    () -> EntityType.Builder.of(OmnitrixCowEntity::new, MobCategory.CREATURE)
+                        .sized(0.9F, 1.4F)
+                        .clientTrackingRange(10)
+                        .build(BenTenMod.MOD_ID + ":omnitrix_cow"));
+    public static final RegistryObject<EntityType<ForeverKnightEntity>> FOREVER_KNIGHT =
+            ENTITY_TYPES.register("forever_knight",
+                    () -> EntityType.Builder.of(ForeverKnightEntity::new, MobCategory.MONSTER)
+                        .sized(0.6F, 1.95F)
+                        .clientTrackingRange(8)
+                        .build(BenTenMod.MOD_ID + ":forever_knight"));
+    public static final RegistryObject<EntityType<TechadonEntity>> TECHADON =
+            ENTITY_TYPES.register("techadon",
+                    () -> EntityType.Builder.of(TechadonEntity::new, MobCategory.MONSTER)
+                        .sized(1.4F, 3.2F)
+                        .clientTrackingRange(10)
+                        .build(BenTenMod.MOD_ID + ":techadon"));
+    public static final RegistryObject<EntityType<SixSixEntity>> SIXSIX =
+            ENTITY_TYPES.register("sixsix",
+                    () -> EntityType.Builder.of(SixSixEntity::new, MobCategory.MONSTER)
+                        .sized(0.7F, 2.1F)
+                        .clientTrackingRange(10)
+                        .build(BenTenMod.MOD_ID + ":sixsix"));
+    public static final RegistryObject<EntityType<SixSixMissileEntity>> SIXSIX_MISSILE =
+            ENTITY_TYPES.register("sixsix_missile",
+                    () -> EntityType.Builder
+                        .<SixSixMissileEntity>of(SixSixMissileEntity::new, MobCategory.MISC)
+                        .sized(0.3F, 0.3F)
+                        .clientTrackingRange(6)
+                        .updateInterval(2)
+                        .build(BenTenMod.MOD_ID + ":sixsix_missile"));
+    public static final RegistryObject<EntityType<CrystalShardEntity>> CRYSTAL_SHARD =
+            ENTITY_TYPES.register("crystal_shard",
+                    () -> EntityType.Builder
+                        .<CrystalShardEntity>of(CrystalShardEntity::new, MobCategory.MISC)
+                        .sized(0.3F, 0.3F)
+                        .noSave()
+                        .clientTrackingRange(6)
+                        .updateInterval(2)
+                        .build(BenTenMod.MOD_ID + ":crystal_shard"));
+    public static final RegistryObject<EntityType<MutantFrogEntity>> MUTANT_FROG =
+            ENTITY_TYPES.register("mutant_frog",
+                    () -> EntityType.Builder.of(MutantFrogEntity::new, MobCategory.MONSTER)
+                        .sized(1.2F, 1.0F)
+                        .clientTrackingRange(8)
+                        .build(BenTenMod.MOD_ID + ":mutant_frog"));
+    public static final RegistryObject<EntityType<MutantBatEntity>> MUTANT_BAT =
+            ENTITY_TYPES.register("mutant_bat",
+                    () -> EntityType.Builder.of(MutantBatEntity::new, MobCategory.MONSTER)
+                        .sized(1.0F, 0.9F)
+                        .clientTrackingRange(8)
+                        .build(BenTenMod.MOD_ID + ":mutant_bat"));
     private static final Item.Properties spawn_egg_props = new Item.Properties();
 
     // register spawn eggs
@@ -87,6 +172,29 @@ public class EntityTypesInit {
     public static final RegistryObject<Item> VILGAX_DRONE_SPAWN_EGG = ItemInit.ITEMS.register(
             "vilgax_drone_spawn_egg",
             () -> new ModSpawnEggItem(VILGAX_DRONE_ENTITY, 0x383838, 0xD23A3A, spawn_egg_props));
+    public static final RegistryObject<Item> OMNITRIX_COW_SPAWN_EGG =
+            ItemInit.ITEMS.register("omnitrix_cow_spawn_egg",
+                    () -> new ModSpawnEggItem(OMNITRIX_COW, 0x15171B, 0x2FBF4A, spawn_egg_props));
+
+    public static final RegistryObject<Item> TECHADON_SPAWN_EGG =
+            ItemInit.ITEMS.register("techadon_spawn_egg",
+                    () -> new ModSpawnEggItem(TECHADON, 0x3A3F46, 0xE02020, spawn_egg_props));
+
+    public static final RegistryObject<Item> SIXSIX_SPAWN_EGG =
+            ItemInit.ITEMS.register("sixsix_spawn_egg",
+                    () -> new ModSpawnEggItem(SIXSIX, 0x5B4691, 0xFFA21F, spawn_egg_props));
+
+    public static final RegistryObject<Item> FOREVER_KNIGHT_SPAWN_EGG =
+            ItemInit.ITEMS.register("forever_knight_spawn_egg",
+                    () -> new ModSpawnEggItem(FOREVER_KNIGHT, 0x3A3F4A, 0xB81C1C, spawn_egg_props));
+
+    public static final RegistryObject<Item> MUTANT_FROG_SPAWN_EGG =
+            ItemInit.ITEMS.register("mutant_frog_spawn_egg",
+                    () -> new ModSpawnEggItem(MUTANT_FROG, 0x5C8A3C, 0x8A4FB0, spawn_egg_props));
+
+    public static final RegistryObject<Item> MUTANT_BAT_SPAWN_EGG =
+            ItemInit.ITEMS.register("mutant_bat_spawn_egg",
+                    () -> new ModSpawnEggItem(MUTANT_BAT, 0x3A2A4A, 0xFF4FD8, spawn_egg_props));
 
     private EntityTypesInit() {
         throw new IllegalStateException("Entity gen class");

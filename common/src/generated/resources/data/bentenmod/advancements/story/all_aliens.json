@@ -1,0 +1,35 @@
+{
+  "parent": "bentenmod:story/five_aliens",
+  "criteria": {
+    "unlocked": {
+      "conditions": {
+        "all": true
+      },
+      "trigger": "bentenmod:aliens_unlocked"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancements.bentenmod.story.all_aliens.description"
+    },
+    "frame": "challenge",
+    "hidden": true,
+    "icon": {
+      "item": "bentenmod:omnitrix_core"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancements.bentenmod.story.all_aliens.title"
+    }
+  },
+  "requirements": [
+    [
+      "unlocked"
+    ]
+  ],
+  "rewards": {
+    "experience": 250
+  },
+  "sends_telemetry_event": true
+}

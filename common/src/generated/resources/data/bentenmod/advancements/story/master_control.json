@@ -1,0 +1,35 @@
+{
+  "parent": "bentenmod:story/defeat_zs_skayr",
+  "criteria": {
+    "use": {
+      "conditions": {
+        "event": "master_control"
+      },
+      "trigger": "bentenmod:event"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancements.bentenmod.story.master_control.description"
+    },
+    "frame": "challenge",
+    "hidden": false,
+    "icon": {
+      "item": "bentenmod:master_control"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancements.bentenmod.story.master_control.title"
+    }
+  },
+  "requirements": [
+    [
+      "use"
+    ]
+  ],
+  "rewards": {
+    "experience": 150
+  },
+  "sends_telemetry_event": true
+}

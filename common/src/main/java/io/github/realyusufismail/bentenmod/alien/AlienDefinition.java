@@ -1,35 +1,18 @@
 /*
- * BSD 3-Clause License
+ * Copyright 2026 Yusuf Ismail
  *
- * Copyright (c) 2021, Yusuf Ismail
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
  *
- * All rights reserved.
+ *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Redistribution and use in source and binary forms, with or without modification, are permitted
- * provided that the following conditions are met:
- *
- * 1. Redistributions of source code must retain the above copyright notice, this list of conditions
- * and the following disclaimer.
- *
- * 2. Redistributions in binary form must reproduce the above copyright notice, this list of
- * conditions and the following disclaimer in the documentation and/or other materials provided with
- * the distribution.
- *
- * 3. Neither the name of the copyright holder nor the names of its contributors may be used to
- * endorse or promote products derived from this software without specific prior written permission.
- *
- *
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR
- * IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND
- * FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
- * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
- * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
- * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY
- * WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
  */
-
 package io.github.realyusufismail.bentenmod.alien;
 
 import com.mojang.serialization.Codec;
@@ -56,10 +39,26 @@ import java.util.Optional;
  * @param dnaSources entity types and blocks that can be scanned to unlock this alien
  * @param rechargeTicks cooldown after a timed-out transformation
  * @param power optional data-driven active power
+ * @param secondaryPower optional second active power, used with the second power key
+ * @param hints optional lang keys of short move hints shown in the HUD panel
  */
 public record AlienDefinition(float width, float height, List<Ability> abilities,
         boolean unlockedByDefault, int durationTicks, DnaSources dnaSources, int rechargeTicks,
-        Optional<AlienPower> power) {
+        Optional<AlienPower> power, Optional<AlienPower> secondaryPower, List<String> hints) {
+
+    public AlienDefinition(float width, float height, List<Ability> abilities,
+            boolean unlockedByDefault, int durationTicks, DnaSources dnaSources, int rechargeTicks,
+            Optional<AlienPower> power) {
+        this(width, height, abilities, unlockedByDefault, durationTicks, dnaSources, rechargeTicks,
+                power, Optional.empty(), List.of());
+    }
+
+    public AlienDefinition(float width, float height, List<Ability> abilities,
+            boolean unlockedByDefault, int durationTicks, DnaSources dnaSources, int rechargeTicks,
+            Optional<AlienPower> power, Optional<AlienPower> secondaryPower) {
+        this(width, height, abilities, unlockedByDefault, durationTicks, dnaSources, rechargeTicks,
+                power, secondaryPower, List.of());
+    }
 
     public record DnaSources(List<ResourceLocation> entities, List<ResourceLocation> blocks) {
         public static final DnaSources EMPTY = new DnaSources(List.of(), List.of());
@@ -90,6 +89,11 @@ public record AlienDefinition(float width, float height, List<Ability> abilities
                 Codec.intRange(0, 72000)
                     .optionalFieldOf("recharge_ticks", 1200)
                     .forGetter(AlienDefinition::rechargeTicks),
-                PowerTypes.POWER_CODEC.optionalFieldOf("power").forGetter(AlienDefinition::power))
+                PowerTypes.POWER_CODEC.optionalFieldOf("power").forGetter(AlienDefinition::power),
+                PowerTypes.POWER_CODEC.optionalFieldOf("secondary_power")
+                    .forGetter(AlienDefinition::secondaryPower),
+                Codec.STRING.listOf()
+                    .optionalFieldOf("hints", List.of())
+                    .forGetter(AlienDefinition::hints))
         .apply(i, AlienDefinition::new));
 }

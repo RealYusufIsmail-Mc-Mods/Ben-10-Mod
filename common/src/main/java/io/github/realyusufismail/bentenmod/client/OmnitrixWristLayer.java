@@ -1,3 +1,18 @@
+/*
+ * Copyright 2026 Yusuf Ismail
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package io.github.realyusufismail.bentenmod.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -12,6 +27,7 @@ import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
+import io.github.realyusufismail.bentenmod.client.omnitrix.TransformCutInView;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -55,8 +71,8 @@ public final class OmnitrixWristLayer
     /** Dial: 3x3 face, 1 px deep, standing 0.8 px proud of the band on the outer (+X) side. */
     private static final float DIAL_PROUD = 0.8F;
 
-    private final ModelPart wide = bake(false);
-    private final ModelPart slim = bake(true);
+    private static final ModelPart WIDE = bake(false);
+    private static final ModelPart SLIM = bake(true);
 
     public OmnitrixWristLayer(
             RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> parent) {
@@ -94,20 +110,32 @@ public final class OmnitrixWristLayer
             return;
         }
 
-        ModelPart model = "slim".equals(player.getModelName()) ? slim : wide;
         int overlay = LivingEntityRenderer.getOverlayCoords(player, 0.0F);
 
         poseStack.pushPose();
         getParentModel().leftArm.translateAndRotate(poseStack);
 
-        VertexConsumer body = buffer.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
-        model.render(poseStack, body, packedLight, overlay);
-
         // 0.75..1.0 pulse; the eyes render type is additive so scaling the colour dims the glow.
         float pulse = 0.875F + 0.125F * Mth.sin(ageInTicks * 0.12F);
-        VertexConsumer glow = buffer.getBuffer(RenderType.eyes(GLOW));
-        model.getChild("dial")
-            .render(poseStack, glow, FULL_BRIGHT, overlay, pulse, pulse, pulse, 1.0F);
+        renderWatch(poseStack, buffer, packedLight, overlay, "slim".equals(player.getModelName()),
+                pulse, TransformCutInView.dialLift(player, partialTick));
         poseStack.popPose();
+    }
+
+    /**
+     * Draws the watch on a left arm whose shoulder is at the origin.
+     *
+     * @param dialLift how far the dial stands out beyond its usual place, in pixels
+     */
+    public static void renderWatch(PoseStack poseStack, MultiBufferSource buffer, int packedLight,
+            int overlay, boolean slimArm, float glowStrength, float dialLift) {
+        ModelPart model = slimArm ? SLIM : WIDE;
+        ModelPart dial = model.getChild("dial");
+        dial.x = dialLift;
+        VertexConsumer body = buffer.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
+        model.render(poseStack, body, packedLight, overlay);
+        VertexConsumer glow = buffer.getBuffer(RenderType.eyes(GLOW));
+        dial.render(poseStack, glow, FULL_BRIGHT, overlay, glowStrength, glowStrength, glowStrength,
+                1.0F);
     }
 }

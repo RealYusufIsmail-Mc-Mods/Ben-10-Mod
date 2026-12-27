@@ -1,10 +1,41 @@
+/*
+ * Copyright 2026 Yusuf Ismail
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package io.github.realyusufismail.bentenmod.omnitrix;
 
+import io.github.realyusufismail.bentenmod.advancement.OmnitrixTriggers;
 import io.github.realyusufismail.bentenmod.alien.AlienDefinition;
 import io.github.realyusufismail.bentenmod.alien.power.AlienPower;
+import io.github.realyusufismail.bentenmod.alien.power.PowerType;
 import io.github.realyusufismail.bentenmod.alien.power.PowerTypes;
+import io.github.realyusufismail.bentenmod.platform.Services;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.monster.Enemy;
+import org.joml.Vector3f;
+import java.util.Comparator;
+import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
+import io.github.realyusufismail.bentenmod.entity.CrystalShardEntity;
+import io.github.realyusufismail.bentenmod.entity.DittoCloneEntity;
+import io.github.realyusufismail.bentenmod.entity.PrisonWardenEntity;
+import io.github.realyusufismail.bentenmod.entity.SlimeSpitEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -12,12 +43,13 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.AbstractGolem;
 import net.minecraft.world.entity.monster.Monster;
-import net.minecraft.world.entity.projectile.AbstractArrow;
-import net.minecraft.world.entity.projectile.Arrow;
-import net.minecraft.world.entity.projectile.LlamaSpit;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.entity.projectile.SmallFireball;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.phys.AABB;
@@ -28,34 +60,135 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.Map;
+import java.util.Locale;
 import java.util.UUID;
+import java.util.Optional;
+import java.util.stream.Stream;
 
 /** Runs active alien powers and their server-side cooldowns. */
 public final class OmnitrixPowerService {
     private static final Map<UUID, Long> COOLDOWNS = new HashMap<>();
+    private static final Map<UUID, Long> SECONDARY_COOLDOWNS = new HashMap<>();
+    private static final Map<UUID, Long> LAST_READY_MESSAGE = new HashMap<>();
     private static final Map<UUID, Long> FALL_PROTECTION = new HashMap<>();
     private static final Map<UUID, Long> PHASE_UNTIL = new HashMap<>();
+    private static final Map<UUID, Long> ROLL_UNTIL = new HashMap<>();
+    private static final Map<UUID, Vec3> ROLL_DIRECTION = new HashMap<>();
+    private static final Map<UUID, Set<Integer>> ROLL_HIT = new HashMap<>();
+    private static final Map<UUID, Long> COSMIC_FIRES_AT = new HashMap<>();
+
+    /** Alien clips started by a power; they share the Four Arms action packet. */
+    /** How far ahead the crosshair is searched for something to converge on. */
+    private static final double AIM_RANGE = 48.0;
+    public static final int ACTION_COSMIC_CHARGE = 10;
+    public static final int ACTION_HOWL = 11;
+    public static final int ACTION_BANDAGE_GRAB = 12;
+    public static final int ACTION_LIGHTNING_STRIKE = 13;
+    public static final int ACTION_FIREBALL = 14;
+    public static final int ACTION_SHARDS = 15;
+    public static final int ACTION_SPIT = 16;
+    public static final int ACTION_SLAM = 17;
+    public static final int ACTION_DASH = 18;
+    public static final int ACTION_POUNCE = 19;
+    public static final int ACTION_BITE = 20;
+    public static final int ACTION_PULSE = 21;
+    public static final int ACTION_PHASE = 22;
+    public static final int ACTION_ANALYSE = 23;
+    public static final int ACTION_VINE_GRAB = 24;
+    public static final int ACTION_SPLIT = 25;
+    public static final int ACTION_EYE_BEAM = 26;
+    /** The clip each power plays as it goes off. Powers that wind up send their own action. */
+    private static final Map<ResourceLocation, Integer> POWER_ACTIONS =
+            Map.ofEntries(Map.entry(PowerTypes.FIREBALL.id(), ACTION_FIREBALL),
+                    Map.entry(PowerTypes.CRYSTAL_SHARD_VOLLEY.id(), ACTION_SHARDS),
+                    Map.entry(PowerTypes.SLIME_SPIT.id(), ACTION_SPIT),
+                    Map.entry(PowerTypes.GROUND_SLAM.id(), ACTION_SLAM),
+                    Map.entry(PowerTypes.DASH.id(), ACTION_DASH),
+                    Map.entry(PowerTypes.POUNCE.id(), ACTION_POUNCE),
+                    Map.entry(PowerTypes.LUNGE_BITE.id(), ACTION_BITE),
+                    Map.entry(PowerTypes.EMP_PULSE.id(), ACTION_PULSE),
+                    Map.entry(PowerTypes.PHASE.id(), ACTION_PHASE),
+                    Map.entry(PowerTypes.ANALYSE.id(), ACTION_ANALYSE),
+                    Map.entry(PowerTypes.VINE_GRAB.id(), ACTION_VINE_GRAB),
+                    Map.entry(PowerTypes.DITTO_SPLIT.id(), ACTION_SPLIT),
+                    Map.entry(PowerTypes.EYE_BEAM.id(), ACTION_EYE_BEAM));
+    /** Way Big's arms stay crossed for a second before the ray leaves. */
+    public static final int COSMIC_CHARGE_TICKS = 20;
+    public static final double COSMIC_RAY_RANGE = 48.0;
+    public static final double HOWL_RANGE = 12.0;
+    public static final double BANDAGE_RANGE = 16.0;
+    public static final double LIGHTNING_RANGE = 20.0;
+    private static final double LIGHTNING_CHAIN_RANGE = 5.0;
+
+    /** Cannonbolt's roll lasts 1.5 seconds. */
+    public static final int ROLL_TICKS = 30;
+    private static final double ROLL_SPEED = 1.35;
+    /** Wildvine's tendril reach in blocks. */
+    public static final double VINE_RANGE = 16.0;
+    /** Eye Guy's beam reach in blocks. */
+    public static final double EYE_BEAM_RANGE = 24.0;
 
     private OmnitrixPowerService() {}
 
     public static boolean use(ServerPlayer player) {
-        AlienDefinition definition = OmnitrixService.activeDefinition(player).orElse(null);
-        if (definition == null || definition.power().isEmpty()) {
+        return use(player, false);
+    }
+
+    /** Uses the primary power, or the second power when {@code secondary} is true. */
+    public static boolean use(ServerPlayer player, boolean secondary) {
+        if (!player.isAlive() || player.isSpectator()) {
             return false;
         }
-        AlienPower power = definition.power().orElseThrow();
+        AlienDefinition definition = OmnitrixService.activeDefinition(player).orElse(null);
+        if (definition == null) {
+            return false;
+        }
+        var chosen = secondary ? definition.secondaryPower() : definition.power();
+        if (chosen.isEmpty()) {
+            return false;
+        }
+        Map<UUID, Long> cooldowns = secondary ? SECONDARY_COOLDOWNS : COOLDOWNS;
+        AlienPower power = chosen.orElseThrow();
         long now = player.serverLevel().getServer().overworld().getGameTime();
-        if (COOLDOWNS.getOrDefault(player.getUUID(), 0L) > now) {
-            player.displayClientMessage(net.minecraft.network.chat.Component
-                .translatable("message.bentenmod.power_recharging"), true);
+        long cooldownUntil = cooldowns.getOrDefault(player.getUUID(), 0L);
+        if (cooldownUntil > now) {
+            long remaining = cooldownUntil - now;
+            if (remaining > 20
+                    && now - LAST_READY_MESSAGE.getOrDefault(player.getUUID(), -20L) >= 20) {
+                String seconds = String.format(Locale.ROOT, "%.1f", remaining / 20.0);
+                player.displayClientMessage(
+                        net.minecraft.network.chat.Component.translatable(
+                                "message.bentenmod.power_ready_in",
+                                net.minecraft.network.chat.Component.translatable(
+                                        "power.bentenmod." + power.type().getPath()),
+                                seconds),
+                        true);
+                LAST_READY_MESSAGE.put(player.getUUID(), now);
+            }
             return false;
         }
         if (!activate(player, player.serverLevel(), power, now)) {
             return false;
         }
-        COOLDOWNS.put(player.getUUID(), now + power.cooldownTicks());
+        Integer clip = POWER_ACTIONS.get(power.type());
+        if (clip != null) {
+            action(player, clip);
+        }
+        cooldowns.put(player.getUUID(), now + power.cooldownTicks());
+        LAST_READY_MESSAGE.remove(player.getUUID());
+        OmnitrixTriggers.POWER_USED.trigger(player, power.type());
         return true;
+    }
+
+    public static long secondaryCooldownUntil(ServerPlayer player) {
+        return SECONDARY_COOLDOWNS.getOrDefault(player.getUUID(), 0L);
+    }
+
+    public static long cooldownUntil(ServerPlayer player) {
+        return COOLDOWNS.getOrDefault(player.getUUID(), 0L);
     }
 
     public static void tick(ServerPlayer player, long now) {
@@ -81,17 +214,58 @@ public final class OmnitrixPowerService {
             }
         }
 
+        Long rollUntil = ROLL_UNTIL.get(playerId);
+        if (rollUntil != null && (now >= rollUntil || !rollStep(player))) {
+            endRoll(player);
+        }
+
+        Long firesAt = COSMIC_FIRES_AT.get(playerId);
+        if (firesAt != null) {
+            chargeStep(player, now, firesAt);
+        }
+
         Long cooldownUntil = COOLDOWNS.get(playerId);
         if (cooldownUntil != null && now >= cooldownUntil) {
             COOLDOWNS.remove(playerId);
+        }
+        Long secondaryUntil = SECONDARY_COOLDOWNS.get(playerId);
+        if (secondaryUntil != null && now >= secondaryUntil) {
+            SECONDARY_COOLDOWNS.remove(playerId);
         }
     }
 
     public static void forget(ServerPlayer player) {
         UUID playerId = player.getUUID();
         COOLDOWNS.remove(playerId);
+        SECONDARY_COOLDOWNS.remove(playerId);
+        LAST_READY_MESSAGE.remove(playerId);
         FALL_PROTECTION.remove(playerId);
         PHASE_UNTIL.remove(playerId);
+        ROLL_UNTIL.remove(playerId);
+        ROLL_DIRECTION.remove(playerId);
+        ROLL_HIT.remove(playerId);
+        COSMIC_FIRES_AT.remove(playerId);
+    }
+
+    /**
+     * Ends a roll or a charging ray early (revert, timeout, fail-safe, death, respawn). Safe when
+     * neither is running.
+     */
+    public static void cancelOngoing(ServerPlayer player) {
+        COSMIC_FIRES_AT.remove(player.getUUID());
+        if (ROLL_UNTIL.containsKey(player.getUUID())) {
+            endRoll(player);
+        }
+    }
+
+    /** Whether Way Big is charging the ray. */
+    public static boolean isChargingCosmicRay(ServerPlayer player) {
+        return COSMIC_FIRES_AT.containsKey(player.getUUID());
+    }
+
+    /** Whether the player is part-way through a Cannonbolt roll. */
+    public static boolean isRolling(ServerPlayer player) {
+        return ROLL_UNTIL.containsKey(player.getUUID());
     }
 
     private static boolean activate(ServerPlayer player, ServerLevel level, AlienPower power,
@@ -116,25 +290,82 @@ public final class OmnitrixPowerService {
             phase(player, now);
         } else if (power.type().equals(PowerTypes.ANALYSE.id())) {
             analyse(player, level);
+        } else if (power.type().equals(PowerTypes.CANNON_ROLL.id())) {
+            cannonRoll(player, now);
+        } else if (power.type().equals(PowerTypes.VINE_GRAB.id())) {
+            return vineGrab(player, level, now);
+        } else if (power.type().equals(PowerTypes.DITTO_SPLIT.id())) {
+            return dittoSplit(player, level);
+        } else if (power.type().equals(PowerTypes.EYE_BEAM.id())) {
+            eyeBeam(player, level);
+        } else if (power.type().equals(PowerTypes.THUNDER_CLAP.id())) {
+            FourArmsMoves.thunderClap(player, level);
+        } else if (power.type().equals(PowerTypes.COSMIC_RAY.id())) {
+            cosmicCharge(player, level, now);
+        } else if (power.type().equals(PowerTypes.HOWL.id())) {
+            howl(player, level);
+        } else if (power.type().equals(PowerTypes.BANDAGE_GRAB.id())) {
+            return bandageGrab(player, level);
+        } else if (power.type().equals(PowerTypes.LIGHTNING_STRIKE.id())) {
+            return lightningStrike(player, level);
         } else {
             return false;
         }
         return true;
     }
 
-    private static void fireball(ServerPlayer player, ServerLevel level) {
+    /** Where a shot starts, and the direction that takes it to the crosshair. */
+    private record Aim(Vec3 from, Vec3 direction) {
+    }
+
+    /**
+     * Aims from a hand or mouth instead of the eyes.
+     *
+     * @param side blocks to the right of the eyes, on a player of normal height
+     * @param down blocks below the eyes, likewise
+     */
+    private static Aim aimFrom(ServerPlayer player, double side, double down) {
+        Vec3 eye = player.getEyePosition();
         Vec3 look = player.getLookAngle();
-        SafeSmallFireball fireball = new SafeSmallFireball(level, player, look);
-        Vec3 start = player.getEyePosition().add(look.scale(0.7));
-        fireball.setPos(start.x, start.y, start.z);
+        double size = player.getBbHeight() / 1.8;
+        float yaw = player.getYRot() * Mth.DEG_TO_RAD;
+        Vec3 right = new Vec3(-Mth.cos(yaw), 0, -Mth.sin(yaw));
+        Vec3 from = eye.add(look.scale(0.7 * size))
+            .add(right.scale(side * size))
+            .subtract(0, down * size, 0);
+        ServerLevel level = player.serverLevel();
+        BlockHitResult wall = level.clip(new ClipContext(eye, eye.add(look.scale(AIM_RANGE)),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        EntityHitResult entity = rayEntity(player, level, eye, wall.getLocation());
+        Vec3 target = entity == null ? wall.getLocation() : entity.getLocation();
+        boolean blocked = level
+            .clip(new ClipContext(eye, from, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
+                    player))
+            .getType() != HitResult.Type.MISS;
+        // point blank, or with the hand inside a wall, the shot goes straight from the eyes
+        if (blocked || target.subtract(from).dot(look) < 0.5) {
+            return new Aim(eye.add(look.scale(Math.min(0.7, eye.distanceTo(target) * 0.5))), look);
+        }
+        return new Aim(from, target.subtract(from).normalize());
+    }
+
+    private static void fireball(ServerPlayer player, ServerLevel level) {
+        Aim aim = aimFrom(player, 0.32, 0.3);
+        SafeSmallFireball fireball = new SafeSmallFireball(level, player, aim.direction());
+        fireball.setPos(aim.from().x, aim.from().y, aim.from().z);
         level.addFreshEntity(fireball);
+        level.sendParticles(ParticleTypes.FLAME, aim.from().x, aim.from().y, aim.from().z, 6, 0.08,
+                0.08, 0.08, 0.03);
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BLAZE_SHOOT,
+                SoundSource.PLAYERS, 0.6F, 1.2F);
     }
 
     private static void groundSlam(ServerPlayer player, ServerLevel level) {
         AABB bounds = player.getBoundingBox().inflate(4.5);
         for (var target : level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,
                 bounds, entity -> entity.isAlive() && !protects(player, entity))) {
-            target.hurt(player.damageSources().playerAttack(player), 8.0F);
+            FourArmsMoves.hurtWithoutCombo(target, player.damageSources().playerAttack(player),
+                    24.0F);
             double pushX = player.getX() - target.getX();
             double pushZ = player.getZ() - target.getZ();
             if (pushX * pushX + pushZ * pushZ < 1.0e-4) {
@@ -158,39 +389,48 @@ public final class OmnitrixPowerService {
         FALL_PROTECTION.put(player.getUUID(), now + 60);
     }
 
-    private static void shardVolley(ServerPlayer player, ServerLevel level) {
-        Vec3 look = player.getLookAngle();
-        Vec3 right = new Vec3(-look.z, 0, look.x);
-        if (right.lengthSqr() < 1.0e-4) {
-            right = new Vec3(1, 0, 0);
-        } else {
-            right = right.normalize();
+    public static void applyFireballHit(ServerPlayer owner, SmallFireball projectile,
+            Entity target) {
+        if (protects(owner, target) || !(target instanceof LivingEntity living)) {
+            return;
         }
-        for (double spread : new double[] {-0.22, 0, 0.22}) {
-            Vec3 direction = look.add(right.scale(spread)).normalize();
-            SafeArrow arrow = new SafeArrow(level, player);
-            Vec3 start = player.getEyePosition().add(direction.scale(0.7));
-            arrow.setPos(start.x, start.y, start.z);
-            arrow.shoot(direction.x, direction.y, direction.z, 1.8F, 0.0F);
-            arrow.setBaseDamage(4.0);
-            arrow.pickup = AbstractArrow.Pickup.DISALLOWED;
-            level.addFreshEntity(arrow);
+        if (living.hurt(owner.damageSources().mobProjectile(projectile, owner), 6.0F)
+                && !living.fireImmune()) {
+            living.setSecondsOnFire(4);
         }
     }
 
+    private static void shardVolley(ServerPlayer player, ServerLevel level) {
+        Aim aim = aimFrom(player, 0.34, 0.25);
+        for (float spread : new float[] {-12.0F, 0.0F, 12.0F}) {
+            Vec3 direction = aim.direction().yRot(spread * Mth.DEG_TO_RAD);
+            CrystalShardEntity shard = new CrystalShardEntity(player, aim.from());
+            shard.shoot(direction.x, direction.y, direction.z, 1.8F, 0.0F);
+            level.addFreshEntity(shard);
+        }
+        level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 1.0F, 1.5F);
+    }
+
     private static void slimeSpit(ServerPlayer player, ServerLevel level) {
-        Vec3 look = player.getLookAngle();
-        SafeLlamaSpit spit = new SafeLlamaSpit(level, player);
-        Vec3 start = player.getEyePosition().add(look.scale(0.7));
-        spit.setPos(start.x, start.y, start.z);
-        spit.shoot(look.x, look.y, look.z, 1.55F, 0.6F);
+        Aim aim = aimFrom(player, 0.0, 0.2);
+        SafeSlimeSpit spit = new SafeSlimeSpit(level, player);
+        spit.setPos(aim.from().x, aim.from().y, aim.from().z);
+        spit.shoot(aim.direction().x, aim.direction().y, aim.direction().z, 1.55F, 0.6F);
         level.addFreshEntity(spit);
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.LLAMA_SPIT,
+                SoundSource.PLAYERS, 0.8F, 0.8F);
     }
 
     private static void pounce(ServerPlayer player, ServerLevel level) {
         Vec3 look = player.getLookAngle();
         player.setDeltaMovement(look.scale(1.35).add(0, 0.52, 0));
         player.hurtMarked = true;
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class,
+                player.getBoundingBox().inflate(2.0),
+                entity -> entity.isAlive() && !protects(player, entity))) {
+            target.hurt(player.damageSources().playerAttack(player), 18.0F);
+        }
         for (Mob mob : level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(12),
                 Mob::isAlive)) {
             mob.addEffect(new MobEffectInstance(MobEffects.GLOWING, 200), player);
@@ -220,7 +460,7 @@ public final class OmnitrixPowerService {
         player.setDeltaMovement(look.scale(player.isInWater() ? 1.0 : 0.75).add(0, 0.12, 0));
         player.hurtMarked = true;
         if (target != null) {
-            float damage = player.isInWater() || target.isInWater() ? 16.0F : 12.0F;
+            float damage = player.isInWater() || target.isInWater() ? 30.0F : 24.0F;
             target.hurt(player.damageSources().playerAttack(player), damage);
         }
     }
@@ -230,6 +470,7 @@ public final class OmnitrixPowerService {
         for (Mob mob : level.getEntitiesOfClass(Mob.class, bounds,
                 target -> (target instanceof Monster || target instanceof AbstractGolem)
                         && !protects(player, target))) {
+            mob.hurt(player.damageSources().playerAttack(player), 14.0F);
             mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 3), player);
             mob.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100), player);
         }
@@ -251,7 +492,414 @@ public final class OmnitrixPowerService {
         player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 200), player);
     }
 
-    private static boolean protects(ServerPlayer player, Entity entity) {
+    /** Curls up and launches forward for {@link #ROLL_TICKS}; {@link #rollStep} does the rest. */
+    private static void cannonRoll(ServerPlayer player, long now) {
+        UUID playerId = player.getUUID();
+        Vec3 look = player.getLookAngle();
+        Vec3 direction = new Vec3(look.x, 0, look.z);
+        if (direction.lengthSqr() < 1.0e-4) {
+            float yaw = player.getYRot() * (float) (Math.PI / 180.0);
+            direction = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
+        }
+        direction = direction.normalize();
+        ROLL_UNTIL.put(playerId, now + ROLL_TICKS);
+        ROLL_DIRECTION.put(playerId, direction);
+        ROLL_HIT.put(playerId, new HashSet<>());
+        FALL_PROTECTION.put(playerId, now + ROLL_TICKS + 20);
+        player.setDeltaMovement(direction.x * ROLL_SPEED, 0.1, direction.z * ROLL_SPEED);
+        player.hurtMarked = true;
+    }
+
+    /**
+     * One tick of a roll: keeps the speed up, hits mobs in the way and stops at a wall.
+     *
+     * @return false when something solid is ahead and the roll should end
+     */
+    private static boolean rollStep(ServerPlayer player) {
+        UUID playerId = player.getUUID();
+        Vec3 direction = ROLL_DIRECTION.get(playerId);
+        if (direction == null) {
+            return false;
+        }
+        boolean hasRollPower = OmnitrixService.activeDefinition(player)
+            .flatMap(AlienDefinition::power)
+            .filter(power -> power.type().equals(PowerTypes.CANNON_ROLL.id()))
+            .isPresent();
+        if (!hasRollPower) {
+            return false;
+        }
+        ServerLevel level = player.serverLevel();
+        Set<Integer> alreadyHit = ROLL_HIT.computeIfAbsent(playerId, id -> new HashSet<>());
+        AABB reach = player.getBoundingBox().inflate(0.5, 0.1, 0.5).move(direction.scale(0.4));
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, reach,
+                entity -> entity.isAlive() && !protects(player, entity))) {
+            if (alreadyHit.add(target.getId())) {
+                if (target.hurt(player.damageSources().playerAttack(player), 14.0F)) {
+                    target.knockback(1.6, -direction.x, -direction.z);
+                    target.hurtMarked = true;
+                }
+            }
+        }
+        AABB ahead = player.getBoundingBox().move(direction.scale(0.5));
+        // a step the player can walk up (a slab, stairs) doesn't stop the roll
+        if (!level.noCollision(player, ahead)
+                && !level.noCollision(player, ahead.move(0, player.maxUpStep(), 0))) {
+            return false;
+        }
+        player.setDeltaMovement(direction.x * ROLL_SPEED, player.getDeltaMovement().y,
+                direction.z * ROLL_SPEED);
+        player.hurtMarked = true;
+        player.fallDistance = 0;
+        level.sendParticles(ParticleTypes.CLOUD, player.getX(), player.getY() + 0.1, player.getZ(),
+                2, 0.3, 0.05, 0.3, 0.01);
+        return true;
+    }
+
+    private static void endRoll(ServerPlayer player) {
+        UUID playerId = player.getUUID();
+        Vec3 direction = ROLL_DIRECTION.get(playerId);
+        ROLL_UNTIL.remove(playerId);
+        ROLL_DIRECTION.remove(playerId);
+        ROLL_HIT.remove(playerId);
+        if (direction != null) {
+            player.setDeltaMovement(direction.x * 0.1, player.getDeltaMovement().y,
+                    direction.z * 0.1);
+            player.hurtMarked = true;
+        }
+    }
+
+    /** Wildvine: pulls a mob in the crosshair to the player, or the player to a block. */
+    private static boolean vineGrab(ServerPlayer player, ServerLevel level, long now) {
+        Vec3 eye = player.getEyePosition();
+        Vec3 end = eye.add(player.getLookAngle().scale(VINE_RANGE));
+        BlockHitResult block = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE, player));
+        boolean hitBlock = block.getType() == HitResult.Type.BLOCK;
+        Vec3 limit = hitBlock ? block.getLocation() : end;
+        EntityHitResult entityHit = rayEntity(player, level, eye, limit);
+        Vec3 start = eye.add(player.getLookAngle().scale(0.5)).add(0, -0.25, 0);
+        if (entityHit != null && entityHit.getEntity() instanceof LivingEntity target) {
+            if (!canPull(player, target)) {
+                return false; // refused: no cooldown
+            }
+            Vec3 toPlayer = player.position()
+                .add(0, player.getBbHeight() * 0.5, 0)
+                .subtract(target.position().add(0, target.getBbHeight() * 0.5, 0));
+            double distance = toPlayer.length();
+            double speed = Math.min(2.2, 0.6 + distance * 0.12);
+            Vec3 pull = distance < 1.0e-3 ? Vec3.ZERO : toPlayer.normalize().scale(speed);
+            target.setDeltaMovement(pull.x, pull.y + 0.25, pull.z);
+            target.hurtMarked = true;
+            target.fallDistance = 0;
+            particleLine(level, start, entityHit.getLocation(), ParticleTypes.HAPPY_VILLAGER);
+            return true;
+        }
+        if (hitBlock) {
+            Vec3 pull = block.getLocation().subtract(eye);
+            double distance = pull.length();
+            double speed = Math.max(0.6, Math.min(2.0, 0.5 + distance * 0.1));
+            Vec3 velocity = distance < 1.0e-3 ? Vec3.ZERO : pull.normalize().scale(speed);
+            player.setDeltaMovement(velocity.x, velocity.y + 0.15, velocity.z);
+            player.hurtMarked = true;
+            player.fallDistance = 0;
+            FALL_PROTECTION.put(player.getUUID(), now + 60);
+            particleLine(level, start, block.getLocation(), ParticleTypes.HAPPY_VILLAGER);
+            return true;
+        }
+        return false;
+    }
+
+    /** Bosses and heavy mobs resist the vine; other players only when PvP allows it. */
+    private static boolean canPull(ServerPlayer owner, LivingEntity target) {
+        if (protects(owner, target)) {
+            return false;
+        }
+        if (target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) >= 1.0
+                || target instanceof PrisonWardenEntity || target.getType() == EntityType.WITHER
+                || target.getType() == EntityType.ENDER_DRAGON
+                || target.getType() == EntityType.WARDEN) {
+            return false;
+        }
+        return !(target instanceof ServerPlayer other) || owner.canHarmPlayer(other);
+    }
+
+    /** Ditto: two short-lived clones that draw hostile mobs away from the player. */
+    private static boolean dittoSplit(ServerPlayer player, ServerLevel level) {
+        for (DittoCloneEntity old : level.getEntitiesOfClass(DittoCloneEntity.class,
+                player.getBoundingBox().inflate(64),
+                clone -> player.getUUID().equals(clone.getOwnerUUID()))) {
+            old.discard();
+        }
+        Vec3 look = player.getLookAngle();
+        Vec3 right = new Vec3(-look.z, 0, look.x);
+        right = right.lengthSqr() < 1.0e-4 ? new Vec3(1, 0, 0) : right.normalize();
+        int spawned = 0;
+        for (int side : new int[] {1, -1}) {
+            DittoCloneEntity clone = EntityTypesInit.DITTO_CLONE.get().create(level);
+            if (clone == null) {
+                continue;
+            }
+            Vec3 at = player.position().add(right.scale(1.6 * side));
+            clone.moveTo(at.x, at.y, at.z, player.getYRot(), 0);
+            if (!level.noCollision(clone)) {
+                clone.moveTo(player.getX(), player.getY(), player.getZ(), player.getYRot(), 0);
+            }
+            clone.setOwner(player.getUUID());
+            level.addFreshEntity(clone);
+            level.sendParticles(ParticleTypes.POOF, clone.getX(), clone.getY() + 0.6, clone.getZ(),
+                    10, 0.25, 0.4, 0.25, 0.02);
+            spawned++;
+        }
+        return spawned > 0;
+    }
+
+    /** Eye Guy: a hitscan beam from the chest eye that damages and ignites its target. */
+    private static void eyeBeam(ServerPlayer player, ServerLevel level) {
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getLookAngle();
+        Vec3 end = eye.add(look.scale(EYE_BEAM_RANGE));
+        BlockHitResult block = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE, player));
+        Vec3 limit = block.getType() == HitResult.Type.MISS ? end : block.getLocation();
+        EntityHitResult entityHit = rayEntity(player, level, eye, limit);
+        Vec3 impact = entityHit != null ? entityHit.getLocation() : limit;
+        particleLine(level, eye.add(look.scale(0.4)).add(0, -0.4, 0), impact,
+                net.minecraft.core.particles.DustParticleOptions.REDSTONE);
+        if (entityHit != null && entityHit.getEntity() instanceof LivingEntity target) {
+            if (target.hurt(player.damageSources().playerAttack(player), 12.0F)
+                    && !target.fireImmune()) {
+                target.setSecondsOnFire(5);
+            }
+        }
+        level.sendParticles(ParticleTypes.FLAME, impact.x, impact.y, impact.z, 6, 0.1, 0.1, 0.1,
+                0.02);
+    }
+
+    private static boolean hasPower(ServerPlayer player, PowerType type) {
+        return OmnitrixService.activeDefinition(player)
+            .filter(alien -> Stream.of(alien.power(), alien.secondaryPower())
+                .flatMap(Optional::stream)
+                .anyMatch(power -> power.type().equals(type.id())))
+            .isPresent();
+    }
+
+    private static void action(ServerPlayer player, int action) {
+        Services.PLATFORM.sendFourArmsAction(player, action);
+    }
+
+    private static boolean sees(ServerPlayer player, Vec3 from, LivingEntity target) {
+        return player.level()
+            .clip(new ClipContext(from, target.getBoundingBox().getCenter(),
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player))
+            .getType() == HitResult.Type.MISS;
+    }
+
+    private static void cosmicCharge(ServerPlayer player, ServerLevel level, long now) {
+        COSMIC_FIRES_AT.put(player.getUUID(), now + COSMIC_CHARGE_TICKS);
+        action(player, ACTION_COSMIC_CHARGE);
+        level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 2.0F, 1.6F);
+    }
+
+    /** Gathers light at the crossed arms, then fires along wherever the player now looks. */
+    private static void chargeStep(ServerPlayer player, long now, long firesAt) {
+        if (!player.isAlive() || player.isSpectator() || !hasPower(player, PowerTypes.COSMIC_RAY)) {
+            COSMIC_FIRES_AT.remove(player.getUUID());
+            return;
+        }
+        if (now >= firesAt) {
+            COSMIC_FIRES_AT.remove(player.getUUID());
+            fireCosmicRay(player, player.serverLevel());
+            return;
+        }
+        Vec3 arms = cosmicRayOrigin(player);
+        player.serverLevel()
+            .sendParticles(ParticleTypes.END_ROD, arms.x, arms.y, arms.z, 8, 0.5, 0.35, 0.5, 0.04);
+    }
+
+    private static Vec3 cosmicRayOrigin(ServerPlayer player) {
+        Vec3 look = player.getLookAngle();
+        return player.position()
+            .add(0, player.getBbHeight() * 0.72, 0)
+            .add(look.x * 2.0, 0, look.z * 2.0);
+    }
+
+    private static void fireCosmicRay(ServerPlayer player, ServerLevel level) {
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getLookAngle();
+        Vec3 end = eye.add(look.scale(COSMIC_RAY_RANGE));
+        BlockHitResult block = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE, player));
+        Vec3 limit = block.getType() == HitResult.Type.MISS ? end : block.getLocation();
+        EntityHitResult hit = rayEntity(player, level, eye, limit);
+        Vec3 impact = hit != null ? hit.getLocation() : limit;
+        Entity direct = hit == null ? null : hit.getEntity();
+        if (direct instanceof LivingEntity target) {
+            target.hurt(player.damageSources().playerAttack(player), 20.0F);
+        }
+        // the splash is measured from just short of the surface, so it can't reach through it
+        Vec3 burst = impact.subtract(look.scale(0.1));
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class,
+                new AABB(burst, burst).inflate(3.0),
+                entity -> entity != direct && entity.isAlive() && !protects(player, entity))) {
+            if (sees(player, burst, target)) {
+                target.hurt(player.damageSources().playerAttack(player), 8.0F);
+            }
+        }
+        Vec3 from = cosmicRayOrigin(player);
+        Vec3 beam = impact.subtract(from);
+        double length = beam.length();
+        for (double d = 0; d <= length; d += 0.7) {
+            Vec3 at = from.add(beam.scale(d / Math.max(length, 1.0e-3)));
+            // long-distance particles, or the far end of the ray would not be sent
+            for (ServerPlayer viewer : level.players()) {
+                level.sendParticles(viewer, ParticleTypes.END_ROD, true, at.x, at.y, at.z, 2, 0.12,
+                        0.12, 0.12, 0.0);
+            }
+        }
+        level.sendParticles(ParticleTypes.EXPLOSION, impact.x, impact.y, impact.z, 3, 0.8, 0.8, 0.8,
+                0.0);
+        level.playSound(null, impact.x, impact.y, impact.z, SoundEvents.GENERIC_EXPLODE,
+                SoundSource.PLAYERS, 1.5F, 1.4F);
+    }
+
+    /** Blitzwolfer: a sonic cone that damages, throws back and slows. */
+    private static void howl(ServerPlayer player, ServerLevel level) {
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getLookAngle();
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class,
+                player.getBoundingBox().inflate(HOWL_RANGE),
+                entity -> entity.isAlive() && !protects(player, entity))) {
+            Vec3 toward = target.getBoundingBox().getCenter().subtract(eye);
+            if (toward.length() > HOWL_RANGE || toward.normalize().dot(look) < 0.8
+                    || !sees(player, eye, target)) {
+                continue;
+            }
+            if (target.hurt(player.damageSources().playerAttack(player), 6.0F)) {
+                target.knockback(2.0, -toward.x, -toward.z);
+                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 2),
+                        player);
+                target.hurtMarked = true;
+            }
+        }
+        for (double d = 2.0; d <= HOWL_RANGE; d += 2.5) {
+            Vec3 at = eye.add(look.scale(d));
+            level.sendParticles(ParticleTypes.SONIC_BOOM, at.x, at.y, at.z, 1, 0, 0, 0, 0);
+        }
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.WOLF_HOWL,
+                SoundSource.PLAYERS, 2.0F, 0.9F);
+        action(player, ACTION_HOWL);
+    }
+
+    /** Snare-oh: bandages pull a mob in and bind it. The player is never pulled. */
+    private static boolean bandageGrab(ServerPlayer player, ServerLevel level) {
+        Vec3 eye = player.getEyePosition();
+        Vec3 end = eye.add(player.getLookAngle().scale(BANDAGE_RANGE));
+        BlockHitResult block = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE, player));
+        Vec3 limit = block.getType() == HitResult.Type.MISS ? end : block.getLocation();
+        EntityHitResult hit = rayEntity(player, level, eye, limit);
+        if (hit == null || !(hit.getEntity() instanceof LivingEntity target)
+                || !canPull(player, target)
+                || !target.hurt(player.damageSources().playerAttack(player), 4.0F)) {
+            return false; // nothing caught: no cooldown
+        }
+        Vec3 toPlayer = player.position().subtract(target.position());
+        double distance = toPlayer.length();
+        double speed = Math.min(2.0, Math.max(0, distance - 1.5) * 0.16);
+        Vec3 pull = distance < 1.0e-3 ? Vec3.ZERO : toPlayer.normalize().scale(speed);
+        target.setDeltaMovement(pull.x, pull.y + 0.3, pull.z);
+        target.hurtMarked = true;
+        target.fallDistance = 0;
+        target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 6), player);
+        particleLine(level, eye.add(0, -0.4, 0), hit.getLocation(),
+                new DustParticleOptions(new Vector3f(0.85F, 0.78F, 0.6F), 1.2F));
+        level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.ARMOR_EQUIP_LEATHER, SoundSource.PLAYERS, 1.5F, 0.7F);
+        action(player, ACTION_BANDAGE_GRAB);
+        return true;
+    }
+
+    /** Frankenstrike: a bolt that jumps on to hostile mobs near the one it hits, weakening. */
+    private static boolean lightningStrike(ServerPlayer player, ServerLevel level) {
+        Vec3 eye = player.getEyePosition();
+        Vec3 end = eye.add(player.getLookAngle().scale(LIGHTNING_RANGE));
+        BlockHitResult block = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE, player));
+        Vec3 limit = block.getType() == HitResult.Type.MISS ? end : block.getLocation();
+        EntityHitResult hit = rayEntity(player, level, eye, limit);
+        if (hit == null || !(hit.getEntity() instanceof LivingEntity first)
+                || !first.hurt(player.damageSources().playerAttack(player), 8.0F)) {
+            return false;
+        }
+        spark(level, eye.add(0, -0.3, 0), first.getBoundingBox().getCenter());
+        Set<LivingEntity> struck = new HashSet<>();
+        struck.add(first);
+        LivingEntity from = first;
+        for (float damage : new float[] {6.0F, 4.0F, 3.0F}) {
+            LivingEntity source = from;
+            Vec3 centre = source.getBoundingBox().getCenter();
+            LivingEntity next = level
+                .getEntitiesOfClass(LivingEntity.class,
+                        source.getBoundingBox().inflate(LIGHTNING_CHAIN_RANGE),
+                        entity -> entity instanceof Enemy && entity.isAlive()
+                                && !struck.contains(entity) && !protects(player, entity)
+                                && entity.distanceTo(source) <= LIGHTNING_CHAIN_RANGE
+                                && sees(player, centre, entity))
+                .stream()
+                .min(Comparator.comparingDouble(entity -> entity.distanceToSqr(source)))
+                .orElse(null);
+            if (next == null) {
+                break;
+            }
+            struck.add(next);
+            if (next.hurt(player.damageSources().playerAttack(player), damage)) {
+                spark(level, centre, next.getBoundingBox().getCenter());
+            }
+            from = next;
+        }
+        level.playSound(null, first.getX(), first.getY(), first.getZ(),
+                SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, 0.8F, 1.3F);
+        action(player, ACTION_LIGHTNING_STRIKE);
+        return true;
+    }
+
+    private static void spark(ServerLevel level, Vec3 from, Vec3 to) {
+        particleLine(level, from, to, ParticleTypes.ELECTRIC_SPARK);
+        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, to.x, to.y, to.z, 12, 0.3, 0.4, 0.3, 0.1);
+    }
+
+    /** The nearest living, targetable entity on the segment, or null. */
+    private static EntityHitResult rayEntity(ServerPlayer player, ServerLevel level, Vec3 from,
+            Vec3 to) {
+        AABB bounds = player.getBoundingBox().expandTowards(to.subtract(from)).inflate(1.0);
+        EntityHitResult hit = ProjectileUtil.getEntityHitResult(level, player, from, to, bounds,
+                entity -> entity instanceof LivingEntity && entity.isAlive() && entity.isPickable()
+                        && !protects(player, entity));
+        if (hit == null) {
+            return null;
+        }
+        // vanilla reports the entity's feet as the place it was hit
+        AABB box = hit.getEntity().getBoundingBox();
+        return new EntityHitResult(hit.getEntity(),
+                box.inflate(0.3).clip(from, to).orElse(box.getCenter()));
+    }
+
+    private static void particleLine(ServerLevel level, Vec3 from, Vec3 to,
+            net.minecraft.core.particles.ParticleOptions particle) {
+        Vec3 step = to.subtract(from);
+        double length = step.length();
+        if (length < 1.0e-3) {
+            return;
+        }
+        Vec3 unit = step.scale(1.0 / length);
+        for (double d = 0; d <= length; d += 0.6) {
+            Vec3 at = from.add(unit.scale(d));
+            level.sendParticles(particle, at.x, at.y, at.z, 1, 0, 0, 0, 0);
+        }
+    }
+
+    public static boolean protects(ServerPlayer player, Entity entity) {
         if (entity == player || entity.isAlliedTo(player)) {
             return true;
         }
@@ -272,6 +920,16 @@ public final class OmnitrixPowerService {
         }
 
         @Override
+        protected void onHitEntity(EntityHitResult result) {
+            Entity owner = getOwner();
+            Entity target = result.getEntity();
+            if (owner instanceof ServerPlayer player) {
+                applyFireballHit(player, this, target);
+            }
+            discard();
+        }
+
+        @Override
         protected void onHitBlock(BlockHitResult hit) {
             super.onHitBlock(hit);
             if (level().isClientSide
@@ -285,23 +943,9 @@ public final class OmnitrixPowerService {
         }
     }
 
-    private static final class SafeArrow extends Arrow {
-        private SafeArrow(ServerLevel level, ServerPlayer owner) {
-            super(level, owner);
-        }
-
-        @Override
-        protected boolean canHitEntity(Entity entity) {
-            Entity owner = getOwner();
-            return !(owner instanceof ServerPlayer player && protects(player, entity))
-                    && super.canHitEntity(entity);
-        }
-    }
-
-    private static final class SafeLlamaSpit extends LlamaSpit {
-        private SafeLlamaSpit(ServerLevel level, ServerPlayer owner) {
-            super(net.minecraft.world.entity.EntityType.LLAMA_SPIT, level);
-            setOwner(owner);
+    private static final class SafeSlimeSpit extends SlimeSpitEntity {
+        private SafeSlimeSpit(ServerLevel level, ServerPlayer owner) {
+            super(EntityTypesInit.LEPIDOPTERAN_SLIME.get(), owner, level);
         }
 
         @Override
@@ -318,13 +962,16 @@ public final class OmnitrixPowerService {
                 discard();
                 return;
             }
-            super.onHitEntity(result);
             if (owner instanceof ServerPlayer player && result
                 .getEntity() instanceof net.minecraft.world.entity.LivingEntity target) {
-                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 1),
-                        player);
-                target.addEffect(new MobEffectInstance(MobEffects.POISON, 80), player);
+                // refused when PvP is off
+                if (target.hurt(level().damageSources().mobProjectile(this, player), 12.0F)) {
+                    target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 1),
+                            player);
+                    target.addEffect(new MobEffectInstance(MobEffects.POISON, 80), player);
+                }
             }
+            discard();
         }
     }
 }

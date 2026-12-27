@@ -1,0 +1,35 @@
+{
+  "parent": "bentenmod:story/defeat_kraab",
+  "criteria": {
+    "summon": {
+      "conditions": {
+        "event": "vilgax_summoned"
+      },
+      "trigger": "bentenmod:event"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancements.bentenmod.story.summon_vilgax.description"
+    },
+    "frame": "goal",
+    "hidden": false,
+    "icon": {
+      "item": "bentenmod:vilgax_beacon"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancements.bentenmod.story.summon_vilgax.title"
+    }
+  },
+  "requirements": [
+    [
+      "summon"
+    ]
+  ],
+  "rewards": {
+    "experience": 50
+  },
+  "sends_telemetry_event": true
+}

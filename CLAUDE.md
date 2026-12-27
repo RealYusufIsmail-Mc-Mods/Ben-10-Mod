@@ -17,7 +17,7 @@ All in `gradle.properties`.
 | Fabric | Loader 0.16.14, Fabric API 0.92.12+1.20.1 |
 | GeckoLib | 4.8.4 (`geckolib-forge-1.20.1` / `geckolib-fabric-1.20.1`) |
 | Mappings | Mojang + Parchment 2023.09.03 |
-| Build | Gradle 8.11, ModDevGradle (legacyforge) 2.0.77, Loom 1.9, Java toolchain 17 |
+| Build | Gradle 9.8.1, ModDevGradle (legacyforge) 2.0.77, Loom 1.9, Java toolchain 17 |
 
 No `realyusufismailcore`, Lombok or Logback: removed because they were unused or blocked Fabric.
 
@@ -45,7 +45,7 @@ See [docs/multiloader.md](docs/multiloader.md) for worked examples.
 
 ## Build and verify
 
-Gradle 8.11 doesn't run on JDK 25 (the machine default), so use JDK 21. A Gradle home inside the repo keeps the cache with the worktree:
+Build with JDK 21 (the machine default is JDK 25). A Gradle home inside the repo keeps the cache with the worktree:
 
 ```bash
 export JAVA_HOME="$(/usr/libexec/java_home -v 21)"
@@ -77,13 +77,16 @@ Assets are generated, not hand-drawn. See [docs/assets.md](docs/assets.md) and t
 
 ## Working agreements
 
-- Model routing for this repo: Opus does the Minecraft modding itself (design, ports, hard code). Sonnet subagents apply bulk or mechanical edits. Haiku scouts and checks; Codex GPT-6 Luna max handles large detached jobs only when asked.
+- Model routing (decided 2026-12-08): Opus plans, writes briefs, reviews and verifies, and does not write feature code. Sonnet 5.5 writes the code (`medium`, or `high` for networking, saved data, keybinds/packets and dimensions). Haiku 5.5 scouts and checks diffs against the brief. Gemini (`antigravity` / `gemini-4-neon`) does optional cross-family diff reviews and alien image reviews. See the `build-loop` skill for the brief template and the Gemini recipe.
 - One agent edits the checkout at a time.
 - Don't commit or push unless asked.
+- Stick to the roadmap: build what `docs/design/roadmap.md` lists for the version in progress. New ideas go into a roadmap row (usually a later version), not the current release. Bugs the user finds in playtests are fixed in the version in progress.
+- Releases follow [docs/releasing.md](docs/releasing.md). Updating the wiki and roadmap is part of every release: mark the version `Released <date>`, mark the next one `In progress`, rebuild and check the wiki, and confirm the live roadmap afterwards. Any PR that changes a version's scope also updates its roadmap row.
 
 ## Skills
 
 - `.claude/skills/alien-assets`: add or change an alien (model, texture, animations and its JSON definition) or the Omnitrix visuals.
 - `.claude/skills/multiloader-content`: add an item, block, entity, menu or other registered content so it works on Forge and Fabric.
 - `.claude/skills/mc-version-port`: port to another Minecraft version or loader.
-- `.claude/skills/handoff`: resume from `docs/HANDOFF.md`, and keep it updated.
+- `.claude/skills/handoff`: resume from `docs/HANDOFF.md` (and earlier T3 threads), and keep it updated.
+- `.claude/skills/build-loop`: who does what (Opus plans and reviews, Sonnet builds, Haiku checks, Gemini reviews), the builder brief, and the Gemini recipe.

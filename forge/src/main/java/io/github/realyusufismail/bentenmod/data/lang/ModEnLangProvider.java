@@ -1,35 +1,18 @@
 /*
- * BSD 3-Clause License
+ * Copyright 2026 Yusuf Ismail
  *
- * Copyright (c) 2021, Yusuf Ismail
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
  *
- * All rights reserved.
+ *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Redistribution and use in source and binary forms, with or without modification, are permitted
- * provided that the following conditions are met:
- *
- * 1. Redistributions of source code must retain the above copyright notice, this list of conditions
- * and the following disclaimer.
- *
- * 2. Redistributions in binary form must reproduce the above copyright notice, this list of
- * conditions and the following disclaimer in the documentation and/or other materials provided with
- * the distribution.
- *
- * 3. Neither the name of the copyright holder nor the names of its contributors may be used to
- * endorse or promote products derived from this software without specific prior written permission.
- *
- *
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR
- * IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND
- * FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
- * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
- * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
- * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY
- * WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
  */
-
 package io.github.realyusufismail.bentenmod.data.lang;
 
 import io.github.realyusufismail.bentenmod.BenTenMod;
@@ -58,14 +41,18 @@ public class ModEnLangProvider extends LanguageProvider {
         block(BlockInit.LEGENDARY_BLOCK, "Legendary Block");
         block(BlockInit.OMNITRIX_BLOCK, "Omnitrix Block");
         block(BlockInit.BLACK_DIAMOND_BLOCK, "Black Diamond Block");
-        block(BlockInit.INFINITUM_BLOCK, "Infinitun Block");
-        block(BlockInit.FIRE_BLOCK, "FIre Block");
+        block(BlockInit.INFINITUM_BLOCK, "Infinitum Block");
+        block(BlockInit.FIRE_BLOCK, "Fire Block");
         block(BlockInit.SPEED_BLOCK, "Speed Block");
         block(BlockInit.RUBY_BLOCK, "Ruby Block");
         block(BlockInit.IMPERIUM_BLOCK, "Imperium Block");
         block(BlockInit.NULL_VOID_STONE, "Null Void Stone");
         block(BlockInit.NULL_VOID_STONE_BRICKS, "Null Void Stone Bricks");
-        block(BlockInit.OmnitrixCrafter, "Omntrix Crafter");
+        block(BlockInit.TAYDENITE_BLOCK, "Taydenite Block");
+        block(BlockInit.PRISON_WALL, "Prison Wall");
+        block(BlockInit.PLUMBER_HULL, "Plumber Hull");
+        block(BlockInit.PRISON_VAULT, "Prison Vault");
+        block(BlockInit.OmnitrixCrafter, "Omnitrix Crafter");
         block(BlockInit.OMNITRIX_POD, "Omnitrix Pod");
 
         // ores
@@ -76,8 +63,9 @@ public class ModEnLangProvider extends LanguageProvider {
         block(BlockInit.FIRE_ORE, "Fire Ore");
         block(BlockInit.SPEED_ORE, "Speed Ore");
         block(BlockInit.RUBY_ORE, "Ruby Ore");
-        block(BlockInit.INFINITUM_ORE, "Infinitun Ore");
+        block(BlockInit.INFINITUM_ORE, "Infinitum Ore");
         block(BlockInit.NULL_CRYSTAL_ORE, "Null Crystal Ore");
+        block(BlockInit.TAYDENITE_ORE, "Taydenite Ore");
 
         // deepslate ores
         block(BlockInit.DEEPSLATE_IMPERIUM_ORE, "Deepslate Imperium Ore");
@@ -98,11 +86,12 @@ public class ModEnLangProvider extends LanguageProvider {
         item(ItemInit.IMPERIUM, "Imperium");
         item(ItemInit.INFINITUM_SCRAP, "Infinitum scrap");
         item(ItemInit.RAW_IMPERIUM, "Raw Imperium");
-        item(ItemInit.RAW_LEGENDARY, "Raw Legendaryy");
+        item(ItemInit.RAW_LEGENDARY, "Raw Legendary");
         item(ItemInit.RAW_OMNITRIX, "Raw Omnitrix");
         item(ItemInit.OMNITRIX_CORE, "Omnitrix Core");
         item(ItemInit.LEGENDARY_CASING, "Legendary Casing");
         item(ItemInit.BLACK_DIAMOND_LENS, "Black Diamond Lens");
+        item(ItemInit.TAYDENITE, "Taydenite");
 
         add(Component.translatable("message.bentenmod.dna_already_sampled"), "DNA already sampled");
         add(Component.translatable("message.bentenmod.dna_sampled"), "DNA sampled: %s");
@@ -126,35 +115,39 @@ public class ModEnLangProvider extends LanguageProvider {
         item(ItemInit.INFINITUM_SHOVEL, "Infinitum Shovel");
         item(ItemInit.INFINITUM_HOE, "Infinitum Hoe");
         item(ItemInit.IMPERIUM_SWORD, "Imperium Sword");
+        item(ItemInit.FOREVER_KNIGHT_SWORD, "Forever Knight Sword");
+        item(ItemInit.TECHADON_CORE, "Techadon Core");
+        item(ItemInit.SIXSIX_WRIST_BLADE, "SixSix's Wrist Blade");
+        item(ItemInit.ANIMO_MUTAGEN, "Animo Mutagen");
         item(ItemInit.IMPERIUM_PICKAXE, "Imperium Pickaxe");
-        item(ItemInit.IMPERIUM_PICKAXE_UPGRADED, "Ultamte Imperium Pickaxe");
+        item(ItemInit.IMPERIUM_PICKAXE_UPGRADED, "Ultimate Imperium Pickaxe");
         item(ItemInit.IMPERIUM_AXE, "Imperium Axe");
 
         // armour
-        item(ItemInit.HELMET, "Knight helmet");
+        item(ItemInit.HELMET, "Knight Helmet");
         item(ItemInit.CHESTPLATE, "Knight Chestplate");
-        item(ItemInit.LEGGINGS, "Knight leggings");
+        item(ItemInit.LEGGINGS, "Knight Leggings");
         item(ItemInit.BOOTS, "Knight Boots");
-        item(ItemInit.HEATBLAST_HELMET, "Heatblast helmet");
-        item(ItemInit.HEATBLAST_CHESTPLATE, "Heatblast chestplate");
-        item(ItemInit.HEATBLAST_LEGGINGS, "Heatblast leggings");
-        item(ItemInit.HEATBLAST_BOOTS, "Heatblast boots");
-        item(ItemInit.XLR8_HELMET, "xlr8 helmet");
-        item(ItemInit.XLR8_CHESTPLATE, "xlr8 chestplate");
-        item(ItemInit.XLR8_LEGGINGS, "xlr8 legging");
-        item(ItemInit.XLR8_BOOTS, "xlr8 boots");
-        item(ItemInit.FOURARMS_HELMET, "4Arms helmet");
-        item(ItemInit.FOURARMS_CHESTPLATE, "4Arms chestplate");
-        item(ItemInit.FOURARMS_LEGGINGS, "4Arms legging");
-        item(ItemInit.FOURARMS_BOOT, "4Arms boots");
-        item(ItemInit.INFINITUM_HELMET, "Infinitum helmet");
-        item(ItemInit.INFINITUM_CHESTPLATE, "Infinitum chestplate");
-        item(ItemInit.INFINITUM_LEGGINGS, "Infinitum legging");
-        item(ItemInit.INFINITUM_BOOTS, "Infinitum boots");
-        item(ItemInit.BLACK_DIAMOND_HELMET, "Black Diamond helmet");
-        item(ItemInit.BLACK_DIAMOND_CHESTPLATE, "Black Diamond chestplate");
-        item(ItemInit.BLACK_DIAMOND_LEGGINGS, "Black Diamond legging");
-        item(ItemInit.BLACK_DIAMOND_BOOTS, "Black Diamond boots");
+        item(ItemInit.HEATBLAST_HELMET, "Heatblast Helmet");
+        item(ItemInit.HEATBLAST_CHESTPLATE, "Heatblast Chestplate");
+        item(ItemInit.HEATBLAST_LEGGINGS, "Heatblast Leggings");
+        item(ItemInit.HEATBLAST_BOOTS, "Heatblast Boots");
+        item(ItemInit.XLR8_HELMET, "XLR8 Helmet");
+        item(ItemInit.XLR8_CHESTPLATE, "XLR8 Chestplate");
+        item(ItemInit.XLR8_LEGGINGS, "XLR8 Leggings");
+        item(ItemInit.XLR8_BOOTS, "XLR8 Boots");
+        item(ItemInit.FOURARMS_HELMET, "Four Arms Helmet");
+        item(ItemInit.FOURARMS_CHESTPLATE, "Four Arms Chestplate");
+        item(ItemInit.FOURARMS_LEGGINGS, "Four Arms Leggings");
+        item(ItemInit.FOURARMS_BOOT, "Four Arms Boots");
+        item(ItemInit.INFINITUM_HELMET, "Infinitum Helmet");
+        item(ItemInit.INFINITUM_CHESTPLATE, "Infinitum Chestplate");
+        item(ItemInit.INFINITUM_LEGGINGS, "Infinitum Leggings");
+        item(ItemInit.INFINITUM_BOOTS, "Infinitum Boots");
+        item(ItemInit.BLACK_DIAMOND_HELMET, "Black Diamond Helmet");
+        item(ItemInit.BLACK_DIAMOND_CHESTPLATE, "Black Diamond Chestplate");
+        item(ItemInit.BLACK_DIAMOND_LEGGINGS, "Black Diamond Leggings");
+        item(ItemInit.BLACK_DIAMOND_BOOTS, "Black Diamond Boots");
 
         // food
         item(ItemInit.OMNITRIX_APPLE, "Omnitrix Apple");
@@ -171,9 +164,43 @@ public class ModEnLangProvider extends LanguageProvider {
         item(ItemInit.NULL_VOID_PROJECTOR, "Null Void Projector");
         item(ItemInit.MASTER_CONTROL, "Master Control");
         item(ItemInit.OMNITRIX_GUIDE, "Omnitrix Field Guide");
+        item(ItemInit.NULL_GUARDIAN_MEMBRANE, "Null Guardian Membrane");
+        item(ItemInit.PRISONER_CUFFS, "Prisoner Cuffs");
+        item(ItemInit.CELL_KEY, "Cell Key");
+        item(ItemInit.PLUMBER_BADGE, "Plumber Badge");
+        item(ItemInit.PLUMBER_BLASTER, "Plumber Blaster");
+        item(ItemInit.NULL_VOID_GLIDER, "Null Void Glider");
+        item(ItemInit.PLUMBER_HELMET, "Plumber Helmet");
+        item(ItemInit.PLUMBER_CHESTPLATE, "Plumber Chestplate");
+        item(ItemInit.PLUMBER_LEGGINGS, "Plumber Leggings");
+        item(ItemInit.PLUMBER_BOOTS, "Plumber Boots");
+        add("tooltip.bentenmod.plumber_badge", "Missions arrive in a future update");
+        add("message.bentenmod.prison_vault_key_required", "A cell key is required");
         add("biome.bentenmod.null_void", "Null Void");
         add("message.bentenmod.null_void_projector_failed",
                 "The Null Void projector could not find a safe destination.");
+        add("message.bentenmod.null_void_first_arrival",
+                "The Null Void is a field of floating islands; a fall can be deadly. Use the Null Void Glider to control your descent.");
+        add("message.bentenmod.null_void_rescued",
+                "The Null Void currents throw you back to solid ground.");
+        add("message.bentenmod.null_void_way_home",
+                "To leave, use the Null Void Projector again and walk through the portal.");
+        add("message.bentenmod.null_void_glider_given",
+                "The Plumbers left you a Null Void Glider. Hold it while falling to glide.");
+        add("message.bentenmod.null_void_glider_chest",
+                "Your inventory is full, so a Null Void Glider is waiting in the chest beside you.");
+        add("message.bentenmod.warden_defeated",
+                "The warden dropped a Cell Key. Use it on the Prison Vault by the south door; the cells hold loot chests too.");
+        add("message.bentenmod.null_void_nearest_island",
+                "Nearest island: %s, about %s blocks %s of the lighted pad. Follow the particle trail.");
+        add("message.bentenmod.null_void_no_island_nearby",
+                "No island was found nearby. The lighted pad is safe; explore carefully and watch your footing.");
+        add("direction.bentenmod.north", "north");
+        add("direction.bentenmod.south", "south");
+        add("direction.bentenmod.east", "east");
+        add("direction.bentenmod.west", "west");
+        add("direction.bentenmod.above", "above");
+        add("direction.bentenmod.below", "below");
         add("message.bentenmod.master_control_requires_watch",
                 "Equip the Omnitrix before activating Master Control.");
         add("message.bentenmod.master_control_applied",
@@ -181,8 +208,34 @@ public class ModEnLangProvider extends LanguageProvider {
         add("tooltip.bentenmod.master_control",
                 "Unlocks all aliens and removes timeout and recharge; requires an equipped Omnitrix.");
         add("message.bentenmod.power_recharging", "Power recharging");
+        add("message.bentenmod.power_ready_in", "%s ready in %s s");
+        add("power.bentenmod.fireball", "Fireball");
+        add("power.bentenmod.ground_slam", "Ground Slam");
+        add("power.bentenmod.dash", "Dash");
+        add("power.bentenmod.crystal_shard_volley", "Crystal Shards");
+        add("power.bentenmod.slime_spit", "Slime Spit");
+        add("power.bentenmod.pounce", "Pounce");
+        add("power.bentenmod.lunge_bite", "Lunge Bite");
+        add("power.bentenmod.emp_pulse", "EMP Pulse");
+        add("power.bentenmod.phase", "Phase");
+        add("power.bentenmod.analyse", "Analyse");
+        add("power.bentenmod.cannon_roll", "Cannon Roll");
+        add("power.bentenmod.vine_grab", "Vine Grab");
+        add("power.bentenmod.ditto_split", "Split");
+        add("power.bentenmod.eye_beam", "Eye Beam");
+        add("power.bentenmod.thunder_clap", "Thunder Clap");
+        add("power.bentenmod.cosmic_ray", "Cosmic Ray");
+        add("power.bentenmod.howl", "Sonic Howl");
+        add("power.bentenmod.bandage_grab", "Bandage Grab");
+        add("power.bentenmod.lightning_strike", "Lightning Strike");
+        add("message.bentenmod.omnitrix_no_room",
+                "Not enough room for that form. Find open ground.");
+        add("message.bentenmod.omnitrix_no_room_reverted",
+                "No room here for that form, so the watch changed you back.");
         add("message.bentenmod.omnitrix_recharging", "Recharging %s");
         add("message.bentenmod.omnitrix_timeout", "Omnitrix timed out. Recharging.");
+        add("message.bentenmod.omnitrix_fail_safe",
+                "Omnitrix fail-safe! Critical damage, changed back to human.");
         add("screen.bentenmod.omnitrix", "Omnitrix Dial");
         add("screen.bentenmod.guide", "Omnitrix Field Guide");
         add("screen.bentenmod.recharging", "Recharging %s");
@@ -194,10 +247,31 @@ public class ModEnLangProvider extends LanguageProvider {
                 "Scroll to turn the dial. Click or press Enter to transform.");
         add("screen.bentenmod.dial_hint_transformed",
                 "Scroll to turn the dial. Enter to transform. H to revert, V to use power.");
+        add("screen.bentenmod.dial_hint_sections",
+                "Scroll to turn. Up and Down change section. Click or Enter to transform.");
+        add("screen.bentenmod.dial_hint_transformed_sections",
+                "Scroll to turn. Up and Down change section. Enter to transform, H to revert.");
         add("key.bentenmod.omnitrix", "Open Omnitrix Dial");
         add("key.bentenmod.use_alien_power", "Use Alien Power");
+        add("key.bentenmod.use_alien_secondary_power", "Use Alien Second Power");
         add("key.bentenmod.revert_to_human", "Revert to Human");
+        add("key.bentenmod.toggle_alien_panel", "Toggle Alien Panel");
         add("key.categories.bentenmod", "Ben 10 Mod");
+        add("hud.bentenmod.power_line", "[%s] %s");
+        add("hud.bentenmod.power_short", "[%s] %s");
+        add("hud.bentenmod.ready", "Ready");
+        add("hud.bentenmod.open_dial", "Open the dial");
+        add("hud.bentenmod.open_dial_use", "or %s");
+        add("hud.bentenmod.open_dial_empty_hand", "empty hands, at air");
+        add("hud.bentenmod.cooldown", "%ss");
+        add("hud.bentenmod.ability.attribute", "%s %s");
+        add("hud.bentenmod.ability.attribute_percent", "%s%% %s");
+        add("hud.bentenmod.ability.effect", "%s %s");
+        add("hud.bentenmod.ability.effect_plain", "%s");
+        add("hud.bentenmod.ability.flight", "Flight");
+        add("hud.bentenmod.ability.no_fall_damage", "No fall damage");
+        add("hint.bentenmod.fourarms.guard", "Sneak: guard");
+        add("hint.bentenmod.fourarms.combo", "4-hit combo");
         add("alien.bentenmod.heatblast", "Heatblast");
         add("alien.bentenmod.wildmutt", "Wildmutt");
         add("alien.bentenmod.diamondhead", "Diamondhead");
@@ -208,6 +282,61 @@ public class ModEnLangProvider extends LanguageProvider {
         add("alien.bentenmod.ripjaws", "Ripjaws");
         add("alien.bentenmod.upgrade", "Upgrade");
         add("alien.bentenmod.ghostfreak", "Ghostfreak");
+        add("alien.bentenmod.cannonbolt", "Cannonbolt");
+        add("alien.bentenmod.wildvine", "Wildvine");
+        add("alien.bentenmod.ditto", "Ditto");
+        add("alien.bentenmod.eyeguy", "Eye Guy");
+        add("alien.bentenmod.waybig", "Way Big");
+        add("alien.bentenmod.blitzwolfer", "Blitzwolfer");
+        add("alien.bentenmod.snareoh", "Snare-oh");
+        add("alien.bentenmod.frankenstrike", "Frankenstrike");
+        add("dialogue.bentenmod.vilgax.arrival.1", "The Omnitrix is finally within my reach, %s.");
+        add("dialogue.bentenmod.vilgax.arrival.2",
+                "I crossed the stars for that watch, %s. Surrender it.");
+        add("dialogue.bentenmod.vilgax.phase_two.1", "Enough restraint. I will take it by force.");
+        add("dialogue.bentenmod.vilgax.phase_two.2",
+                "You have tested my patience. Now face my strength.");
+        add("dialogue.bentenmod.vilgax.drone_wave.1", "Drones, close every escape route.");
+        add("dialogue.bentenmod.vilgax.drone_wave.2", "Swarm the field. Leave no opening.");
+        add("dialogue.bentenmod.vilgax.drone_wave.3", "Reinforcements, pin them down.");
+        add("dialogue.bentenmod.vilgax.desperate.1",
+                "I have conquered worlds. I will not fall here.");
+        add("dialogue.bentenmod.vilgax.desperate.2",
+                "This battle will not be the end of my campaign.");
+        add("dialogue.bentenmod.vilgax.player_kill.1", "Your weakness has bought me time.");
+        add("dialogue.bentenmod.vilgax.player_kill.2",
+                "One less obstacle between me and the Omnitrix.");
+        add("dialogue.bentenmod.vilgax.death.1", "Remember this defeat. I will return stronger.");
+        add("dialogue.bentenmod.vilgax.death.2", "You have delayed me, not ended me.");
+        add("dialogue.bentenmod.kraab.arrival.1",
+                "Your watch has a price, and I collect in full, %s.");
+        add("dialogue.bentenmod.kraab.arrival.2", "No place to hide, %s. I have your trail.");
+        add("dialogue.bentenmod.sixsix.arrival.1", "Contract: one Omnitrix. Holder: %s.");
+        add("dialogue.bentenmod.sixsix.arrival.2",
+                "Target found, %s. The watch pays the same with or without the arm.");
+        add("dialogue.bentenmod.kraab.low_health.1",
+                "I have crawled out of worse fights than this.");
+        add("dialogue.bentenmod.kraab.low_health.2",
+                "You will have to work harder to put me down.");
+        add("dialogue.bentenmod.kraab.death.1", "The contract ends here. The hunt does not.");
+        add("dialogue.bentenmod.kraab.death.2", "Keep the prize. Someone will come asking for it.");
+        add("dialogue.bentenmod.zsskayr.sighting.1", "You wandered too close to the dark, %s.");
+        add("dialogue.bentenmod.zsskayr.sighting.2", "I felt you cross the threshold, %s.");
+        add("dialogue.bentenmod.zsskayr.summon.1", "Prisoners, the gates are open. Answer me.");
+        add("dialogue.bentenmod.zsskayr.summon.2", "The cells are yours. Make this world afraid.");
+        add("dialogue.bentenmod.zsskayr.blink.1", "You cannot strike a shadow twice.");
+        add("dialogue.bentenmod.zsskayr.blink.2", "Look again. I am already elsewhere.");
+        add("dialogue.bentenmod.zsskayr.death.1", "The void keeps what it claims. I will return.");
+        add("dialogue.bentenmod.zsskayr.death.2", "This body fades. The darkness remains.");
+        add("dialogue.bentenmod.warden.sighting.1", "Unauthorized presence detected, %s.");
+        add("dialogue.bentenmod.warden.sighting.2",
+                "Intruder recorded, %s. Compliance is required.");
+        add("dialogue.bentenmod.warden.summon.1",
+                "Cells open. Return the intruders to their chains.");
+        add("dialogue.bentenmod.warden.summon.2",
+                "Security response active. Prisoners, contain them.");
+        add("dialogue.bentenmod.warden.death.1", "Containment has failed. The prison will endure.");
+        add("dialogue.bentenmod.warden.death.2", "Security unit offline. The cells remain sealed.");
         add("guide.bentenmod.chapter.getting_started.title", "Getting started");
         add("guide.bentenmod.chapter.getting_started.body",
                 "The Omnitrix transforms you into an alien. Find or craft the watch, then right-click it once to equip it. Your first forms are Heatblast, Four Arms and XLR8.");
@@ -216,204 +345,166 @@ public class ModEnLangProvider extends LanguageProvider {
                 "Search for a crash site and break its pod to get the watch. Or use the Omnitrix Crafter: make Legendary Casing from Legendary ingots and iron, and a Black Diamond Lens from glass and Black Diamond. Combine both with Omnitrix ingots for an Omnitrix Core, then craft the watch from the core, leather and iron nuggets.");
         add("guide.bentenmod.chapter.equipping_the_dial.title", "Equipping and the dial");
         add("guide.bentenmod.chapter.equipping_the_dial.body",
-                "Right-click the watch once to bind it permanently. Press G or right-click air with an empty hand to open the dial. Turn the wheel and select a form. Press H to revert to human, or V to use your alien's active power.");
+                "Right-click the watch once to bind it permanently. Press G to open the dial, or right-click the air with both hands empty while you are human. It shows ten aliens at a time: Up and Down change section. Turn the wheel and select a form. Press H to revert to human, or V to use your alien's active power.");
         add("guide.bentenmod.chapter.aliens_and_dna.title", "Aliens and DNA");
         add("guide.bentenmod.chapter.aliens_and_dna.body",
                 "Heatblast: Fireball, starter. Four Arms: Ground Slam, starter. XLR8: Dash, starter. Diamondhead: Crystal Shard Volley, budding amethyst. Stinkfly: Slime Spit, bee. Wildmutt: Pounce, wolf. Ripjaws: Lunge Bite, guardian. Upgrade: EMP Pulse, iron golem. Ghostfreak: Phase, phantom. Grey Matter: Analyse, frog.");
+        add("guide.bentenmod.chapter.more_aliens.title", "More aliens");
+        add("guide.bentenmod.chapter.more_aliens.body",
+                "Cannonbolt: Cannon Roll, turtle. Wildvine: Vine Grab, vines or flowering azalea. Ditto: Split, slime. Eye Guy: Eye Beam, spider. Cannonbolt bowls mobs over, Wildvine pulls mobs or swings to blocks, Ditto's clones draw enemies off, and Eye Guy's beam sets targets alight.");
+        add("guide.bentenmod.chapter.giants_and_monsters.title", "Giants and monsters");
+        add("guide.bentenmod.chapter.giants_and_monsters.body",
+                "Way Big: Cosmic Ray, warden. Blitzwolfer: Sonic Howl, fox. Snare-oh: Bandage Grab, husk. Frankenstrike: Lightning Strike, zombie villager or lightning rod. Way Big needs open space to transform and recharges for two minutes.");
         add("guide.bentenmod.chapter.timeout_and_recharge.title", "Timeout and recharge");
         add("guide.bentenmod.chapter.timeout_and_recharge.body",
                 "A normal transformation lasts five minutes. The countdown appears near your hotbar and warns you during the final ten seconds. When time runs out, the watch reverts and recharges for one minute. Reverting early avoids recharge. Master Control removes both limits.");
         add("guide.bentenmod.chapter.ores_and_armour.title", "Ores and armour");
         add("guide.bentenmod.chapter.ores_and_armour.body",
                 "Mine Speed, Ruby, Black Diamond, Imperium, Omnitrix and Legendary ores in the Overworld. Fire and Infinitum ores are in the Nether. Smelt ores into ingots, then use the Crafter for Ben 10 tools, the Omnitrix parts and alien armour sets.");
+        add("guide.bentenmod.chapter.omnitrix_cow.title", "Omnitrix cows");
+        add("guide.bentenmod.chapter.omnitrix_cow.body",
+                "Green and black Omnitrix cows graze in plains, sunflower plains and meadows. They are gentle, give milk for a bucket and breed with wheat. Each one drops up to two Omnitrix Apples, and very rarely an Enchanted Omnitrix Apple. Looting raises both.");
+        add("guide.bentenmod.chapter.forever_knights.title", "Forever Knights");
+        add("guide.bentenmod.chapter.forever_knights.body",
+                "Armoured knights patrol plains and forests at night in groups of two or three, led by one of them. They slash after a short wind-up, so step back when the sword rises. Now and then a knight raises its shield and takes far less frontal damage from blows and arrows: hit from the side or wait for the shield to drop. They drop iron and, rarely, a Forever Knight Sword.");
+        add("guide.bentenmod.chapter.techadon.title", "Techadon");
+        add("guide.bentenmod.chapter.techadon.body",
+                "A heavy robot, rare in deserts, badlands and the Null Void. Techadon is slow but has 120 health and shrugs off knockback. Its arm cannon charges for a moment before it fires, so break line of sight when the arm rises. Get within four blocks and it lifts a foot to stomp: step out of the shockwave before the foot lands. It always drops a Techadon Core.");
+        add("guide.bentenmod.chapter.animos_mutants.title", "Animo's Mutants");
+        add("guide.bentenmod.chapter.animos_mutants.body",
+                "Animo's experiments roam at night. Mutant frogs live in swamps and mangrove swamps. A frog crouches before it leaps, so move sideways while it crouches. Its tongue also winds up before it pulls you in. Mutant bats hide in dark forests, old-growth taigas and caves. A bat hovers before it dives, and its screech slows nearby players, so keep moving. Both can drop an Animo Mutagen.");
+        add("guide.bentenmod.chapter.sixsix.title", "SixSix");
+        add("guide.bentenmod.chapter.sixsix.body",
+                "SixSix hunts whoever wears the Omnitrix. He flies in every few days while you are under open sky. When he rears back and his wrist blades slide out, a dive follows: he goes where you were standing, so sidestep. When the racks tip over his shoulders, six missiles follow in pairs: run across their path or put a wall in between. He always drops one of his wrist blades.");
         add("guide.bentenmod.chapter.bosses.title", "Bosses");
         add("guide.bentenmod.chapter.bosses.body",
                 "Kraab is a bounty hunter that can track an equipped Omnitrix. Defeat him for a claw. Craft the Vilgax Beacon from the claw and rare materials to summon Vilgax; his second phase calls in drones.");
         add("guide.bentenmod.chapter.null_void.title", "The Null Void");
         add("guide.bentenmod.chapter.null_void.body",
-                "Defeat Vilgax for a Vilgax Core. The Omnitrix Crafter combines it with Infinitum into a Null Void Projector. Use the projector to travel to the Null Void and return. Search its rare fortress for Zs'Skayr.");
+                "Defeat Vilgax for a Vilgax Core. The Omnitrix Crafter combines it with Infinitum into a Null Void Projector. Use the projector to open a portal to the Null Void; use it again there to open a portal home. Search its rare fortress for Zs'Skayr. Floating prisons hold loot chests, and the warden's Cell Key opens the Prison Vault.");
         add("guide.bentenmod.chapter.master_control.title", "Master Control");
         add("guide.bentenmod.chapter.master_control.body",
                 "Zs'Skayr drops Master Control. Equip the Omnitrix, then right-click the item. Master Control unlocks every alien and permanently removes transformation timeout and recharge.");
-        item(EntityTypesInit.CRAB_SPAWN_EGG, "Crab Spawn Egg");
+        item(EntityTypesInit.CRAB_SPAWN_EGG, "Kraab Spawn Egg");
         item(EntityTypesInit.VILGAX_SPAWN_EGG, "Vilgax Spawn Egg");
         item(EntityTypesInit.VILGAX_DRONE_SPAWN_EGG, "Vilgax Drone Spawn Egg");
+        item(EntityTypesInit.OMNITRIX_COW_SPAWN_EGG, "Omnitrix Cow Spawn Egg");
+        item(EntityTypesInit.FOREVER_KNIGHT_SPAWN_EGG, "Forever Knight Spawn Egg");
+        item(EntityTypesInit.TECHADON_SPAWN_EGG, "Techadon Spawn Egg");
+        item(EntityTypesInit.SIXSIX_SPAWN_EGG, "SixSix Spawn Egg");
+        item(EntityTypesInit.MUTANT_FROG_SPAWN_EGG, "Mutant Frog Spawn Egg");
+        item(EntityTypesInit.MUTANT_BAT_SPAWN_EGG, "Mutant Bat Spawn Egg");
         add("message.bentenmod.vilgax_beacon_failed",
                 "The beacon can only summon Vilgax in a clear space in the Overworld.");
         add("creativetab.bentenmod", "Ben Ten Item Group");
         add(LangKeys.OMNITRIX_DESCRIPTION,
                 "A custom crafting table used to create special items such as the Omnitrix.");
         add(LangKeys.OMNITRIX_SCREEN, "Omnitrix Craftier");
-        entity(EntityTypesInit.CRAB_ENTITY.get(), "crab");
+        entity(EntityTypesInit.CRAB_ENTITY.get(), "Kraab");
         entity(EntityTypesInit.VILGAX_ENTITY.get(), "Vilgax");
         entity(EntityTypesInit.VILGAX_DRONE_ENTITY.get(), "Vilgax Drone");
         entity(EntityTypesInit.NULL_VOID_PRISONER.get(), "Null Void Prisoner");
         entity(EntityTypesInit.ZS_SKAYR_ENTITY.get(), "Zs'Skayr");
+        entity(EntityTypesInit.NULL_GUARDIAN.get(), "Null Guardian");
+        entity(EntityTypesInit.LEPIDOPTERAN.get(), "Lepidopterran Scout");
+        entity(EntityTypesInit.PRISON_WARDEN.get(), "Prison Warden");
+        entity(EntityTypesInit.DITTO_CLONE.get(), "Ditto Clone");
+        entity(EntityTypesInit.OMNITRIX_COW.get(), "Omnitrix Cow");
+        entity(EntityTypesInit.FOREVER_KNIGHT.get(), "Forever Knight");
+        entity(EntityTypesInit.TECHADON.get(), "Techadon");
+        entity(EntityTypesInit.SIXSIX.get(), "SixSix");
+        entity(EntityTypesInit.SIXSIX_MISSILE.get(), "SixSix's Missile");
+        entity(EntityTypesInit.CRYSTAL_SHARD.get(), "Crystal Shard");
+        entity(EntityTypesInit.MUTANT_FROG.get(), "Mutant Frog");
+        entity(EntityTypesInit.MUTANT_BAT.get(), "Mutant Bat");
 
-        // advancements
-        add(Component.translatable("advancements.bentenmod.root.title"), "Download Ben ten mod");
-        add(Component.translatable("advancements.bentenmod.root.description"),
-                "Thank you for downloading my mod");
-        // black diamond advancements
-        add(Component.translatable("advancements.bentenmod.black_diamond_block.title"),
-                "Made Black Diamond Block");
-        add(Component.translatable("advancements.bentenmod.black_diamond_block.description"),
-                "You have made a Black Diamond block using nine Black Diamond ingot.");
-        add(Component.translatable("advancements.bentenmod.black_diamond_ingot.title"),
-                "Made Black Diamond Ingo");
-        add(Component.translatable("advancements.bentenmod.black_diamond_ingot.description"),
-                "You have made an Black Diamond ingot which means you can use a smithing table to convert diamond tool or armour to black diamond.");
-        add(Component.translatable("advancements.bentenmod.black_diamond_scrap.title"),
-                "Mined Black Diamond and received Black Diamond scrap");
-        add(Component.translatable("advancements.bentenmod.black_diamond_scrap.description"),
-                "Get 3 more to be able to make an ingot to make armour and tools in smithing table.");
-        add(Component.translatable("advancements.bentenmod.black_diamond_tools.title"),
-                "Made all the black diamond Tools");
-        add(Component.translatable("advancements.bentenmod.black_diamond_tools.description"),
-                "You have made all the black diamond tool set which is better than diamond");
-        add(Component.translatable("advancements.bentenmod.black_diamond_armour.title"),
-                "Made all the black diamond armour set");
-        add(Component.translatable("advancements.bentenmod.black_diamond_armour.description"),
-                "You have made all the black diamond armour set which is better than diamond.");
-        // legendary advancements
-        add(Component.translatable("advancements.bentenmod.legendary_block.title"),
-                "Made a Legendary block");
-        add(Component.translatable("advancements.bentenmod.legendary_block.description"),
-                "You are rich enough to make a Legendary Block");
-        add(Component.translatable("advancements.bentenmod.knight_armour.title"),
-                "Made knight armour");
-        add(Component.translatable("advancements.bentenmod.knight_armour.description"),
-                "You have the most powerful armour. All hall the strongest knight");
-        add(Component.translatable("advancements.bentenmod.legendary_ingot.title"),
-                "Smelted Legendary ore");
-        add(Component.translatable("advancements.bentenmod.legendary_ingot.description"),
-                "You smelted legendary ore and now you can make a sword and armour");
-        add(Component.translatable("advancements.bentenmod.legendary_ore.title"),
-                "Mined Legendary ore");
-        add(Component.translatable("advancements.bentenmod.legendary_ore.description"),
-                "You just mined one of the most OP ores in the game");
-        // speed advancements
-        add(Component.translatable("advancements.bentenmod.speed_ingot.title"),
-                "You have mined speed ore and can now craft XLR8");
-        add(Component.translatable("advancements.bentenmod.speed_ingot.description"),
-                "you have speed");
-        add(Component.translatable("advancements.bentenmod.speed_block.title"),
-                "You have made a Speed Block");
-        add(Component.translatable("advancements.bentenmod.speed_block.description"),
-                "You have made a Speed Block using nine speed ingots");
-        add(Component.translatable("advancements.bentenmod.xlr8_armour.title"), "you are now XLR8");
-        add(Component.translatable("advancements.bentenmod.xlr8_armour.description"),
-                "You are now the fastest player/entity in the game WOW!");
-        // imperium advancements
-        add(Component.translatable("advancements.bentenmod.imperium_ore.title"),
-                "Mined Imperium ore");
-        add(Component.translatable("advancements.bentenmod.imperium_ore.description"),
-                "You have mined an ore which is better than iron ore.");
-        add(Component.translatable("advancements.bentenmod.imperium_ingot.title"),
-                "Smelted Imperium ore");
-        add(Component.translatable("advancements.bentenmod.imperium_ingot.description"),
-                "You have smelted imperium ore and now can craft armour and items");
-        add(Component.translatable("advancements.bentenmod.imperium_block.title"),
-                "Smelted Legendary ore");
-        add(Component.translatable("advancements.bentenmod.imperium_block.description"),
-                "You smelted legendary ore and now you can make a sword and armour");
-        add(Component.translatable("advancements.bentenmod.imperium_tools.title"),
-                "Made all the Imperium Tools");
-        add(Component.translatable("advancements.bentenmod.imperium_tools.description"),
-                "You have made all the imperium tool set which is better than iron");
-        add(Component.translatable("advancements.bentenmod.upgraded_imperium_pickaxe.title"),
-                "Made the Upgraded Imperium Pickaxe");
-        add(Component.translatable("advancements.bentenmod.upgraded_imperium_pickaxe.description"),
-                "You have made the Upgraded Imperium Pickaxe which is better than the normal Imperium Pickaxe");
-        // ruby advancements
-        add(Component.translatable("advancements.bentenmod.ruby_ore.title"), "Mined Ruby ore");
-        add(Component.translatable("advancements.bentenmod.ruby_ore.description"),
-                "You just mined one of the most OP ores in the game which gives you the ability to craft an apple which gives you ultimate regeneration.");
-        add(Component.translatable("advancements.bentenmod.ruby_ingot.title"), "Smelted Ruby ore");
-        add(Component.translatable("advancements.bentenmod.ruby_ingot.description"),
-                "you smelted Ruby ore");
-        add(Component.translatable("advancements.bentenmod.ruby_block.title"), "Made Ruby block");
-        add(Component.translatable("advancements.bentenmod.ruby_block.description"),
-                "you made a ruby block and can now make a ruby apple which gives you regeneration for a long time");
-        add(Component.translatable("advancements.bentenmod.ruby_apple.title"), "Made Ruby Apple");
-        add(Component.translatable("advancements.bentenmod.ruby_apple.description"),
-                "you have a made a very op apple. Which gives regeneration for a long time");
-        add(Component.translatable("advancements.bentenmod.ruby_axe.title"),
-                "Made the fastest axe in the game");
-        add(Component.translatable("advancements.bentenmod.ruby_axe.description"),
-                "you have made the fastest axe in the game. Nice");
-        // omnitrix advancements
-        add(Component.translatable("advancements.bentenmod.omnitrix_ore.title"),
-                "Mined Omnitrix ore");
-        add(Component.translatable("advancements.bentenmod.omnitrix_ore.description"),
-                "You just mined one of the most OP ores in the game which gives you the ability to craft certain apples.");
-        add(Component.translatable("advancements.bentenmod.omnitrix_ingot.title"),
-                "Smelted Omnitrix ore");
-        add(Component.translatable("advancements.bentenmod.omnitrix_ingot.description"),
-                "You smelted Omnitrix ore and now you can make an the omnitrix apple which will give unbelievable power.");
-        add(Component.translatable("advancements.bentenmod.omnitrix_block.title"),
-                "Made a Omnitrix block");
-        add(Component.translatable("advancements.bentenmod.omnitrix_block.description"),
-                "you have made omnitrix block which unlocks a certain enchanted apple.");
-        add(Component.translatable("advancements.bentenmod.omnitrix_apple.title"),
-                "Made an Omnitrix apple");
-        add(Component.translatable("advancements.bentenmod.omnitrix_apple.description"),
-                "You have a made an apple stronger than a normal golden apple");
-        add(Component.translatable("advancements.bentenmod.enchanted_omnitrix_apple.title"),
-                "You have a made an apple stronger than a normal golden apple.");
-        add(Component.translatable("advancements.bentenmod.enchanted_omnitrix_apple.description"),
-                "You have a made an apple stronger than no other apart from a secrete apple.");
-        // fire advancements
-        add(Component.translatable("advancements.bentenmod.fire_ore.title"), "Mined fire ore");
-        add(Component.translatable("advancements.bentenmod.fire_ore.description"),
-                "You just mined one of the most OP ores in the game.");
-        add(Component.translatable("advancements.bentenmod.fire_ingot.title"), "Smelted Fire Ore");
-        add(Component.translatable("advancements.bentenmod.fire_ingot.description"),
-                "You are now able to make a fire apple and Heatblast.");
-        add(Component.translatable("advancements.bentenmod.fire_block.title"), "Made a Fire block");
-        add(Component.translatable("advancements.bentenmod.fire_block.description"),
-                "You have crafted a fire block.");
-        add(Component.translatable("advancements.bentenmod.fire_apple.title"), "Made a Fire Apple");
-        add(Component.translatable("advancements.bentenmod.fire_apple.description"),
-                "You are immunte to fire now.");
-        add(Component.translatable("advancements.bentenmod.heatblast_armour.title"),
-                "you are now Heatblast");
-        add(Component.translatable("advancements.bentenmod.heatblast_armour.description"),
-                "You are now able to fly and are resistant to fire");
-        add(Component.translatable("advancements.bentenmod.heatblast_sword.title"),
-                "you have made Heatblast sword");
-        add(Component.translatable("advancements.bentenmod.heatblast_sword.description"),
-                "You have made a sword which gives you the ability to set a mob/entity on fire by hitting it.");
-        // copper
-        add(Component.translatable("advancements.bentenmod.copper_ingot.title"),
-                "Obtained Copper inogt");
-        add(Component.translatable("advancements.bentenmod.copper_ingot.description"),
-                "You have obtained copper ingot by slaying Kraab");
-        add(Component.translatable("advancements.bentenmod.copper_block.title"),
-                "Made a Copper block");
-        add(Component.translatable("advancements.bentenmod.copper_block.description"),
-                "You just made a copper block");
-        // ininitum advancements
-        add(Component.translatable("advancements.bentenmod.infinitum_scrap.title"),
-                "Mined Infinitum and received Infinitum scrap");
-        add(Component.translatable("advancements.bentenmod.infinitum_scrap.description"),
-                "Get 3 more to be able to make an ingot to make armour and tools in smithing table.");
-        add(Component.translatable("advancements.bentenmod.infinitum_ingot.title"),
-                "Made an Infinitum Ingot");
-        add(Component.translatable("advancements.bentenmod.infinitum_ingot.description"),
-                "You have made an Infinitum ingot which means you can use a smithing table to convert netherite tool or armour to infinitum.");
-        add(Component.translatable("advancements.bentenmod.infinitum_block.title"),
-                "Made an Infinitum block");
-        add(Component.translatable("advancements.bentenmod.infinitum_block.description"),
-                "You have crafted an Infinitum block.");
-        add(Component.translatable("advancements.bentenmod.infinitum_armour.title"),
-                "Made all the Infinitum armour set");
-        add(Component.translatable("advancements.bentenmod.infinitum_armour.description"),
-                "You have made all the Infinitum armour set which is better than Black diamond and netherite.");
-        add(Component.translatable("advancements.bentenmod.infinitum_tools.title"),
-                "Made all the Infinitum Tools");
-        add(Component.translatable("advancements.bentenmod.infinitum_tools.description"),
-                "You have made all the Infinitum tool set which is better than Black Diamond and Netherite.");
+        // advancements: the Alien Tech tab (bentenmod:<name>), then the Ben 10 story tab
+        advancement("root", "Alien Tech", "Mine the metals behind the Omnitrix.");
+        advancement("black_diamond_scrap", "Dark Debris", "Collect Black Diamond scrap.");
+        advancement("black_diamond_ingot", "Black Diamond Forged",
+                "Smelt scrap into a Black Diamond ingot.");
+        advancement("black_diamond_block", "Pitch Black Block", "Craft a Black Diamond block.");
+        advancement("black_diamond_armour", "Suited in Black",
+                "Craft any piece of Black Diamond armour.");
+        advancement("black_diamond_tools", "Black Diamond Toolbox",
+                "Craft any Black Diamond tool or sword.");
+        advancement("copper_ingot", "Copper Cache", "Smelt a copper ingot.");
+        advancement("copper_block", "Copper Bank", "Craft a block of copper.");
+        advancement("fire_ore", "Feel the Heat", "Mine Fire ore.");
+        advancement("fire_ingot", "Forged in Flames", "Smelt a Fire ingot.");
+        advancement("fire_apple", "Hot Snack", "Craft a Fire Apple.");
+        advancement("fire_block", "Block on Fire", "Craft a Fire block.");
+        advancement("heatblast_armour", "Dressed to Burn", "Craft any piece of Heatblast armour.");
+        advancement("heatblast_sword", "Heatblast Blade", "Craft the Heatblast sword.");
+        advancement("omnitrix_ore", "Alien Metal", "Mine raw Omnitrix ore.");
+        advancement("omnitrix_ingot", "Omnitrix Alloy", "Smelt an Omnitrix ingot.");
+        advancement("omnitrix_block", "Solid Alloy", "Craft an Omnitrix block.");
+        advancement("omnitrix_apple", "Hero Snack", "Craft an Omnitrix Apple.");
+        advancement("enchanted_omnitrix_apple", "Ultimate Snack",
+                "Craft an Enchanted Omnitrix Apple.");
+        advancement("ruby_ore", "Red Gem Rush", "Mine Ruby ore.");
+        advancement("ruby_ingot", "Ruby Refined", "Smelt Ruby ore into a Ruby.");
+        advancement("ruby_block", "Seeing Red", "Craft a Ruby block.");
+        advancement("ruby_apple", "Ruby Snack", "Craft a Ruby Apple.");
+        advancement("ruby_axe", "Ruby Chopper", "Craft a Ruby axe.");
+        advancement("imperium_ore", "Imperium Strike", "Mine raw Imperium ore.");
+        advancement("imperium_ingot", "Imperium Smelted", "Smelt an Imperium ingot.");
+        advancement("imperium_block", "Imperial Block", "Craft an Imperium block.");
+        advancement("imperium_tools", "Imperial Arsenal",
+                "Craft an Imperium pickaxe, sword or axe.");
+        advancement("upgraded_imperium_pickaxe", "Upgrade Complete",
+                "Craft an upgraded Imperium pickaxe.");
+        advancement("speed_ingot", "Speed Metal", "Get a Speed ingot.");
+        advancement("speed_block", "Need for Speed", "Craft a Speed block.");
+        advancement("xlr8_armour", "Gotta Go Fast", "Craft any piece of XLR8 armour.");
+        advancement("legendary_ore", "Legend Below", "Mine raw Legendary ore.");
+        advancement("legendary_ingot", "Legend Refined", "Smelt a Legendary ingot.");
+        advancement("legendary_block", "Block of Legend", "Craft a Legendary block.");
+        advancement("ascalon", "Ascalon Rises", "Craft the Ascalon sword.");
+        advancement("knight_armour", "Armour of Legend", "Craft any piece of Knight armour.");
+        advancement("infinitum_scrap", "Infinite Debris", "Collect Infinitum scrap.");
+        advancement("infinitum_ingot", "Infinitum Forged", "Smelt an Infinitum ingot.");
+        advancement("infinitum_block", "Infinite Mass", "Craft an Infinitum block.");
+        advancement("infinitum_armour", "Infinite Defence", "Craft any piece of Infinitum armour.");
+        advancement("infinitum_tools", "Infinite Toolkit", "Craft any Infinitum tool or sword.");
+        // story advancements (bentenmod:story/<name>)
+        advancement("story.root", "Ben 10",
+                "Something strange fell from the sky. Find the Omnitrix.");
+        advancement("story.get_omnitrix", "It's Hero Time!",
+                "Craft the Omnitrix Watch at an Omnitrix Crafter.");
+        advancement("story.first_transformation", "Go Hero!",
+                "Wear the Omnitrix and transform into an alien.");
+        advancement("story.first_scan", "DNA Sample",
+                "Sneak and click a mob or block with an empty hand to scan its DNA.");
+        advancement("story.five_aliens", "Growing Roster", "Unlock 5 aliens on your Omnitrix.");
+        advancement("story.all_aliens", "Master of the Dial",
+                "Unlock every alien on your Omnitrix.");
+        advancement("story.haymaker", "Haymaker!", "As Four Arms, land the fourth hit of a combo.");
+        advancement("story.thunder_clap", "Thunder Clap",
+                "As Four Arms, slam your hands together with the clap power.");
+        advancement("story.cannonbolt_roll", "Rolling Thunder",
+                "As Cannonbolt, use the roll power.");
+        advancement("story.fail_safe", "Not Today",
+                "Take a lethal hit as an alien and let the fail-safe save you.");
+        advancement("story.defeat_kraab", "Shell Shocked", "Defeat the Kraab mini-boss.");
+        advancement("story.summon_vilgax", "Look Who's Calling",
+                "Use a Vilgax Beacon on solid ground in the Overworld.");
+        advancement("story.defeat_vilgax", "Conqueror Conquered", "Defeat Vilgax.");
+        advancement("story.enter_null_void", "Into the Null Void",
+                "Open a portal with the Null Void Projector and step through.");
+        advancement("story.null_void_glider", "Void Surfer",
+                "Hold the Null Void Glider while falling.");
+        advancement("story.return_home", "Home Sweet Home",
+                "Leave the Null Void with the Projector and return home.");
+        advancement("story.defeat_zs_skayr", "Ghost of a Chance",
+                "Defeat Zs'Skayr in the Null Void.");
+        advancement("story.master_control", "Master Control",
+                "Use Master Control on your Omnitrix.");
+    }
+
+    private void advancement(String key, String title, String description) {
+        add("advancements.bentenmod." + key + ".title", title);
+        add("advancements.bentenmod." + key + ".description", description);
     }
 
     protected <T extends Item> void item(RegistryObject<T> entry, String name) {

@@ -1,5 +1,21 @@
+/*
+ * Copyright 2026 Yusuf Ismail
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package io.github.realyusufismail.bentenmod;
 
+import io.github.realyusufismail.bentenmod.omnitrix.AlienHud;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixService;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixSnapshot;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
@@ -15,6 +31,10 @@ public final class OmnitrixNetwork {
     public static final ResourceLocation STATE_UPDATE = BenTenMod.getModIdAndName("omnitrix_state");
     public static final ResourceLocation POWER_REQUEST =
             BenTenMod.getModIdAndName("omnitrix_power");
+    public static final ResourceLocation FOUR_ARMS_ACTION =
+            BenTenMod.getModIdAndName("four_arms_action");
+    public static final ResourceLocation PORTAL_TRAVEL_EFFECT =
+            BenTenMod.getModIdAndName("null_void_travel_effect");
 
     private OmnitrixNetwork() {}
 
@@ -35,8 +55,17 @@ public final class OmnitrixNetwork {
                         }
                     });
                 });
-        ServerPlayNetworking.registerGlobalReceiver(POWER_REQUEST, (server, player, handler, buffer,
-                responseSender) -> server.execute(() -> OmnitrixService.usePower(player)));
+        ServerPlayNetworking.registerGlobalReceiver(POWER_REQUEST,
+                (server, player, handler, buffer, responseSender) -> {
+                    boolean secondary = buffer.readableBytes() > 0 && buffer.readBoolean();
+                    server.execute(() -> {
+                        boolean used = secondary ? OmnitrixService.useSecondaryPower(player)
+                                : OmnitrixService.usePower(player);
+                        if (used) {
+                            sendToPlayer(player, OmnitrixService.snapshot(player));
+                        }
+                    });
+                });
     }
 
     public static void sendToPlayer(ServerPlayer player, OmnitrixSnapshot snapshot) {
@@ -52,6 +81,23 @@ public final class OmnitrixNetwork {
         PlayerLookup.tracking(player).forEach(tracker -> sendToPlayer(tracker, publicSnapshot));
     }
 
+    public static void sendFourArmsAction(ServerPlayer player, int action) {
+        FriendlyByteBuf buffer = PacketByteBufs.create();
+        buffer.writeVarInt(player.getId());
+        buffer.writeByte(action);
+        ServerPlayNetworking.send(player, FOUR_ARMS_ACTION, buffer);
+        PlayerLookup.tracking(player).forEach(tracker -> {
+            FriendlyByteBuf copy = PacketByteBufs.create();
+            copy.writeVarInt(player.getId());
+            copy.writeByte(action);
+            ServerPlayNetworking.send(tracker, FOUR_ARMS_ACTION, copy);
+        });
+    }
+
+    public static void sendPortalTravelEffect(ServerPlayer player) {
+        ServerPlayNetworking.send(player, PORTAL_TRAVEL_EFFECT, PacketByteBufs.empty());
+    }
+
     private static void encode(OmnitrixSnapshot state, FriendlyByteBuf buffer) {
         buffer.writeUUID(state.playerId());
         buffer.writeBoolean(state.currentAlien() != null);
@@ -62,10 +108,17 @@ public final class OmnitrixNetwork {
         buffer.writeBoolean(state.equipped());
         buffer.writeBoolean(state.timeoutDisabled());
         buffer.writeLong(state.rechargeUntil());
+        buffer.writeLong(state.powerCooldownUntil());
+        buffer.writeLong(state.secondaryCooldownUntil());
+        buffer.writeVarInt(state.powerCooldownTicks());
+        buffer.writeVarInt(state.secondaryCooldownTicks());
+        buffer.writeLong(state.transitionId());
+        buffer.writeVarInt(state.transitionKind());
         buffer.writeFloat(state.width());
         buffer.writeFloat(state.height());
         buffer.writeVarInt(state.unlockedAlienIds().size());
         state.unlockedAlienIds().forEach(buffer::writeResourceLocation);
+        state.hud().write(buffer);
     }
 
     public static OmnitrixSnapshot decode(FriendlyByteBuf buffer) {
@@ -75,6 +128,12 @@ public final class OmnitrixNetwork {
         boolean equipped = buffer.readBoolean();
         boolean timeoutDisabled = buffer.readBoolean();
         long rechargeUntil = buffer.readLong();
+        long powerCooldownUntil = buffer.readLong();
+        long secondaryCooldownUntil = buffer.readLong();
+        int powerCooldownTicks = buffer.readVarInt();
+        int secondaryCooldownTicks = buffer.readVarInt();
+        long transitionId = buffer.readLong();
+        int transitionKind = buffer.readVarInt();
         float width = buffer.readFloat();
         float height = buffer.readFloat();
         int size = Math.min(buffer.readVarInt(), 256);
@@ -82,7 +141,9 @@ public final class OmnitrixNetwork {
         for (int i = 0; i < size; i++) {
             unlocked.add(buffer.readResourceLocation());
         }
+        AlienHud hud = AlienHud.read(buffer);
         return new OmnitrixSnapshot(playerId, alien, expiresAt, equipped, unlocked, width, height,
-                timeoutDisabled, rechargeUntil);
+                timeoutDisabled, rechargeUntil, powerCooldownUntil, transitionId, transitionKind,
+                secondaryCooldownUntil, powerCooldownTicks, secondaryCooldownTicks, hud);
     }
 }

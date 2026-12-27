@@ -1,21 +1,13 @@
 {
   "criteria": {
     "get_item": {
-      "conditions": {
-        "items": [
-          {
-            "items": [
-              "minecraft:crafting_table"
-            ]
-          }
-        ]
-      },
-      "trigger": "minecraft:inventory_changed"
+      "conditions": {},
+      "trigger": "minecraft:tick"
     }
   },
   "display": {
     "announce_to_chat": false,
-    "background": "minecraft:textures/block/light_blue_wool.png",
+    "background": "bentenmod:textures/block/black_diamond_block.png",
     "description": {
       "translate": "advancements.bentenmod.root.description"
     },
@@ -24,7 +16,7 @@
     "icon": {
       "item": "bentenmod:omnitrix"
     },
-    "show_toast": true,
+    "show_toast": false,
     "title": {
       "translate": "advancements.bentenmod.root.title"
     }

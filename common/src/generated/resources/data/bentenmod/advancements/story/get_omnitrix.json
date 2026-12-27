@@ -1,0 +1,38 @@
+{
+  "parent": "bentenmod:story/root",
+  "criteria": {
+    "get_watch": {
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "bentenmod:omnitrix_watch"
+            ]
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.bentenmod.story.get_omnitrix.description"
+    },
+    "frame": "task",
+    "hidden": false,
+    "icon": {
+      "item": "bentenmod:omnitrix_watch"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancements.bentenmod.story.get_omnitrix.title"
+    }
+  },
+  "requirements": [
+    [
+      "get_watch"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

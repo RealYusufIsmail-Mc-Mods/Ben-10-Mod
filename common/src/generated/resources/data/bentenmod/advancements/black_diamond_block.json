@@ -1,5 +1,5 @@
 {
-  "parent": "bentenmod:black_diamond_scrap",
+  "parent": "bentenmod:black_diamond_ingot",
   "criteria": {
     "get_block": {
       "conditions": {
@@ -15,11 +15,11 @@
     }
   },
   "display": {
-    "announce_to_chat": true,
+    "announce_to_chat": false,
     "description": {
       "translate": "advancements.bentenmod.black_diamond_block.description"
     },
-    "frame": "goal",
+    "frame": "task",
     "hidden": false,
     "icon": {
       "item": "bentenmod:black_diamond_block"

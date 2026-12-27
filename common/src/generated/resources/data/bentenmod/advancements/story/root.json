@@ -1,0 +1,30 @@
+{
+  "criteria": {
+    "enter": {
+      "conditions": {},
+      "trigger": "minecraft:tick"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "background": "bentenmod:textures/block/omnitrix_block.png",
+    "description": {
+      "translate": "advancements.bentenmod.story.root.description"
+    },
+    "frame": "task",
+    "hidden": false,
+    "icon": {
+      "item": "bentenmod:omnitrix_watch"
+    },
+    "show_toast": false,
+    "title": {
+      "translate": "advancements.bentenmod.story.root.title"
+    }
+  },
+  "requirements": [
+    [
+      "enter"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

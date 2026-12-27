@@ -1,6 +1,7 @@
 """Bake every model and write GeckoLib assets into the mod, plus the dial icons and a transformation clip."""
 import json
 import sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -8,91 +9,18 @@ from PIL import Image
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import alien_clips
 import aliens
 from engine import Scene
+from motion import anim_text
 
-ASSETS = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE.parents[1] / "common/src/main/resources/assets/bentenmod"
+_PATH_ARGS = [a for a in sys.argv[1:] if not a.startswith("--") and "/" in a]
+ASSETS = Path(_PATH_ARGS[0]) if _PATH_ARGS else HERE.parents[1] / "common/src/main/resources/assets/bentenmod"
 PREVIEW = HERE / "out"
 
 
 def kf(*pairs):
     return {f"{t:.2f}": list(v) for t, v in pairs}
-
-
-def loop(length, amp, axis=0, phase=0.0, steps=8):
-    """A sine wave as keyframes (GeckoLib keyframes lerp between these)."""
-    out = []
-    for i in range(steps + 1):
-        t = length * i / steps
-        v = [0.0, 0.0, 0.0]
-        v[axis] = round(amp * np.sin(2 * np.pi * (i / steps + phase)), 3)
-        out.append((t, v))
-    return kf(*out)
-
-
-def animations(m):
-    b = set(m.bones)
-    quad = m.name in ("wildmutt", "stinkfly")
-    idle, walk, transform = {}, {}, {}
-
-    if "body" in b:
-        idle["body"] = {"position": loop(2.4, 0.35, axis=1)}
-        walk["body"] = {"position": loop(0.8, 0.4, axis=1, steps=8)}
-    for arm, ph in (("right_arm", 0.0), ("left_arm", 0.5)):
-        if arm in b:
-            idle[arm] = {"rotation": loop(2.4, 3, axis=2 if not quad else 0, phase=ph)}
-            walk[arm] = {"rotation": loop(0.8, 30, axis=0, phase=ph)}
-    for leg, ph in (("right_leg", 0.5), ("left_leg", 0.0)):
-        if leg in b:
-            walk[leg] = {"rotation": loop(0.8, 30, axis=0, phase=ph)}
-    for extra, ph in (("right_arm_lower", 0.25), ("left_arm_lower", 0.75)):
-        if extra in b:
-            idle[extra] = {"rotation": loop(2.4, 4, axis=2, phase=ph)}
-            walk[extra] = {"rotation": loop(0.8, 22, axis=0, phase=ph)}
-    if "head" in b:
-        idle["head"] = {"rotation": loop(4.8, 4, axis=1)}
-    if "tail" in b:
-        idle["tail"] = {"rotation": loop(1.6, 8, axis=1)}
-        walk["tail"] = {"rotation": loop(0.8, 12, axis=1)}
-    for wing, sign in (("right_wing", 1), ("left_wing", -1)):
-        if wing in b:
-            flap = loop(0.2, 28 * sign, axis=2, steps=4)
-            idle[wing] = {"rotation": flap}
-            walk[wing] = {"rotation": flap}
-
-    # the transformation: rise out of a green flash, spin, settle
-    transform["root"] = {
-        "scale": kf((0, (0.05, 0.05, 0.05)), (0.35, (1.15, 1.15, 1.15)), (0.55, (0.95, 0.95, 0.95)), (0.7, (1, 1, 1))),
-        "rotation": kf((0, (0, 540, 0)), (0.55, (0, 0, 0))),
-    }
-    for arm, s in (("right_arm", 1), ("left_arm", -1)):
-        if arm in b:
-            transform[arm] = {"rotation": kf((0, (0, 0, 0)), (0.45, (0, 0, -55 * s)), (0.9, (0, 0, 0)))}
-    if "head" in b:
-        transform["head"] = {"rotation": kf((0.35, (0, 0, 0)), (0.55, (-15, 0, 0)), (0.9, (0, 0, 0)))}
-
-    # the swing: matches vanilla's 6-tick arm swing
-    attack = {}
-    punch = -60 if m.name == "wildmutt" else -30 if m.name == "stinkfly" else -100
-    if "right_arm" in b:
-        attack["right_arm"] = {"rotation": kf((0, (0, 0, 0)), (0.1, (punch, 0, 0)), (0.3, (0, 0, 0)))}
-    if "right_arm_lower" in b:
-        attack["right_arm_lower"] = {"rotation": kf((0, (0, 0, 0)), (0.15, (-100, 0, 0)), (0.3, (0, 0, 0)))}
-    if "body" in b and m.name not in ("wildmutt", "stinkfly"):
-        attack["body"] = {"rotation": kf((0, (0, 0, 0)), (0.1, (0, -12, 0)), (0.3, (0, 0, 0)))}
-    if "head" in b and m.name == "wildmutt":
-        attack["head"] = {"rotation": kf((0, (0, 0, 0)), (0.1, (15, 0, 0)), (0.3, (0, 0, 0)))}
-
-    n = m.name
-    return {
-        "format_version": "1.8.0",
-        "animations": {
-            f"animation.{n}.idle": {"loop": True, "animation_length": 4.8, "bones": idle},
-            f"animation.{n}.walk": {"loop": True, "animation_length": 0.8, "bones": walk},
-            f"animation.{n}.transform": {"animation_length": 1.0, "bones": transform},
-            f"animation.{n}.attack": {"animation_length": 0.3, "bones": attack},
-        },
-    }
 
 
 def omnitrix_animations():
@@ -122,7 +50,7 @@ def write(m, geo_dir, tex_dir, anim):
     m.save_geo(geo_dir / f"{m.name}.geo.json")
     tex_name = "omnitrix_device" if m.name == "omnitrix" else m.name
     glowing = m.save_textures(tex_dir / f"{tex_name}.png", tex_dir / f"{tex_name}_glowmask.png")
-    (ASSETS / "animations" / f"{m.name}.animation.json").write_text(json.dumps(anim, indent="\t"))
+    (ASSETS / "animations" / f"{m.name}.animation.json").write_text(anim)
     return glowing
 
 
@@ -145,30 +73,61 @@ def portrait(m):
     return im.resize((32, 32), Image.LANCZOS)
 
 
-def main():
-    PREVIEW.mkdir(exist_ok=True)
-    models = {}
-    for name, fn in aliens.ALIENS.items():
-        m = fn()
-        m.bake()
-        g = write(m, ASSETS / "geo" / "alien", ASSETS / "textures" / "entity" / "alien", animations(m))
-        models[name] = m
-        print(f"{name:12s} {len(m.cubes):3d} cubes  {m.tex_w}x{m.tex_h}  glow={g}")
-    om = aliens.omnitrix()
-    om.bake()
-    write(om, ASSETS / "geo" / "item", ASSETS / "textures" / "item", omnitrix_animations())
-    print("omnitrix device written")
-
-    # dial GUI: keep the dial + frame, replace the icon rows with 3D portraits
+def paste_icons(icons):
+    """Put the portraits of the given aliens ({index: portrait}) into their cells of the dial atlas."""
     gui_path = ASSETS / "textures" / "gui" / "omnitrix.png"
     gui = Image.open(gui_path).convert("RGBA")
-    gui.paste(Image.new("RGBA", (256, 128)), (0, 128))
-    for i, m in enumerate(models.values()):
-        gui.alpha_composite(portrait(m), ((i % 8) * 32, 128 + (i // 8) * 32))
+    for i, icon in icons.items():
+        cell = ((i % 8) * 32, 128 + (i // 8) * 32)
+        gui.paste(Image.new("RGBA", (32, 32)), cell)
+        gui.alpha_composite(icon, cell)
     gui.save(gui_path)
     gui.resize((512, 512), Image.NEAREST).save(PREVIEW / "omnitrix_gui.png")
-    return models
+
+
+def bake_alien(name):
+    m = aliens.ALIENS[name]()
+    m.bake()
+    g = write(m, ASSETS / "geo" / "alien", ASSETS / "textures" / "entity" / "alien", anim_text(name, alien_clips.specs(name)))
+    size = f"{len(m.cubes):3d} cubes  {m.tex_w}x{m.tex_h}  glow={g}"
+    return name, size, portrait(m)
+
+
+def export_only(ids):
+    """Bake and write just these aliens, leaving every other asset as it is."""
+    PREVIEW.mkdir(exist_ok=True)
+    unknown = [i for i in ids if i not in aliens.ALIENS]
+    if unknown:
+        raise SystemExit("unknown alien id: " + ", ".join(unknown))
+    order = list(aliens.ALIENS)
+    icons = {}
+    with ProcessPoolExecutor(4) as pool:
+        for name, size, icon in pool.map(bake_alien, ids):
+            print(f"{name:14s} {size}", flush=True)
+            icons[order.index(name)] = icon
+    paste_icons(icons)
+
+
+def main():
+    export_only(list(aliens.ALIENS))
+    om = aliens.omnitrix()
+    om.bake()
+    write(om, ASSETS / "geo" / "item", ASSETS / "textures" / "item", json.dumps(omnitrix_animations(), indent="\t"))
+    print("omnitrix device written")
+
+
+def animations_only(ids):
+    """Rewrite just the animation JSON (no baking): python3 export.py --animations-only [ids]."""
+    (ASSETS / "animations").mkdir(exist_ok=True)
+    for name in ids or aliens.ALIENS:
+        (ASSETS / "animations" / f"{name}.animation.json").write_text(anim_text(name, alien_clips.specs(name)))
+        print("animations", name)
 
 
 if __name__ == "__main__":
-    main()
+    if "--animations-only" in sys.argv:
+        animations_only([a for a in sys.argv[1:] if not a.startswith("--") and "/" not in a])
+    elif [a for a in sys.argv[1:] if not a.startswith("--") and "/" not in a]:
+        export_only([a for a in sys.argv[1:] if not a.startswith("--") and "/" not in a])
+    else:
+        main()
