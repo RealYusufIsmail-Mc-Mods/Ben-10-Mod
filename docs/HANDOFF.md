@@ -4,14 +4,23 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 ## Current state (2026-12-26)
 
-- **Branches:** `t3/2.2.0-test` (worktree `creative-tab-order`) holds everything for 2.2.0 and is the build to test. Below it: `t3/creative-tab-order`, `t3/119-aliens-batch-2`, `t3/135-sixsix` (PR #159), `t3/121-transform-cut-in` (PR #158). Nothing merges until the user has tested in game.
+- **Branches:** #158, #159 and #161 are merged into `1.20.1`. Open: `t3/163-dial-access` (#163).
 - **Release in progress: 2.2.0 "The Original Series".** Split again (user, 2026-12-26). 2.2.0 is everything merged so far plus SixSix (#135 part 4), the cut-in (#121) and aliens batch 2 (#119: Way Big, Blitzwolfer, Snare-oh, Frankenstrike).
-- **2.3.0 "Diagon":** Diagon (#122), Plumber missions (#123), Rustbucket (#124), alien polish (#128). It has to ship before 3.0.0 (Alien Force, from February 2027), because Alien X needs Diagon's DNA.
+- **2.3.0 "Diagon":** Diagon (#122), Plumber missions (#123), Rustbucket (#124), alien polish (#128), second powers (#164). It has to ship before 3.0.0 (Alien Force, from February 2027), because Alien X needs Diagon's DNA.
 - **Routing (2026-12-08):** Opus plans and reviews; Sonnet writes the code; Haiku scouts and checks diffs; Gemini gives optional reviews. See skill `build-loop`. Exception: the user asked for Opus to do the #133 animation work itself.
 - **Latest release:** 2.1.0 (2026-10-15). `publishCurseForge` reads `CURSEFORGE_TOKEN` from `~/.zshenv` (run through `zsh -c`); uploads need the `Client`/`Server` game versions.
 - **Client check:** nothing in 2.2.0 has had an in-game pass, and neither have the 2.1.0 round-3 fixes. NeoForge 1.20.1 is unverified.
 
 ## Done (newest first)
+
+### 2026-12-27: dial access, HUD hint and dial sections (#163), branch `t3/163-dial-access`
+
+- User's playtest: after a death, right-clicking was laggy and the dial did not open. PRs #158, #159 and #161 are merged into `1.20.1` (the user asked for it).
+- `client/omnitrix/DialAccess` replaces the copy in each loader's client class. The use key is reported from inside `startUseItem` (Forge `InteractionKeyMappingTriggered`, Fabric `UseKeyMixin`), because sampling `isDown` at the end of a tick lost quick clicks in slow frames. A click on a plain block now counts too; the arm swing tells it apart from a chest or lever. Queued G presses open the dial once.
+- `AlienPanelHud` shows the dial key and recharge while human, in full for 5 seconds after joining, respawning or reverting.
+- `omnitrix/DialSections`: ten aliens per section, fixed order (also the icon atlas order). Add new aliens at the end of `ORDER`.
+- Second powers for the other 17 aliens are #164, planned for 2.3.0. The slot, key and HUD line already exist.
+- Checked: build, GameTests Forge 159/159 and Fabric 154/154, hook points in both client jars. **Not reproduced or seen in game**: the Mac was locked. The cause of the lag itself was not found; the server log shows no overload after the death.
 
 ### 2026-12-27: alien shooting and animation (#162), merged into `t3/2.2.0-test`
 

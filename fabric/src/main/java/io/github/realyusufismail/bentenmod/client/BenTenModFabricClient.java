@@ -40,6 +40,7 @@ import io.github.realyusufismail.bentenmod.client.alien.ScreenShake;
 import io.github.realyusufismail.bentenmod.client.OmnitrixWristLayer;
 import io.github.realyusufismail.bentenmod.OmnitrixNetwork;
 import io.github.realyusufismail.bentenmod.client.omnitrix.AlienPanelHud;
+import io.github.realyusufismail.bentenmod.client.omnitrix.DialAccess;
 import io.github.realyusufismail.bentenmod.client.omnitrix.OmnitrixDialScreen;
 import io.github.realyusufismail.bentenmod.client.omnitrix.OmnitrixGuideScreen;
 import io.github.realyusufismail.bentenmod.client.omnitrix.PortalTravelEffect;
@@ -69,14 +70,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
-import net.minecraft.world.phys.HitResult;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.network.FriendlyByteBuf;
 import org.lwjgl.glfw.GLFW;
 
 /** Fabric client registration: screens, entity renderers, model layers and item colours. */
 public class BenTenModFabricClient implements ClientModInitializer {
-    private static boolean useWasDown;
     private static final PowerKeyRepeat POWER_REPEAT = new PowerKeyRepeat();
     private static final PowerKeyRepeat SECONDARY_POWER_REPEAT = new PowerKeyRepeat();
     private static final KeyMapping OPEN_OMNITRIX = KeyBindingHelper.registerKeyBinding(
@@ -97,7 +96,7 @@ public class BenTenModFabricClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        AlienPanelHud.install(USE_ALIEN_POWER, USE_ALIEN_SECONDARY_POWER);
+        AlienPanelHud.install(OPEN_OMNITRIX, USE_ALIEN_POWER, USE_ALIEN_SECONDARY_POWER);
         ClientOmnitrixState.installLocalFormTransition((playerId, timedOut) -> {
             AlienPlayerReplacementRenderer.forgetPlayer(playerId);
             Minecraft client = Minecraft.getInstance();
@@ -138,9 +137,6 @@ public class BenTenModFabricClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(OmnitrixNetwork.PORTAL_TRAVEL_EFFECT, (client,
                 handler, buffer, responseSender) -> client.execute(PortalTravelEffect::trigger));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            while (OPEN_OMNITRIX.consumeClick()) {
-                OmnitrixClientHooks.openDial();
-            }
             if (USE_ALIEN_POWER.isDown() && isTransformed(client) && client.player != null
                     && client.screen == null && POWER_REPEAT.tryFire(client.level.getGameTime())) {
                 sendPowerRequest(false);
@@ -161,14 +157,7 @@ public class BenTenModFabricClient implements ClientModInitializer {
                     AlienPanelHud.cycle(client);
                 }
             }
-            boolean useDown = client.options.keyUse.isDown();
-            if (useDown && !useWasDown && client.player != null && client.screen == null
-                    && !client.player.isShiftKeyDown() && client.player.getMainHandItem().isEmpty()
-                    && isDialAccessTarget(client.hitResult)
-                    && isOmnitrixEquipped(client.player.getUUID())) {
-                OmnitrixClientHooks.openDial();
-            }
-            useWasDown = useDown;
+            DialAccess.tick(client, OPEN_OMNITRIX);
             OmnitrixHud.tick(client);
             TransformCutInView.tick(client);
             OmnitrixFlash.tick();
@@ -182,7 +171,7 @@ public class BenTenModFabricClient implements ClientModInitializer {
             OmnitrixHud.reset();
             PortalTravelEffect.reset();
             TransformCutInView.stop();
-            useWasDown = false;
+            DialAccess.reset();
             POWER_REPEAT.reset();
             SECONDARY_POWER_REPEAT.reset();
             FourArmsActions.clear();
@@ -266,16 +255,6 @@ public class BenTenModFabricClient implements ClientModInitializer {
         FriendlyByteBuf buffer = PacketByteBufs.create();
         buffer.writeUtf(alien == null ? "" : alien.toString(), 256);
         ClientPlayNetworking.send(OmnitrixNetwork.DIAL_REQUEST, buffer);
-    }
-
-    private static boolean isDialAccessTarget(HitResult hitResult) {
-        // Air only: right-clicking a chest or crafter must keep opening that block's menu.
-        return hitResult != null && hitResult.getType() == HitResult.Type.MISS;
-    }
-
-    private static boolean isOmnitrixEquipped(java.util.UUID playerId) {
-        var snapshot = ClientOmnitrixState.get(playerId);
-        return snapshot != null && snapshot.equipped();
     }
 
 

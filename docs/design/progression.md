@@ -64,7 +64,7 @@ Both routes give the same `omnitrix_watch` item. The crash site is the rare earl
 - **Crash site** (about 1 in 300 chunks): a surface meteor crater with an Omnitrix pod in forest, plains, taiga and savanna biomes. Breaking the pod gives an `omnitrix_watch`.
 - **Crafting**: Omnitrix ingots + Legendary casing + Black diamond lens → *Omnitrix core* in the Omnitrix Crafter → Omnitrix. Mid-game (needs tier 3 to 4 ores).
 - The Omnitrix starts with **3 aliens**: Heatblast, Four Arms, XLR8, matching the existing armour sets.
-- Right-click the watch once to equip it permanently; it stays equipped through death. With an empty main hand, right-click air or press **G** to open the dial. **H** reverts to human; **V** activates the selected alien's JSON-defined power.
+- Right-click the watch once to equip it permanently; it stays equipped through death. With an empty main hand, right-click (air, or a block that does nothing) or press **G** to open the dial. The top-right panel shows this while human. The dial holds ten aliens per section (`DialSections`). **H** reverts to human; **V** activates the selected alien's JSON-defined power.
 - A normal transformation lasts five minutes. The HUD shows the countdown and beeps during the last ten seconds. Timeout forces a revert and starts a one-minute recharge; reverting before timeout skips recharge. `recharge_ticks` can override the default per alien. Master Control removes timeout and recharge.
 - Every player receives one Omnitrix Field Guide on their first join; a book and lime dye also craft it.
 - **DNA unlocks**: sneak and right-click a source with an empty main hand to sample its DNA once. Scanning requires the equipped Omnitrix and is unavailable while transformed:

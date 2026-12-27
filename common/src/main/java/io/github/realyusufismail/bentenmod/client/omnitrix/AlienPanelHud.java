@@ -17,6 +17,7 @@ package io.github.realyusufismail.bentenmod.client.omnitrix;
 
 import io.github.realyusufismail.bentenmod.omnitrix.AlienHud;
 import io.github.realyusufismail.bentenmod.omnitrix.ClientOmnitrixState;
+import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixHud;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixSnapshot;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -31,12 +32,13 @@ import net.minecraft.world.effect.MobEffectInstance;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 
 /**
- * The top-right panel that tells a transformed player what their alien can do. It reads only the
- * {@link OmnitrixSnapshot} (including its {@link AlienHud}), never {@code Aliens.DATA}, so it works
- * on a dedicated server. Client-only: reference it from {@code OmnitrixHud} and the loader client
- * entry points.
+ * The top-right panel: how to open the dial, or once transformed what the alien can do. It reads
+ * only the {@link OmnitrixSnapshot} (including its {@link AlienHud}), never {@code Aliens.DATA}, so
+ * it works on a dedicated server. Client-only: reference it from {@code OmnitrixHud} and the loader
+ * client entry points.
  */
 public final class AlienPanelHud {
     /** How long the panel stays expanded after transforming. */
@@ -58,6 +60,9 @@ public final class AlienPanelHud {
         HIDDEN
     }
 
+    private static KeyMapping openKey;
+    /** Age of the player entity at the last frame; it drops when a respawn makes a new one. */
+    private static int lastPlayerTicks = Integer.MAX_VALUE;
     private static KeyMapping powerKey;
     private static KeyMapping secondaryKey;
     private static Mode mode = Mode.AUTO;
@@ -67,7 +72,8 @@ public final class AlienPanelHud {
     private AlienPanelHud() {}
 
     /** Gives the panel the loaders' key mappings so it can show the live (rebindable) key names. */
-    public static void install(KeyMapping power, KeyMapping secondary) {
+    public static void install(KeyMapping open, KeyMapping power, KeyMapping secondary) {
+        openKey = open;
         powerKey = power;
         secondaryKey = secondary;
     }
@@ -88,6 +94,7 @@ public final class AlienPanelHud {
         mode = Mode.AUTO;
         lastAlien = null;
         expandedUntil = 0;
+        lastPlayerTicks = Integer.MAX_VALUE;
     }
 
     /** What is actually drawn now: AUTO resolves to expanded or collapsed. */
@@ -104,12 +111,14 @@ public final class AlienPanelHud {
             return;
         }
         OmnitrixSnapshot state = ClientOmnitrixState.get(client.player.getUUID());
-        if (state == null || state.currentAlien() == null) {
-            lastAlien = null;
+        if (state == null || !state.equipped()) {
             return;
         }
         long gameTime = client.level.getGameTime();
-        if (!state.currentAlien().equals(lastAlien)) {
+        // a new player entity (joined or respawned) shows the hint in full again
+        boolean arrived = client.player.tickCount < lastPlayerTicks;
+        lastPlayerTicks = client.player.tickCount;
+        if (arrived || !Objects.equals(state.currentAlien(), lastAlien)) {
             lastAlien = state.currentAlien();
             expandedUntil = gameTime + AUTO_EXPAND_TICKS;
         }
@@ -122,8 +131,13 @@ public final class AlienPanelHud {
         // The boss bar is 182 wide, centred; stay to the right of it.
         int available = screenWidth - (screenWidth / 2 + 96) - MARGIN;
         int maxWidth = Math.max(70, Math.min(170, available));
-        List<Row> rows = shown == Mode.EXPANDED ? expandedRows(state, gameTime)
-                : collapsedRows(state, gameTime);
+        List<Row> rows;
+        if (state.currentAlien() == null) {
+            rows = humanRows(client, state, gameTime, shown == Mode.EXPANDED);
+        } else {
+            rows = shown == Mode.EXPANDED ? expandedRows(state, gameTime)
+                    : collapsedRows(state, gameTime);
+        }
         int contentWidth = 0;
         for (Row row : rows) {
             contentWidth = Math.max(contentWidth, row.width(font));
@@ -155,6 +169,27 @@ public final class AlienPanelHud {
             }
         }
         return harmful ? 54 : beneficial ? 28 : MARGIN;
+    }
+
+    /** Not transformed: how to open the dial, and whether the watch is ready. */
+    private static List<Row> humanRows(Minecraft client, OmnitrixSnapshot state, long gameTime,
+            boolean expanded) {
+        long recharge = state.rechargeUntil() - gameTime;
+        Component status = recharge > 0 ? Component.literal(OmnitrixHud.formatTicks(recharge))
+                : Component.translatable("hud.bentenmod.ready");
+        int color = recharge > 0 ? ORANGE : GREEN;
+        Component watch = Component.translatable("item.bentenmod.omnitrix_watch");
+        if (!expanded) {
+            return List.of(new Row(
+                    Component.translatable("hud.bentenmod.power_line", keyName(openKey), watch),
+                    TEXT, status, color));
+        }
+        return List.of(new Row(watch, GREEN, status, color),
+                Row.text(Component.translatable("hud.bentenmod.power_line", keyName(openKey),
+                        Component.translatable("hud.bentenmod.open_dial")), TEXT),
+                Row.text(Component.translatable("hud.bentenmod.open_dial_use",
+                        keyName(client.options.keyUse)), DIM),
+                Row.text(Component.translatable("hud.bentenmod.open_dial_empty_hand"), DIM));
     }
 
     private static List<Row> collapsedRows(OmnitrixSnapshot state, long gameTime) {

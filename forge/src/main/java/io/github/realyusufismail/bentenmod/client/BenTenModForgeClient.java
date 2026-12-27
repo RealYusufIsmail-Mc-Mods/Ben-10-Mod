@@ -40,6 +40,7 @@ import io.github.realyusufismail.bentenmod.client.renderer.ZsSkayrRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.PlumberBoltRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.NullVoidPortalRenderer;
 import io.github.realyusufismail.bentenmod.client.omnitrix.AlienPanelHud;
+import io.github.realyusufismail.bentenmod.client.omnitrix.DialAccess;
 import io.github.realyusufismail.bentenmod.client.omnitrix.OmnitrixDialScreen;
 import io.github.realyusufismail.bentenmod.client.omnitrix.OmnitrixGuideScreen;
 import io.github.realyusufismail.bentenmod.client.omnitrix.PortalTravelEffect;
@@ -70,10 +71,10 @@ import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
-import net.minecraft.world.phys.HitResult;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterColorHandlersEvent;
+import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.event.RenderGuiOverlayEvent;
 import net.minecraftforge.client.event.RenderArmEvent;
@@ -113,7 +114,6 @@ public final class BenTenModForgeClient {
             "key.bentenmod.toggle_alien_panel", GLFW.GLFW_KEY_J, "key.categories.bentenmod");
     private static final HumanoidModel.ArmPose CUT_IN_POSE =
             HumanoidModel.ArmPose.create("BENTENMOD_CUT_IN", true, TransformCutInView::poseArm);
-    private static boolean useWasDown;
     private static final PowerKeyRepeat POWER_REPEAT = new PowerKeyRepeat();
     private static final PowerKeyRepeat SECONDARY_POWER_REPEAT = new PowerKeyRepeat();
 
@@ -152,6 +152,7 @@ public final class BenTenModForgeClient {
             OmnitrixClientHooks.installPortalTravel(PortalTravelEffect::trigger);
             OmnitrixClientHooks.installFourArmsAction(FourArmsActions::accept);
             MinecraftForge.EVENT_BUS.addListener(BenTenModForgeClient::onClientTick);
+            MinecraftForge.EVENT_BUS.addListener(BenTenModForgeClient::onInteractionKey);
             MinecraftForge.EVENT_BUS.addListener(BenTenModForgeClient::onClientLogout);
             MinecraftForge.EVENT_BUS.addListener(BenTenModForgeClient::onFlashOverlay);
             MinecraftForge.EVENT_BUS.addListener(BenTenModForgeClient::onRenderPlayer);
@@ -168,14 +169,17 @@ public final class BenTenModForgeClient {
         event.register(USE_ALIEN_SECONDARY_POWER);
         event.register(REVERT_TO_HUMAN);
         event.register(TOGGLE_ALIEN_PANEL);
-        AlienPanelHud.install(USE_ALIEN_POWER, USE_ALIEN_SECONDARY_POWER);
+        AlienPanelHud.install(OPEN_OMNITRIX, USE_ALIEN_POWER, USE_ALIEN_SECONDARY_POWER);
+    }
+
+    private static void onInteractionKey(InputEvent.InteractionKeyMappingTriggered event) {
+        if (event.isUseItem()) {
+            DialAccess.useKeyFired();
+        }
     }
 
     private static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase == TickEvent.Phase.END) {
-            if (OPEN_OMNITRIX.consumeClick()) {
-                OmnitrixClientHooks.openDial();
-            }
             var client = Minecraft.getInstance();
             if (USE_ALIEN_POWER.isDown() && isTransformed(client) && client.player != null
                     && client.screen == null && POWER_REPEAT.tryFire(client.level.getGameTime())) {
@@ -197,30 +201,13 @@ public final class BenTenModForgeClient {
                     AlienPanelHud.cycle(client);
                 }
             }
-            boolean useDown = client.options.keyUse.isDown();
-            if (useDown && !useWasDown && client.player != null && client.screen == null
-                    && !client.player.isShiftKeyDown() && client.player.getMainHandItem().isEmpty()
-                    && isDialAccessTarget(client.hitResult)
-                    && isOmnitrixEquipped(client.player.getUUID())) {
-                OmnitrixClientHooks.openDial();
-            }
-            useWasDown = useDown;
+            DialAccess.tick(client, OPEN_OMNITRIX);
             OmnitrixHud.tick(client);
             TransformCutInView.tick(client);
             OmnitrixFlash.tick();
             OmnitrixTransformationEffect.tick();
             PortalTravelEffect.tick();
         }
-    }
-
-    private static boolean isDialAccessTarget(HitResult hitResult) {
-        // Air only: right-clicking a chest or crafter must keep opening that block's menu.
-        return hitResult != null && hitResult.getType() == HitResult.Type.MISS;
-    }
-
-    private static boolean isOmnitrixEquipped(java.util.UUID playerId) {
-        var snapshot = ClientOmnitrixState.get(playerId);
-        return snapshot != null && snapshot.equipped();
     }
 
 
@@ -233,7 +220,7 @@ public final class BenTenModForgeClient {
     }
 
     private static void onClientLogout(ClientPlayerNetworkEvent.LoggingOut event) {
-        useWasDown = false;
+        DialAccess.reset();
         POWER_REPEAT.reset();
         SECONDARY_POWER_REPEAT.reset();
         FourArmsActions.clear();
