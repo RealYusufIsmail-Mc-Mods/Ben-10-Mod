@@ -345,7 +345,7 @@ public class ModEnLangProvider extends LanguageProvider {
                 "Search for a crash site and break its pod to get the watch. Or use the Omnitrix Crafter: make Legendary Casing from Legendary ingots and iron, and a Black Diamond Lens from glass and Black Diamond. Combine both with Omnitrix ingots for an Omnitrix Core, then craft the watch from the core, leather and iron nuggets.");
         add("guide.bentenmod.chapter.equipping_the_dial.title", "Equipping and the dial");
         add("guide.bentenmod.chapter.equipping_the_dial.body",
-                "Right-click the watch once to bind it permanently. Press G or right-click air with an empty hand to open the dial. Turn the wheel and select a form. Press H to revert to human, or V to use your alien's active power.");
+                "Right-click the watch once to bind it permanently. Press G to open the dial, or right-click the air with both hands empty while you are human. It shows ten aliens at a time: Up and Down change section. Turn the wheel and select a form. Press H to revert to human, or V to use your alien's active power.");
         add("guide.bentenmod.chapter.aliens_and_dna.title", "Aliens and DNA");
         add("guide.bentenmod.chapter.aliens_and_dna.body",
                 "Heatblast: Fireball, starter. Four Arms: Ground Slam, starter. XLR8: Dash, starter. Diamondhead: Crystal Shard Volley, budding amethyst. Stinkfly: Slime Spit, bee. Wildmutt: Pounce, wolf. Ripjaws: Lunge Bite, guardian. Upgrade: EMP Pulse, iron golem. Ghostfreak: Phase, phantom. Grey Matter: Analyse, frog.");
