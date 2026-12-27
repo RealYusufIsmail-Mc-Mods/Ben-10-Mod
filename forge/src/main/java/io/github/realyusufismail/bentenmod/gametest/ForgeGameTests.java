@@ -84,6 +84,17 @@ public class ForgeGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void creativeTabListsEveryItemOnce(GameTestHelper helper) {
+        GameTestChecks.creativeTabListsEveryItemOnce(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void tallFormsRefusedInLowTunnel(GameTestHelper helper) {
+        GameTestChecks.tallFormsRefusedInLowTunnel(helper,
+                player(helper, "tallFormsRefusedInLowTunnel"));
+    }
+
+    @GameTest(template = "empty")
     public static void sixsixHasAttributes(GameTestHelper helper) {
         GameTestChecks.sixsixHasAttributes(helper);
     }
@@ -531,6 +542,12 @@ public class ForgeGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void diamondheadFiresCrystalShards(GameTestHelper helper) {
+        GameTestChecks.diamondheadFiresCrystalShards(helper,
+                player(helper, "diamondheadFiresCrystalShards"));
+    }
+
+    @GameTest(template = "empty")
     public static void heatblastPowerSpawnsFireball(GameTestHelper helper) {
         GameTestChecks.heatblastPowerSpawnsFireball(helper,
                 player(helper, "heatblastPowerSpawnsFireball"));
@@ -804,6 +821,56 @@ public class ForgeGameTests {
     public static void storyAdvancementsFromWorldHooks(GameTestHelper helper) {
         GameTestChecks.storyAdvancementsFromWorldHooks(helper,
                 advancementPlayer(helper, "storyAdvancementsFromWorldHooks"), true);
+    }
+
+    @GameTest(template = "empty")
+    public static void batch2DnaSourcesUnlock(GameTestHelper helper) {
+        GameTestChecks.batch2DnaSourcesUnlock(helper, player(helper, "batch2DnaSources"));
+    }
+
+    @GameTest(template = "empty")
+    public static void cosmicRayChargesThenHits(GameTestHelper helper) {
+        GameTestChecks.cosmicRayChargesThenHits(helper, player(helper, "cosmicRayCharges"));
+    }
+
+    @GameTest(template = "empty")
+    public static void cosmicRayCancelledByRevert(GameTestHelper helper) {
+        GameTestChecks.cosmicRayCancelledByRevert(helper, player(helper, "cosmicRayCancell"));
+    }
+
+    @GameTest(template = "empty")
+    public static void howlHitsOnlyInFront(GameTestHelper helper) {
+        GameTestChecks.howlHitsOnlyInFront(helper, player(helper, "howlHitsOnlyInFr"));
+    }
+
+    @GameTest(template = "empty")
+    public static void bandageGrabPullsAndBinds(GameTestHelper helper) {
+        GameTestChecks.bandageGrabPullsAndBinds(helper, player(helper, "bandageGrabPulls"));
+    }
+
+    @GameTest(template = "empty")
+    public static void lightningStrikeChains(GameTestHelper helper) {
+        GameTestChecks.lightningStrikeChains(helper, player(helper, "lightningStrikeC"));
+    }
+
+    @GameTest(template = "empty")
+    public static void wayBigRefusedWithoutRoom(GameTestHelper helper) {
+        GameTestChecks.wayBigRefusedWithoutRoom(helper, player(helper, "wayBigRefusedWit"));
+    }
+
+    @GameTest(template = "empty")
+    public static void wayBigShiftsAwayFromWall(GameTestHelper helper) {
+        GameTestChecks.wayBigShiftsAwayFromWall(helper, player(helper, "wayBigShiftsAway"));
+    }
+
+    @GameTest(template = "empty")
+    public static void wayBigRevertsWhenRoomIsLost(GameTestHelper helper) {
+        GameTestChecks.wayBigRevertsWhenRoomIsLost(helper, player(helper, "wayBigRevertsWhe"));
+    }
+
+    @GameTest(template = "empty")
+    public static void wayBigSizeAndStepRestored(GameTestHelper helper) {
+        GameTestChecks.wayBigSizeAndStepRestored(helper, player(helper, "wayBigSizeAndSte"));
     }
 
     /**

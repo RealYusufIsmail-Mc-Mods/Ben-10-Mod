@@ -126,7 +126,10 @@ public class BenTenModFabric implements ModInitializer {
             OmnitrixNetwork.syncTrackers(newPlayer);
         });
         ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD
-            .register((player, origin, destination) -> OmnitrixNetwork.syncTrackers(player));
+            .register((player, origin, destination) -> {
+                OmnitrixService.onDimensionChange(player);
+                OmnitrixNetwork.syncTrackers(player);
+            });
     }
 
     /** Fabric needs an id on every reload listener; it wraps the shared one. */

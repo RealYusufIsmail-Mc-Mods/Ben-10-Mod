@@ -15,10 +15,10 @@
  */
 package io.github.realyusufismail.bentenmod.client.alien;
 
-import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import software.bernie.geckolib.cache.GeckoLibCache;
+import software.bernie.geckolib.core.animation.Animation;
 import software.bernie.geckolib.loading.object.BakedAnimations;
 
 /** Client-side check for "this transformed player is flying and the alien can show it". */
@@ -38,29 +38,15 @@ public final class AlienFlight {
 
     /** Whether the alien's animation file defines {@code animation.<id>.<name>}. */
     public static boolean hasAnimation(ResourceLocation alien, String name) {
+        return length(alien, name) > 0;
+    }
+
+    /** Length of {@code animation.<id>.<name>} in ticks, or 0 if the alien has no such clip. */
+    static double length(ResourceLocation alien, String name) {
         BakedAnimations animations =
                 GeckoLibCache.getBakedAnimations().get(AlienGeoModel.animationsOf(alien));
-        return animations != null
-                && animations.getAnimation("animation." + alien.getPath() + "." + name) != null;
-    }
-
-    public static boolean shouldPlayFly(AbstractClientPlayer player, ResourceLocation alien) {
-        return isFlying(player) && hasFlyAnimation(alien);
-    }
-
-    /**
-     * Moving far faster than any walk or sprint, for forms whose animation file has a {@code roll}
-     * clip. Cannonbolt's power launches the player at about 1.35 blocks per tick; the server sends
-     * that motion to every tracking client.
-     */
-    public static boolean shouldPlayRoll(AbstractClientPlayer player, ResourceLocation alien) {
-        return player.getDeltaMovement().horizontalDistanceSqr() > 0.36
-                && hasAnimation(alien, "roll");
-    }
-
-    /** Sprinting on foot, for speedsters whose animation file has a {@code run} clip. */
-    public static boolean shouldPlayRun(AbstractClientPlayer player, ResourceLocation alien) {
-        return player.isSprinting() && !isFlying(player) && !player.isInWater()
-                && hasAnimation(alien, "run");
+        Animation animation = animations == null ? null
+                : animations.getAnimation("animation." + alien.getPath() + "." + name);
+        return animation == null ? 0 : animation.length();
     }
 }

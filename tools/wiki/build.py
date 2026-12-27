@@ -65,6 +65,10 @@ ALIEN_MOVES = {
         "Sneak to guard: damage from the front is cut to 40 percent.",
         "Thunder clap: a 6-block cone in front of you that damages, knocks back and stuns for 2 seconds. With mob griefing on, it also breaks glass and leaves.",
     ],
+    "waybig": [
+        "Cosmic Ray: he crosses his arms for a second, then fires up to 48 blocks. It does 20 damage, splashes what stands near and breaks no blocks.",
+        "He is 8 blocks tall: the watch refuses where he doesn't fit, he steps up 1.25 blocks and reaches further, and he recharges for two minutes when his time runs out.",
+    ],
 }
 
 ENTITY_LABELS = {
@@ -1111,7 +1115,7 @@ class WikiBuilder:
         duration = self.ticks(data.get("duration_ticks", 6000))
         power = data.get("power", {})
         power_type = power.get("type", "").rsplit(":", 1)[-1]
-        power_name = self.power_names.get(slug, readable_id(power_type))
+        power_name = self.power_names.get(slug, self.lang.get(f"power.bentenmod.{power_type}", readable_id(power_type)))
         cooldown = power.get("cooldown_ticks")
         cooldown_text = self.ticks(cooldown) if cooldown is not None else "No cooldown listed"
         starter = data.get("unlocked_by_default", False)

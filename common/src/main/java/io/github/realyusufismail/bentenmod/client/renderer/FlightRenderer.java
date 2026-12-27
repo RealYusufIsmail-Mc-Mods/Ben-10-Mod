@@ -18,32 +18,33 @@ package io.github.realyusufismail.bentenmod.client.renderer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import io.github.realyusufismail.bentenmod.BenTenMod;
-import io.github.realyusufismail.bentenmod.entity.SixSixMissileEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.projectile.Projectile;
+import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.model.DefaultedEntityGeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
-/** Points the missile along its flight. */
-public class SixSixMissileRenderer extends GeoEntityRenderer<SixSixMissileEntity> {
-    /** Height of the missile's axis above the bottom of its hitbox. */
+/** Points a projectile's model along its flight. */
+public class FlightRenderer<T extends Projectile & GeoEntity> extends GeoEntityRenderer<T> {
+    /** Height of the model's long axis above the bottom of its hitbox. */
     private static final float AXIS_HEIGHT = 0.15F;
 
-    public SixSixMissileRenderer(EntityRendererProvider.Context context) {
-        super(context, new DefaultedEntityGeoModel<>(BenTenMod.getModIdAndName("sixsix_missile")));
+    public FlightRenderer(EntityRendererProvider.Context context, String model) {
+        super(context, new DefaultedEntityGeoModel<>(BenTenMod.getModIdAndName(model)));
         addRenderLayer(new AutoGlowingGeoLayer<>(this));
     }
 
     @Override
-    protected void applyRotations(SixSixMissileEntity missile, PoseStack poseStack,
-            float ageInTicks, float rotationYaw, float partialTick) {
+    protected void applyRotations(T projectile, PoseStack poseStack, float ageInTicks,
+            float rotationYaw, float partialTick) {
         // a projectile's yaw and pitch come from its velocity; the model's nose is on -Z
         poseStack.translate(0.0F, AXIS_HEIGHT, 0.0F);
-        poseStack.mulPose(Axis.YP
-            .rotationDegrees(Mth.rotLerp(partialTick, missile.yRotO, missile.getYRot()) + 180.0F));
-        poseStack.mulPose(
-                Axis.XP.rotationDegrees(Mth.lerp(partialTick, missile.xRotO, missile.getXRot())));
+        poseStack.mulPose(Axis.YP.rotationDegrees(
+                Mth.rotLerp(partialTick, projectile.yRotO, projectile.getYRot()) + 180.0F));
+        poseStack.mulPose(Axis.XP
+            .rotationDegrees(Mth.lerp(partialTick, projectile.xRotO, projectile.getXRot())));
         poseStack.translate(0.0F, -AXIS_HEIGHT, 0.0F);
     }
 }

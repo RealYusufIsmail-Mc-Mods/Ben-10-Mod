@@ -16,6 +16,7 @@
 package io.github.realyusufismail.bentenmod.client.alien;
 
 import io.github.realyusufismail.bentenmod.omnitrix.ClientOmnitrixState;
+import io.github.realyusufismail.bentenmod.omnitrix.GiantForm;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixSnapshot;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -51,7 +52,7 @@ public final class AlienPlayerReplacementRenderer
 
     private AlienPlayerReplacementRenderer(AlienPlayerAnimatable animatable,
             EntityRendererProvider.Context context) {
-        super(context, new AlienGeoModel<>(AlienPlayerAnimatable::alienId), animatable);
+        super(context, new AlienPlayerGeoModel(), animatable);
         this.animatable = animatable;
     }
 
@@ -118,13 +119,27 @@ public final class AlienPlayerReplacementRenderer
         VertexConsumer buffer = bufferSource.getBuffer(renderType);
 
         poseStack.pushPose();
+        // a shot throws the arm out along its own length, then kicks it back
+        poseStack.translate(0, FourArmsActions.thrust(player.getId(),
+                player.level().getGameTime() + (double) Minecraft.getInstance().getFrameTime()), 0);
         // Vanilla arm space is the entity model space (y down, feet at 1.501); GeckoLib bones are
         // y up from the feet. Offset from vanilla's eye height so the hand follows the resized
         // view.
-        poseStack.translate(0, 1.501 - (player.getEyeHeight() - 1.62F), 0);
-        poseStack.mulPose(Axis.ZP.rotationDegrees(180));
-        poseStack.translate((shoulderX - shoulder.getPivotX()) / 16f,
-                (22 - shoulder.getPivotY()) / 16f, -shoulder.getPivotZ() / 16f);
+        if (GiantForm.isGiant(snapshot.height())) {
+            // a giant's arm at full size would fill the screen: shrink it about the shoulder
+            float scale = 2.0F / snapshot.height();
+            poseStack.translate(0, 1.501, 0);
+            poseStack.mulPose(Axis.ZP.rotationDegrees(180));
+            poseStack.translate(shoulderX / 16f, 22 / 16f, 0);
+            poseStack.scale(scale, scale, scale);
+            poseStack.translate(-shoulder.getPivotX() / 16f, -shoulder.getPivotY() / 16f,
+                    -shoulder.getPivotZ() / 16f);
+        } else {
+            poseStack.translate(0, 1.501 - (player.getEyeHeight() - 1.62F), 0);
+            poseStack.mulPose(Axis.ZP.rotationDegrees(180));
+            poseStack.translate((shoulderX - shoulder.getPivotX()) / 16f,
+                    (22 - shoulder.getPivotY()) / 16f, -shoulder.getPivotZ() / 16f);
+        }
         for (GeoBone bone : bones) {
             renderAtRest(poseStack, bone, renderType, bufferSource, buffer, packedLight);
         }

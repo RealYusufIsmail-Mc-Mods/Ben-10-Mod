@@ -1,6 +1,6 @@
 """Renders animated wiki previews of every alien: a turntable, idle, walk and the special clip.
 
-The poses come from the same keyframes export.py writes for GeckoLib (`export.animations(model)`),
+The poses come from the same keyframes export.py writes for GeckoLib (alien_clips.py),
 sampled and applied through `engine.Scene.draw(model, pose)`. Nothing is re-authored here.
 
 Usage: python3 animate.py [--gif] [ids ...]     (default: every alien, animated WebP)
@@ -16,6 +16,7 @@ Clips shorter than ~0.5 s (run, roll, combo punches) are time-stretched so 12.5 
 import json
 import math
 import sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -24,7 +25,8 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import aliens
-import export
+import alien_clips
+from motion import anim_json
 from engine import Scene, bone_transforms
 
 OUT = HERE / "out" / "anim"
@@ -35,13 +37,25 @@ QUALITY = 62
 
 # alien id -> (tab label, special clip names in play order, time stretch, loops)
 SPECIAL = {
-    "heatblast": ("Fly", ["fly"], 1.0, 2),
-    "stinkfly": ("Fly", ["fly"], 1.0, 3),
-    "ghostfreak": ("Float", ["fly"], 1.0, 1),
-    "xlr8": ("Run", ["run"], 3.0, 2),
-    "cannonbolt": ("Roll", ["roll"], 2.5, 2),
+    "heatblast": ("Fireball", ["fire"], 1.6, 2),
+    "wildmutt": ("Pounce", ["pounce"], 1.4, 2),
+    "diamondhead": ("Shard Volley", ["shoot"], 1.6, 2),
+    "xlr8": ("Run", ["run"], 3.0, 3),
+    "greymatter": ("Analyse", ["analyse"], 1.0, 1),
     "fourarms": ("Combo", ["punch_upper_right", "punch_lower_left", "punch_upper_left",
-                           "punch_lower_right", "haymaker", "clap"], 1.4, 1),
+                           "punch_lower_right", "haymaker", "clap", "slam"], 1.4, 1),
+    "stinkfly": ("Fly", ["fly"], 1.0, 3),
+    "ripjaws": ("Bite", ["bite"], 1.6, 2),
+    "upgrade": ("EMP Pulse", ["pulse"], 1.4, 2),
+    "ghostfreak": ("Float", ["fly"], 1.0, 1),
+    "cannonbolt": ("Roll", ["roll"], 2.5, 2),
+    "wildvine": ("Vine Grab", ["whip"], 1.6, 2),
+    "ditto": ("Split", ["split"], 1.6, 2),
+    "eyeguy": ("Eye Beam", ["beam"], 1.6, 2),
+    "waybig": ("Cosmic Ray", ["charge"], 1.0, 1),
+    "blitzwolfer": ("Howl", ["howl"], 1.4, 1),
+    "snareoh": ("Grab", ["grab"], 1.6, 2),
+    "frankenstrike": ("Strike", ["strike"], 1.6, 2),
 }
 
 
@@ -102,10 +116,14 @@ def timelines(m, anims):
     out["turntable"] = ("Turntable", [{"_root": ((0, 0, 0), 1.0, 360.0 * i / 36), "_pos": {}} for i in range(36)])
 
     idle, walk = clip("idle"), clip("walk")
-    # 4.8 s idle at 12.5 fps = 60 frames; every channel period (0.2, 1.6, 2.4, 4.8 s) divides it
-    out["idle"] = ("Idle", [sample(idle, i * frame_s, True) for i in range(60)])
-    # a walk cycle is 0.8 s (10 frames); show 3 so the loop runs about 2.4 s
-    out["walk"] = ("Walk", [sample(walk, (i % 10) * frame_s, True) for i in range(30)])
+    def cycle(c, least):
+        steps = max(least, round(c["animation_length"] / frame_s))
+        return [sample(c, c["animation_length"] * i / steps, True) for i in range(steps)]
+
+    out["idle"] = ("Idle", cycle(idle, 40))
+    # at the player's real speed a stride lasts well under a second: slow it to 10 frames, show about 2.4 s
+    step = cycle(walk, 10)
+    out["walk"] = ("Walk", step * max(1, round(30 / len(step))))
 
     if n in SPECIAL:
         label, names, stretch, loops = SPECIAL[n]
@@ -166,9 +184,9 @@ def save_anim(frames, path, as_gif):
 
 
 def build(name, as_gif):
-    m = getattr(aliens, name)()
+    m = aliens.ALIENS[name]()
     m.bake()
-    anims = export.animations(m)
+    anims = anim_json(name, alien_clips.specs(name))
     tl = timelines(m, anims)
     # the standing clips share a tight camera; the special clip widens it only if the pose needs it
     base = framing(m, [p for k, (_, ps) in tl.items() if k != "special" for p in ps])
@@ -212,11 +230,13 @@ def main():
     mf = OUT / "manifest.json"
     manifest = json.loads(mf.read_text()) if mf.exists() and args else {}
     total = 0
-    for name in args or list(aliens.ALIENS):
-        print("rendering", name, flush=True)
-        manifest[name] = build(name, as_gif)
-        total += sum(c["bytes"] for c in manifest[name]["clips"])
-        mf.write_text(json.dumps(manifest, indent=1))
+    names = args or list(aliens.ALIENS)
+    with ProcessPoolExecutor(4) as pool:
+        for name, entry in zip(names, pool.map(build, names, [as_gif] * len(names))):
+            print("rendered", name, flush=True)
+            manifest[name] = entry
+            total += sum(c["bytes"] for c in entry["clips"])
+            mf.write_text(json.dumps(manifest, indent=1))
     print(f"done: {total / 1024:.0f} KB this run")
 
 

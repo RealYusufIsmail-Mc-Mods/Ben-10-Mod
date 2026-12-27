@@ -41,8 +41,8 @@ public class ModEnLangProvider extends LanguageProvider {
         block(BlockInit.LEGENDARY_BLOCK, "Legendary Block");
         block(BlockInit.OMNITRIX_BLOCK, "Omnitrix Block");
         block(BlockInit.BLACK_DIAMOND_BLOCK, "Black Diamond Block");
-        block(BlockInit.INFINITUM_BLOCK, "Infinitun Block");
-        block(BlockInit.FIRE_BLOCK, "FIre Block");
+        block(BlockInit.INFINITUM_BLOCK, "Infinitum Block");
+        block(BlockInit.FIRE_BLOCK, "Fire Block");
         block(BlockInit.SPEED_BLOCK, "Speed Block");
         block(BlockInit.RUBY_BLOCK, "Ruby Block");
         block(BlockInit.IMPERIUM_BLOCK, "Imperium Block");
@@ -52,7 +52,7 @@ public class ModEnLangProvider extends LanguageProvider {
         block(BlockInit.PRISON_WALL, "Prison Wall");
         block(BlockInit.PLUMBER_HULL, "Plumber Hull");
         block(BlockInit.PRISON_VAULT, "Prison Vault");
-        block(BlockInit.OmnitrixCrafter, "Omntrix Crafter");
+        block(BlockInit.OmnitrixCrafter, "Omnitrix Crafter");
         block(BlockInit.OMNITRIX_POD, "Omnitrix Pod");
 
         // ores
@@ -63,7 +63,7 @@ public class ModEnLangProvider extends LanguageProvider {
         block(BlockInit.FIRE_ORE, "Fire Ore");
         block(BlockInit.SPEED_ORE, "Speed Ore");
         block(BlockInit.RUBY_ORE, "Ruby Ore");
-        block(BlockInit.INFINITUM_ORE, "Infinitun Ore");
+        block(BlockInit.INFINITUM_ORE, "Infinitum Ore");
         block(BlockInit.NULL_CRYSTAL_ORE, "Null Crystal Ore");
         block(BlockInit.TAYDENITE_ORE, "Taydenite Ore");
 
@@ -86,7 +86,7 @@ public class ModEnLangProvider extends LanguageProvider {
         item(ItemInit.IMPERIUM, "Imperium");
         item(ItemInit.INFINITUM_SCRAP, "Infinitum scrap");
         item(ItemInit.RAW_IMPERIUM, "Raw Imperium");
-        item(ItemInit.RAW_LEGENDARY, "Raw Legendaryy");
+        item(ItemInit.RAW_LEGENDARY, "Raw Legendary");
         item(ItemInit.RAW_OMNITRIX, "Raw Omnitrix");
         item(ItemInit.OMNITRIX_CORE, "Omnitrix Core");
         item(ItemInit.LEGENDARY_CASING, "Legendary Casing");
@@ -120,7 +120,7 @@ public class ModEnLangProvider extends LanguageProvider {
         item(ItemInit.SIXSIX_WRIST_BLADE, "SixSix's Wrist Blade");
         item(ItemInit.ANIMO_MUTAGEN, "Animo Mutagen");
         item(ItemInit.IMPERIUM_PICKAXE, "Imperium Pickaxe");
-        item(ItemInit.IMPERIUM_PICKAXE_UPGRADED, "Ultamte Imperium Pickaxe");
+        item(ItemInit.IMPERIUM_PICKAXE_UPGRADED, "Ultimate Imperium Pickaxe");
         item(ItemInit.IMPERIUM_AXE, "Imperium Axe");
 
         // armour
@@ -134,19 +134,19 @@ public class ModEnLangProvider extends LanguageProvider {
         item(ItemInit.HEATBLAST_BOOTS, "Heatblast boots");
         item(ItemInit.XLR8_HELMET, "xlr8 helmet");
         item(ItemInit.XLR8_CHESTPLATE, "xlr8 chestplate");
-        item(ItemInit.XLR8_LEGGINGS, "xlr8 legging");
+        item(ItemInit.XLR8_LEGGINGS, "xlr8 leggings");
         item(ItemInit.XLR8_BOOTS, "xlr8 boots");
         item(ItemInit.FOURARMS_HELMET, "4Arms helmet");
         item(ItemInit.FOURARMS_CHESTPLATE, "4Arms chestplate");
-        item(ItemInit.FOURARMS_LEGGINGS, "4Arms legging");
+        item(ItemInit.FOURARMS_LEGGINGS, "4Arms leggings");
         item(ItemInit.FOURARMS_BOOT, "4Arms boots");
         item(ItemInit.INFINITUM_HELMET, "Infinitum helmet");
         item(ItemInit.INFINITUM_CHESTPLATE, "Infinitum chestplate");
-        item(ItemInit.INFINITUM_LEGGINGS, "Infinitum legging");
+        item(ItemInit.INFINITUM_LEGGINGS, "Infinitum leggings");
         item(ItemInit.INFINITUM_BOOTS, "Infinitum boots");
         item(ItemInit.BLACK_DIAMOND_HELMET, "Black Diamond helmet");
         item(ItemInit.BLACK_DIAMOND_CHESTPLATE, "Black Diamond chestplate");
-        item(ItemInit.BLACK_DIAMOND_LEGGINGS, "Black Diamond legging");
+        item(ItemInit.BLACK_DIAMOND_LEGGINGS, "Black Diamond leggings");
         item(ItemInit.BLACK_DIAMOND_BOOTS, "Black Diamond boots");
 
         // food
@@ -224,6 +224,14 @@ public class ModEnLangProvider extends LanguageProvider {
         add("power.bentenmod.ditto_split", "Split");
         add("power.bentenmod.eye_beam", "Eye Beam");
         add("power.bentenmod.thunder_clap", "Thunder Clap");
+        add("power.bentenmod.cosmic_ray", "Cosmic Ray");
+        add("power.bentenmod.howl", "Sonic Howl");
+        add("power.bentenmod.bandage_grab", "Bandage Grab");
+        add("power.bentenmod.lightning_strike", "Lightning Strike");
+        add("message.bentenmod.omnitrix_no_room",
+                "Not enough room for that form. Find open ground.");
+        add("message.bentenmod.omnitrix_no_room_reverted",
+                "No room here for that form, so the watch changed you back.");
         add("message.bentenmod.omnitrix_recharging", "Recharging %s");
         add("message.bentenmod.omnitrix_timeout", "Omnitrix timed out. Recharging.");
         add("message.bentenmod.omnitrix_fail_safe",
@@ -271,6 +279,10 @@ public class ModEnLangProvider extends LanguageProvider {
         add("alien.bentenmod.wildvine", "Wildvine");
         add("alien.bentenmod.ditto", "Ditto");
         add("alien.bentenmod.eyeguy", "Eye Guy");
+        add("alien.bentenmod.waybig", "Way Big");
+        add("alien.bentenmod.blitzwolfer", "Blitzwolfer");
+        add("alien.bentenmod.snareoh", "Snare-oh");
+        add("alien.bentenmod.frankenstrike", "Frankenstrike");
         add("dialogue.bentenmod.vilgax.arrival.1", "The Omnitrix is finally within my reach, %s.");
         add("dialogue.bentenmod.vilgax.arrival.2",
                 "I crossed the stars for that watch, %s. Surrender it.");
@@ -333,6 +345,9 @@ public class ModEnLangProvider extends LanguageProvider {
         add("guide.bentenmod.chapter.more_aliens.title", "More aliens");
         add("guide.bentenmod.chapter.more_aliens.body",
                 "Cannonbolt: Cannon Roll, turtle. Wildvine: Vine Grab, vines or flowering azalea. Ditto: Split, slime. Eye Guy: Eye Beam, spider. Cannonbolt bowls mobs over, Wildvine pulls mobs or swings to blocks, Ditto's clones draw enemies off, and Eye Guy's beam sets targets alight.");
+        add("guide.bentenmod.chapter.giants_and_monsters.title", "Giants and monsters");
+        add("guide.bentenmod.chapter.giants_and_monsters.body",
+                "Way Big: Cosmic Ray, warden. Blitzwolfer: Sonic Howl, fox. Snare-oh: Bandage Grab, husk. Frankenstrike: Lightning Strike, zombie villager or lightning rod. Way Big needs open space to transform and recharges for two minutes.");
         add("guide.bentenmod.chapter.timeout_and_recharge.title", "Timeout and recharge");
         add("guide.bentenmod.chapter.timeout_and_recharge.body",
                 "A normal transformation lasts five minutes. The countdown appears near your hotbar and warns you during the final ten seconds. When time runs out, the watch reverts and recharges for one minute. Reverting early avoids recharge. Master Control removes both limits.");
@@ -392,6 +407,7 @@ public class ModEnLangProvider extends LanguageProvider {
         entity(EntityTypesInit.TECHADON.get(), "Techadon");
         entity(EntityTypesInit.SIXSIX.get(), "SixSix");
         entity(EntityTypesInit.SIXSIX_MISSILE.get(), "SixSix's Missile");
+        entity(EntityTypesInit.CRYSTAL_SHARD.get(), "Crystal Shard");
         entity(EntityTypesInit.MUTANT_FROG.get(), "Mutant Frog");
         entity(EntityTypesInit.MUTANT_BAT.get(), "Mutant Bat");
 

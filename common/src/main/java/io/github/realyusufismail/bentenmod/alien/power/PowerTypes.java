@@ -43,6 +43,10 @@ public final class PowerTypes {
     public static final PowerType DITTO_SPLIT = register("ditto_split", 300);
     public static final PowerType EYE_BEAM = register("eye_beam", 30);
     public static final PowerType THUNDER_CLAP = register("thunder_clap", 160);
+    public static final PowerType COSMIC_RAY = register("cosmic_ray", 200);
+    public static final PowerType HOWL = register("howl", 80);
+    public static final PowerType BANDAGE_GRAB = register("bandage_grab", 60);
+    public static final PowerType LIGHTNING_STRIKE = register("lightning_strike", 40);
 
     private static final Codec<PowerType> TYPE_CODEC = ResourceLocation.CODEC.comapFlatMap(id -> {
         PowerType type = TYPES.get(id);

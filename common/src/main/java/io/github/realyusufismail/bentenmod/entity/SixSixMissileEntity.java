@@ -23,6 +23,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.ThrowableProjectile;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -112,12 +113,20 @@ public class SixSixMissileEntity extends ThrowableProjectile implements GeoEntit
         }
     }
 
+    /** Whether no block stands between the blast and the victim. */
+    private boolean isExposed(LivingEntity victim) {
+        return this.level()
+            .clip(new ClipContext(position(), victim.getBoundingBox().getCenter(),
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this))
+            .getType() == HitResult.Type.MISS;
+    }
+
     /** Hurts everything close by except the shooter, once. */
     private void explode() {
         LivingEntity owner = getOwner() instanceof LivingEntity living ? living : null;
         for (LivingEntity victim : this.level()
             .getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(BLAST_RADIUS),
-                    e -> e.isAlive() && !e.is(owner))) {
+                    e -> e.isAlive() && !e.is(owner) && isExposed(e))) {
             victim.hurt(damageSources().mobProjectile(this, owner), DAMAGE);
         }
         if (this.level() instanceof ServerLevel server) {

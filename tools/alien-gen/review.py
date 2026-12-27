@@ -25,7 +25,7 @@ SIZE = 250
 
 def baked(name):
     """The painted model, cached under out/ until the model code changes (baking takes several seconds)."""
-    src = max((animate.HERE / f).stat().st_mtime for f in ("aliens.py", "creatures.py", "engine.py"))
+    src = max((animate.HERE / f).stat().st_mtime for f in ("aliens.py", "joints.py", "creatures.py", "engine.py"))
     cache = animate.HERE / "out" / "review" / f"{name}.pickle"
     if cache.exists() and cache.stat().st_mtime > src:
         return pickle.loads(cache.read_bytes())

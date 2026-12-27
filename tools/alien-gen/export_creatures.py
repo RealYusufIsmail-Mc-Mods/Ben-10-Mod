@@ -4,8 +4,6 @@ Writes only geo/entity, animations/entity and textures/entity; alien and Omnitri
 Usage: python3 export_creatures.py [--clips] [assets_dir] [id ...]   (no ids: every creature)
 --clips writes the animations only, which skips the slow texture bake.
 """
-import json
-import re
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -18,27 +16,11 @@ sys.argv = sys.argv[:1]  # export.py reads argv[1] at import; this script has it
 import clips
 import creatures
 import kraab as kraab_model
+from motion import anim_text
 
 _PATHS = [a for a in ARGS if "/" in a]
 IDS = [a for a in ARGS if "/" not in a]
 ASSETS = Path(_PATHS[0]) if _PATHS else HERE.parents[1] / "common/src/main/resources/assets/bentenmod"
-
-
-def anim_json(name, spec):
-    anims = {}
-    for an, (length, looping, bones) in spec.items():
-        entry = {"animation_length": length, "bones": bones}
-        if looping:
-            entry = {"loop": True, **entry}
-        anims[f"animation.{name}.{an}"] = entry
-    return {"format_version": "1.8.0", "animations": anims}
-
-
-def anim_text(name, spec):
-    """The clip file with one line per bone channel: dense keys stay readable and the file stays small."""
-    text = json.dumps(anim_json(name, spec), indent="\t")
-    return re.sub(r"\[\s+([^\[\]]+?)\s+\]", lambda m: "[" + re.sub(r"\s+", "", m.group(1)) + "]", text).replace(
-        "],\n\t\t\t\t\t\t", "], ")
 
 
 def write(name, assets, clips_only):

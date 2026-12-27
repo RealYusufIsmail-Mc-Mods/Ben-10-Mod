@@ -87,7 +87,7 @@ public class CreatureGeoModel<T extends LivingEntity & GeoEntity>
     }
 
     /** 0 to 1: a hit snaps to its peak within two ticks, then eases off. */
-    private static float blow(LivingEntity entity, float partialTick) {
+    public static float blow(LivingEntity entity, float partialTick) {
         if (entity.hurtTime <= 0) {
             return 0.0F;
         }

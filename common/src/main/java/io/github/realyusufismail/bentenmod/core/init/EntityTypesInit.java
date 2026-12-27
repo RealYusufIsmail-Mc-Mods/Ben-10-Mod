@@ -18,6 +18,7 @@ package io.github.realyusufismail.bentenmod.core.init;
 import io.github.realyusufismail.bentenmod.BenTenMod;
 import io.github.realyusufismail.bentenmod.entity.CrabBoltEntity;
 import io.github.realyusufismail.bentenmod.entity.CrabEntity;
+import io.github.realyusufismail.bentenmod.entity.CrystalShardEntity;
 import io.github.realyusufismail.bentenmod.entity.DittoCloneEntity;
 import io.github.realyusufismail.bentenmod.entity.NullVoidPrisonerEntity;
 import io.github.realyusufismail.bentenmod.entity.NullGuardianEntity;
@@ -138,6 +139,14 @@ public class EntityTypesInit {
                         .clientTrackingRange(6)
                         .updateInterval(2)
                         .build(BenTenMod.MOD_ID + ":sixsix_missile"));
+    public static final RegistryObject<EntityType<CrystalShardEntity>> CRYSTAL_SHARD =
+            ENTITY_TYPES.register("crystal_shard",
+                    () -> EntityType.Builder
+                        .<CrystalShardEntity>of(CrystalShardEntity::new, MobCategory.MISC)
+                        .sized(0.3F, 0.3F)
+                        .clientTrackingRange(6)
+                        .updateInterval(2)
+                        .build(BenTenMod.MOD_ID + ":crystal_shard"));
     public static final RegistryObject<EntityType<MutantFrogEntity>> MUTANT_FROG =
             ENTITY_TYPES.register("mutant_frog",
                     () -> EntityType.Builder.of(MutantFrogEntity::new, MobCategory.MONSTER)

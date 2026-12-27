@@ -17,9 +17,10 @@ python3 -m pip install -r tools/alien-gen/requirements.txt
 | `python3 tools/alien-gen/gui_base.py` | `textures/gui/omnitrix.png` (dial and selection frame, icon rows empty), `textures/misc/omnitrix_flash.png` |
 | `python3 tools/alien-gen/dial.py` | `textures/gui/omnitrix_wheel.png`: the turning bezel (left half) and hourglass core (right half) of the wheel dial |
 | `python3 tools/alien-gen/export.py` | all `geo/`, `animations/`, alien and Omnitrix textures, and the hologram icon rows in `gui/omnitrix.png` |
+| `python3 tools/alien-gen/export.py <ids>` | only those aliens' `geo/`, animation, textures and dial icon; every other file stays as it is |
 | `python3 tools/alien-gen/export.py --animations-only [ids]` | only `animations/<id>.animation.json` for the given aliens (no baking, seconds); use after editing `animations()` or `fly_animation()` in `export.py` |
 | `python3 tools/alien-gen/preview.py [ids]` | studio renders and `sheet.png` in `tools/alien-gen/out/` (gitignored) |
-| `python3 tools/alien-gen/animate.py [--gif] [ids]` | wiki previews in `tools/alien-gen/out/anim/`: per alien a turntable, idle, walk and special-clip animated WebP (`--gif` forces GIF), `<id>_poster.png`, per-clip stills, a review `<id>_sheet.png`, and `manifest.json` (about 3.5 minutes for all 14, 6 MB). The poses are the keyframes `export.py` writes, so a changed animation shows up here without extra work. The wiki workflow runs it; `tools/wiki/build.py` reads the output |
+| `python3 tools/alien-gen/animate.py [--gif] [ids]` | wiki previews in `tools/alien-gen/out/anim/`: per alien a turntable, idle, walk and special-clip animated WebP (`--gif` forces GIF), `<id>_poster.png`, per-clip stills, a review `<id>_sheet.png`, and `manifest.json` (a few minutes and several MB for all of them). The poses are the keyframes `export.py` writes, so a changed animation shows up here without extra work. The wiki workflow runs it; `tools/wiki/build.py` reads the output |
 | `python3 tools/alien-gen/gif.py [ids]` | Ben-to-alien transformation clip in `tools/alien-gen/out/` |
 
 Run `gui_base.py` before `export.py` if the dial PNG doesn't exist yet. `export.py` takes about a minute, mostly baking ambient occlusion.
@@ -35,10 +36,10 @@ Run `gui_base.py` before `export.py` if the dial PNG doesn't exist yet. `export.
 ## Conventions
 
 - Units are model pixels (16 = one block). `+Y` is up, and the model faces north (`-Z`). The model's right side is `+X`.
-- Bone names that the generic animations understand: `root`, `body`, `head`, `right_arm`, `left_arm`, `right_leg`, `left_leg`, `right_arm_lower`, `left_arm_lower`, `tail`, `right_wing`, `left_wing`. Quadrupeds use `*_arm` for front legs.
-- Heatblast, Stinkfly and Ghostfreak also get a looping `animation.<id>.fly` (`fly_animation()` in `export.py`). The client plays it instead of idle/walk while the transformed player is flying (`AlienFlight`), and Heatblast leaves a flame trail (`AlienFlightEffects`). Rotation signs follow the Bedrock convention: positive X leans a bone's top forward; the previews' renderer shows the opposite, so negate X when posing a bone by hand. Every channel of a looping clip must span the clip's whole length; use `cycles()` for fast repeats.
-- Cannonbolt also gets a looping `animation.cannonbolt.roll` (`roll_animation()` in `export.py`): his `body` bone is the centre of the shell, so spinning it about X spins the ball while the head, arms and legs tuck in. The client plays it while a transformed player moves faster than 0.6 blocks per tick (`AlienFlight.shouldPlayRoll`); the Cannon Roll power launches at about 1.35. Ditto's clone entity reuses Ditto's alien geo, texture and `idle`/`walk`/`attack` clips.
-- Every alien gets `animation.<id>.idle`, `.walk`, `.transform` and `.attack` (a 0.3 s non-looping swing played while the player's arm swings). The Omnitrix gets `activate` and `deactivate` (the dial pops up and turns).
+- Draw limbs as one bone each (`right_arm`, `left_arm`, `right_leg`, `left_leg`, `right_arm_lower`, `left_arm_lower`, plus `root`, `body`, `head`, `tail`, wings). `joints.py` then adds `pelvis` and cuts in the elbows, knees and ankles at the heights in its `JOINTS` table, so a new alien needs a row there.
+- Clips live in `alien_clips.py`, built with the same tools as the creatures' (`motion.py`). A new two-legged alien needs a row in `STYLE` and, for its power, an entry in `powers()`, `FourArmsActions` and `POWER_CLIPS` in `test_motion.py`. Heatblast, Stinkfly and Ghostfreak also have `fly`.
+- Cannonbolt has a looping `roll`: his `pelvis` is the centre of the shell, so turning it turns the whole ball.
+- `idle`, `walk`, `run`, `jump`, `fly`, `roll` and `transform` move the whole body (`AlienMovementController`, played at the speed the player really moves). `attack`, `attack2` and the powers are laid over them (`AlienActionController`), so they open on their first pose. `AlienPlayerGeoModel` turns the head and points a shooting arm at the crosshair. Run `test_motion.py` after changing any clip.
 - Use `chest_omnitrix(...)` or the `omnitrix_symbol()` decal so every alien shows the Omnitrix.
 
 ## Omnitrix item icons
