@@ -320,6 +320,11 @@ public class FabricGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void cutInAsksForTheAlienOnce(GameTestHelper helper) {
+        GameTestChecks.cutInAsksForTheAlienOnce(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void powerKeyRepeatsAfterRespawn(GameTestHelper helper) {
         GameTestChecks.powerKeyRepeatsAfterRespawn(helper);
     }

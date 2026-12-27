@@ -60,6 +60,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import io.github.realyusufismail.bentenmod.client.omnitrix.TransformCutInView;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.Minecraft;
@@ -99,6 +100,7 @@ public class BenTenModFabricClient implements ClientModInitializer {
             AlienPlayerReplacementRenderer.forgetPlayer(playerId);
             Minecraft client = Minecraft.getInstance();
             if (client.player != null && client.player.getUUID().equals(playerId)) {
+                TransformCutInView.stop();
                 OmnitrixFlash.trigger(timedOut);
             }
         });
@@ -114,7 +116,8 @@ public class BenTenModFabricClient implements ClientModInitializer {
         });
         OmnitrixClientHooks.install(
                 () -> Minecraft.getInstance().setScreen(new OmnitrixDialScreen()),
-                BenTenModFabricClient::requestTransform, () -> requestTransform(null));
+                alien -> TransformCutInView.select(() -> requestTransform(alien)),
+                () -> requestTransform(null));
         OmnitrixClientHooks
             .installGuide(() -> Minecraft.getInstance().setScreen(new OmnitrixGuideScreen()));
         OmnitrixClientHooks.installPortalTravel(PortalTravelEffect::trigger);
@@ -165,6 +168,7 @@ public class BenTenModFabricClient implements ClientModInitializer {
             }
             useWasDown = useDown;
             OmnitrixHud.tick(client);
+            TransformCutInView.tick(client);
             OmnitrixFlash.tick();
             OmnitrixTransformationEffect.tick();
             PortalTravelEffect.tick();
@@ -175,6 +179,7 @@ public class BenTenModFabricClient implements ClientModInitializer {
             OmnitrixTransformationEffect.clear();
             OmnitrixHud.reset();
             PortalTravelEffect.reset();
+            TransformCutInView.stop();
             useWasDown = false;
             POWER_REPEAT.reset();
             SECONDARY_POWER_REPEAT.reset();

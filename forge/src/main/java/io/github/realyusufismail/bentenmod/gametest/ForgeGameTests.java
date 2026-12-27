@@ -334,6 +334,11 @@ public class ForgeGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void cutInAsksForTheAlienOnce(GameTestHelper helper) {
+        GameTestChecks.cutInAsksForTheAlienOnce(helper);
+    }
+
+    @GameTest(template = "empty")
     public static void powerKeyRepeatsAfterRespawn(GameTestHelper helper) {
         GameTestChecks.powerKeyRepeatsAfterRespawn(helper);
     }

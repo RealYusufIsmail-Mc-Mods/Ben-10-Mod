@@ -13,6 +13,13 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 ## Done (newest first)
 
+### 2026-12-27: transformation cut-in (#121), branch `t3/121-transform-cut-in`
+
+- Picking an alien from human form plays 15 ticks of cut-in before the request goes to the server: the watch arm rises, the dial pops up, the other hand slams it, and the flash lands on the slam. A fresh press of sneak or attack skips it. Switching between aliens doesn't play it.
+- `omnitrix/TransformCutIn` is the timeline (no client classes, GameTested); `client/omnitrix/TransformCutInView` draws it. Hooks: Forge `RenderHandEvent` and a custom `ArmPose`; Fabric `ItemInHandRendererMixin` and `HumanoidModelMixin`.
+- Only the transforming player sees it. Others still see the burst and the morph, because the cut-in never reaches the server (the issue asks for client-side).
+- **Checks:** build and GameTests pass (Forge 138, Fabric 132). The poses were tuned in an offline render of the same maths. No in-game look yet.
+
 ### 2026-12-26: realistic motion for Vilgax and every mob (#133), branch `t3/133-animation-realism`
 
 - **Why it looked wrong:** the generator's preview mirrored yaw and roll compared with GeckoLib, so poses came out backwards in game. Walk clips also jumped when the speed changed, feet slid, strikes landed after the damage tick, a `hurt` clip cut attacks off, and nothing looked at its target.

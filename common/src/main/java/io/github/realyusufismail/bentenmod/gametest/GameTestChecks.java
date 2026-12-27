@@ -53,6 +53,7 @@ import io.github.realyusufismail.bentenmod.omnitrix.AlienEyeHeight;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixPowerService;
 import io.github.realyusufismail.bentenmod.core.item.NullVoidProjectorItem;
 import io.github.realyusufismail.bentenmod.omnitrix.PlayerAnimationStateCache;
+import io.github.realyusufismail.bentenmod.omnitrix.TransformCutIn;
 import io.github.realyusufismail.bentenmod.platform.registry.RegistryObject;
 import io.github.realyusufismail.bentenmod.worldgen.ModOrePlacements;
 import io.github.realyusufismail.bentenmod.worldgen.OmnitrixCrashSiteWorldgen;
@@ -1460,6 +1461,39 @@ public final class GameTestChecks {
                 new ResourceLocation(BenTenMod.MOD_ID, "heatblast"), 9000L, 5000L);
         helper.assertTrue(state.isTransforming(5019) && !state.isTransforming(5020),
                 "the transform animation window is not 20 ticks of game time");
+        helper.succeed();
+    }
+
+    public static void cutInAsksForTheAlienOnce(GameTestHelper helper) {
+        int[] requests = {0};
+        var cutIn = new TransformCutIn();
+        helper.assertTrue(cutIn.begin(() -> requests[0]++), "the cut-in did not start");
+        helper.assertFalse(cutIn.begin(() -> requests[0]++), "a second cut-in started on top");
+        for (int i = 0; i < 10; i++) {
+            cutIn.tick(false, false);
+        }
+        helper.assertTrue(cutIn.age() == 0, "the cut-in ran behind the dial screen");
+        for (int i = 1; i < TransformCutIn.SLAM_TICK; i++) {
+            cutIn.tick(true, false);
+        }
+        helper.assertTrue(requests[0] == 0, "the alien was requested before the slam");
+        cutIn.tick(true, false);
+        helper.assertTrue(requests[0] == 1, "the slam did not request the alien");
+        for (int i = 0; i < 20; i++) {
+            cutIn.tick(true, false);
+        }
+        helper.assertTrue(requests[0] == 1, "the alien was requested more than once");
+        helper.assertFalse(cutIn.isActive(), "a refused transformation left the arms up");
+
+        cutIn.begin(() -> requests[0]++);
+        cutIn.tick(true, false);
+        cutIn.tick(true, true);
+        helper.assertTrue(requests[0] == 2 && !cutIn.isActive(),
+                "skipping did not request the alien at once");
+        cutIn.begin(() -> requests[0]++);
+        cutIn.stop();
+        cutIn.tick(true, false);
+        helper.assertTrue(requests[0] == 2, "a cancelled cut-in still requested the alien");
         helper.succeed();
     }
 
