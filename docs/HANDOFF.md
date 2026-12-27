@@ -20,7 +20,9 @@ Read this first when you start, resume, or come back from a context compaction. 
 - `AlienPanelHud` shows the dial key and recharge while human, in full for 5 seconds after joining, respawning or reverting.
 - `omnitrix/DialSections`: ten aliens per section, fixed order (also the icon atlas order). Add new aliens at the end of `ORDER`.
 - Second powers for the other 17 aliens are #164, planned for 2.3.0. The slot, key and HUD line already exist.
-- Checked: build, GameTests Forge 159/159 and Fabric 154/154, hook points in both client jars. **Not reproduced or seen in game**: the Mac was locked. The cause of the lag itself was not found; the server log shows no overload after the death.
+- An Opus review of #162 and #163 found six defects, all fixed: shots aimed at a mob's feet (`rayEntity`), crystal shards drew a glow layer with no glowmask (likely black), item clicks could open the dial, shards lost ally protection after a reload (now `noSave`, protection from the owner), burning and poison ignored PvP rules, and attack clips could freeze after changing server.
+- `CHANGELOG.md` has its 2.2.0 entry (Unreleased). Left before release: the in-game pass on both loaders, merging PR #165, the release PR (version, dates, roadmap), then the user's go to publish.
+- Checked: build, GameTests Forge 160/160 and Fabric 155/155, hook points in both client jars. **Not reproduced or seen in game**: the Mac was locked. The cause of the lag itself was not found; the server log shows no overload after the death.
 
 ### 2026-12-27: alien shooting and animation (#162), merged into `t3/2.2.0-test`
 
