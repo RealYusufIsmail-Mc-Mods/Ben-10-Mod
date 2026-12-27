@@ -224,6 +224,14 @@ public class ModEnLangProvider extends LanguageProvider {
         add("power.bentenmod.ditto_split", "Split");
         add("power.bentenmod.eye_beam", "Eye Beam");
         add("power.bentenmod.thunder_clap", "Thunder Clap");
+        add("power.bentenmod.cosmic_ray", "Cosmic Ray");
+        add("power.bentenmod.howl", "Sonic Howl");
+        add("power.bentenmod.bandage_grab", "Bandage Grab");
+        add("power.bentenmod.lightning_strike", "Lightning Strike");
+        add("message.bentenmod.omnitrix_no_room",
+                "Not enough room for that form. Find open ground.");
+        add("message.bentenmod.omnitrix_no_room_reverted",
+                "No room here for that form, so the watch changed you back.");
         add("message.bentenmod.omnitrix_recharging", "Recharging %s");
         add("message.bentenmod.omnitrix_timeout", "Omnitrix timed out. Recharging.");
         add("message.bentenmod.omnitrix_fail_safe",
@@ -271,6 +279,10 @@ public class ModEnLangProvider extends LanguageProvider {
         add("alien.bentenmod.wildvine", "Wildvine");
         add("alien.bentenmod.ditto", "Ditto");
         add("alien.bentenmod.eyeguy", "Eye Guy");
+        add("alien.bentenmod.waybig", "Way Big");
+        add("alien.bentenmod.blitzwolfer", "Blitzwolfer");
+        add("alien.bentenmod.snareoh", "Snare-oh");
+        add("alien.bentenmod.frankenstrike", "Frankenstrike");
         add("dialogue.bentenmod.vilgax.arrival.1", "The Omnitrix is finally within my reach, %s.");
         add("dialogue.bentenmod.vilgax.arrival.2",
                 "I crossed the stars for that watch, %s. Surrender it.");
@@ -333,6 +345,9 @@ public class ModEnLangProvider extends LanguageProvider {
         add("guide.bentenmod.chapter.more_aliens.title", "More aliens");
         add("guide.bentenmod.chapter.more_aliens.body",
                 "Cannonbolt: Cannon Roll, turtle. Wildvine: Vine Grab, vines or flowering azalea. Ditto: Split, slime. Eye Guy: Eye Beam, spider. Cannonbolt bowls mobs over, Wildvine pulls mobs or swings to blocks, Ditto's clones draw enemies off, and Eye Guy's beam sets targets alight.");
+        add("guide.bentenmod.chapter.giants_and_monsters.title", "Giants and monsters");
+        add("guide.bentenmod.chapter.giants_and_monsters.body",
+                "Way Big: Cosmic Ray, warden. Blitzwolfer: Sonic Howl, fox. Snare-oh: Bandage Grab, husk. Frankenstrike: Lightning Strike, zombie villager or lightning rod. Way Big needs open space to transform and recharges for two minutes.");
         add("guide.bentenmod.chapter.timeout_and_recharge.title", "Timeout and recharge");
         add("guide.bentenmod.chapter.timeout_and_recharge.body",
                 "A normal transformation lasts five minutes. The countdown appears near your hotbar and warns you during the final ten seconds. When time runs out, the watch reverts and recharges for one minute. Reverting early avoids recharge. Master Control removes both limits.");

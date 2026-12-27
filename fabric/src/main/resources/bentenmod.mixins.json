@@ -6,13 +6,18 @@
     "EntityDimensionsMixin",
     "LivingEntityHurtMixin",
     "PlayerHurtMixin",
-    "PlayerEyeHeightMixin"
+    "PlayerEyeHeightMixin",
+    "GiantPacketReachMixin",
+    "GiantBreakReachMixin"
   ],
   "client": [
     "HumanoidModelMixin",
     "ItemInHandRendererMixin",
     "LivingEntityRendererMixin",
-    "PlayerRendererMixin"
+    "PlayerRendererMixin",
+    "GiantCameraMixin",
+    "GiantPickRangeMixin",
+    "GiantEntityPickMixin"
   ],
   "injectors": {
     "defaultRequire": 1

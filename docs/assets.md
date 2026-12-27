@@ -17,9 +17,10 @@ python3 -m pip install -r tools/alien-gen/requirements.txt
 | `python3 tools/alien-gen/gui_base.py` | `textures/gui/omnitrix.png` (dial and selection frame, icon rows empty), `textures/misc/omnitrix_flash.png` |
 | `python3 tools/alien-gen/dial.py` | `textures/gui/omnitrix_wheel.png`: the turning bezel (left half) and hourglass core (right half) of the wheel dial |
 | `python3 tools/alien-gen/export.py` | all `geo/`, `animations/`, alien and Omnitrix textures, and the hologram icon rows in `gui/omnitrix.png` |
+| `python3 tools/alien-gen/export.py <ids>` | only those aliens' `geo/`, animation, textures and dial icon; every other file stays as it is |
 | `python3 tools/alien-gen/export.py --animations-only [ids]` | only `animations/<id>.animation.json` for the given aliens (no baking, seconds); use after editing `animations()` or `fly_animation()` in `export.py` |
 | `python3 tools/alien-gen/preview.py [ids]` | studio renders and `sheet.png` in `tools/alien-gen/out/` (gitignored) |
-| `python3 tools/alien-gen/animate.py [--gif] [ids]` | wiki previews in `tools/alien-gen/out/anim/`: per alien a turntable, idle, walk and special-clip animated WebP (`--gif` forces GIF), `<id>_poster.png`, per-clip stills, a review `<id>_sheet.png`, and `manifest.json` (about 3.5 minutes for all 14, 6 MB). The poses are the keyframes `export.py` writes, so a changed animation shows up here without extra work. The wiki workflow runs it; `tools/wiki/build.py` reads the output |
+| `python3 tools/alien-gen/animate.py [--gif] [ids]` | wiki previews in `tools/alien-gen/out/anim/`: per alien a turntable, idle, walk and special-clip animated WebP (`--gif` forces GIF), `<id>_poster.png`, per-clip stills, a review `<id>_sheet.png`, and `manifest.json` (a few minutes and several MB for all of them). The poses are the keyframes `export.py` writes, so a changed animation shows up here without extra work. The wiki workflow runs it; `tools/wiki/build.py` reads the output |
 | `python3 tools/alien-gen/gif.py [ids]` | Ben-to-alien transformation clip in `tools/alien-gen/out/` |
 
 Run `gui_base.py` before `export.py` if the dial PNG doesn't exist yet. `export.py` takes about a minute, mostly baking ambient occlusion.

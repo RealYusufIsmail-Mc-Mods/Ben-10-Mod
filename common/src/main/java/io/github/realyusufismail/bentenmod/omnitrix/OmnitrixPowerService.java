@@ -18,7 +18,15 @@ package io.github.realyusufismail.bentenmod.omnitrix;
 import io.github.realyusufismail.bentenmod.advancement.OmnitrixTriggers;
 import io.github.realyusufismail.bentenmod.alien.AlienDefinition;
 import io.github.realyusufismail.bentenmod.alien.power.AlienPower;
+import io.github.realyusufismail.bentenmod.alien.power.PowerType;
 import io.github.realyusufismail.bentenmod.alien.power.PowerTypes;
+import io.github.realyusufismail.bentenmod.platform.Services;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.monster.Enemy;
+import org.joml.Vector3f;
+import java.util.Comparator;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
 import io.github.realyusufismail.bentenmod.entity.DittoCloneEntity;
 import io.github.realyusufismail.bentenmod.entity.PrisonWardenEntity;
@@ -67,6 +75,20 @@ public final class OmnitrixPowerService {
     private static final Map<UUID, Long> ROLL_UNTIL = new HashMap<>();
     private static final Map<UUID, Vec3> ROLL_DIRECTION = new HashMap<>();
     private static final Map<UUID, Set<Integer>> ROLL_HIT = new HashMap<>();
+    private static final Map<UUID, Long> COSMIC_FIRES_AT = new HashMap<>();
+
+    /** Alien clips started by a power; they share the Four Arms action packet. */
+    public static final int ACTION_COSMIC_CHARGE = 10;
+    public static final int ACTION_HOWL = 11;
+    public static final int ACTION_BANDAGE_GRAB = 12;
+    public static final int ACTION_LIGHTNING_STRIKE = 13;
+    /** Way Big's arms stay crossed for a second before the ray leaves. */
+    public static final int COSMIC_CHARGE_TICKS = 20;
+    public static final double COSMIC_RAY_RANGE = 48.0;
+    public static final double HOWL_RANGE = 12.0;
+    public static final double BANDAGE_RANGE = 16.0;
+    public static final double LIGHTNING_RANGE = 20.0;
+    private static final double LIGHTNING_CHAIN_RANGE = 5.0;
 
     /** Cannonbolt's roll lasts 1.5 seconds. */
     public static final int ROLL_TICKS = 30;
@@ -160,6 +182,11 @@ public final class OmnitrixPowerService {
             endRoll(player);
         }
 
+        Long firesAt = COSMIC_FIRES_AT.get(playerId);
+        if (firesAt != null) {
+            chargeStep(player, now, firesAt);
+        }
+
         Long cooldownUntil = COOLDOWNS.get(playerId);
         if (cooldownUntil != null && now >= cooldownUntil) {
             COOLDOWNS.remove(playerId);
@@ -180,13 +207,23 @@ public final class OmnitrixPowerService {
         ROLL_UNTIL.remove(playerId);
         ROLL_DIRECTION.remove(playerId);
         ROLL_HIT.remove(playerId);
+        COSMIC_FIRES_AT.remove(playerId);
     }
 
-    /** Ends a roll early (revert, timeout, fail-safe, death, respawn). Safe when not rolling. */
-    public static void cancelRoll(ServerPlayer player) {
+    /**
+     * Ends a roll or a charging ray early (revert, timeout, fail-safe, death, respawn). Safe when
+     * neither is running.
+     */
+    public static void cancelOngoing(ServerPlayer player) {
+        COSMIC_FIRES_AT.remove(player.getUUID());
         if (ROLL_UNTIL.containsKey(player.getUUID())) {
             endRoll(player);
         }
+    }
+
+    /** Whether Way Big is charging the ray. */
+    public static boolean isChargingCosmicRay(ServerPlayer player) {
+        return COSMIC_FIRES_AT.containsKey(player.getUUID());
     }
 
     /** Whether the player is part-way through a Cannonbolt roll. */
@@ -226,6 +263,14 @@ public final class OmnitrixPowerService {
             eyeBeam(player, level);
         } else if (power.type().equals(PowerTypes.THUNDER_CLAP.id())) {
             FourArmsMoves.thunderClap(player, level);
+        } else if (power.type().equals(PowerTypes.COSMIC_RAY.id())) {
+            cosmicCharge(player, level, now);
+        } else if (power.type().equals(PowerTypes.HOWL.id())) {
+            howl(player, level);
+        } else if (power.type().equals(PowerTypes.BANDAGE_GRAB.id())) {
+            return bandageGrab(player, level);
+        } else if (power.type().equals(PowerTypes.LIGHTNING_STRIKE.id())) {
+            return lightningStrike(player, level);
         } else {
             return false;
         }
@@ -560,6 +605,199 @@ public final class OmnitrixPowerService {
         }
         level.sendParticles(ParticleTypes.FLAME, impact.x, impact.y, impact.z, 6, 0.1, 0.1, 0.1,
                 0.02);
+    }
+
+    private static boolean hasPower(ServerPlayer player, PowerType type) {
+        return OmnitrixService.activeDefinition(player)
+            .flatMap(AlienDefinition::power)
+            .filter(power -> power.type().equals(type.id()))
+            .isPresent();
+    }
+
+    private static void action(ServerPlayer player, int action) {
+        Services.PLATFORM.sendFourArmsAction(player, action);
+    }
+
+    private static boolean sees(ServerPlayer player, Vec3 from, LivingEntity target) {
+        return player.level()
+            .clip(new ClipContext(from, target.getBoundingBox().getCenter(),
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player))
+            .getType() == HitResult.Type.MISS;
+    }
+
+    private static void cosmicCharge(ServerPlayer player, ServerLevel level, long now) {
+        COSMIC_FIRES_AT.put(player.getUUID(), now + COSMIC_CHARGE_TICKS);
+        action(player, ACTION_COSMIC_CHARGE);
+        level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 2.0F, 1.6F);
+    }
+
+    /** Gathers light at the crossed arms, then fires along wherever the player now looks. */
+    private static void chargeStep(ServerPlayer player, long now, long firesAt) {
+        if (!player.isAlive() || player.isSpectator() || !hasPower(player, PowerTypes.COSMIC_RAY)) {
+            COSMIC_FIRES_AT.remove(player.getUUID());
+            return;
+        }
+        if (now >= firesAt) {
+            COSMIC_FIRES_AT.remove(player.getUUID());
+            fireCosmicRay(player, player.serverLevel());
+            return;
+        }
+        Vec3 arms = cosmicRayOrigin(player);
+        player.serverLevel()
+            .sendParticles(ParticleTypes.END_ROD, arms.x, arms.y, arms.z, 8, 0.5, 0.35, 0.5, 0.04);
+    }
+
+    private static Vec3 cosmicRayOrigin(ServerPlayer player) {
+        Vec3 look = player.getLookAngle();
+        return player.position()
+            .add(0, player.getBbHeight() * 0.72, 0)
+            .add(look.x * 2.0, 0, look.z * 2.0);
+    }
+
+    private static void fireCosmicRay(ServerPlayer player, ServerLevel level) {
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getLookAngle();
+        Vec3 end = eye.add(look.scale(COSMIC_RAY_RANGE));
+        BlockHitResult block = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE, player));
+        Vec3 limit = block.getType() == HitResult.Type.MISS ? end : block.getLocation();
+        EntityHitResult hit = rayEntity(player, level, eye, limit);
+        Vec3 impact = hit != null ? hit.getLocation() : limit;
+        Entity direct = hit == null ? null : hit.getEntity();
+        if (direct instanceof LivingEntity target) {
+            target.hurt(player.damageSources().playerAttack(player), 20.0F);
+        }
+        // the splash is measured from just short of the surface, so it can't reach through it
+        Vec3 burst = impact.subtract(look.scale(0.1));
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class,
+                new AABB(burst, burst).inflate(3.0),
+                entity -> entity != direct && entity.isAlive() && !protects(player, entity))) {
+            if (sees(player, burst, target)) {
+                target.hurt(player.damageSources().playerAttack(player), 8.0F);
+            }
+        }
+        Vec3 from = cosmicRayOrigin(player);
+        Vec3 beam = impact.subtract(from);
+        double length = beam.length();
+        for (double d = 0; d <= length; d += 0.7) {
+            Vec3 at = from.add(beam.scale(d / Math.max(length, 1.0e-3)));
+            // long-distance particles, or the far end of the ray would not be sent
+            for (ServerPlayer viewer : level.players()) {
+                level.sendParticles(viewer, ParticleTypes.END_ROD, true, at.x, at.y, at.z, 2, 0.12,
+                        0.12, 0.12, 0.0);
+            }
+        }
+        level.sendParticles(ParticleTypes.EXPLOSION, impact.x, impact.y, impact.z, 3, 0.8, 0.8, 0.8,
+                0.0);
+        level.playSound(null, impact.x, impact.y, impact.z, SoundEvents.GENERIC_EXPLODE,
+                SoundSource.PLAYERS, 1.5F, 1.4F);
+    }
+
+    /** Blitzwolfer: a sonic cone that damages, throws back and slows. */
+    private static void howl(ServerPlayer player, ServerLevel level) {
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getLookAngle();
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class,
+                player.getBoundingBox().inflate(HOWL_RANGE),
+                entity -> entity.isAlive() && !protects(player, entity))) {
+            Vec3 toward = target.getBoundingBox().getCenter().subtract(eye);
+            if (toward.length() > HOWL_RANGE || toward.normalize().dot(look) < 0.8
+                    || !sees(player, eye, target)) {
+                continue;
+            }
+            if (target.hurt(player.damageSources().playerAttack(player), 6.0F)) {
+                target.knockback(2.0, -toward.x, -toward.z);
+                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 2),
+                        player);
+                target.hurtMarked = true;
+            }
+        }
+        for (double d = 2.0; d <= HOWL_RANGE; d += 2.5) {
+            Vec3 at = eye.add(look.scale(d));
+            level.sendParticles(ParticleTypes.SONIC_BOOM, at.x, at.y, at.z, 1, 0, 0, 0, 0);
+        }
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.WOLF_HOWL,
+                SoundSource.PLAYERS, 2.0F, 0.9F);
+        action(player, ACTION_HOWL);
+    }
+
+    /** Snare-oh: bandages pull a mob in and bind it. The player is never pulled. */
+    private static boolean bandageGrab(ServerPlayer player, ServerLevel level) {
+        Vec3 eye = player.getEyePosition();
+        Vec3 end = eye.add(player.getLookAngle().scale(BANDAGE_RANGE));
+        BlockHitResult block = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE, player));
+        Vec3 limit = block.getType() == HitResult.Type.MISS ? end : block.getLocation();
+        EntityHitResult hit = rayEntity(player, level, eye, limit);
+        if (hit == null || !(hit.getEntity() instanceof LivingEntity target)
+                || !canPull(player, target)
+                || !target.hurt(player.damageSources().playerAttack(player), 4.0F)) {
+            return false; // nothing caught: no cooldown
+        }
+        Vec3 toPlayer = player.position().subtract(target.position());
+        double distance = toPlayer.length();
+        double speed = Math.min(2.0, Math.max(0, distance - 1.5) * 0.16);
+        Vec3 pull = distance < 1.0e-3 ? Vec3.ZERO : toPlayer.normalize().scale(speed);
+        target.setDeltaMovement(pull.x, pull.y + 0.3, pull.z);
+        target.hurtMarked = true;
+        target.fallDistance = 0;
+        target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 6), player);
+        particleLine(level, eye.add(0, -0.4, 0), hit.getLocation(),
+                new DustParticleOptions(new Vector3f(0.85F, 0.78F, 0.6F), 1.2F));
+        level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.ARMOR_EQUIP_LEATHER, SoundSource.PLAYERS, 1.5F, 0.7F);
+        action(player, ACTION_BANDAGE_GRAB);
+        return true;
+    }
+
+    /** Frankenstrike: a bolt that jumps on to hostile mobs near the one it hits, weakening. */
+    private static boolean lightningStrike(ServerPlayer player, ServerLevel level) {
+        Vec3 eye = player.getEyePosition();
+        Vec3 end = eye.add(player.getLookAngle().scale(LIGHTNING_RANGE));
+        BlockHitResult block = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE, player));
+        Vec3 limit = block.getType() == HitResult.Type.MISS ? end : block.getLocation();
+        EntityHitResult hit = rayEntity(player, level, eye, limit);
+        if (hit == null || !(hit.getEntity() instanceof LivingEntity first)
+                || !first.hurt(player.damageSources().playerAttack(player), 8.0F)) {
+            return false;
+        }
+        spark(level, eye.add(0, -0.3, 0), first.getBoundingBox().getCenter());
+        Set<LivingEntity> struck = new HashSet<>();
+        struck.add(first);
+        LivingEntity from = first;
+        for (float damage : new float[] {6.0F, 4.0F, 3.0F}) {
+            LivingEntity source = from;
+            Vec3 centre = source.getBoundingBox().getCenter();
+            LivingEntity next = level
+                .getEntitiesOfClass(LivingEntity.class,
+                        source.getBoundingBox().inflate(LIGHTNING_CHAIN_RANGE),
+                        entity -> entity instanceof Enemy && entity.isAlive()
+                                && !struck.contains(entity) && !protects(player, entity)
+                                && entity.distanceTo(source) <= LIGHTNING_CHAIN_RANGE
+                                && sees(player, centre, entity))
+                .stream()
+                .min(Comparator.comparingDouble(entity -> entity.distanceToSqr(source)))
+                .orElse(null);
+            if (next == null) {
+                break;
+            }
+            struck.add(next);
+            if (next.hurt(player.damageSources().playerAttack(player), damage)) {
+                spark(level, centre, next.getBoundingBox().getCenter());
+            }
+            from = next;
+        }
+        level.playSound(null, first.getX(), first.getY(), first.getZ(),
+                SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, 0.8F, 1.3F);
+        action(player, ACTION_LIGHTNING_STRIKE);
+        return true;
+    }
+
+    private static void spark(ServerLevel level, Vec3 from, Vec3 to) {
+        particleLine(level, from, to, ParticleTypes.ELECTRIC_SPARK);
+        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, to.x, to.y, to.z, 12, 0.3, 0.4, 0.3, 0.1);
     }
 
     /** The nearest living, targetable entity on the segment, or null. */

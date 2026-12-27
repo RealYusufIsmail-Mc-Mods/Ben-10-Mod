@@ -19,6 +19,7 @@ import io.github.realyusufismail.bentenmod.ability.AbilityTicker;
 import io.github.realyusufismail.bentenmod.data.DataGenerators;
 import io.github.realyusufismail.bentenmod.omnitrix.FourArmsMoves;
 import io.github.realyusufismail.bentenmod.omnitrix.BountyHunt;
+import io.github.realyusufismail.bentenmod.omnitrix.GiantForm;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixService;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixInteractions;
 import io.github.realyusufismail.bentenmod.omnitrix.AlienEyeHeight;
@@ -35,6 +36,11 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.level.levelgen.Heightmap;
+import java.util.UUID;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraftforge.common.ForgeMod;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.event.entity.EntityEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
@@ -53,6 +59,11 @@ import software.bernie.geckolib.GeckoLib;
 /** Forge entry point. Game content lives in common code; this wires it to Forge's events. */
 @Mod(BenTenMod.MOD_ID)
 public class BenTenModForge {
+    private static final UUID BLOCK_REACH_ID =
+            UUID.fromString("6f0f3a52-5b3b-4c6a-9a53-1b7f6a1a2e10");
+    private static final UUID ENTITY_REACH_ID =
+            UUID.fromString("6f0f3a52-5b3b-4c6a-9a53-1b7f6a1a2e11");
+
 
     @SuppressWarnings("removal")
     public BenTenModForge() {
@@ -96,9 +107,31 @@ public class BenTenModForge {
             OmnitrixService.tickHunterSpawn(player);
             BountyHunt.tick(player);
             AbilityTicker.tick(player);
+            updateGiantReach(player);
             if (transformedStateChanged) {
                 OmnitrixNetwork.syncTrackers(player);
             }
+        }
+    }
+
+    /** A giant's eyes are too high for ordinary reach to get to the ground. */
+    private static void updateGiantReach(ServerPlayer player) {
+        double bonus = GiantForm.reachBonus(player);
+        setReachBonus(player, ForgeMod.BLOCK_REACH.get(), BLOCK_REACH_ID, bonus);
+        setReachBonus(player, ForgeMod.ENTITY_REACH.get(), ENTITY_REACH_ID, bonus);
+    }
+
+    private static void setReachBonus(ServerPlayer player, Attribute attribute, UUID id,
+            double bonus) {
+        AttributeInstance instance = player.getAttribute(attribute);
+        if (instance == null || (instance.getModifier(id) != null) == (bonus > 0)) {
+            return;
+        }
+        if (bonus > 0) {
+            instance.addTransientModifier(new AttributeModifier(id, "Giant form reach", bonus,
+                    AttributeModifier.Operation.ADDITION));
+        } else {
+            instance.removeModifier(id);
         }
     }
 
@@ -140,6 +173,7 @@ public class BenTenModForge {
 
     private void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            OmnitrixService.onDimensionChange(player);
             OmnitrixNetwork.syncTrackers(player);
         }
     }

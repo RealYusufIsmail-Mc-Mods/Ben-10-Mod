@@ -1,0 +1,50 @@
+{
+  "width": 1.2,
+  "height": 2.7,
+  "unlocked_by_default": false,
+  "duration_ticks": 6000,
+  "power": {
+    "type": "bentenmod:lightning_strike",
+    "cooldown_ticks": 40
+  },
+  "dna_sources": {
+    "entities": [
+      "minecraft:zombie_villager"
+    ],
+    "blocks": [
+      "minecraft:lightning_rod"
+    ]
+  },
+  "abilities": [
+    {
+      "type": "bentenmod:attribute",
+      "attribute": "minecraft:generic.attack_damage",
+      "operation": "addition",
+      "amount": 7
+    },
+    {
+      "type": "bentenmod:attribute",
+      "attribute": "minecraft:generic.max_health",
+      "operation": "addition",
+      "amount": 10
+    },
+    {
+      "type": "bentenmod:attribute",
+      "attribute": "minecraft:generic.knockback_resistance",
+      "operation": "addition",
+      "amount": 0.5
+    },
+    {
+      "type": "bentenmod:attribute",
+      "attribute": "minecraft:generic.armor",
+      "operation": "addition",
+      "amount": 4
+    },
+    {
+      "type": "bentenmod:attribute",
+      "attribute": "minecraft:generic.movement_speed",
+      "operation": "multiply_base",
+      "amount": -0.05
+    }
+  ]
+}

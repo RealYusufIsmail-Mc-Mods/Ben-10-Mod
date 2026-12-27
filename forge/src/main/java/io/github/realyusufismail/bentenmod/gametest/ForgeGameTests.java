@@ -811,6 +811,56 @@ public class ForgeGameTests {
                 advancementPlayer(helper, "storyAdvancementsFromWorldHooks"), true);
     }
 
+    @GameTest(template = "empty")
+    public static void batch2DnaSourcesUnlock(GameTestHelper helper) {
+        GameTestChecks.batch2DnaSourcesUnlock(helper, player(helper, "batch2DnaSources"));
+    }
+
+    @GameTest(template = "empty")
+    public static void cosmicRayChargesThenHits(GameTestHelper helper) {
+        GameTestChecks.cosmicRayChargesThenHits(helper, player(helper, "cosmicRayCharges"));
+    }
+
+    @GameTest(template = "empty")
+    public static void cosmicRayCancelledByRevert(GameTestHelper helper) {
+        GameTestChecks.cosmicRayCancelledByRevert(helper, player(helper, "cosmicRayCancell"));
+    }
+
+    @GameTest(template = "empty")
+    public static void howlHitsOnlyInFront(GameTestHelper helper) {
+        GameTestChecks.howlHitsOnlyInFront(helper, player(helper, "howlHitsOnlyInFr"));
+    }
+
+    @GameTest(template = "empty")
+    public static void bandageGrabPullsAndBinds(GameTestHelper helper) {
+        GameTestChecks.bandageGrabPullsAndBinds(helper, player(helper, "bandageGrabPulls"));
+    }
+
+    @GameTest(template = "empty")
+    public static void lightningStrikeChains(GameTestHelper helper) {
+        GameTestChecks.lightningStrikeChains(helper, player(helper, "lightningStrikeC"));
+    }
+
+    @GameTest(template = "empty")
+    public static void wayBigRefusedWithoutRoom(GameTestHelper helper) {
+        GameTestChecks.wayBigRefusedWithoutRoom(helper, player(helper, "wayBigRefusedWit"));
+    }
+
+    @GameTest(template = "empty")
+    public static void wayBigShiftsAwayFromWall(GameTestHelper helper) {
+        GameTestChecks.wayBigShiftsAwayFromWall(helper, player(helper, "wayBigShiftsAway"));
+    }
+
+    @GameTest(template = "empty")
+    public static void wayBigRevertsWhenRoomIsLost(GameTestHelper helper) {
+        GameTestChecks.wayBigRevertsWhenRoomIsLost(helper, player(helper, "wayBigRevertsWhe"));
+    }
+
+    @GameTest(template = "empty")
+    public static void wayBigSizeAndStepRestored(GameTestHelper helper) {
+        GameTestChecks.wayBigSizeAndStepRestored(helper, player(helper, "wayBigSizeAndSte"));
+    }
+
     /**
      * Forge's PlayerAdvancements refuses to grant anything to a FakePlayer, so the advancement
      * tests use a plain ServerPlayer with a connection that drops every packet.

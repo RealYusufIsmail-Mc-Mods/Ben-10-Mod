@@ -778,6 +778,56 @@ public class FabricGameTests implements FabricGameTest {
                 advancementPlayer(helper, "storyAdvancementsFromWorldHooks"), false);
     }
 
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void batch2DnaSourcesUnlock(GameTestHelper helper) {
+        GameTestChecks.batch2DnaSourcesUnlock(helper, player(helper, "batch2DnaSources"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void cosmicRayChargesThenHits(GameTestHelper helper) {
+        GameTestChecks.cosmicRayChargesThenHits(helper, player(helper, "cosmicRayCharges"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void cosmicRayCancelledByRevert(GameTestHelper helper) {
+        GameTestChecks.cosmicRayCancelledByRevert(helper, player(helper, "cosmicRayCancell"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void howlHitsOnlyInFront(GameTestHelper helper) {
+        GameTestChecks.howlHitsOnlyInFront(helper, player(helper, "howlHitsOnlyInFr"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void bandageGrabPullsAndBinds(GameTestHelper helper) {
+        GameTestChecks.bandageGrabPullsAndBinds(helper, player(helper, "bandageGrabPulls"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void lightningStrikeChains(GameTestHelper helper) {
+        GameTestChecks.lightningStrikeChains(helper, player(helper, "lightningStrikeC"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void wayBigRefusedWithoutRoom(GameTestHelper helper) {
+        GameTestChecks.wayBigRefusedWithoutRoom(helper, player(helper, "wayBigRefusedWit"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void wayBigShiftsAwayFromWall(GameTestHelper helper) {
+        GameTestChecks.wayBigShiftsAwayFromWall(helper, player(helper, "wayBigShiftsAway"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void wayBigRevertsWhenRoomIsLost(GameTestHelper helper) {
+        GameTestChecks.wayBigRevertsWhenRoomIsLost(helper, player(helper, "wayBigRevertsWhe"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void wayBigSizeAndStepRestored(GameTestHelper helper) {
+        GameTestChecks.wayBigSizeAndStepRestored(helper, player(helper, "wayBigSizeAndSte"));
+    }
+
     /**
      * Like Forge, Fabric's fake players don't earn advancements, so the advancement tests use a
      * plain ServerPlayer with a connection that drops every packet.

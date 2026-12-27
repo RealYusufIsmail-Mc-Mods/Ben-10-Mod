@@ -173,6 +173,33 @@ def fourarms_animations(m):
             for k, v in clips.items()}
 
 
+def power_animations(m):
+    """One-shot clips the server starts when a power is used (see OmnitrixPowerService)."""
+    def still(length, poses, rise, fall):
+        # ease into a pose, hold it, ease back out
+        return {"animation_length": length, "bones": {
+            bone: {"rotation": kf((0, (0, 0, 0)), (rise, rot), (fall, rot), (length, (0, 0, 0)))}
+            for bone, rot in poses.items()}}
+
+    if m.name == "waybig":
+        # arms crossed for the cosmic ray; the beam leaves at 1.0 s. No elbows, so the straight
+        # arms cross one above the other.
+        clip = ("charge", still(1.5, {"right_arm": (-94, -48, 0), "left_arm": (-70, 48, 0),
+                                      "body": (4, 0, 0), "head": (6, 0, 0)}, 0.3, 1.2))
+    elif m.name == "blitzwolfer":
+        clip = ("howl", still(1.0, {"head": (-28, 0, 0), "body": (-8, 0, 0), "right_arm": (32, 0, 22),
+                                    "left_arm": (32, 0, -22)}, 0.15, 0.7))
+    elif m.name == "snareoh":
+        clip = ("grab", still(0.7, {"right_arm": (-92, -6, 0), "left_arm": (-92, 6, 0),
+                                    "body": (8, 0, 0)}, 0.12, 0.45))
+    elif m.name == "frankenstrike":
+        clip = ("strike", still(0.8, {"right_arm": (-155, 0, 12), "left_arm": (-155, 0, -12),
+                                      "body": (-8, 0, 0), "head": (-10, 0, 0)}, 0.12, 0.5))
+    else:
+        return {}
+    return {f"animation.{m.name}.{clip[0]}": clip[1]}
+
+
 def animations(m):
     b = set(m.bones)
     quad = m.name in ("wildmutt", "stinkfly")
@@ -227,11 +254,21 @@ def animations(m):
         attack["head"] = {"rotation": kf((0, (0, 0, 0)), (0.1, (15, 0, 0)), (0.3, (0, 0, 0)))}
 
     n = m.name
+    # a giant takes slow, long strides
+    walk_length = 0.8
+    if n == "waybig":
+        walk_length = 1.6
+        walk = {bone: {"rotation": loop(walk_length, 24, axis=0, phase=ph)} for bone, ph in
+                (("right_arm", 0.0), ("left_arm", 0.5), ("right_leg", 0.5), ("left_leg", 0.0))}
+        walk["body"] = {"position": loop(walk_length, 1.2, axis=1)}
+        # keep the sway small: at this arm length a few degrees is several pixels
+        idle["right_arm"] = {"rotation": loop(4.8, 1.2, axis=2)}
+        idle["left_arm"] = {"rotation": loop(4.8, 1.2, axis=2, phase=0.5)}
     out = {
         "format_version": "1.8.0",
         "animations": {
             f"animation.{n}.idle": {"loop": True, "animation_length": 4.8, "bones": idle},
-            f"animation.{n}.walk": {"loop": True, "animation_length": 0.8, "bones": walk},
+            f"animation.{n}.walk": {"loop": True, "animation_length": walk_length, "bones": walk},
             f"animation.{n}.transform": {"animation_length": 1.0, "bones": transform},
             f"animation.{n}.attack": {"animation_length": 0.3, "bones": attack},
         },
@@ -246,6 +283,7 @@ def animations(m):
     if roll:
         out["animations"][f"animation.{n}.roll"] = {"loop": True, "animation_length": roll[0], "bones": roll[1]}
     out["animations"].update(fourarms_animations(m))
+    out["animations"].update(power_animations(m))
     return out
 
 
@@ -299,6 +337,36 @@ def portrait(m):
     return im.resize((32, 32), Image.LANCZOS)
 
 
+def paste_icons(models):
+    """Put the portraits of the given aliens ({index: model}) into their cells of the dial atlas."""
+    gui_path = ASSETS / "textures" / "gui" / "omnitrix.png"
+    gui = Image.open(gui_path).convert("RGBA")
+    for i, m in models.items():
+        cell = ((i % 8) * 32, 128 + (i // 8) * 32)
+        gui.paste(Image.new("RGBA", (32, 32)), cell)
+        gui.alpha_composite(portrait(m), cell)
+    gui.save(gui_path)
+    gui.resize((512, 512), Image.NEAREST).save(PREVIEW / "omnitrix_gui.png")
+
+
+def export_only(ids):
+    """Bake and write just these aliens, leaving every other asset as it is."""
+    PREVIEW.mkdir(exist_ok=True)
+    unknown = [i for i in ids if i not in aliens.ALIENS]
+    if unknown:
+        raise SystemExit("unknown alien id: " + ", ".join(unknown))
+    models = {}
+    for index, (name, fn) in enumerate(aliens.ALIENS.items()):
+        if name not in ids:
+            continue
+        m = fn()
+        m.bake()
+        g = write(m, ASSETS / "geo" / "alien", ASSETS / "textures" / "entity" / "alien", animations(m))
+        models[index] = m
+        print(f"{name:12s} {len(m.cubes):3d} cubes  {m.tex_w}x{m.tex_h}  glow={g}")
+    paste_icons(models)
+
+
 def main():
     PREVIEW.mkdir(exist_ok=True)
     models = {}
@@ -338,5 +406,7 @@ def animations_only(ids):
 if __name__ == "__main__":
     if "--animations-only" in sys.argv:
         animations_only([a for a in sys.argv[1:] if not a.startswith("--") and "/" not in a])
+    elif [a for a in sys.argv[1:] if not a.startswith("--") and "/" not in a]:
+        export_only([a for a in sys.argv[1:] if not a.startswith("--") and "/" not in a])
     else:
         main()

@@ -42,6 +42,10 @@ SPECIAL = {
     "cannonbolt": ("Roll", ["roll"], 2.5, 2),
     "fourarms": ("Combo", ["punch_upper_right", "punch_lower_left", "punch_upper_left",
                            "punch_lower_right", "haymaker", "clap"], 1.4, 1),
+    "waybig": ("Cosmic Ray", ["charge"], 1.0, 1),
+    "blitzwolfer": ("Howl", ["howl"], 1.4, 1),
+    "snareoh": ("Grab", ["grab"], 1.6, 2),
+    "frankenstrike": ("Strike", ["strike"], 1.6, 2),
 }
 
 
@@ -104,8 +108,9 @@ def timelines(m, anims):
     idle, walk = clip("idle"), clip("walk")
     # 4.8 s idle at 12.5 fps = 60 frames; every channel period (0.2, 1.6, 2.4, 4.8 s) divides it
     out["idle"] = ("Idle", [sample(idle, i * frame_s, True) for i in range(60)])
-    # a walk cycle is 0.8 s (10 frames); show 3 so the loop runs about 2.4 s
-    out["walk"] = ("Walk", [sample(walk, (i % 10) * frame_s, True) for i in range(30)])
+    # a walk cycle is usually 0.8 s (10 frames); show 3 so the loop runs about 2.4 s
+    cycle = round(walk["animation_length"] / frame_s)
+    out["walk"] = ("Walk", [sample(walk, (i % cycle) * frame_s, True) for i in range(cycle * 3)])
 
     if n in SPECIAL:
         label, names, stretch, loops = SPECIAL[n]

@@ -127,6 +127,19 @@ public final class AlienPlayerAnimatable implements GeoAnimatable {
             state.setAndContinue(RawAnimation.begin().thenPlay("animation.fourarms." + clip));
             return PlayState.CONTINUE;
         }));
+        controllers.add(new AnimationController<>(this, "alien_power", state -> {
+            PlayerAnimationStateCache.State playerState = currentState();
+            String clip = player == null ? null
+                    : FourArmsActions.powerClip(player.getId(), player.level().getGameTime());
+            if (playerState == null || clip == null
+                    || playerState.isTransforming(player.level().getGameTime())
+                    || !clip.startsWith(playerState.alienId().getPath() + ".")) {
+                state.getController().forceAnimationReset();
+                return PlayState.STOP;
+            }
+            state.setAndContinue(RawAnimation.begin().thenPlay("animation." + clip));
+            return PlayState.CONTINUE;
+        }));
     }
 
     private static boolean isFourArms(PlayerAnimationStateCache.State playerState) {
