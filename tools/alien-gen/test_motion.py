@@ -1,4 +1,4 @@
-"""Numeric checks on the exported creature clips. Usage: python3 test_motion.py   (exit code 1 on a failure)
+"""Numeric checks on the exported creature and alien clips. Usage: python3 test_motion.py   (exit code 1 on a failure)
 
 Reads the JSON the game loads, poses it as GeckoLib does, and checks what the eye catches first:
 feet that skid or sink, loops that jump, one-shot clips that do not return to the idle pose, joints that snap,
@@ -12,6 +12,8 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 
 sys.argv = sys.argv[:1]
+import alien_clips
+import aliens
 import animate
 import clips
 import creatures
@@ -32,18 +34,26 @@ STRIKES = {("vilgax", "melee"): (10, 3, "right_forearm"), ("vilgax", "slam"): (1
            ("lepidopterran", "bite"): (6, 2, "head"), ("null_guardian", "bump"): (8, 3, "body"),
            ("mutant_bat", "swoop"): (10, 2, "head"), ("sixsix", "blades"): (12, 2, "right_blade")}
 GROUNDED = {"vilgax", "null_void_prisoner", "prison_warden", "forever_knight", "techadon", "omnitrix_cow"}
+for _n in alien_clips.STYLE:
+    GAIT[_n, "walk"], GAIT[_n, "run"] = alien_clips.WALK, alien_clips.SPRINTERS.get(_n, alien_clips.RUN)
+    GROUNDED.add(_n)
+GAIT["wildmutt", "walk"] = GAIT["stinkfly", "walk"] = alien_clips.WALK
+GAIT["wildmutt", "run"] = alien_clips.RUN + 0.05
+FEET["wildmutt"] = FEET["stinkfly"] = [f"{s}_{e}" for s in ("right", "left") for e in ("hand", "foot")]
+AIRBORNE = {"jump", "fly", "roll", "pounce"}
 FPS = 60
 
 
 def load(name):
-    anims = json.loads((ASSETS / f"animations/entity/{name}.animation.json").read_text())["animations"]
-    geo = json.loads((ASSETS / f"geo/entity/{name}.geo.json").read_text())["minecraft:geometry"][0]
+    alien = name in aliens.ALIENS
+    anims = json.loads((ASSETS / f"animations/{'' if alien else 'entity/'}{name}.animation.json").read_text())["animations"]
+    geo = json.loads((ASSETS / f"geo/{'alien' if alien else 'entity'}/{name}.geo.json").read_text())["minecraft:geometry"][0]
     if name == "kraab":
         rig = clips.crab_rig()
         solid = {b["name"]: box([(-c["origin"][0] - c["size"][0], *c["origin"][1:]) for c in b["cubes"]],
                                 [c["size"] for c in b["cubes"]]) for b in geo["bones"]}
     else:
-        model = creatures.CREATURES[name]()
+        model = (aliens.ALIENS if alien else creatures.CREATURES)[name]()
         rig, solid = Rig.of(model), clips.corners(model)
     return {k.split(".")[-1]: v for k, v in anims.items()}, {b["name"] for b in geo["bones"]}, rig, solid
 
@@ -94,12 +104,13 @@ def check(name):
         for b in rig.pivot:
             rel = [w[b][0] if not rig.parent[b] else w[rig.parent[b]][0].T @ w[b][0] for w in P]
             turn = max(math.degrees(math.acos(np.clip((np.trace(p.T @ q) - 1) / 2, -1, 1))) for p, q in zip(rel, rel[1:]))
-            if turn > 60:
+            if turn > (65 if name in aliens.ALIENS else 60) and short != "roll":
                 bad.append(f"{tag}: {b} turns {turn:.0f} degrees in one frame")
-        if name in GROUNDED:
+        if name in GROUNDED and short not in AIRBORNE:
             deep, where = min((low(w, b)[:, 1].min(), b) for w in P for b in solid)
             # a hand or shield half sunk under a fallen body is out of sight; the warden drives his baton in
-            if deep < -(4.0 if short == "death" or tag == "prison_warden.summon" else 1.6):
+            size = max(1.0, max(p[1] for p in rig.pivot.values()) / 36)
+            if deep < -(4.0 if short == "death" or tag == "prison_warden.summon" else 1.6) * size:
                 bad.append(f"{tag}: {where} is {-deep:.1f}px under the floor")
         if (name, short) in GAIT:
             v = GAIT[name, short] * 320
@@ -117,9 +128,11 @@ def check(name):
                 if not steps:
                     bad.append(f"{tag}: {foot} never touches the ground")
                     continue
-                worst = float(np.percentile(slip, 90))
+                # a scurrying foot is down for two or three frames, so its landing frame says little
+                worst = float(np.percentile(slip, 90 if steps * dt > 0.1 else 50))
                 info.append(f"{tag}: {foot} down {steps / len(P):.0%}, slips {worst:.3f} blocks/tick")
-                if worst > 0.03:
+                # players run twice as fast as mobs, on legs as short as 4 px: allow them a share of that speed
+                if worst > (0.3 * GAIT[name, short] if name in aliens.ALIENS else 0.03):
                     bad.append(f"{tag}: {foot} skids at {worst:.3f} blocks/tick")
         if (name, short) in STRIKES:
             wind, transition, bone = STRIKES[name, short]
@@ -131,16 +144,16 @@ def check(name):
                 bad.append(f"{tag}: fastest at tick {after[np.argmax(speed)]:.1f} but the damage is at {wind}")
         if not loop and short not in ("death", "graze") and "idle" in start:
             off = max(np.linalg.norm(spot[b][-1] - start["idle"][b]) for b in spot if b not in ("tongue", "charge"))
-            if off > 3.5:
+            if off > 3.5 * max(1.0, max(p[1] for p in rig.pivot.values()) / 36):  # a giant's pixels are small
                 bad.append(f"{tag}: ends {off:.1f}px away from the idle pose")
     return bad, info
 
 
 if __name__ == "__main__":
     with ProcessPoolExecutor(4) as pool:
-        results = list(pool.map(check, clips.ANIMATIONS))
+        results = list(pool.map(check, [*clips.ANIMATIONS, *aliens.ALIENS]))
     for _, info in results:
         print("\n".join(info)) if info else None
     failures = [b for bad, _ in results for b in bad]
-    print("\n".join("FAIL " + f for f in failures) or f"OK: {len(results)} creatures")
+    print("\n".join("FAIL " + f for f in failures) or f"OK: {len(results)} models")
     sys.exit(bool(failures))

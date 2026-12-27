@@ -139,9 +139,9 @@ class Leg:
 
 # ------------------------------------------------------------------ clips
 class Clip:
-    def __init__(self, rig, length, loop=False):
+    def __init__(self, rig, length, loop=False, fps=FPS):
         self.rig, self.length, self.loop = rig, length, loop
-        self.n = max(8, int(round(length * FPS)))
+        self.n = max(8, int(round(length * fps)))
         self.t = np.linspace(0, length, self.n + 1)
         self.u = self.t / length
         self.rot, self.pos, self.scl = {}, {}, {}
@@ -432,11 +432,12 @@ def thin(t, v, tol):
 
 
 # ------------------------------------------------------------------ walking and running
-def foot_track(leg, length, speed, duty, lift, strike, push, width, bias, toe_out):
+def foot_track(leg, length, speed, duty, lift, strike, push, width, bias, toe_out, carry=1.0):
     """One foot's path for a gait: phase 0 is its touchdown. Returns f(phase) -> (offset, pitch, yaw).
 
     On the ground the foot moves back at exactly the ground speed (px/s), rolling heel to toe; in the air
-    it follows a curve that leaves and lands at the ground's own speed, so it never skids.
+    it follows a curve that leaves and lands at the ground's own speed, so it never skids. carry < 1 slows that
+    take-off, for short legs whose foot would otherwise trail out of reach.
     """
     travel = speed * length * duty
     side = 1.0 if leg.side == "right" else -1.0
@@ -466,26 +467,26 @@ def foot_track(leg, length, speed, duty, lift, strike, push, width, bias, toe_ou
         q = (p - duty) / air
         up = lift * math.sin(math.pi * q ** 0.8) ** 1.5
         pitch = hermite(q, p1, p0, vp1 * 0.4, vp0 * 0.2)
-        return np.array([x, up, hermite(q, z1, z0, vz, vz)]), pitch, side * toe_out
+        return np.array([x, up, hermite(q, z1, z0, vz * carry, vz * carry)]), pitch, side * toe_out
     return f
 
 
 def gait(rig, legs, length, speed, duty=0.58, lift=3.0, strike=16.0, push=34.0, width=None, bias=0.0, toe_out=5.0,
          lean=5.0, crouch=0.6, bob=0.6, sway=0.8, turn=6.0, chest=7.0, tilt=2.5, jolt=0.5, arms=24.0, elbow=(16.0, 22.0),
-         spread=4.0, head_lag=0.04, arm_scale=(1.0, 1.0), run=False, root="pelvis"):
+         spread=4.0, head_lag=0.04, arm_scale=(1.0, 1.0), run=False, root="pelvis", fps=FPS, carry=1.0):
     """A two-legged walk or run at a ground speed in blocks per tick, one stride (two steps) long.
 
     The right foot lands at phase 0 and the left at 0.5. The hips rise over the planted leg when walking
     and sink into it when running, drop on the swinging side, and give a little after each footfall (jolt);
     the chest turns against the hips and the head stays level.
     """
-    c = Clip(rig, length, True)
+    c = Clip(rig, length, True, fps)
     v = speed * 20 * 16
     if width is None:
         width = abs(legs[0].hip[0]) * 0.8
     feet = {}
     for leg in legs:
-        f = foot_track(leg, length, v, duty, lift, strike, push, width, bias, toe_out)
+        f = foot_track(leg, length, v, duty, lift, strike, push, width, bias, toe_out, carry)
         ph = 0.0 if leg.side == "right" else 0.5
         s = [f(u - ph) for u in c.u]
         feet[leg.key] = tuple(np.array(k) for k in zip(*s))

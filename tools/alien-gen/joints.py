@@ -90,4 +90,11 @@ def articulate(m):
         if f"{side}_leg" in m.bones and knee:
             _cut(m, f"{side}_leg", f"{side}_shin", knee)
             _cut(m, f"{side}_shin", f"{side}_foot", ankle)
+    # Stinkfly was drawn a little above the ground; his feet have to stand on it
+    gap = min(c.lo[1] for c in m.cubes) if knee else 0.0
+    if gap > 0.5:
+        for part in (*m.cubes, *m.bones.values()):
+            for corner in ("lo", "hi", "pivot"):
+                if hasattr(part, corner) and part is not root:
+                    setattr(part, corner, getattr(part, corner) - (0, gap, 0))
     return m

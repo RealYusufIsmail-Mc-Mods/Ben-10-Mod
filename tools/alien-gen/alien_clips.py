@@ -140,16 +140,18 @@ def stride(a, speed, run):
     L = min(1.6, max(0.24, (0.40 if run else 0.47) * k ** 0.8))
     if a.name in SPRINTERS and run:
         L = 0.267
-    duty = min(0.36 if run else 0.5, (1.15 if run else 1.3) * a.leg / (v * L))
+    reach = a.legs[0].a + a.legs[0].b
+    duty = min(0.36 if run else 0.5, (1.08 if run or a.name == "cannonbolt" else 1.4) * reach / (v * L))
     hop = run or duty < 0.42
     lean = g["lean"] * (2.2 if run else 1.0)
     arms, elbow = (44.0, (58.0, 26.0)) if run else (27.0, (18.0 - g["elbow"] * 0.4, 20.0))
     if a.name == "waybig":
         arms *= 0.75
-    c = gait(a.rig, a.legs, L, speed, duty=duty, lift=(4.2 if run else 2.8) * k, strike=8 if run else 15,
-             push=40 if run else 32, lean=lean, crouch=(0.9 if run else 0.5) * k + g.get("crouch", 0) * k,
+    c = gait(a.rig, a.legs, L, speed, duty=duty, lift=(0.2 if a.name == "cannonbolt" else 0.27) * reach, strike=8 if run else 15,
+             push=40 if run else 32, lean=lean, crouch=(0.9 if hop and k < 3 else 0.5) * k + g.get("crouch", 0) * k,
              bob=(0.9 if hop else 0.5) * k, sway=0.6 * k * heavy, turn=8 if run else 6, chest=11 if run else 8,
-             tilt=2.4 * heavy, jolt=0.45 * k * heavy, arms=arms, elbow=elbow, spread=g["arm"] * 0.7, run=hop)
+             tilt=2.4 * heavy, jolt=0.45 * k * heavy, arms=arms, elbow=elbow, spread=g["arm"] * 0.7, run=hop, fps=FPS if L > 0.6 else 2 * FPS,
+             carry=min(1.0, 1.2 * reach / (v * L * (1 - duty))))
     if "right_arm_lower" in a.bones:
         for s, m, ph in (("right", 1, 0.0), ("left", -1, 0.5)):
             c.fn(f"{s}_arm_lower", lambda u, m=m, ph=ph: (arms * 0.6 * math.cos(2 * math.pi * (u - ph - 0.14)) - 6, 0, m * 13))
@@ -243,7 +245,7 @@ def slam(a, length=0.7):
     """Both fists into the ground."""
     k = a.k
     down = {"pelvis@": (0, -0.3 * a.leg, -1.5 * k), "pelvis": (14, 0, 0), "body": (42, 0, 0), "head": (-34, 0, 0),
-            "right_arm": (-62, -10, 0), "left_arm": (-62, 10, 0), "right_forearm": (-6, 0, 0), "left_forearm": (-6, 0, 0),
+            "right_arm": (-84, -10, 0), "left_arm": (-84, 10, 0), "right_forearm": (-6, 0, 0), "left_forearm": (-6, 0, 0),
             "right_arm_lower": (-58, -4, 4), "left_arm_lower": (-58, 4, -4),
             "right_forearm_lower": (-8, 0, 0), "left_forearm_lower": (-8, 0, 0)}
     up = {"pelvis@": (0, 0, 0), "body": (-8, 0, 0), "head": (4, 0, 0), "right_arm": (-148, 0, 6), "left_arm": (-148, 0, -6),
@@ -372,7 +374,8 @@ def fourarms(a):
 
 # ------------------------------------------------------------------ the odd bodies
 def ghostfreak(a):
-    base = a.base
+    a.base.update({"pelvis@": (0, 1.7, 0), "body": (5, 0, 0), "head": (-3, 3, 2), "right_arm": (-8, 0, 17), "left_arm": (-12, 0, -17),
+                   "right_forearm": (-41, 0, 0), "left_forearm": (-39, 0, 0), "tail": (4, 8, 4)})
     tail = lambda c, amt, rx=0.0, n=1: c.fn("tail", lambda u: (rx + 5 * wave(u, n, 0.3), 12 * amt * wave(u, n, 0.12), 13 * amt * wave(u, n, 0.05)))
 
     def drift(L, lean, sway, arm, elbow, n=1):
@@ -439,12 +442,12 @@ def quadruped(a):
         return c
 
     def run(L, speed, phases, duty, lift, bob, pitch, head):
-        c = Clip(rig, L, True)
+        c = Clip(rig, L, True, 2 * FPS)
         c.fn("pelvis", lambda u: (0, -1.0 + bob * wave(u, 2 if pitch < 3 else 1, 0.5), 0.3 * wave(u, 1)), "pos")
         c.fn("pelvis", lambda u: (pitch * wave(u, 1, 0.12), 1.5 * wave(u, 1), 1.4 * wave(u, 1, 0.1)))
         c.fn("body", lambda u: (0.4 * pitch * wave(u, 1, 0.3), 0, 0))
         c.fn("head", lambda u: (head - 0.9 * pitch * wave(u, 1, 0.08), -1.5 * wave(u, 1), 0))
-        c.fn("tail", lambda u: (-10 + 7 * wave(u, 1, 0.3), 9 * wave(u, 1, 0.2), 0))
+        c.fn("tail", lambda u: ((4 if bug else -6) + (3 if bug else 7) * wave(u, 1, 0.3), 9 * wave(u, 1, 0.2), 0))
         feet = {}
         for leg in legs:
             f = foot_track(leg, L, speed * 320, duty, lift, 0, 22, abs(leg.ankle[0]), 0.0, 0)
@@ -535,12 +538,17 @@ def cannonbolt_roll(a):
     """The pelvis sits at the middle of the shell, so turning it turns the whole ball; everything else tucks in."""
     c = Clip(a.rig, 0.4, True)
     c.fn("pelvis", lambda u: (360.0 * u, 0, 0))
+    # the limbs are drawn up under the plates: shrunk and pulled to the middle, or they would stick out of the ball
+    for b, size in (("head", 0.75), ("right_arm", 0.5), ("left_arm", 0.5), ("right_leg", 0.55), ("left_leg", 0.55)):
+        c.fn(b, lambda u, size=size: (size,) * 3, "scl")
     c.fn("head", lambda u: (40, 0, 0))
+    c.fn("head", lambda u: (0, -3, 2), "pos")
     for s, m in (("right", 1), ("left", -1)):
-        c.fn(f"{s}_arm", lambda u, m=m: (-70, 0, -20 * m))
-        c.fn(f"{s}_forearm", lambda u: (-30, 0, 0))
-        c.fn(f"{s}_leg", lambda u: (-80, 0, 0))
-        c.fn(f"{s}_shin", lambda u: (30, 0, 0))
+        c.fn(f"{s}_arm", lambda u: (-30, 0, 0))
+        c.fn(f"{s}_forearm", lambda u: (-70, 0, 0))
+        c.fn(f"{s}_arm", lambda u, m=m: (-5.5 * m, -3, 0), "pos")
+        c.fn(f"{s}_leg", lambda u: (-60, 0, 0))
+        c.fn(f"{s}_leg", lambda u: (0, 3, 0), "pos")
     return c
 
 
