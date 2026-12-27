@@ -31,9 +31,12 @@ public class FlightRenderer<T extends Projectile & GeoEntity> extends GeoEntityR
     /** Height of the model's long axis above the bottom of its hitbox. */
     private static final float AXIS_HEIGHT = 0.15F;
 
-    public FlightRenderer(EntityRendererProvider.Context context, String model) {
+    public FlightRenderer(EntityRendererProvider.Context context, String model, boolean glows) {
         super(context, new DefaultedEntityGeoModel<>(BenTenMod.getModIdAndName(model)));
-        addRenderLayer(new AutoGlowingGeoLayer<>(this));
+        // without a glowmask the layer would paint the whole model black
+        if (glows) {
+            addRenderLayer(new AutoGlowingGeoLayer<>(this));
+        }
     }
 
     @Override

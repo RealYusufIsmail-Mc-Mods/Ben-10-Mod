@@ -16,9 +16,11 @@
 package io.github.realyusufismail.bentenmod.entity;
 
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
+import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixPowerService;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -36,8 +38,6 @@ import software.bernie.geckolib.core.animation.AnimationController;
 import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
-import java.util.function.Predicate;
-
 /** A shard of Diamondhead's own crystal. It flies fast and nearly flat, and shatters on impact. */
 public class CrystalShardEntity extends ThrowableProjectile implements GeoEntity {
     public static final float DAMAGE = 10.0F;
@@ -46,17 +46,14 @@ public class CrystalShardEntity extends ThrowableProjectile implements GeoEntity
     private static final int MAX_AGE_TICKS = 60;
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
-    /** Who the shard may hit. Only the server needs it, and a shard does not outlive a reload. */
-    private Predicate<Entity> harms = entity -> true;
 
     public CrystalShardEntity(EntityType<? extends CrystalShardEntity> type, Level level) {
         super(type, level);
     }
 
-    public CrystalShardEntity(LivingEntity owner, Vec3 from, Predicate<Entity> harms) {
+    public CrystalShardEntity(LivingEntity owner, Vec3 from) {
         super(EntityTypesInit.CRYSTAL_SHARD.get(), from.x, from.y, from.z, owner.level());
         setOwner(owner);
-        this.harms = harms;
     }
 
     @Override
@@ -77,7 +74,12 @@ public class CrystalShardEntity extends ThrowableProjectile implements GeoEntity
 
     @Override
     protected boolean canHitEntity(Entity entity) {
-        return super.canHitEntity(entity) && !entity.is(getOwner()) && this.harms.test(entity);
+        Entity owner = getOwner();
+        if (owner == null || entity.is(owner) || !super.canHitEntity(entity)) {
+            return false;
+        }
+        return !(owner instanceof ServerPlayer player
+                && OmnitrixPowerService.protects(player, entity));
     }
 
     @Override

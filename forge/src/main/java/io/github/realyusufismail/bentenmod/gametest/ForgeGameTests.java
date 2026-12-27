@@ -542,6 +542,11 @@ public class ForgeGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void shotsClearALowWall(GameTestHelper helper) {
+        GameTestChecks.shotsClearALowWall(helper, player(helper, "shotsClearALowWall"));
+    }
+
+    @GameTest(template = "empty")
     public static void dialGroupsAliensInTens(GameTestHelper helper) {
         GameTestChecks.dialGroupsAliensInTens(helper);
     }

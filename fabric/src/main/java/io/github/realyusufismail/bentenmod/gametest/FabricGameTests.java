@@ -520,6 +520,11 @@ public class FabricGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void shotsClearALowWall(GameTestHelper helper) {
+        GameTestChecks.shotsClearALowWall(helper, player(helper, "shotsClearALowWall"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void dialGroupsAliensInTens(GameTestHelper helper) {
         GameTestChecks.dialGroupsAliensInTens(helper);
     }

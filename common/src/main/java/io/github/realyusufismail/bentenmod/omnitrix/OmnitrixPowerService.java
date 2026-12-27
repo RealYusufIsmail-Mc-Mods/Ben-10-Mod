@@ -394,8 +394,8 @@ public final class OmnitrixPowerService {
         if (protects(owner, target) || !(target instanceof LivingEntity living)) {
             return;
         }
-        living.hurt(owner.damageSources().mobProjectile(projectile, owner), 6.0F);
-        if (!living.fireImmune()) {
+        if (living.hurt(owner.damageSources().mobProjectile(projectile, owner), 6.0F)
+                && !living.fireImmune()) {
             living.setSecondsOnFire(4);
         }
     }
@@ -404,8 +404,7 @@ public final class OmnitrixPowerService {
         Aim aim = aimFrom(player, 0.34, 0.25);
         for (float spread : new float[] {-12.0F, 0.0F, 12.0F}) {
             Vec3 direction = aim.direction().yRot(spread * Mth.DEG_TO_RAD);
-            CrystalShardEntity shard =
-                    new CrystalShardEntity(player, aim.from(), entity -> !protects(player, entity));
+            CrystalShardEntity shard = new CrystalShardEntity(player, aim.from());
             shard.shoot(direction.x, direction.y, direction.z, 1.8F, 0.0F);
             level.addFreshEntity(shard);
         }
@@ -874,9 +873,16 @@ public final class OmnitrixPowerService {
     private static EntityHitResult rayEntity(ServerPlayer player, ServerLevel level, Vec3 from,
             Vec3 to) {
         AABB bounds = player.getBoundingBox().expandTowards(to.subtract(from)).inflate(1.0);
-        return ProjectileUtil.getEntityHitResult(level, player, from, to, bounds,
+        EntityHitResult hit = ProjectileUtil.getEntityHitResult(level, player, from, to, bounds,
                 entity -> entity instanceof LivingEntity && entity.isAlive() && entity.isPickable()
                         && !protects(player, entity));
+        if (hit == null) {
+            return null;
+        }
+        // vanilla reports the entity's feet as the place it was hit
+        AABB box = hit.getEntity().getBoundingBox();
+        return new EntityHitResult(hit.getEntity(),
+                box.inflate(0.3).clip(from, to).orElse(box.getCenter()));
     }
 
     private static void particleLine(ServerLevel level, Vec3 from, Vec3 to,
@@ -893,7 +899,7 @@ public final class OmnitrixPowerService {
         }
     }
 
-    static boolean protects(ServerPlayer player, Entity entity) {
+    public static boolean protects(ServerPlayer player, Entity entity) {
         if (entity == player || entity.isAlliedTo(player)) {
             return true;
         }
@@ -958,10 +964,12 @@ public final class OmnitrixPowerService {
             }
             if (owner instanceof ServerPlayer player && result
                 .getEntity() instanceof net.minecraft.world.entity.LivingEntity target) {
-                target.hurt(level().damageSources().mobProjectile(this, player), 12.0F);
-                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 1),
-                        player);
-                target.addEffect(new MobEffectInstance(MobEffects.POISON, 80), player);
+                // refused when PvP is off
+                if (target.hurt(level().damageSources().mobProjectile(this, player), 12.0F)) {
+                    target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 1),
+                            player);
+                    target.addEffect(new MobEffectInstance(MobEffects.POISON, 80), player);
+                }
             }
             discard();
         }

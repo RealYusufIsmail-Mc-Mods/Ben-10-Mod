@@ -16,7 +16,7 @@ Read this first when you start, resume, or come back from a context compaction. 
 ### 2026-12-27: dial access, HUD hint and dial sections (#163), branch `t3/163-dial-access`
 
 - User's playtest: after a death, right-clicking was laggy and the dial did not open. PRs #158, #159 and #161 are merged into `1.20.1` (the user asked for it).
-- `client/omnitrix/DialAccess` replaces the copy in each loader's client class. The use key is reported from inside `startUseItem` (Forge `InteractionKeyMappingTriggered`, Fabric `UseKeyMixin`), because sampling `isDown` at the end of a tick lost quick clicks in slow frames. Right-click works on air only, and only while human: a first version also took plain blocks, but beds, chiseled bookshelves and flower pots give the client no sign that they used the click. G is the main way in. Queued G presses open the dial once.
+- `client/omnitrix/DialAccess` replaces the copy in each loader's client class. The use key is reported from inside `startUseItem` (Forge `InteractionKeyMappingTriggered`, Fabric `UseKeyMixin`), because sampling `isDown` at the end of a tick lost quick clicks in slow frames. Right-click works on air only, with both hands empty, and only while human: a first version also took plain blocks, but beds, chiseled bookshelves and flower pots give the client no sign that they used the click. G is the main way in. Queued G presses open the dial once.
 - `AlienPanelHud` shows the dial key and recharge while human, in full for 5 seconds after joining, respawning or reverting.
 - `omnitrix/DialSections`: ten aliens per section, fixed order (also the icon atlas order). Add new aliens at the end of `ORDER`.
 - Second powers for the other 17 aliens are #164, planned for 2.3.0. The slot, key and HUD line already exist.

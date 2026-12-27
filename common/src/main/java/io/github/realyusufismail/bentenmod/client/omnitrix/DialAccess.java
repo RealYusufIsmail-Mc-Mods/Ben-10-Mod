@@ -25,16 +25,21 @@ import net.minecraft.world.phys.HitResult;
 /** Opens the dial from its key, or from an empty-handed right-click on open air. */
 public final class DialAccess {
     private static boolean useFired;
+    private static boolean freeClick;
     private static boolean useWasDown;
 
     private DialAccess() {}
 
     /**
-     * The game is handling a press of the use key. The loaders report it from there because a quick
-     * click in a slow frame is already released by the end of the tick, when {@link #tick} runs.
+     * The game is about to handle a press of the use key. The loaders report it from there because
+     * a quick click in a slow frame is already released by the end of the tick, and because an item
+     * the click uses up would leave the hand looking empty.
      */
     public static void useKeyFired() {
-        useFired = true;
+        if (!useFired) {
+            useFired = true;
+            freeClick = isFreeClick(Minecraft.getInstance());
+        }
     }
 
     /** Call at the end of every client tick. */
@@ -44,13 +49,10 @@ public final class DialAccess {
         while (openKey.consumeClick()) {
             keyPressed = true;
         }
-        boolean clicked = useFired && !useWasDown;
+        boolean clicked = useFired && freeClick && !useWasDown;
         useFired = false;
         useWasDown = client.options.keyUse.isDown();
-        if (client.player == null || client.screen != null) {
-            return;
-        }
-        if (keyPressed || clicked && isFreeClick(client, client.player)) {
+        if (client.player != null && client.screen == null && (keyPressed || clicked)) {
             OmnitrixClientHooks.openDial();
         }
     }
@@ -60,20 +62,19 @@ public final class DialAccess {
         useWasDown = false;
     }
 
-    private static boolean isFreeClick(Minecraft client, LocalPlayer player) {
+    /** Both hands are empty and nothing is in reach, so the click has nothing else to do. */
+    private static boolean isFreeClick(Minecraft client) {
+        LocalPlayer player = client.player;
+        if (player == null || player.isShiftKeyDown() || player.isSpectator()
+                || !player.getMainHandItem().isEmpty() || !player.getOffhandItem().isEmpty()) {
+            return false;
+        }
         var state = ClientOmnitrixState.get(player.getUUID());
-        if (state == null || !state.equipped() || state.currentAlien() != null
-                || player.isShiftKeyDown() || player.isSpectator()
-                || !player.getMainHandItem().isEmpty()) {
+        if (state == null || !state.equipped() || state.currentAlien() != null) {
             return false;
         }
         // Never on a block: the client can't tell that a bed or a bookshelf used the click.
         HitResult hit = client.hitResult;
-        if (hit == null || hit.getType() != HitResult.Type.MISS) {
-            return false;
-        }
-        // The click went to the item in the off hand.
-        boolean swungNow = player.swinging && player.swingTime <= 0;
-        return !swungNow && !player.isUsingItem();
+        return hit != null && hit.getType() == HitResult.Type.MISS;
     }
 }

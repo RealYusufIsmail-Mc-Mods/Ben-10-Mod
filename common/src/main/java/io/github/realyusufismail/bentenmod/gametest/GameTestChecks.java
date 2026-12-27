@@ -2302,6 +2302,29 @@ public final class GameTestChecks {
         finish(helper);
     }
 
+    /** A shot aims at the point under the crosshair, not at the feet, so it clears a low wall. */
+    public static void shotsClearALowWall(GameTestHelper helper, ServerPlayer player) {
+        BlockPos pos = arenaAt(helper, 260, 20, 4);
+        standAt(helper, player, pos);
+        helper.assertTrue(turnInto(player, "diamondhead"), "could not transform");
+        Zombie zombie = still(helper, EntityType.ZOMBIE, pos.offset(0, 0, 16));
+        for (int x = -2; x <= 2; x++) {
+            helper.setBlock(pos.offset(x, 0, 14), Blocks.STONE);
+        }
+        player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
+                zombie.position().add(0, zombie.getBbHeight() * 0.85, 0));
+        float health = zombie.getHealth();
+        helper.assertTrue(OmnitrixService.usePower(player), "the volley was refused");
+        for (CrystalShardEntity shard : player.level()
+            .getEntitiesOfClass(CrystalShardEntity.class, player.getBoundingBox().inflate(4))) {
+            for (int tick = 0; tick < 20 && !shard.isRemoved(); tick++) {
+                shard.tick();
+            }
+        }
+        helper.assertTrue(zombie.getHealth() < health, "the shards hit the wall, not the mob");
+        finish(helper);
+    }
+
     public static void alienPowerCooldownBlocksImmediateUse(GameTestHelper helper,
             ServerPlayer player) {
         equipWithWatch(player);

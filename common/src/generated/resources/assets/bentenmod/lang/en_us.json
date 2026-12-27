@@ -274,7 +274,7 @@
   "hud.bentenmod.ability.no_fall_damage": "No fall damage",
   "hud.bentenmod.cooldown": "%ss",
   "hud.bentenmod.open_dial": "Open the dial",
-  "hud.bentenmod.open_dial_empty_hand": "empty hand, at air",
+  "hud.bentenmod.open_dial_empty_hand": "empty hands, at air",
   "hud.bentenmod.open_dial_use": "or %s",
   "hud.bentenmod.power_line": "[%s] %s",
   "hud.bentenmod.power_short": "[%s] %s",

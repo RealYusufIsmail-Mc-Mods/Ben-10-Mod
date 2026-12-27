@@ -27,13 +27,14 @@ All of the original series' aliens, a watch that saves your life, and new enemie
 - Vilgax and the other mobs move with weight, plant their feet, look at their target and collapse when they die.
   Vilgax's attacks are easier to read.
 - The dial shows ten aliens at a time, the original ten first. Up, Down, the number keys or the tabs change section.
-- Right-clicking the air opens the dial only while you are human. As an alien, press G.
+- Right-clicking the air opens the dial only while you are human with both hands empty. As an alien, press G.
 - Diamondhead fires crystal shards instead of arrows, Stinkfly spits slime, and shots leave the hand or mouth.
 - The creative tab is sorted, with the Omnitrix first. Omnitrix items have new icons, and tools have cleaner textures.
 
 ### Fixed
 - The dial did not always open on a quick right-click when the game was slow, for example after a respawn.
 - Arriving in the Null Void could drop you into an endless fall, and mobs could spawn in empty space.
+- Heatblast's fire and Stinkfly's poison no longer affect other players when PvP is off.
 - On Fabric, aliens now have their own hitbox size.
 
 ## [1.20.1-2.1.0] - 15/10/2026
