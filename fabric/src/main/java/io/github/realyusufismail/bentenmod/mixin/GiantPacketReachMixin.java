@@ -22,6 +22,8 @@ import net.minecraft.util.Mth;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Constant;
+import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
@@ -39,5 +41,13 @@ public abstract class GiantPacketReachMixin {
         return bonus == 0 ? ServerGamePacketListenerImpl.MAX_INTERACTION_DISTANCE
                 : Mth.square(
                         Math.sqrt(ServerGamePacketListenerImpl.MAX_INTERACTION_DISTANCE) + bonus);
+    }
+
+    /** A second limit, squared and measured from the feet; the eye check above still applies. */
+    @ModifyConstant(method = "handleUseItemOn", constant = @Constant(doubleValue = 64.0))
+    private double bentenmod$giantFeetDistance(double squared) {
+        double bonus = GiantForm.reachBonus(this.player);
+        return bonus == 0 ? squared
+                : Mth.square(Math.sqrt(squared) + bonus + this.player.getEyeHeight());
     }
 }

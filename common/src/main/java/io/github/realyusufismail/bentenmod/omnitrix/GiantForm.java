@@ -33,11 +33,12 @@ public final class GiantForm {
     /** Extra blocks the third-person camera sits back. */
     public static final double CAMERA_EXTRA = 10.0;
     /**
-     * Shifts tried when the spot the player stands on is too tight. Never more than half the
-     * difference in width sideways, so the player's own column stays inside the checked box and
-     * they can't be moved through a wall.
+     * Shifts tried when the spot the player stands on is too tight. Sideways they are parts of half
+     * the difference in width, so the player's own column stays inside the checked box and they
+     * can't be moved through a wall.
      */
-    private static final double[] SIDE = {0, 0.45, -0.45, 0.9, -0.9};
+    private static final double[] SIDE = {0, 0.5, -0.5, 1.0, -1.0};
+    private static final double HUMAN_WIDTH = 0.6;
     private static final double[] UP = {0, 0.5, 1.0};
 
     private GiantForm() {}
@@ -86,10 +87,11 @@ public final class GiantForm {
     /** The player's position, or one close by, where the form fits; null when there is none. */
     static Vec3 findRoom(ServerPlayer player, AlienDefinition definition, double margin) {
         Vec3 position = player.position();
+        double side = Math.max(0.0, definition.width() - HUMAN_WIDTH) / 2.0;
         for (double up : UP) {
             for (double x : SIDE) {
                 for (double z : SIDE) {
-                    Vec3 candidate = position.add(x, up, z);
+                    Vec3 candidate = position.add(x * side, up, z * side);
                     if (fits(player, definition, candidate, margin)) {
                         return candidate;
                     }

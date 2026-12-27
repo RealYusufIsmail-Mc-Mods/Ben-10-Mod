@@ -40,6 +40,7 @@ public final class BountyHunt {
     public static final int NEXT_HUNT_MAX = 7 * DAY;
     /** How long he waits when the time has come but he can't fly in. */
     private static final int RETRY_TICKS = 1_200;
+    private static final int LOGIN_GRACE_TICKS = 6_000;
     private static final double ALREADY_HUNTED_RANGE = 96.0;
 
     private BountyHunt() {}
@@ -57,6 +58,9 @@ public final class BountyHunt {
         if (huntAt < 0) {
             data.scheduleBountyHunt(player.getUUID(),
                     now + random.nextIntBetweenInclusive(FIRST_HUNT_MIN, FIRST_HUNT_MAX));
+        } else if (now > huntAt + 2 * RETRY_TICKS) {
+            // the date passed while the player was offline: let them settle in first
+            data.scheduleBountyHunt(player.getUUID(), now + LOGIN_GRACE_TICKS);
         } else if (now >= huntAt) {
             boolean arrived = canHunt(player, level) && spawnNear(player, level) != null;
             data.scheduleBountyHunt(player.getUUID(),

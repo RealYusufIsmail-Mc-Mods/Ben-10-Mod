@@ -37,8 +37,11 @@ public final class GiantFormClient {
             boolean giant = GiantForm.isGiant(player);
             GiantForm.applyStepHeight(player, giant);
             OmnitrixSnapshot snapshot = ClientOmnitrixState.get(player.getUUID());
-            if (giant && snapshot != null
-                    && Math.abs(player.getBbHeight() - snapshot.height()) > 0.01F) {
+            // a respawn or dimension change makes a new player, which starts at human size
+            if (snapshot != null && snapshot.currentAlien() != null && snapshot.width() > 0
+                    && snapshot.height() > 0
+                    && (Math.abs(player.getBbHeight() - snapshot.height()) > 0.01F
+                            || Math.abs(player.getBbWidth() - snapshot.width()) > 0.01F)) {
                 player.refreshDimensions();
             }
         }

@@ -68,6 +68,18 @@ public class FabricGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void tallFormsRefusedInLowTunnel(GameTestHelper helper) {
+        GameTestChecks.tallFormsRefusedInLowTunnel(helper,
+                player(helper, "tallFormsRefusedInLowTunnel"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void wayBigReachesGroundWithItems(GameTestHelper helper) {
+        GameTestChecks.wayBigReachesGroundWithItems(helper,
+                player(helper, "wayBigReachesGroundWithItems"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void sixsixHasAttributes(GameTestHelper helper) {
         GameTestChecks.sixsixHasAttributes(helper);
     }

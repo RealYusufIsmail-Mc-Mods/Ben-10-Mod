@@ -89,6 +89,12 @@ public class ForgeGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void tallFormsRefusedInLowTunnel(GameTestHelper helper) {
+        GameTestChecks.tallFormsRefusedInLowTunnel(helper,
+                player(helper, "tallFormsRefusedInLowTunnel"));
+    }
+
+    @GameTest(template = "empty")
     public static void sixsixHasAttributes(GameTestHelper helper) {
         GameTestChecks.sixsixHasAttributes(helper);
     }

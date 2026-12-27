@@ -64,6 +64,8 @@ import java.util.Set;
 import java.util.Map;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.Optional;
+import java.util.stream.Stream;
 
 /** Runs active alien powers and their server-side cooldowns. */
 public final class OmnitrixPowerService {
@@ -609,8 +611,9 @@ public final class OmnitrixPowerService {
 
     private static boolean hasPower(ServerPlayer player, PowerType type) {
         return OmnitrixService.activeDefinition(player)
-            .flatMap(AlienDefinition::power)
-            .filter(power -> power.type().equals(type.id()))
+            .filter(alien -> Stream.of(alien.power(), alien.secondaryPower())
+                .flatMap(Optional::stream)
+                .anyMatch(power -> power.type().equals(type.id())))
             .isPresent();
     }
 

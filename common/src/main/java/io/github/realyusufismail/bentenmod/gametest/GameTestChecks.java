@@ -803,24 +803,34 @@ public final class GameTestChecks {
         assertHurtOnlyAfterWindUp(helper, dummy, windUp, 16, "the missile volley");
     }
 
+    /** Blocks per tick of a sprinting player, whom SixSix has to be able to catch. */
+    private static final double SPRINT_SPEED = 0.28;
+
     /** With his own brain on: he takes off, keeps above the target and picks an attack himself. */
     public static void sixsixCirclesThenAttacks(GameTestHelper helper) {
         var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
         var hunter = mobAndDummy(helper, EntityTypesInit.SIXSIX.get(), 5, dummyBox);
         var dummy = dummyBox[0];
         var start = hunter.position();
-        double[] travelled = {0.0, 0.0};
+        double[] travelled = {0.0, 0.0, 0.0};
         hunter.setNoAi(false);
         hunter.setTarget(dummy);
         helper.onEachTick(() -> {
             travelled[0] = Math.max(travelled[0], hunter.position().distanceTo(start));
             travelled[1] = Math.max(travelled[1], hunter.getY() - dummy.getY());
-            if (hunter.isAttacking() && travelled[0] > 2.0 && travelled[1] > 1.5) {
+            if (!hunter.isAttacking()) {
+                travelled[2] =
+                        Math.max(travelled[2], hunter.getDeltaMovement().horizontalDistance());
+            }
+            if (hunter.isAttacking() && travelled[0] > 2.0 && travelled[1] > 1.5
+                    && travelled[2] > SPRINT_SPEED) {
                 finish(helper); // before a missile can reach a neighbouring test
             }
         });
-        helper.runAfterDelay(95, () -> helper.fail("SixSix never flew and attacked: moved "
-                + travelled[0] + " blocks, " + travelled[1] + " above the target"));
+        helper.runAfterDelay(95,
+                () -> helper
+                    .fail("SixSix never flew and attacked: moved " + travelled[0] + " blocks, "
+                            + travelled[1] + " above the target, top speed " + travelled[2]));
     }
 
     public static void sixsixLootAlwaysDropsBlade(GameTestHelper helper) {
@@ -2929,6 +2939,35 @@ public final class GameTestChecks {
                 "the refused player was moved or resized");
         helper.assertTrue(player.getHealth() == health, "the refused player was hurt");
         helper.assertTrue(turnInto(player, "blitzwolfer"), "the refusal used up the watch");
+        finish(helper);
+    }
+
+    /** A form taller than a two-block tunnel would suffocate in it; a small one is fine. */
+    public static void tallFormsRefusedInLowTunnel(GameTestHelper helper, ServerPlayer player) {
+        BlockPos pos = arenaAt(helper, 220, 3, 10);
+        for (int x = -2; x <= 4; x++) {
+            for (int z = -3; z <= 3; z++) {
+                helper.setBlock(new BlockPos(x, pos.getY() + 2, z), Blocks.STONE);
+            }
+        }
+        standAt(helper, player, pos);
+        helper.assertFalse(turnInto(player, "frankenstrike"), "Frankenstrike fits a low tunnel");
+        helper.assertTrue(turnInto(player, "greymatter"), "Grey Matter was refused in a tunnel");
+        finish(helper);
+    }
+
+    /** Buckets look for their block themselves, so they need the giant's reach too. */
+    public static void wayBigReachesGroundWithItems(GameTestHelper helper, ServerPlayer player) {
+        BlockPos pos = arenaAt(helper, 240, 3, 10);
+        standAt(helper, player, pos);
+        helper.assertTrue(turnInto(player, "waybig"), "Way Big refused in open space");
+        player.setXRot(90.0F);
+        ItemStack bucket = new ItemStack(Items.WATER_BUCKET);
+        player.setItemInHand(InteractionHand.MAIN_HAND, bucket);
+        bucket.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+        boolean placed = helper.getBlockState(pos).is(Blocks.WATER);
+        helper.setBlock(pos, Blocks.AIR);
+        helper.assertTrue(placed, "Way Big's bucket did not reach the ground");
         finish(helper);
     }
 

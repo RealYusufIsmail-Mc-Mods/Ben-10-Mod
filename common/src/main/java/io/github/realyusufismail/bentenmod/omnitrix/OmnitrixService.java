@@ -132,7 +132,9 @@ public final class OmnitrixService {
         if (!player.getAbilities().instabuild && !state.isUnlocked(alien)) {
             return false;
         }
-        if (GiantForm.isGiant(definition.height()) && !player.isSpectator()) {
+        // forms no bigger than the player always fit; the rest would end up stuck in a low tunnel
+        if ((definition.height() > player.getBbHeight() || definition.width() > player.getBbWidth())
+                && !player.isSpectator()) {
             Vec3 room = GiantForm.findRoom(player, definition, 0.001);
             if (room == null) {
                 player.displayClientMessage(
@@ -204,7 +206,7 @@ public final class OmnitrixService {
     private static boolean ensureRoom(ServerPlayer player) {
         AlienDefinition definition = activeDefinition(player).orElse(null);
         if (definition == null || !GiantForm.isGiant(definition.height()) || player.isSpectator()
-                || player.isSleeping()
+                || player.isSleeping() || player.isPassenger() // a boat moves its rider back
                 // a looser margin than at transformation, so brushing a wall is not a squeeze
                 || GiantForm.fits(player, definition, player.position(), 0.05)) {
             return false;

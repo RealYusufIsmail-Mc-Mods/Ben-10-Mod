@@ -227,6 +227,9 @@ public class SixSixEntity extends Monster implements GeoEntity {
         if (isDeadOrDying()) {
             return;
         }
+        if (getTarget() != null && !isHuntable(getTarget())) {
+            setTarget(null);
+        }
         tickAttack();
         if (isAttacking()) {
             return;
@@ -238,7 +241,7 @@ public class SixSixEntity extends Monster implements GeoEntity {
             this.missilesCooldown--;
         }
         LivingEntity target = getTarget();
-        if (target == null || !target.isAlive() || isNoAi()) {
+        if (target == null || isNoAi()) {
             return;
         }
         double distance = distanceTo(target);
@@ -249,6 +252,17 @@ public class SixSixEntity extends Monster implements GeoEntity {
                 && hasLineOfSight(target)) {
             startBlades(target);
         }
+    }
+
+    /** A player who took a portal is still alive, but out of reach. */
+    private boolean isHuntable(LivingEntity target) {
+        return target != null && target.isAlive() && target.level() == this.level();
+    }
+
+    /** Vanilla's 0.02 tops out below walking pace; this lets him run down a sprinting player. */
+    @Override
+    protected float getFlyingSpeed() {
+        return 0.05F;
     }
 
     /** A thread of smoke from the two nozzles. */
@@ -315,7 +329,7 @@ public class SixSixEntity extends Monster implements GeoEntity {
             return;
         }
         LivingEntity target = getTarget();
-        boolean targetAlive = target != null && target.isAlive();
+        boolean targetAlive = isHuntable(target);
         this.attackTicks++;
         int sinceStrike = this.attackTicks - this.attackKind.windUpTicks;
         if (targetAlive && this.dive == null) {

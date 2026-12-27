@@ -8,7 +8,8 @@
     "PlayerHurtMixin",
     "PlayerEyeHeightMixin",
     "GiantPacketReachMixin",
-    "GiantBreakReachMixin"
+    "GiantBreakReachMixin",
+    "GiantItemReachMixin"
   ],
   "client": [
     "HumanoidModelMixin",
