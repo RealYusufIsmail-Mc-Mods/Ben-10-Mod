@@ -33,7 +33,6 @@ import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Shulker;
-import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 
@@ -53,12 +52,15 @@ final class SenseMoves {
     static final int SCARE_TICKS = 100;
     static final int SCARE_PLAYER_TICKS = 60;
     private static final double FLEE_SPEED = 1.3;
-    /** How often a fleeing mob picks somewhere new to run to. */
+    /** Ticks between two looks at where a fleeing mob is going. */
     private static final int SEARCH_GAP = 10;
     /** Spots drawn for one search, and how many of them may be pathed to. */
     private static final int PICKS = 10;
     private static final int PATH_TRIES = 2;
     private static final double CLEARLY_FURTHER = 4;
+    /** How far along a path is looked at to tell where it leads, and the gain that is enough. */
+    private static final int STEPS_AHEAD = 6;
+    private static final double WORTH_KEEPING = 1;
 
     private SenseMoves() {}
 
@@ -194,20 +196,25 @@ final class SenseMoves {
 
         private void flee(ServerPlayer player, PathfinderMob mob, int age) {
             Flight flight = fleeing.get(mob);
+            // a block changing nearby makes it work out the same path again. Only the new copy
+            // counts its steps, and the old one would send it back to the start
+            Path walking = mob.getNavigation().getPath();
+            if (walking != null && walking.sameAs(flight.path)) {
+                flight.path = walking;
+            }
             boolean arrived = flight.path == null || flight.path.isDone();
             // searches are at least SEARCH_GAP apart, for a penned mob that never finds a way too
             boolean search = arrived && age - flight.searched >= SEARCH_GAP;
+            boolean stuck = false;
             if (!arrived && age - flight.checked >= SEARCH_GAP) {
-                search = !gaining(player, mob, flight);
+                // barely moved since the last look: it is caught on something
+                stuck = mob.position().distanceToSqr(flight.from) < 0.25;
+                search = stuck || gain(player, mob, flight.path) < WORTH_KEEPING;
                 flight.checked = age;
                 flight.from = mob.position();
             }
             if (search) {
-                Path found = waysOut(player, mob).stream()
-                    .map(spot -> mob.getNavigation().createPath(spot.x, spot.y, spot.z, 0))
-                    .filter(Objects::nonNull)
-                    .findFirst()
-                    .orElse(null);
+                Path found = wayOut(player, mob, arrived || stuck ? null : flight.path);
                 // a mob in the air is turned down at once, which is no search to wait after
                 if (found != null || mob.onGround()) {
                     flight.searched = age;
@@ -223,34 +230,48 @@ final class SenseMoves {
             }
         }
 
-        /**
-         * Whether the way it is on is still taking it off. Another pick would mean a turn, so one
-         * that works is kept.
-         */
-        private static boolean gaining(ServerPlayer player, Mob mob, Flight flight) {
-            Node end = flight.path.getEndNode();
-            Vec3 from = player.position();
-            // barely moved since the last look: it is caught on something
-            return end != null && mob.position().distanceToSqr(flight.from) > 0.25
-                    && Vec3.atBottomCenterOf(end.asBlockPos())
-                        .distanceTo(from) >= mob.position().distanceTo(from) + CLEARLY_FURTHER;
+        /** How much further from him its next steps along this path take the mob. */
+        private static double gain(ServerPlayer player, Mob mob, Path path) {
+            int ahead = Math.min(path.getNextNodeIndex() + STEPS_AHEAD, path.getNodeCount() - 1);
+            return Vec3.atBottomCenterOf(path.getNodePos(ahead)).distanceTo(player.position())
+                    - mob.position().distanceTo(player.position());
         }
 
         /**
-         * The spots worth running for, the furthest from him first. One pick is as likely to be a
-         * step to the side as a way out, so several are drawn and only the best are pathed to.
+         * The path that gets the mob away soonest, or the one it is on when nothing beats it. How
+         * far off a path ends says little: it may first lead back past him.
          */
-        private static List<Vec3> waysOut(ServerPlayer player, PathfinderMob mob) {
+        @Nullable
+        private static Path wayOut(ServerPlayer player, PathfinderMob mob, @Nullable Path current) {
+            Path best = current;
+            double most = current == null ? -Double.MAX_VALUE : gain(player, mob, current);
+            for (Vec3 spot : spots(player, mob)) {
+                Path path = mob.getNavigation().createPath(spot.x, spot.y, spot.z, 0);
+                if (path != null && path.getNodeCount() > 0 && gain(player, mob, path) > most) {
+                    best = path;
+                    most = gain(player, mob, path);
+                }
+            }
+            return best;
+        }
+
+        /**
+         * The spots worth running for, the furthest on in the direction it is already in first. One
+         * pick is as likely to be a step to the side as a way out, so several are drawn and only
+         * the best are pathed to.
+         */
+        private static List<Vec3> spots(ServerPlayer player, PathfinderMob mob) {
             Vec3 from = player.position();
+            Vec3 off = mob.position().subtract(from);
+            Vec3 away = off.normalize();
             List<Vec3> picks = Stream.generate(() -> DefaultRandomPos.getPosAway(mob, 16, 7, from))
                 .limit(PICKS)
                 .filter(Objects::nonNull)
-                .toList();
-            double enough = mob.position().distanceTo(from) + CLEARLY_FURTHER;
-            List<Vec3> further = picks.stream()
-                .filter(spot -> spot.distanceTo(from) >= enough)
-                .sorted(Comparator.comparingDouble((Vec3 spot) -> spot.distanceToSqr(from))
+                .sorted(Comparator.comparingDouble((Vec3 spot) -> spot.subtract(from).dot(away))
                     .reversed())
+                .toList();
+            List<Vec3> further = picks.stream()
+                .filter(spot -> spot.subtract(from).dot(away) >= off.length() + CLEARLY_FURTHER)
                 .limit(PATH_TRIES)
                 .toList();
             // cornered: take what there is
