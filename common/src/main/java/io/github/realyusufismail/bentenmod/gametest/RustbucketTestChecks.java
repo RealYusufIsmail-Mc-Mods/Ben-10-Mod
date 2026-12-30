@@ -342,9 +342,11 @@ public final class RustbucketTestChecks {
         ServerPlayer owner = owner(helper, vehicle, feet);
         helper.runAtTickTime(3, () -> {
             RustbucketPartEntity front = vehicle.part(RustbucketBoxes.FRONT);
+            // the item goes to the first slot, so the hand that hits stays empty
+            owner.getInventory().selected = 5;
+            sneakHit(owner, vehicle);
             sneakHit(owner, vehicle);
             sneakHit(owner, front);
-            vehicle.hurt(helper.getLevel().damageSources().playerAttack(owner), 1.0F);
             helper.assertTrue(count(owner) == 1, "got " + count(owner) + " items");
             helper.assertTrue(items(helper, feet, ItemInit.RUSTBUCKET.get()).isEmpty(),
                     "another item dropped");
