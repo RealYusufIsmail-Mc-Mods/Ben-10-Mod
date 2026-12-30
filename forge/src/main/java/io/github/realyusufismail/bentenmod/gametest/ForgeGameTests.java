@@ -2161,12 +2161,77 @@ public class ForgeGameTests {
     }
 
     @GameTest(template = "empty", batch = "rv_portals")
-    public static void rustbucketRefusesPortals(GameTestHelper helper) {
-        RustbucketTestChecks.rustbucketRefusesPortals(helper);
+    public static void rustbucketStaysWholeInPortals(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketStaysWholeInPortals(helper);
     }
 
     @GameTest(template = "empty", batch = "rv_odd_blocks")
     public static void rustbucketIsNotTrappedByOddBlocks(GameTestHelper helper) {
         RustbucketTestChecks.rustbucketIsNotTrappedByOddBlocks(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_bushes")
+    public static void rustbucketKeepsBushesOffItsRiders(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketKeepsBushesOffItsRiders(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_freezing")
+    public static void rustbucketKeepsItsRidersFromFreezing(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketKeepsItsRidersFromFreezing(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_lava_crossing")
+    public static void rustbucketCarriesRidersThroughLava(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketCarriesRidersThroughLava(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_fire_rule")
+    public static void rustbucketPutsOutFireThatDoesNoDamage(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketPutsOutFireThatDoesNoDamage(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_lava_reload")
+    public static void rustbucketWaitsBetweenLavaHitsAcrossAReload(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketWaitsBetweenLavaHitsAcrossAReload(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_lily_pads")
+    public static void rustbucketBreaksLilyPads(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketBreaksLilyPads(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_crash")
+    public static void rustbucketWrecksOnLandingUnderItsDriver(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketWrecksOnLandingUnderItsDriver(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_refused_landing")
+    public static void rustbucketTakesBackARefusedLanding(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketTakesBackARefusedLanding(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_out_afloat")
+    public static void rustbucketLetsItsDriverOutAfloat(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketLetsItsDriverOutAfloat(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_burst")
+    public static void rustbucketSurfacesThroughABurstOfPackets(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketSurfacesThroughABurstOfPackets(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_cliff")
+    public static void rustbucketClimbsNoCliffFromBelow(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketClimbsNoCliffFromBelow(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_rests_afloat")
+    public static void rustbucketRestsAfloat(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketRestsAfloat(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_crawl")
+    public static void rustbucketCrawlsForItsServerToo(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketCrawlsForItsServerToo(helper);
     }
 }
