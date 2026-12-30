@@ -1804,4 +1804,49 @@ public class ForgeGameTests {
     public static void rustbucketLeavesNoParts(GameTestHelper helper) {
         RustbucketTestChecks.rustbucketLeavesNoParts(helper);
     }
+
+    @GameTest(template = "empty", batch = "rv_ignores_fishing_rods")
+    public static void rustbucketIgnoresFishingRods(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketIgnoresFishingRods(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_ignores_blasts")
+    public static void rustbucketIgnoresBlasts(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketIgnoresBlasts(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_ignores_water")
+    public static void rustbucketIgnoresWater(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketIgnoresWater(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_boxes_match_the_client")
+    public static void rustbucketBoxesMatchTheClient(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketBoxesMatchTheClient(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_pierced_counts_once")
+    public static void rustbucketPiercedCountsOnce(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketPiercedCountsOnce(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_forgets_another_dimension")
+    public static void rustbucketForgetsAnotherDimension(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketForgetsAnotherDimension(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_only_operators_bypass")
+    public static void rustbucketOnlyOperatorsBypass(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketOnlyOperatorsBypass(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_packs_when_weak")
+    public static void rustbucketPacksWhenWeak(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketPacksWhenWeak(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_shares_storage")
+    public static void rustbucketSharesStorage(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketSharesStorage(helper);
+    }
 }

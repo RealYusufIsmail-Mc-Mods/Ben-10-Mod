@@ -6824,7 +6824,7 @@ public final class GameTestChecks {
      * Runs when the test ends, passed or failed. A failed test never reaches its own clean up, and
      * what it leaves behind fails the tests after it.
      */
-    private static void atEnd(GameTestHelper helper, Runnable cleanUp) {
+    static void atEnd(GameTestHelper helper, Runnable cleanUp) {
         testInfo(helper).addListener(new GameTestListener() {
             @Override
             public void testStructureLoaded(GameTestInfo info) {}
