@@ -5311,7 +5311,10 @@ public final class GameTestChecks {
             helper.assertTrue(
                     java.util.Collections.frequency(travelled, owner.getUUID()) == 2
                             && travelled.size() == 3,
-                    "stepping out and back in should travel again: " + travelled);
+                    "stepping out and back in should travel again: " + travelled + ", health "
+                            + owner.getHealth() + ", at " + owner.position() + ", portal at "
+                            + portal.position() + " removed=" + portal.isRemoved() + ", cooldown="
+                            + owner.isOnPortalCooldown());
             zombie.discard();
             portal.discard();
             owner.discard();

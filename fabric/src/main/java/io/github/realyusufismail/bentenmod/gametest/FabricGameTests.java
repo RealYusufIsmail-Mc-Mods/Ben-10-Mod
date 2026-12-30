@@ -122,7 +122,8 @@ public class FabricGameTests implements FabricGameTest {
         GameTestChecks.riftKeyOpensOnePortal(helper, player(helper, "riftKeyOpens"));
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    // a real player in the world makes far-off clones and guards of other tests despawn
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rift_portal", timeoutTicks = 200)
     public void riftPortalTakesPlayersNotMobs(GameTestHelper helper) {
         GameTestChecks.riftPortalTakesPlayersNotMobs(helper);
     }
