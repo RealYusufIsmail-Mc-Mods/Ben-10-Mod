@@ -162,7 +162,8 @@ public class ForgeGameTests {
         GameTestChecks.riftKeyOpensOnePortal(helper, player(helper, "riftKeyOpens"));
     }
 
-    @GameTest(template = "empty", timeoutTicks = 200)
+    // a real player in the world makes far-off clones and guards of other tests despawn
+    @GameTest(template = "empty", batch = "rift_portal", timeoutTicks = 200)
     public static void riftPortalTakesPlayersNotMobs(GameTestHelper helper) {
         GameTestChecks.riftPortalTakesPlayersNotMobs(helper);
     }

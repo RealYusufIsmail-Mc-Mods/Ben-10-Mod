@@ -304,7 +304,7 @@ public class NullVoidProjectorItem extends Item {
         return new Vec3(x,
                 upward != null ? upward.getY()
                         : level
-                            .getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                            .getHeightmapPos(Heightmap.Types.MOTION_BLOCKING,
                                     BlockPos.containing(x, 0.0, z))
                             .getY(),
                 z);
