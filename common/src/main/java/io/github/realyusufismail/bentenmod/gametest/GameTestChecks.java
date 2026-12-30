@@ -117,11 +117,15 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.animal.Wolf;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.PickaxeItem;
+import net.minecraft.world.item.TieredItem;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -342,6 +346,91 @@ public final class GameTestChecks {
                 "held glider did not grant Slow Falling while descending");
         helper.assertTrue(player.fallDistance == 0.0F, "glider did not reset fall distance");
         helper.succeed();
+    }
+
+    /** A tool's tooltip numbers, and how fast it breaks the block it is made for. */
+    private record ToolStats(RegistryObject<? extends Item> tool, double damage, double speed,
+            Block block, float miningSpeed) {
+    }
+
+    /**
+     * Every mod tool hits, swings and mines like the vanilla tool of its level. Swords have no tier
+     * mining speed, so they are checked against cobweb.
+     */
+    public static void toolsHaveVanillaStats(GameTestHelper helper, ServerPlayer player) {
+        Block stone = Blocks.STONE;
+        Block log = Blocks.OAK_LOG;
+        Block dirt = Blocks.DIRT;
+        Block hay = Blocks.HAY_BLOCK;
+        Block web = Blocks.COBWEB;
+        List<ToolStats> tools = List.of(new ToolStats(ItemInit.SWORD, 7, 1.6, web, 15),
+                new ToolStats(ItemInit.HEATBLAST_SWORD, 7, 1.6, web, 15),
+                new ToolStats(ItemInit.BLACK_DIAMOND_SWORD, 7, 1.6, web, 15),
+                new ToolStats(ItemInit.INFINITUM_SWORD, 8, 1.6, web, 15),
+                new ToolStats(ItemInit.IMPERIUM_SWORD, 8, 1.6, web, 15),
+                new ToolStats(ItemInit.FOREVER_KNIGHT_SWORD, 6, 1.8, web, 15),
+                new ToolStats(ItemInit.SIXSIX_WRIST_BLADE, 6, 2.2, web, 15),
+                new ToolStats(ItemInit.AXE, 9, 1.0, log, 8),
+                new ToolStats(ItemInit.BLACK_DIAMOND_AXE, 9, 1.0, log, 8),
+                new ToolStats(ItemInit.INFINITUM_AXE, 10, 1.0, log, 9),
+                new ToolStats(ItemInit.IMPERIUM_AXE, 10, 1.0, log, 9),
+                new ToolStats(ItemInit.BLACK_DIAMOND_PICKAXE, 5, 1.2, stone, 8),
+                new ToolStats(ItemInit.INFINITUM_PICKAXE, 6, 1.2, stone, 9),
+                new ToolStats(ItemInit.IMPERIUM_PICKAXE, 6, 1.2, stone, 9),
+                new ToolStats(ItemInit.IMPERIUM_PICKAXE_UPGRADED, 6, 1.2, stone, 10),
+                new ToolStats(ItemInit.BLACK_DIAMOND_SHOVEL, 5.5, 1.0, dirt, 8),
+                new ToolStats(ItemInit.INFINITUM_SHOVEL, 6.5, 1.0, dirt, 9),
+                new ToolStats(ItemInit.BLACK_DIAMOND_HOE, 1, 4.0, hay, 8),
+                new ToolStats(ItemInit.INFINITUM_HOE, 1, 4.0, hay, 9));
+
+        List<String> wrong = new ArrayList<>();
+        var listed = tools.stream().map(stats -> (Item) stats.tool().get()).toList();
+        ItemInit.ITEMS.getEntries()
+            .stream()
+            .filter(item -> item.get() instanceof TieredItem && !listed.contains(item.get()))
+            .forEach(item -> wrong.add(item.getId().getPath() + " has no expected stats"));
+
+        reset(player);
+        player.setGameMode(GameType.SURVIVAL);
+        BlockPos pos = new BlockPos(1, 2, 1);
+        for (ToolStats stats : tools) {
+            String name = stats.tool().getId().getPath();
+            ItemStack stack = new ItemStack(stats.tool().get());
+            // A player's bare hand is 1 damage at 4 swings a second; the item adds to that.
+            double damage = 1 + mainHandTotal(stack, Attributes.ATTACK_DAMAGE);
+            double speed = 4 + mainHandTotal(stack, Attributes.ATTACK_SPEED);
+            float mining = stack.getDestroySpeed(stats.block().defaultBlockState());
+            if (Math.abs(damage - stats.damage()) > 0.001) {
+                wrong.add(name + " damage " + damage + ", want " + stats.damage());
+            }
+            if (Math.abs(speed - stats.speed()) > 0.001) {
+                wrong.add(name + " attack speed " + speed + ", want " + stats.speed());
+            }
+            if (mining != stats.miningSpeed()) {
+                wrong.add(name + " mining speed " + mining + ", want " + stats.miningSpeed());
+            }
+            if (stack.getItem() instanceof PickaxeItem) {
+                helper.setBlock(pos, stone);
+                player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+                float progress = helper.getBlockState(pos)
+                    .getDestroyProgress(player, helper.getLevel(), helper.absolutePos(pos));
+                if (!(progress > 0)) {
+                    wrong.add(name + " cannot break stone");
+                }
+            }
+        }
+        reset(player);
+        helper.assertTrue(wrong.isEmpty(), "wrong tool stats: " + String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    private static double mainHandTotal(ItemStack stack, Attribute attribute) {
+        return stack.getItem()
+            .getDefaultAttributeModifiers(EquipmentSlot.MAINHAND)
+            .get(attribute)
+            .stream()
+            .mapToDouble(AttributeModifier::getAmount)
+            .sum();
     }
 
     public static void plumberBlasterRecipeLoads(GameTestHelper helper) {
