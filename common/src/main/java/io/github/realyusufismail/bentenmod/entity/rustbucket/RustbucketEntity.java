@@ -18,6 +18,7 @@ package io.github.realyusufismail.bentenmod.entity.rustbucket;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
 import io.github.realyusufismail.bentenmod.core.init.ItemInit;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixPowerService;
+import io.github.realyusufismail.bentenmod.omnitrix.PowerTargets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -33,6 +34,8 @@ import net.minecraft.nbt.DoubleTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundMoveVehiclePacket;
+import net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -60,6 +63,7 @@ import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.AABB;
@@ -76,13 +80,18 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
     public static final float WORKING_HEALTH = 50.0F;
     public static final float REPAIR_PER_INGOT = 20.0F;
     public static final float MAX_ENERGY = 100.0F;
+    /** Energy the thrusters burn a tick. */
+    public static final float THRUST_COST = 1.5F;
+    /** Energy that comes back a tick, once nothing has drawn on it for {@link #REFILL_DELAY}. */
+    public static final float REFILL = 0.5F;
+    public static final int REFILL_DELAY = 40;
+    /** Once run dry, the thrusters stay out until there is this much again. */
+    public static final float RELIGHT_ENERGY = 15.0F;
     public static final int STORAGE_SIZE = 54;
     /** Under this key on the item of a packed Rustbucket. */
     public static final String ITEM_STATE = "Rustbucket";
 
     private static final double STORAGE_REACH = 8.0;
-    private static final double GRAVITY = 0.04;
-    private static final double DRAG = 0.98;
     private static final double BRAKE = 0.6;
     private static final double STOPPED = 0.01;
     private static final int GROUND_CHECK_TICKS = 10;
@@ -91,6 +100,11 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
     private static final double MAX_EXIT_DROP = 3.0;
     /** As long as a player is safe from a second blow no stronger than the last. */
     private static final int BLOW_PAUSE = 10;
+    /** The most a living thing in the way is moved in a tick, a little over the top speed. */
+    private static final double MOST_SHOVE = RustbucketDrive.THRUST + 0.1;
+    private static final double MOST_PLAYER_SHOVE = 0.5;
+    /** How much vanilla lets a box sink into a block in its own checks. */
+    private static final double TOUCHING = 0.0625;
 
     private static final EntityDataAccessor<Float> HEALTH =
             SynchedEntityData.defineId(RustbucketEntity.class, EntityDataSerializers.FLOAT);
@@ -137,6 +151,42 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
     private record Blow(DamageSource source, long tick, float amount) {
     }
 
+    private final RustbucketAllowance travel = new RustbucketAllowance(1.0);
+    private final RustbucketAllowance rise = new RustbucketAllowance(RustbucketDrive.STEP_HEIGHT);
+    private final RustbucketAllowance turning = new RustbucketAllowance(RustbucketDrive.TURN);
+    /** Where it was when the driver's last move packet reached {@link #move}. */
+    @Nullable
+    private Claim claim;
+
+    private static final class Claim {
+        private final Vec3 from;
+        private final float yRot;
+        /** Whether the move to the claimed spot has been judged, so the next one puts it back. */
+        private boolean judged;
+
+        private Claim(Vec3 from, float yRot) {
+            this.from = from;
+            this.yRot = yRot;
+        }
+    }
+
+    private int unusedTicks;
+    private boolean ranDry;
+    @Nullable
+    private Vec3 tickedPosition;
+    private float tickedYRot;
+    @Nullable
+    private ServerPlayer lastDriver;
+    /** Let go of the wheel, and not yet told where the vehicle came to rest. */
+    @Nullable
+    private ServerPlayer formerDriver;
+    private boolean toldFormerDriver;
+
+    /** Where a client that doesn't drive it is bringing it, over {@link #lerpSteps} ticks. */
+    private Vec3 lerpPosition = Vec3.ZERO;
+    private float lerpYRot;
+    private int lerpSteps;
+
     public RustbucketEntity(EntityType<? extends RustbucketEntity> type, Level level) {
         super(type, level);
         this.blocksBuilding = true;
@@ -179,6 +229,15 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
         this.entityData.set(ENERGY, Mth.clamp(energy, 0.0F, MAX_ENERGY));
     }
 
+    public boolean thrustersReady() {
+        return energy() > 0.0F && !this.ranDry;
+    }
+
+    /** What moves it, in place of the entity's own motion. */
+    public Vec3 velocity() {
+        return this.velocity;
+    }
+
     public boolean hasMissilePod() {
         return this.entityData.get(MISSILE_POD);
     }
@@ -214,6 +273,19 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
     @Nullable
     public Player driver() {
         return isWreck() ? null : wheelHolder();
+    }
+
+    /** His client moves it, as with a boat, and the server checks what it is sent. */
+    @Nullable
+    @Override
+    public LivingEntity getControllingPassenger() {
+        return driver();
+    }
+
+    /** So that his sprint key works from the seat, which lights the thrusters. */
+    @Override
+    public boolean canSprint() {
+        return true;
     }
 
     public int seatOf(Entity rider) {
@@ -276,13 +348,15 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
     @Override
     public void tick() {
         super.tick();
+        updateRunDry();
         if (level().isClientSide) {
-            if (isWreck() && this.tickCount % 4 == 0) {
-                level().addParticle(ParticleTypes.LARGE_SMOKE, getRandomX(0.5),
-                        getY() + getBbHeight(), getRandomZ(0.5), 0.0, 0.05, 0.0);
-            }
+            tickClient();
             return;
         }
+        this.travel.refill();
+        this.rise.refill();
+        this.turning.refill();
+        this.claim = null;
         checkRiders();
         if (isRemoved() || !chunksLoaded()) {
             return;
@@ -290,8 +364,189 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
         if (getControllingPassenger() == null && !isResting()) {
             settle();
         }
+        runThrusters();
+        boolean moved = this.tickedPosition != null
+                && (!position().equals(this.tickedPosition) || getYRot() != this.tickedYRot);
+        this.tickedPosition = position();
+        this.tickedYRot = getYRot();
+        if (moved) {
+            shoveAside();
+        }
+        resyncFormerDriver(moved);
         setDeltaMovement(Vec3.ZERO);
         tickParts();
+    }
+
+    private void tickClient() {
+        if (isWreck() && this.tickCount % 4 == 0) {
+            level().addParticle(ParticleTypes.LARGE_SMOKE, getRandomX(0.5), getY() + getBbHeight(),
+                    getRandomZ(0.5), 0.0, 0.05, 0.0);
+        }
+        if (getControllingPassenger() instanceof Player driver && driver.isLocalPlayer()) {
+            this.lerpSteps = 0;
+            drive(Math.signum(driver.zza), Math.signum(driver.xxa), driver.isSprinting());
+            // the server's moves are ignored here meanwhile, so they carry on from where it is now
+            syncPacketPositionCodec(getX(), getY(), getZ());
+        } else {
+            this.velocity = Vec3.ZERO;
+            follow();
+        }
+    }
+
+    /**
+     * One tick at the wheel: the driver's client calls this, and then sends where it got to. It
+     * moves before it turns, so that the server can replay the move with the heading it had.
+     *
+     * @see RustbucketDrive#step
+     */
+    public void drive(float throttle, float steer, boolean thrust) {
+        RustbucketDrive.Step step = RustbucketDrive.step(this.velocity, getYRot(), throttle, steer,
+                thrust && thrustersReady(), !isNoGravity() && !this.adrift);
+        this.velocity = step.velocity();
+        move(MoverType.SELF, this.velocity);
+        if (mayTurn(step)) {
+            turnTo(step.yRot());
+        }
+    }
+
+    /** No end box may swing into something it isn't in already. */
+    private boolean mayTurn(RustbucketDrive.Step step) {
+        List<AABB> now = boxes();
+        List<AABB> turned = step.boxes(position());
+        for (int box = 0; box < turned.size(); box++) {
+            if (!level().noCollision(this, turned.get(box).deflate(1.0E-5))
+                    && level().noCollision(this, now.get(box).deflate(1.0E-5))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Without the renderer blending the long way round from the last tick. */
+    private void turnTo(float yRot) {
+        if (Math.abs(yRot - this.yRotO) > 180.0F) {
+            this.yRotO += Math.copySign(360.0F, yRot - this.yRotO);
+        }
+        setYRot(yRot);
+    }
+
+    @Override
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps,
+            boolean teleport) {
+        // a packet that only turns it repeats where it is now, not where it is heading
+        if (this.lerpSteps == 0 || x != getX() || y != getY() || z != getZ()) {
+            this.lerpPosition = new Vec3(x, y, z);
+        }
+        this.lerpYRot = yRot;
+        this.lerpSteps = steps;
+    }
+
+    private void follow() {
+        if (this.lerpSteps <= 0) {
+            return;
+        }
+        // the last step lands exactly, or rounding could leave the boxes a heading step short
+        if (this.lerpSteps == 1) {
+            setPos(this.lerpPosition);
+            turnTo(this.lerpYRot);
+        } else {
+            double share = 1.0 / this.lerpSteps;
+            setPos(position().lerp(this.lerpPosition, share));
+            turnTo(getYRot() + Mth.wrapDegrees(this.lerpYRot - getYRot()) / this.lerpSteps);
+        }
+        this.lerpSteps--;
+    }
+
+    /** Its own velocity moves it, and the server's motion, from blasts and rods, is none of it. */
+    @Override
+    public void lerpMotion(double x, double y, double z) {}
+
+    private void updateRunDry() {
+        if (energy() <= 0.0F) {
+            this.ranDry = true;
+        } else if (energy() >= RELIGHT_ENERGY) {
+            this.ranDry = false;
+        }
+    }
+
+    /** The server burns the energy, from the keys the driver's client says he holds. */
+    private void runThrusters() {
+        Player driver = driver();
+        if (driver != null && driver.isSprinting() && driver.zza > 0.0F && thrustersReady()) {
+            setEnergy(energy() - THRUST_COST);
+            this.unusedTicks = 0;
+        } else if (this.unusedTicks < REFILL_DELAY) {
+            this.unusedTicks++;
+        } else if (energy() < MAX_ENERGY) {
+            setEnergy(energy() + REFILL);
+        }
+    }
+
+    /**
+     * A driver's client keeps no track of the server's moves. Once he lets go, he is told where it
+     * is, and told again when it has come to rest.
+     */
+    private void resyncFormerDriver(boolean moved) {
+        ServerPlayer driver = driver() instanceof ServerPlayer player ? player : null;
+        if (driver != this.lastDriver) {
+            if (this.lastDriver != null) {
+                // next tick, after he has heard that he no longer has the wheel
+                this.formerDriver = this.lastDriver;
+                this.toldFormerDriver = false;
+            }
+            this.lastDriver = driver;
+            return;
+        }
+        if (this.formerDriver == null || this.toldFormerDriver && moved) {
+            return;
+        }
+        if (this.formerDriver != driver && this.formerDriver.level() == level()) {
+            this.formerDriver.connection.send(new ClientboundTeleportEntityPacket(this));
+        }
+        if (this.toldFormerDriver || !moved) {
+            this.formerDriver = null;
+        }
+        this.toldFormerDriver = true;
+    }
+
+    /**
+     * Living things it runs into are moved off to the side, unhurt. Blocks stop them, never the
+     * vehicle's own boxes, so one against a wall stays inside a box, which it can walk out of.
+     */
+    private void shoveAside() {
+        List<AABB> boxes = boxes();
+        AABB around = boxes.get(0).minmax(boxes.get(1)).minmax(boxes.get(2));
+        Vec3 ahead = RustbucketBoxes.heading(getYRot());
+        Vec3 right = new Vec3(-ahead.z, 0.0, ahead.x);
+        for (LivingEntity other : level().getEntitiesOfClass(LivingEntity.class, around,
+                living -> living.isPushable() && !living.isPassenger()
+                        && !PowerTargets.unshakable(living))) {
+            AABB body = other.getBoundingBox();
+            if (boxes.stream().noneMatch(body::intersects)) {
+                continue;
+            }
+            Vec3 aside = other.position().subtract(position()).dot(right) < 0.0 ? right.scale(-1)
+                    : right;
+            double distance = 0.1;
+            while (distance < MOST_SHOVE && touches(boxes, body.move(aside.scale(distance)))) {
+                distance += 0.1;
+            }
+            if (other instanceof ServerPlayer player) {
+                // his own client moves him, so he is only given the speed
+                double speed = Math.min(distance, MOST_PLAYER_SHOVE);
+                player.setDeltaMovement(aside.x * speed, player.getDeltaMovement().y,
+                        aside.z * speed);
+                player.hurtMarked = true;
+            } else {
+                other.setPos(other.position()
+                    .add(collideBoundingBox(other, aside.scale(distance), body, level(),
+                            List.of())));
+            }
+        }
+    }
+
+    private static boolean touches(List<AABB> boxes, AABB body) {
+        return boxes.stream().anyMatch(body::intersects);
     }
 
     private void checkRiders() {
@@ -315,6 +570,14 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
     private boolean isResting() {
         return onGround() && this.velocity.lengthSqr() == 0.0
                 && this.tickCount % GROUND_CHECK_TICKS != 0;
+    }
+
+    private void tickPartPositions() {
+        for (RustbucketPartEntity part : this.parts) {
+            if (part != null) {
+                part.follow(this);
+            }
+        }
     }
 
     private void tickParts() {
@@ -348,7 +611,7 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
         if (this.adrift && hasGroundBelow()) {
             this.adrift = false;
         }
-        double fall = isNoGravity() || this.adrift ? 0.0 : (this.velocity.y - GRAVITY) * DRAG;
+        double fall = isNoGravity() || this.adrift ? 0.0 : RustbucketDrive.fall(this.velocity.y);
         this.velocity = new Vec3(brake(this.velocity.x), fall, brake(this.velocity.z));
         move(MoverType.SELF, this.velocity);
         if (onGround() && hasGroundBelow()) {
@@ -372,26 +635,141 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
                         .hasNext());
     }
 
-    /** Vanilla only collides an entity's own box, so all three are tried before it moves. */
+    /**
+     * Vanilla only collides an entity's own box, so all three are tried before it moves. A
+     * {@link MoverType#PLAYER} move is the server replaying the driver's packet.
+     */
     @Override
     public void move(MoverType type, Vec3 movement) {
         if (this.noPhysics) {
             super.move(type, movement);
             return;
         }
-        Vec3 allowed = collide(movement);
+        Vec3 wanted = movement;
+        if (type == MoverType.PLAYER) {
+            this.claim = new Claim(position(), getYRot());
+            wanted = withinTravel(movement);
+        }
+        Vec3 allowed = collide(wanted);
         super.move(type, allowed);
-        this.velocity = new Vec3(allowed.x == movement.x ? this.velocity.x : 0.0,
-                allowed.y == movement.y ? this.velocity.y : 0.0,
-                allowed.z == movement.z ? this.velocity.z : 0.0);
-        setOnGround(movement.y < 0.0 && allowed.y != movement.y);
+        if (type == MoverType.PLAYER) {
+            // what it carries on with, should he let go
+            double speed = allowed.horizontalDistance();
+            double kept = speed > RustbucketDrive.THRUST ? RustbucketDrive.THRUST / speed : 1.0;
+            this.velocity = new Vec3(allowed.x * kept, 0.0, allowed.z * kept);
+        } else {
+            this.velocity = new Vec3(allowed.x == wanted.x ? this.velocity.x : 0.0,
+                    allowed.y == wanted.y ? this.velocity.y : 0.0,
+                    allowed.z == wanted.z ? this.velocity.z : 0.0);
+            setGrounded(wanted.y < 0.0 && allowed.y != wanted.y);
+        }
+    }
+
+    /**
+     * Vanilla's flying check only looks under the middle box, so the vehicle says for itself when
+     * it is on the ground, or a driver bridging a gap would be kicked.
+     */
+    private void setGrounded(boolean grounded) {
+        setOnGround(grounded);
+        this.verticalCollisionBelow = grounded;
+    }
+
+    /** Vanilla finds it short of where the driver's client claimed, and puts that client back. */
+    private Vec3 withinTravel(Vec3 movement) {
+        double across = movement.horizontalDistance();
+        if (this.travel.covers(across)) {
+            return movement;
+        }
+        double share = this.travel.left() / across;
+        return new Vec3(movement.x * share, movement.y, movement.z * share);
+    }
+
+    /**
+     * After {@link #move}, the server's handling of a move packet puts the vehicle where the client
+     * says, and only then turns it. Vanilla lets small overshoots and any height or yaw by, so what
+     * the client claims is judged again here.
+     */
+    @Override
+    public void absMoveTo(double x, double y, double z, float yRot, float xRot) {
+        Claim claim = this.claim;
+        if (claim == null) {
+            super.absMoveTo(x, y, z, yRot, xRot);
+            return;
+        }
+        if (claim.judged && claim.from.equals(new Vec3(x, y, z))) {
+            super.absMoveTo(x, y, z, claim.yRot, xRot);
+        } else {
+            judge(claim, new Vec3(x, y, z), yRot, xRot);
+        }
+        setGrounded(hasGroundBelow());
+        tickPartPositions();
+    }
+
+    private void judge(Claim claim, Vec3 to, float yRot, float xRot) {
+        claim.judged = true;
+        double across = to.subtract(claim.from).horizontalDistance();
+        double up = Math.max(0.0, to.y - claim.from.y);
+        float turn = Mth.wrapDegrees(yRot - claim.yRot);
+        float turned = turn;
+        if (!this.turning.covers(Math.abs(turn))) {
+            turned = Math.copySign((float) this.turning.left(), turn);
+        }
+        float heading = Mth.wrapDegrees(claim.yRot + turned);
+        boolean refused = !this.travel.covers(across) || !this.rise.covers(up)
+                || entersBlock(claim, to, heading);
+        if (refused) {
+            super.absMoveTo(claim.from.x, claim.from.y, claim.from.z, claim.yRot, xRot);
+            this.velocity = Vec3.ZERO;
+        } else {
+            this.travel.spend(across);
+            this.rise.spend(up);
+            this.turning.spend(Math.abs(turned));
+            super.absMoveTo(to.x, to.y, to.z, heading, xRot);
+        }
+        if ((refused || turned != turn)
+                && getControllingPassenger() instanceof ServerPlayer driver) {
+            driver.connection.send(new ClientboundMoveVehiclePacket(this));
+        }
+    }
+
+    /** Vanilla asks this of the middle box alone, which would let the ends through a wall. */
+    private boolean entersBlock(Claim claim, Vec3 to, float yRot) {
+        List<AABB> before = RustbucketBoxes.all(claim.from, claim.yRot);
+        List<AABB> after = RustbucketBoxes.all(to, yRot);
+        for (int box = 0; box < after.size(); box++) {
+            if (holdsBlock(after.get(box)) && !holdsBlock(before.get(box))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean holdsBlock(AABB box) {
+        return level().getBlockCollisions(this, box.deflate(TOUCHING)).iterator().hasNext();
+    }
+
+    /** Flat first, and then up and over a ledge if that gets it further. */
+    private Vec3 collide(Vec3 movement) {
+        Vec3 flat = slide(Vec3.ZERO, movement);
+        boolean blocked = flat.x != movement.x || flat.z != movement.z;
+        boolean grounded = onGround() || movement.y < 0.0 && flat.y != movement.y;
+        if (!blocked || !grounded) {
+            return flat;
+        }
+        Vec3 up = clip(Vec3.ZERO, new Vec3(0.0, RustbucketDrive.STEP_HEIGHT, 0.0));
+        Vec3 across = slide(up, new Vec3(movement.x, 0.0, movement.z));
+        Vec3 over = up.add(across);
+        Vec3 down = clip(over, new Vec3(0.0, Math.min(movement.y, 0.0) - up.y, 0.0));
+        return across.horizontalDistanceSqr() > flat.horizontalDistanceSqr() ? over.add(down)
+                : flat;
     }
 
     /** One axis at a time, so the three boxes move as one rigid body. */
-    private Vec3 collide(Vec3 movement) {
-        double y = clip(Vec3.ZERO, new Vec3(0.0, movement.y, 0.0)).y;
-        double x = clip(new Vec3(0.0, y, 0.0), new Vec3(movement.x, 0.0, 0.0)).x;
-        double z = clip(new Vec3(x, y, 0.0), new Vec3(0.0, 0.0, movement.z)).z;
+    private Vec3 slide(Vec3 offset, Vec3 movement) {
+        double y = clip(offset, new Vec3(0.0, movement.y, 0.0)).y;
+        Vec3 level = offset.add(0.0, y, 0.0);
+        double x = clip(level, new Vec3(movement.x, 0.0, 0.0)).x;
+        double z = clip(level.add(x, 0.0, 0.0), new Vec3(0.0, 0.0, movement.z)).z;
         return new Vec3(x, y, z);
     }
 
@@ -405,6 +783,16 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
             }
         }
         return allowed;
+    }
+
+    /** A heavy van drives through cobwebs and the like, which the server would apply twice. */
+    @Override
+    public void makeStuckInBlock(BlockState state, Vec3 motionMultiplier) {}
+
+    /** No footsteps as it rolls. */
+    @Override
+    protected Entity.MovementEmission getMovementEmission() {
+        return Entity.MovementEmission.EVENTS;
     }
 
     /** Why he can't get in, as a message key, or null when he can. */
