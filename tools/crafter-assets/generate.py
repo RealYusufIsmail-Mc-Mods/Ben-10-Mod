@@ -11,7 +11,6 @@ from PIL import Image, ImageDraw
 ASSETS = Path(__file__).resolve().parents[2] / "common/src/main/resources/assets/bentenmod/textures"
 BLOCK = ASSETS / "block"
 GUI = ASSETS / "gui"
-PREVIEW = Path(__file__).resolve().parents[2] / "docs/images/crafter.png"
 
 INK = "#07110f"
 SHADOW = "#101e1d"
@@ -164,25 +163,8 @@ def recipe_button_texture():
     image.save(GUI / "omnitrix_crafter_buttons.png")
 
 
-def preview():
-    image = Image.new("RGB", (680, 380), INK)
-    d = ImageDraw.Draw(image)
-    d.text((16, 12), "OMNITRIX CRAFTER  /  BLOCK PIXELS", fill=GLOW)
-    for name, x, y in (("front", 16, 46), ("side", 160, 46),
-                       ("top", 16, 218), ("dial", 160, 218)):
-        face = Image.open(BLOCK / f"omnitrix_crafter_{name}.png").convert("RGB")
-        image.paste(face.resize((128, 128), Image.Resampling.NEAREST), (x, y))
-        d.text((x, y + 132), name.upper(), fill=STEEL)
-    d.text((314, 12), "CRAFTING SCREEN", fill=GLOW)
-    screen = Image.open(GUI / "omnitrix_crafter.png").convert("RGBA")
-    screen = screen.crop((0, 0, 176, 166)).resize((352, 332), Image.Resampling.NEAREST)
-    image.paste(screen, (310, 36), screen)
-    image.save(PREVIEW)
-
-
 if __name__ == "__main__":
     block_textures()
     screen_texture()
     recipe_button_texture()
-    preview()
     print("Generated Omnitrix Crafter block and screen textures")

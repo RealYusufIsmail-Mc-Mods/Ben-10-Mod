@@ -23,7 +23,7 @@ Every new player gets the **Omnitrix Field Guide**, a book that explains the res
 
 ## The aliens
 
-![The 10 aliens](docs/images/aliens.png)
+![All 18 aliens](docs/images/aliens.png)
 
 You start with Heatblast, Four Arms and XLR8. Unlock the others by sneaking and right-clicking creatures and blocks
 with an empty hand to scan their DNA. Each alien has its own size, abilities and power, for example Heatblast's
@@ -32,17 +32,18 @@ to recharge.
 
 ## Bosses and the Null Void
 
-![Bosses and the Null Void](docs/images/bosses.png)
+![Kraab, Vilgax, the Prison Warden and Zs'Skayr, with Ben for scale](docs/images/bosses.png)
 
 - **Kraab** hunts you down a few minutes after you first put on the Omnitrix.
 - **Vilgax** arrives when you use a Vilgax Beacon. Below half health he sends in drones.
 - **The Null Void** is a dimension of floating islands, reached with the Null Void Projector. Escaped prisoners roam
   it, and rare fortresses hold **Zs'Skayr**.
+- The **Prison Warden** guards a key-locked vault in the Null Void's floating prison blocks.
 - **Master Control**, dropped by Zs'Skayr, unlocks every alien and removes the time limit.
 
 ## Omnitrix Crafter
 
-![Omnitrix Crafter](docs/images/crafter.png)
+![The Omnitrix Crafter and its screen, crafting an Omnitrix Core](docs/images/crafter.png)
 
 The Crafter makes the Omnitrix parts, Ben 10 gear, the Vilgax Beacon and the Null Void Projector.
 
@@ -58,8 +59,8 @@ You can use this mod in modpacks.
 
 ## What's next
 
-Smarter Null Void creatures, Plumber missions, more original-series aliens, then the Diagon fight and Alien X. The
-plan is in [docs/design/roadmap.md](docs/design/roadmap.md).
+Version 2.3.0 adds the Diagon fight, Plumber missions, a second power for every alien and a Rustbucket you can drive.
+Alien Force and Alien X come after that. The plan is in [docs/design/roadmap.md](docs/design/roadmap.md).
 
 ## Contributing
 

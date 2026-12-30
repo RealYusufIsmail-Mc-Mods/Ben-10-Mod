@@ -1,148 +1,357 @@
-"""Builds the README / CurseForge page images in docs/images/ from the alien-gen preview renders.
+"""Builds the README and CurseForge images in docs/images/ from the mod's own models, clips and textures.
 
-Run tools/alien-gen/preview.py and preview_creatures.py first; they write the renders into tools/alien-gen/out/.
+Usage: python3 tools/page-assets/generate.py [banner aliens bosses crafter]     (default: all four)
+
+Rerun it after changing a model or texture. The first run paints every model, which takes about a minute; they are
+then cached in tools/alien-gen/out/review/. CurseForge loads these files from the 1.20.1 branch, so keep their names.
 """
 import json
+import sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
+import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
-RENDERS = ROOT / "tools" / "alien-gen" / "out"
-ICON = ROOT / "common/src/main/resources/assets/bentenmod/textures/item/omnitrix.png"
+ASSETS = ROOT / "common/src/main/resources/assets/bentenmod"
+TEXTURES = ASSETS / "textures"
+RECIPES = ROOT / "common/src/generated/resources/data/bentenmod/recipes"
+LANG = json.loads((ROOT / "common/src/generated/resources/assets/bentenmod/lang/en_us.json").read_text())
 OUT = ROOT / "docs" / "images"
 
-BG = (16, 20, 27)
-INK = (236, 240, 244)
-DIM = (140, 150, 162)
-GREEN = (57, 255, 104)
+sys.path.insert(0, str(ROOT / "tools" / "alien-gen"))
+ARGV, sys.argv = sys.argv[1:], sys.argv[:1]  # the alien-gen modules read argv at import
+import aliens
+import animate
+import kraab
+import review
+from engine import Model, Scene, flat
 
-AV = "/System/Library/Fonts/Avenir Next.ttc"
+INK = (13, 17, 15)
+PANEL = (31, 42, 36)
+LIME = (120, 226, 40)
+MOSS = (50, 84, 44)
+PAPER = (238, 243, 234)
+GREY = (158, 172, 160)
+FONT = "/System/Library/Fonts/Supplemental/DIN Condensed Bold.ttf"
 
-
-def font(size, idx):
-    return ImageFont.truetype(AV, size, index=idx)
-
-
-LANG = ROOT / "common/src/generated/resources/assets/bentenmod/lang/en_us.json"
-GEN = ROOT / "tools" / "alien-gen"
-
-
-def _alien_list():
-    """Every alien tools/alien-gen exports, in ALIENS order, named from the en_us lang file."""
-    import re
-    ids = re.findall(r'"(\w+)":\s*\w+', (GEN / "aliens.py").read_text().split("ALIENS = ", 1)[1].split("}", 1)[0])
-    lang = json.loads(LANG.read_text())
-    return [(i, lang.get(f"alien.bentenmod.{i}", i.replace("_", " ").title())) for i in ids]
-
-
-ALIENS = _alien_list()
-BOSSES = [("vilgax", "Vilgax", "Overworld boss, summoned with a beacon"),
-          ("zs_skayr", "Zs'Skayr", "Null Void boss, drops Master Control"),
-          ("vilgax_drone", "Vilgax drone", "Sent in waves when Vilgax is hurt"),
-          ("null_void_prisoner", "Null Void prisoner", "Escaped inmates of the Null Void")]
+# the clip and how far through it (0 to 1) each alien is shown
+POSES = {
+    "heatblast": ("fire", 0.4), "wildmutt": ("pounce", 0.6), "diamondhead": ("shoot", 0.4), "xlr8": ("run", 0.8),
+    "greymatter": ("analyse", 0.6), "fourarms": ("haymaker", 0.2), "stinkfly": ("fly", 0.35), "ripjaws": ("bite", 0.8),
+    "upgrade": ("pulse", 0.8), "ghostfreak": ("fly", 0.4), "cannonbolt": ("attack", 0.8), "wildvine": ("whip", 0.4),
+    "ditto": ("split", 0.4), "eyeguy": ("beam", 0.4), "waybig": ("charge", 0.4), "blitzwolfer": ("run", 0.4),
+    "snareoh": ("grab", 0.4), "frankenstrike": ("strike", 0.4), "vilgax": ("melee", 0.9), "zs_skayr": ("summon", 0.8),
+    "prison_warden": ("attack", 0.8),
+}
 
 
-def centered(d, cx, y, text, f, fill):
-    d.text((cx - d.textlength(text, font=f) / 2, y), text, font=f, fill=fill)
+HOVER = ("stinkfly", "ghostfreak")  # shown off the ground
 
 
-def square_crop(im, size):
-    s = min(im.size)
-    cx, cy = im.width // 2, im.height // 2
-    return im.crop((cx - s // 2, cy - s // 2, cx + s // 2, cy + s // 2)).resize((size, size), Image.LANCZOS)
+def font(size):
+    return ImageFont.truetype(FONT, size)
 
 
-def glow(img, xy, r, alpha):
-    g = Image.new("RGBA", img.size, (0, 0, 0, 0))
-    ImageDraw.Draw(g).ellipse((xy[0] - r, xy[1] - r, xy[0] + r, xy[1] + r), fill=GREEN + (alpha,))
-    img.alpha_composite(g.filter(ImageFilter.GaussianBlur(r // 3)))
+def label(d, cx, y, text, size, fill=PAPER):
+    d.text((cx, y), text, font=font(size), fill=fill, anchor="ms")
 
 
-def banner():
-    W, H = 1600, 600
-    img = Image.new("RGBA", (W, H), BG + (255,))
-    glow(img, (1150, 360), 420, 46)
+def hourglass(d, cx, cy, r, fill, waist=0.16):
+    """The Omnitrix symbol: two wedges that almost meet, filling a circle of radius r."""
+    w, h = r * 0.80, r * 0.60
+    n = r * waist
+    d.polygon([(cx - w, cy - h), (cx + w, cy - h), (cx + n, cy), (cx + w, cy + h), (cx - w, cy + h), (cx - n, cy)],
+              fill=fill)
+
+
+# ------------------------------------------------------------------ models
+def pose_of(name):
+    if name not in POSES:
+        return {}
+    clip_name, at = POSES[name]
+    path = ASSETS / "animations" / f"{name}.animation.json"
+    if not path.exists():
+        path = ASSETS / "animations" / "entity" / path.name
+    clips = {k.split(".")[-1]: v for k, v in json.loads(path.read_text())["animations"].items()}
+    clip = clips[clip_name]
+    return animate.sample(clip, at * clip["animation_length"], False)
+
+
+def textured(name, sheet):
+    """An empty model that shows an existing texture instead of a painted one."""
+    m = Model(name)
+    m.tex = np.asarray(sheet.convert("RGBA"), float) / 255
+    m.gm = np.zeros_like(m.tex)
+    return m
+
+
+def kraab_model():
+    """The Kraab with its hand-drawn texture, laid out on each cube as vanilla box UVs."""
+    painted = review.crab()
+    m = textured("kraab", Image.open(TEXTURES / "model/entities/kraab.png"))
+    m.bones, m.cubes = painted.bones, painted.cubes
+    bones = kraab.geo()["minecraft:geometry"][0]["bones"]
+    for cube, bone in zip(m.cubes, bones):
+        box = bone["cubes"][0]
+        (u, v), (w, h, d) = box["uv"], [round(s) for s in box["size"]]
+        cube.uv = {"east": (u, v + d, d, h), "north": (u + d, v + d, w, h), "west": (u + d + w, v + d, d, h),
+                   "south": (u + 2 * d + w, v + d, w, h), "up": (u + d, v, w, d), "down": (u + d + w, v, w, d)}
+    return m, dict(painted.rest)
+
+
+def model(name):
+    if name == "kraab":
+        return kraab_model()
+    if name == "ben":
+        m = aliens.ben()
+        m.bake()
+        return m, {"left_arm": (70, 0, 20), "right_arm": (42, 0, -38)}
+    return review.baked(name), pose_of(name)
+
+
+def cutout(scene, glow=0.5):
+    """The scene as (colour with alpha, light it gives off), without the engine's studio background."""
+    lit = 1 - np.exp(-scene.color * 1.3)
+    rgb = np.clip(lit / (1 - np.exp(-1.3)), 0, 1)
+    body = Image.fromarray((np.dstack([rgb, scene.alpha]) * 255).astype(np.uint8), "RGBA")
+    emit = Image.fromarray((np.clip(scene.emit, 0, 1) * 255 * glow).astype(np.uint8))
+    size = (scene.W // scene.ss, scene.H // scene.ss)
+    halo = emit.filter(ImageFilter.GaussianBlur(7 * scene.ss)).resize(size, Image.LANCZOS)
+    # premultiplied, or the empty black round the model darkens its outline
+    return body.convert("RGBa").resize(size, Image.LANCZOS).convert("RGBA"), halo
+
+
+def figure(name, zoom, yaw=-32.0, pitch=-6.0):
+    """A posed model at `zoom` px per model unit, cropped, with where its feet are in that crop."""
+    m, pose = model(name)
+    top = max(c.hi[1] for c in m.cubes)
+    side = int(top * 2.6 * zoom) + 80
+    scene = Scene(side, side, ss=2, yaw=yaw, pitch=pitch, zoom=zoom, center=(0, top / 2, 0))
+    scene.draw(m, pose)
+    body, halo = cutout(scene)
+    feet = scene.project(np.array([[0, 0, 0.0]]))[0][0]
+    x0, y0, x1, y1 = body.getchannel("A").getbbox()
+    pad = 30
+    box = (x0 - pad, y0 - pad, x1 + pad, y1 + pad)
+    return body.crop(box), halo.crop(box), (feet[0] / 2 - box[0], feet[1] / 2 - box[1]), pad
+
+
+def fitted(name, w, h, yaw=-32.0):
+    """A posed model as large as fits in w by h."""
+    m, _ = model(name)
+    zoom = 3.0
+    body, _, _, pad = figure(name, zoom, yaw)
+    return figure(name, zoom * min(w / (body.width - 2 * pad), h / (body.height - 2 * pad)), yaw)
+
+
+def place(img, fig, x, y, on_feet=False):
+    """Pastes a figure centred on x with its lowest point (or its feet) at y, then adds its light."""
+    body, halo, feet, pad = fig
+    at = (round(x - (feet[0] if on_feet else body.width / 2)), round(y - (feet[1] if on_feet else body.height - pad)))
+    img.paste(body, at, body)
+    layer = Image.new("RGB", img.size)
+    layer.paste(halo, at)
+    lit = 255 - (255 - np.asarray(img, float)) * (255 - np.asarray(layer, float)) / 255
+    img.paste(Image.fromarray(lit.astype(np.uint8)))
+
+
+def shadow(img, x, y, w, strength=130):
+    s = Image.new("L", img.size)
+    ImageDraw.Draw(s).ellipse((x - w / 2, y - w * 0.09, x + w / 2, y + w * 0.09), fill=strength)
+    img.paste((0, 0, 0), (0, 0), s.filter(ImageFilter.GaussianBlur(8)))
+
+
+def _fitted(args):
+    return fitted(*args)
+
+
+def _figure(args):
+    return figure(*args)
+
+
+def ground(img, y, cols, tile, seed=4):
+    """A strip of blocks from the block textures in `cols`, picked at random, one block tall per entry."""
+    rng = np.random.default_rng(seed)
+    faces = [[Image.open(TEXTURES / "block" / f"{n}.png").convert("RGB").crop((0, 0, 16, 16))
+              .resize((tile, tile), Image.NEAREST) for n in row] for row in cols]
+    for r, row in enumerate(faces):
+        for x in range(0, img.width, tile):
+            face = row[0] if rng.random() < 0.86 else row[rng.integers(len(row))]
+            img.paste(face.point(lambda v, k=0.9 - r * 0.3: int(v * k)), (x, y + r * tile))
+
+
+# ------------------------------------------------------------------ images
+LETTERS = {
+    "B": ("####.", "#...#", "####.", "#...#", "####."), "E": ("#####", "#....", "####.", "#....", "#####"),
+    "N": ("#...#", "##..#", "#.#.#", "#..##", "#...#"), "1": (".##", "###", ".##", ".##", ".##"),
+    "0": ("#####", "#...#", "#...#", "#...#", "#####"), " ": ("..",) * 5,
+    "M": ("#...#", "##.##", "#.#.#", "#...#", "#...#"), "O": ("#####", "#...#", "#...#", "#...#", "#####"),
+    "D": ("####.", "#...#", "#...#", "#...#", "####."),
+}
+
+
+def title(text, zoom):
+    """The text built out of blocks, digits in green."""
+    m = Model("title", 512, 512)
+    x = 0.0
+    spans = []
+    for ch in text:
+        rows = LETTERS[ch]
+        mat = flat("7be02a" if ch.isdigit() else "eef3ea", noise=0.05)
+        for r, row in enumerate(rows):
+            for c, on in enumerate(row):
+                if on == "#":
+                    spans.append((x + c, 4 - r, mat))
+        x += len(rows[0]) + (0 if ch == " " else 1)
+    for bx, by, mat in spans:  # the model's x runs to the viewer's left
+        m.box("root", ((x / 2 - bx - 1) * 4, by * 4, 0), (4, 4, 5), mat)
+    m.cull_hidden = True
+    m.bake()
+    scene = Scene(int(x * 4 * zoom) + 160, int(20 * zoom) + 160, ss=2, yaw=12, pitch=10, zoom=zoom, center=(0, 10, 2))
+    scene.draw(m)
+    body, _ = cutout(scene)
+    return body.crop(body.getchannel("A").getbbox())
+
+
+def banner(pool):
+    w, h, floor = 1600, 640, 552
+    big = Image.new("RGB", (w * 2, h * 2), INK)
+    d = ImageDraw.Draw(big)
+    cx, cy = 2220, 590
+    for r, fill in ((570, (104, 118, 108)), (524, (52, 62, 56)), (480, (16, 22, 18))):
+        d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=fill)
+    # the green shows between the dial's two dark wedges, inside the ring
+    d.pieslice((cx - 450, cy - 450, cx + 450, cy + 450), 218, 322, fill=LIME)
+    d.pieslice((cx - 450, cy - 450, cx + 450, cy + 450), 38, 142, fill=LIME)
+    d.rectangle((cx - 40, cy - 60, cx + 40, cy + 60), fill=LIME)
+    img = big.resize((w, h), Image.LANCZOS)
+    ground(img, floor, [["null_void_stone"], ["null_void_stone"]], 48)
+    # back row first: name, zoom, yaw, x, feet
+    team = [("waybig", 4.2, -20.0, 1110, floor + 4), ("stinkfly", 5.2, -40.0, 772, 214),
+            ("ghostfreak", 5.4, 26.0, 1452, 250),
+            ("diamondhead", 7.0, -34.0, 838, floor + 8), ("wildvine", 6.2, 30.0, 1330, floor + 8),
+            ("fourarms", 7.4, -24.0, 966, floor + 24), ("cannonbolt", 6.4, 28.0, 1470, floor + 26),
+            ("xlr8", 6.6, -44.0, 742, floor + 40), ("heatblast", 7.4, 24.0, 1232, floor + 40)]
+    for (name, _, _, x, y), fig in zip(team, pool.map(_figure, [(n, z, a) for n, z, a, _, _ in team])):
+        if y > floor:
+            shadow(img, x, y, 170)
+        place(img, fig, x, y, on_feet=True)
+    for text, y in (("BEN 10", 84), ("MOD", 224)):
+        logo = title(text, 5.0)
+        img.paste(logo, (62, y), logo)
     d = ImageDraw.Draw(img)
-    icon = Image.open(ICON).convert("RGBA").resize((128, 128), Image.NEAREST)
-    img.alpha_composite(icon, (90, 110))
-    d.text((90, 250), "Ben 10 Mod", font=font(96, 8), fill=INK)
-    d.text((94, 385), f"The Omnitrix, {len(ALIENS)} aliens in 3D,", font=font(38, 5), fill=INK)
-    d.text((94, 433), "bosses and the Null Void.", font=font(38, 5), fill=INK)
-    d.text((94, 505), "Minecraft 1.20.1  ·  Forge & Fabric", font=font(30, 2), fill=GREEN)
-    picks = ["fourarms", "heatblast", "diamondhead"]
-    for i, n in enumerate(picks):
-        im = Image.open(RENDERS / f"{n}.png").convert("RGBA")
-        im = im.crop((60, 60, im.width - 60, im.height - 20))
-        h = 470
-        im = im.resize((int(im.width * h / im.height), h), Image.LANCZOS)
-        mask = Image.new("L", im.size, 0)
-        ImageDraw.Draw(mask).rounded_rectangle((0, 0, im.width - 1, im.height - 1), 26, fill=255)
-        im.putalpha(mask)
-        img.alpha_composite(im, (830 + i * 250, 55 + (i % 2) * 50))
-    img.convert("RGB").save(OUT / "banner.png", optimize=True)
+    d.text((66, 392), f"All {len(aliens.ALIENS)} aliens from the original series", font=font(46), fill=PAPER)
+    d.text((66, 450), "Minecraft 1.20.1 for Forge and Fabric", font=font(36), fill=GREY)
+    img.save(OUT / "banner.png", optimize=True)
 
 
-def aliens():
-    cols = 7 if len(ALIENS) > 10 else 5
-    rows = -(-len(ALIENS) // cols)
-    cell, pad = (210 if cols == 7 else 260), 24
-    W = cols * cell + (cols + 1) * pad
-    H = rows * (cell + 54) + (rows + 1) * pad + 70
-    img = Image.new("RGB", (W, H), BG)
+def aliens_page(pool):
+    cols, tw, th, gap = 6, 250, 292, 14
+    names = list(aliens.ALIENS)
+    rows = -(-len(names) // cols)
+    img = Image.new("RGB", (cols * tw + (cols + 1) * gap, rows * th + (rows + 1) * gap), INK)
     d = ImageDraw.Draw(img)
-    centered(d, W // 2, 22, f"The {len(ALIENS)} aliens", font(44, 0), INK)
-    for i, (n, name) in enumerate(ALIENS):
-        col, row = i % cols, i // cols
-        x = pad + col * (cell + pad)
-        y = 92 + row * (cell + 54 + pad)
-        im = square_crop(Image.open(RENDERS / f"{n}.png").convert("RGB"), cell)
-        mask = Image.new("L", im.size, 0)
-        ImageDraw.Draw(mask).rounded_rectangle((0, 0, cell - 1, cell - 1), 22, fill=255)
-        img.paste(im, (x, y), mask)
-        centered(d, x + cell // 2, y + cell + 10, name, font(24 if cols == 7 else 28, 2), GREEN)
+    spots = [(gap + i % cols * (tw + gap), gap + i // cols * (th + gap)) for i in range(len(names))]
+    for (x, y), n in zip(spots, names):
+        d.rectangle((x, y, x + tw - 1, y + th - 1), fill=PANEL)
+        hourglass(d, x + tw / 2, y + 122, 128, MOSS)
+        d.rectangle((x, y + th - 52, x + tw - 1, y + th - 1), fill=LIME)
+        label(d, x + tw / 2, y + th - 13, LANG[f"alien.bentenmod.{n}"].upper(), 38, INK)
+    for (x, y), n, fig in zip(spots, names, pool.map(_fitted, [(n, tw - 26, th - 78) for n in names])):
+        shadow(img, x + tw / 2, y + th - 66, 130, 110)
+        lift = (th - 18 - fig[0].height) / 2 if n in HOVER else 0
+        place(img, fig, x + tw / 2, y + th - 62 - lift)
     img.save(OUT / "aliens.png", optimize=True)
 
 
-def bosses():
-    sheet = Image.open(RENDERS / "creatures_sheet.png").convert("RGB")
-    rows = sheet.height // 4
-    cw, ch = 300, 380
-    pad = 24
-    W = 4 * cw + 5 * pad
-    H = 92 + ch + 110
-    img = Image.new("RGB", (W, H), BG)
+def bosses(pool):
+    w, h, floor = 1600, 640, 500
+    img = Image.new("RGB", (w, h), (30, 20, 44))
     d = ImageDraw.Draw(img)
-    centered(d, W // 2, 22, "Bosses and the Null Void", font(44, 0), INK)
-    order = ["vilgax", "vilgax_drone", "zs_skayr", "null_void_prisoner"]
-    for i, (n, name, blurb) in enumerate(BOSSES):
-        r = order.index(n)
-        front = sheet.crop((0, r * rows + 10, int(sheet.width * 0.57), (r + 1) * rows - 10))
-        scale = min(cw / front.width, ch / front.height)
-        front = front.resize((int(front.width * scale), int(front.height * scale)), Image.LANCZOS)
-        tile = Image.new("RGB", (cw, ch), front.getpixel((2, 2)))
-        tile.paste(front, ((cw - front.width) // 2, ch - front.height))
-        x = pad + i * (cw + pad)
-        y = 92
-        mask = Image.new("L", tile.size, 0)
-        ImageDraw.Draw(mask).rounded_rectangle((0, 0, cw - 1, ch - 1), 22, fill=255)
-        img.paste(tile, (x, y), mask)
-        d.text((x + 4, y + ch + 12), name, font=font(28, 0), fill=GREEN)
-        words, line, lines = blurb.split(), "", []
-        for w in words:
-            if d.textlength(line + " " + w, font=font(21, 5)) > cw - 8 and line:
-                lines.append(line)
-                line = w
-            else:
-                line = (line + " " + w).strip()
-        lines.append(line)
-        for k, l in enumerate(lines):
-            d.text((x + 4, y + ch + 50 + k * 26), l, font=font(21, 5), fill=DIM)
+    rng = np.random.default_rng(12)
+    for _ in range(26):  # islands of the Null Void, far off
+        x, y, s = rng.integers(0, w), rng.integers(20, 380), rng.integers(1, 4)
+        for k in range(3):
+            d.rectangle((x + k * 12 * s, y + k * 8 * s, x + (9 - k) * 12 * s, y + (k + 1) * 8 * s), fill=(44, 31, 62))
+    ground(img, floor, [["null_void_stone", "null_crystal_ore", "taydenite_ore"], ["null_void_stone"],
+                        ["null_void_stone"]], 64)
+    d.rectangle((0, floor + 60, w, h), fill=INK)
+    cast = [("kraab", -30.0, 170, "KRAAB", "Hunts you for the Omnitrix"),
+            ("vilgax", -26.0, 500, "VILGAX", "Summoned with a beacon"),
+            ("ben", -10.0, 800, "BEN", "For scale"),
+            ("prison_warden", 24.0, 1090, "PRISON WARDEN", "Guards the prison vault"),
+            ("zs_skayr", 30.0, 1400, "ZS'SKAYR", "Drops Master Control")]
+    d = ImageDraw.Draw(img)
+    for (n, _, x, name, note), fig in zip(cast, pool.map(_figure, [(n, 7.4, yaw) for n, yaw, *_ in cast])):
+        shadow(img, x, floor + 14, 190)
+        place(img, fig, x, floor + 14)
+        label(d, x, h - 38, name, 40, GREY if n == "ben" else LIME)
+        label(d, x, h - 9, note, 27, GREY)
     img.save(OUT / "bosses.png", optimize=True)
 
 
+def crafter_block(zoom):
+    """The Omnitrix Crafter from its block model and textures."""
+    block = json.loads((ASSETS / "models/block/omnitrix_crafter_device.json").read_text())
+    names = {k: v.split("/")[-1] for k, v in block["textures"].items()}
+    faces = sorted(set(names.values()))
+    sheet = Image.new("RGBA", (16 * len(faces), 16))
+    for i, n in enumerate(faces):
+        sheet.paste(Image.open(TEXTURES / "block" / f"{n}.png").convert("RGBA").crop((0, 0, 16, 16)), (16 * i, 0))
+    m = textured("crafter", sheet)
+    for i, e in enumerate(block["elements"]):
+        lo, hi = np.array(e["from"], float), np.array(e["to"], float)
+        cube = m.box("root", lo - (8, 0, 8), hi - lo, None, inflate=i * 0.004)  # its posts and lid share planes
+        for side, f in e["faces"].items():
+            a, b = (2, 1) if side in ("east", "west") else (0, 2) if side in ("up", "down") else (0, 1)
+            near = (lo[a], lo[b] if b == 2 else 16 - hi[b], hi[a], hi[b] if b == 2 else 16 - lo[b])
+            u0, v0, u1, v1 = (int(v) for v in f.get("uv", near))
+            cube.uv[side] = (16 * faces.index(names[f["texture"][1:]]) + u0, v0, u1 - u0, v1 - v0)
+    scene = Scene(int(26 * zoom), int(26 * zoom), ss=2, yaw=-38, pitch=-28, zoom=zoom, center=(0, 7, 0))
+    scene.draw(m)
+    body, _ = cutout(scene)
+    return body.crop(body.getchannel("A").getbbox())
+
+
+def item(name, size):
+    return Image.open(TEXTURES / "item" / f"{name}.png").convert("RGBA").crop((0, 0, 16, 16)).resize(
+        (size, size), Image.NEAREST)
+
+
+def crafter(_):
+    w, h, k = 1600, 640, 3
+    img = Image.new("RGB", (w, h), INK)
+    d = ImageDraw.Draw(img)
+    d.rectangle((0, 0, 799, h), fill=PANEL)
+    hourglass(d, 400, 300, 330, MOSS)
+    block = crafter_block(22)
+    shadow(img, 400, 300 + block.height / 2 - 40, 430, 170)
+    img.paste(block, (400 - block.width // 2, 300 - block.height // 2), block)
+    label(d, 400, h - 26, "OMNITRIX CRAFTER", 50, PAPER)
+
+    screen = Image.open(TEXTURES / "gui/omnitrix_crafter.png").convert("RGBA").crop((0, 0, 176, 166))
+    screen = screen.resize((176 * k, 166 * k), Image.NEAREST)
+    x, y = 800 + (800 - screen.width) // 2, 34
+    img.paste(screen, (x, y), screen)
+    recipe = json.loads((RECIPES / "omnitrix_core.json").read_text())
+    icons = {c: (v.get("item") or v["tag"]).split("/")[-1].split(":")[-1] for c, v in recipe["key"].items()}
+    slots = [(icons[c], 30 + 18 * i, 17 + 18 * r) for r, row in enumerate(recipe["pattern"])
+             for i, c in enumerate(row) if c != " "]
+    result = recipe["result"]["item"].split(":")[-1]
+    for name, sx, sy in [*slots, (result, 124, 35)]:  # where OmnitrixCrafterMenu puts its slots
+        icon = item(name, 16 * k)
+        img.paste(icon, (x + sx * k, y + sy * k), icon)
+    label(d, x + screen.width / 2, h - 26, f"BUILDS THE {LANG[f'item.bentenmod.{result}'].upper()}", 50, PAPER)
+    img.save(OUT / "crafter.png", optimize=True)
+
+
+PAGES = {"banner": banner, "aliens": aliens_page, "bosses": bosses, "crafter": crafter}
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    banner()
-    aliens()
-    bosses()
+    with ProcessPoolExecutor(3) as workers:
+        for page in ARGV or PAGES:
+            PAGES[page](workers)
+            print("wrote", (OUT / f"{page}.png").relative_to(ROOT))
