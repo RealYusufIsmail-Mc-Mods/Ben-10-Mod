@@ -195,7 +195,6 @@ final class SenseMoves {
         private void flee(ServerPlayer player, PathfinderMob mob, int age) {
             Flight flight = fleeing.get(mob);
             boolean arrived = flight.path == null || flight.path.isDone();
-            // a penned mob never finds a way, so searches are spaced out for it too
             // searches are at least SEARCH_GAP apart, for a penned mob that never finds a way too
             boolean search = arrived && age - flight.searched >= SEARCH_GAP;
             if (!arrived && age - flight.checked >= SEARCH_GAP) {
