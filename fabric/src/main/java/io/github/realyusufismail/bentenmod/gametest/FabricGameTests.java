@@ -1640,4 +1640,24 @@ public class FabricGameTests implements FabricGameTest {
     private static ServerPlayer player(GameTestHelper helper, String name) {
         return FakePlayer.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), name));
     }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "second_wall_soil")
+    public void crystalWallSparesSoil(GameTestHelper helper) {
+        SecondPowerTestChecks.crystalWallSparesSoil(helper, player(helper, "crystalSoil"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "second_golem_grudge")
+    public void takeOverDropsAnOldGrudge(GameTestHelper helper) {
+        SecondPowerTestChecks.takeOverDropsAnOldGrudge(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "second_scare_grudge")
+    public void scareKeepsNoGrudge(GameTestHelper helper) {
+        SecondPowerTestChecks.scareKeepsNoGrudge(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "second_lent_effects")
+    public void powersTakeBackOnlyTheirOwn(GameTestHelper helper) {
+        SecondPowerTestChecks.powersTakeBackOnlyTheirOwn(helper);
+    }
 }

@@ -17,6 +17,7 @@ package io.github.realyusufismail.bentenmod.omnitrix;
 
 import io.github.realyusufismail.bentenmod.alien.power.PowerTypes;
 import io.github.realyusufismail.bentenmod.core.init.TagsInit;
+import io.github.realyusufismail.bentenmod.entity.VilgaxDroneEntity;
 import io.github.realyusufismail.bentenmod.entity.part.PartSearch;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -78,9 +79,10 @@ public final class TakeOver {
         ServerLevel level = player.serverLevel();
         Vec3 eye = player.getEyePosition();
         Vec3 end = eye.add(player.getLookAngle().scale(RANGE));
-        BlockHitResult block = level.clip(new ClipContext(eye, end, ClipContext.Block.OUTLINE,
-                ClipContext.Fluid.NONE, player));
-        Vec3 limit = block.getType() == HitResult.Type.MISS ? end : block.getLocation();
+        // grass and torches are no wall between him and a mob, but a furnace is picked as seen
+        BlockHitResult wall = clip(player, eye, end, ClipContext.Block.COLLIDER);
+        Vec3 limit = wall.getType() == HitResult.Type.MISS ? end : wall.getLocation();
+        BlockHitResult block = clip(player, eye, end, ClipContext.Block.OUTLINE);
         PartSearch.Struck struck = OmnitrixPowerService.rayEntity(player, eye, limit);
         if (struck != null) {
             if (struck.target() instanceof Mob mob && controllable(mob)) {
@@ -95,6 +97,12 @@ public final class TakeOver {
         }
         refuse(player, "message.bentenmod.take_over_refused");
         return false;
+    }
+
+    private static BlockHitResult clip(ServerPlayer player, Vec3 from, Vec3 to,
+            ClipContext.Block shapes) {
+        return player.serverLevel()
+            .clip(new ClipContext(from, to, shapes, ClipContext.Fluid.NONE, player));
     }
 
     private static boolean controllable(Mob mob) {
@@ -130,16 +138,16 @@ public final class TakeOver {
             return false;
         }
         CompoundTag before = furnace.saveWithoutMetadata();
-        int total = Math.max(1, before.getShort("CookTimeTotal"));
+        int total = Math.max(1, before.getInt("CookTimeTotal"));
         menu.setData(COOK_TIME_TOTAL, total);
         menu.setData(COOK_TIME, total - 1);
         // two, as the tick burns one before it looks
         menu.setData(LIT_TIME, 2);
         AbstractFurnaceBlockEntity.serverTick(level, pos, level.getBlockState(pos), furnace);
-        menu.setData(LIT_TIME, before.getShort("BurnTime"));
+        menu.setData(LIT_TIME, before.getInt("BurnTime"));
         if (furnace.getItem(0).getCount() == input) {
-            menu.setData(COOK_TIME, before.getShort("CookTime"));
-            menu.setData(COOK_TIME_TOTAL, before.getShort("CookTimeTotal"));
+            menu.setData(COOK_TIME, before.getInt("CookTime"));
+            menu.setData(COOK_TIME_TOTAL, before.getInt("CookTimeTotal"));
             refuse(player, "message.bentenmod.take_over_furnace");
             return false;
         }
@@ -218,12 +226,20 @@ public final class TakeOver {
                 neutral.setRemainingPersistentAngerTime(0);
                 neutral.setLastHurtByMob(null);
             }
+            // his own old grudges would put their target back over this one
+            MobTargets.hold(mob);
             LivingEntity target = target(player);
             if (mob.getTarget() != target) {
                 mob.setTarget(target);
             }
             if (age % 10 == 0) {
                 steer(player, target);
+            }
+            // a drone's melee goal gives up whenever its path ends and then waits a second, long
+            // enough for its dash to carry it past
+            if (target != null && mob instanceof VilgaxDroneEntity drone
+                    && drone.inStrikeReach(target)) {
+                drone.startStrike(target);
             }
             if (age % 5 == 0) {
                 player.serverLevel()
@@ -257,7 +273,10 @@ public final class TakeOver {
                         other -> other instanceof Enemy && fair(player, other)
                                 && other.distanceTo(player) <= HOSTILE_RANGE)
                 .stream()
-                .min(Comparator.comparingDouble(player::distanceToSqr))
+                .sorted(Comparator.comparingDouble(player::distanceToSqr))
+                // not one down a cave that neither of them knows of
+                .filter(other -> mob.hasLineOfSight(other) || player.hasLineOfSight(other))
+                .findFirst()
                 .orElse(null);
         }
 
@@ -275,6 +294,7 @@ public final class TakeOver {
         @Override
         public void end(ServerPlayer player, boolean release) {
             CONTROLLED.remove(mob);
+            MobTargets.release(mob);
             if (mob instanceof NeutralMob neutral) {
                 neutral.stopBeingAngry();
             }

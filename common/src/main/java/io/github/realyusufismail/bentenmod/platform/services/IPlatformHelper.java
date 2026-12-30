@@ -15,6 +15,8 @@
  */
 package io.github.realyusufismail.bentenmod.platform.services;
 
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.goal.GoalSelector;
 import com.google.gson.JsonObject;
 import io.github.realyusufismail.bentenmod.core.blocks.bententable.OmnitrixCrafterCraftingBookCategory;
 import io.github.realyusufismail.bentenmod.core.blocks.bententable.OmnitrixCrafterShapedRecipe;
@@ -104,4 +106,7 @@ public interface IPlatformHelper {
 
     /** Fires the loader's "item crafted" event, if it has one. */
     default void onItemCrafted(Player player, ItemStack crafted, Container craftMatrix) {}
+
+    /** The goals that pick a mob's target: vanilla keeps them to itself, Forge does not. */
+    GoalSelector targetSelector(Mob mob);
 }

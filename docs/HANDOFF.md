@@ -22,7 +22,8 @@ Read this first when you start, resume, or come back from a context compaction. 
 - What may be taken is the entity type tag `bentenmod:controllable_machines` (Vilgax drone, iron golem). The golem is taken despite its knockback resistance; only the `unshakable` tag blocks it.
 - An arrow or throwable he launches while Slip Past or Climb and Hide runs now ends it when it hits.
 - Clips: `crystal_wall`, `scent_track`, `scare`, `take_over`, `recall_clones`. Ghostfreak's model has no tentacles, so Scare is pose only.
-- `./gradlew build` and both GameTest suites pass (Forge 314, Fabric 303).
+- `./gradlew build` and both GameTest suites pass (Forge 318, Fabric 307).
+- Review and CI fixes, same day: target goals are switched off (`MobTargets`) while a mob is taken over or scared, since `setTarget(null)` doesn't clear what a running goal remembers; power effects are given and taken back through `LentEffect`; a taken drone strikes as soon as it is in reach. Fabric CI failures were the drone never getting its first hit in time (its player, left in the level, then failed three other tests) and `diagonGivesUpWithNobodyNear` letting its arena's chunks stop ticking. GameTest players and `GameTestChecks.spawn` mobs are now removed when a test ends, failed or not.
 - Nothing has been seen in a client: clips, the wall's see-through texture on either loader, particles, sounds.
 
 ### 2026-12-30: second powers, build B of three (#164), branch `t3/164-moves`

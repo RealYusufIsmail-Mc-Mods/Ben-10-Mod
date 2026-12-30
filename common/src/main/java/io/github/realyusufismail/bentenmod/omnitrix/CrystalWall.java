@@ -23,8 +23,12 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BushBlock;
+import net.minecraft.world.level.block.DirtPathBlock;
+import net.minecraft.world.level.block.FarmBlock;
 import net.minecraft.world.level.block.GlowLichenBlock;
+import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -88,20 +92,34 @@ public final class CrystalWall {
 
     private static boolean hasFloor(ServerLevel level, BlockPos pos) {
         BlockPos below = pos.below();
-        return !level.getBlockState(below).getCollisionShape(level, below).isEmpty();
+        BlockState floor = level.getBlockState(below);
+        // a block on top of either turns it to dirt for good
+        return !floor.getCollisionShape(level, below).isEmpty()
+                && !(floor.getBlock() instanceof FarmBlock)
+                && !(floor.getBlock() instanceof DirtPathBlock);
     }
 
     private static boolean canFill(ServerPlayer player, BlockPos pos) {
         ServerLevel level = player.serverLevel();
-        if (level.isOutsideBuildHeight(pos) || !player.mayBuild()
-                || !level.mayInteract(player, pos)) {
+        if (level.isOutsideBuildHeight(pos) || !player.mayBuild() || !level.mayInteract(player, pos)
+                || besideCactus(level, pos)) {
             return false;
         }
         BlockState state = level.getBlockState(pos);
         boolean open = state.isAir() || state.canBeReplaced() && state.getFluidState().isEmpty()
-                && !state.hasBlockEntity() && isPlant(state);
+                && !state.hasBlockEntity() && (isPlant(state) || isThinSnow(state));
         return open && level.isUnobstructed(BlockInit.CRYSTAL_WALL.get().defaultBlockState(), pos,
                 CollisionContext.empty());
+    }
+
+    /** A cactus breaks when anything solid stands beside it. */
+    private static boolean besideCactus(ServerLevel level, BlockPos pos) {
+        return Direction.Plane.HORIZONTAL.stream()
+            .anyMatch(side -> level.getBlockState(pos.relative(side)).is(Blocks.CACTUS));
+    }
+
+    private static boolean isThinSnow(BlockState state) {
+        return state.is(Blocks.SNOW) && state.getValue(SnowLayerBlock.LAYERS) == 1;
     }
 
     private static boolean isPlant(BlockState state) {

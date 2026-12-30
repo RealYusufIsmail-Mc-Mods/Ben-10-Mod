@@ -1724,4 +1724,24 @@ public class ForgeGameTests {
     private static ServerPlayer player(GameTestHelper helper, String name) {
         return FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), name));
     }
+
+    @GameTest(template = "empty", batch = "second_wall_soil")
+    public static void crystalWallSparesSoil(GameTestHelper helper) {
+        SecondPowerTestChecks.crystalWallSparesSoil(helper, player(helper, "crystalSoil"));
+    }
+
+    @GameTest(template = "empty", batch = "second_golem_grudge")
+    public static void takeOverDropsAnOldGrudge(GameTestHelper helper) {
+        SecondPowerTestChecks.takeOverDropsAnOldGrudge(helper);
+    }
+
+    @GameTest(template = "empty", batch = "second_scare_grudge")
+    public static void scareKeepsNoGrudge(GameTestHelper helper) {
+        SecondPowerTestChecks.scareKeepsNoGrudge(helper);
+    }
+
+    @GameTest(template = "empty", batch = "second_lent_effects")
+    public static void powersTakeBackOnlyTheirOwn(GameTestHelper helper) {
+        SecondPowerTestChecks.powersTakeBackOnlyTheirOwn(helper);
+    }
 }

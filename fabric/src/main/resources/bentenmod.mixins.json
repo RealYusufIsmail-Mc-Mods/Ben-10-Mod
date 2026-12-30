@@ -5,6 +5,7 @@
   "mixins": [
     "EntityDimensionsMixin",
     "LivingEntityHurtMixin",
+    "MobAccessor",
     "PlayerHurtMixin",
     "ProjectilePassMixin",
     "PlayerEyeHeightMixin",

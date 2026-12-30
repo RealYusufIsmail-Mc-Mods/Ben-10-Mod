@@ -15,6 +15,9 @@
  */
 package io.github.realyusufismail.bentenmod.gametest;
 
+import net.minecraft.gametest.framework.GameTestListener;
+import net.minecraft.gametest.framework.GameTestInfo;
+import java.lang.reflect.Field;
 import net.minecraft.world.phys.AABB;
 import com.mojang.authlib.GameProfile;
 import io.github.realyusufismail.bentenmod.entity.DiagonEntity;
@@ -2532,9 +2535,17 @@ public final class GameTestChecks {
         ServerPlayer player = bystander(helper);
         helper.startSequence()
             .thenWaitUntil(() -> assertTentacles(helper, diagon, 2))
-            .thenExecute(() -> helper.getLevel()
-                .removePlayerImmediately(player,
-                        net.minecraft.world.entity.Entity.RemovalReason.DISCARDED))
+            .thenExecute(() -> {
+                // without him the chunks round the boss stop ticking, and a tentacle out in one
+                // never sinks
+                BlockPos spot = diagonSpot(helper);
+                awaitTicking(helper, helper.getLevel(),
+                        helper.absolutePos(spot.offset(-FIGHT_ARENA, 0, -FIGHT_ARENA)),
+                        helper.absolutePos(spot.offset(FIGHT_ARENA, 0, FIGHT_ARENA)));
+                helper.getLevel()
+                    .removePlayerImmediately(player,
+                            net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+            })
             .thenExecuteAfter(DiagonAttacks.GIVE_UP_TICKS - 20,
                     () -> helper.assertFalse(diagon.attacks().isIdle(), "he gave up early"))
             .thenExecuteAfter(30 + DiagonTentacleEntity.SUBMERGE_TICKS, () -> {
@@ -4893,7 +4904,10 @@ public final class GameTestChecks {
         }
         helper.assertTrue(level.getEntity(entity.getUUID()) != null,
                 "the chunk of " + type.toShortString() + " never finished loading");
-        SPAWNED.computeIfAbsent(helper, h -> new java.util.ArrayList<>()).add(entity);
+        SPAWNED.computeIfAbsent(helper, h -> {
+            atEnd(h, () -> discardSpawned(h));
+            return new java.util.ArrayList<>();
+        }).add(entity);
         return entity;
     }
 
@@ -4935,11 +4949,15 @@ public final class GameTestChecks {
      * around other tests' mobs.
      */
     static void finish(GameTestHelper helper) {
+        discardSpawned(helper);
+        helper.succeed();
+    }
+
+    private static void discardSpawned(GameTestHelper helper) {
         var spawned = SPAWNED.remove(helper);
         if (spawned != null) {
             spawned.forEach(net.minecraft.world.entity.Entity::discard);
         }
-        helper.succeed();
     }
 
     /** Stone floor under the test area: the empty structure has no floor of its own. */
@@ -6789,7 +6807,52 @@ public final class GameTestChecks {
                 sent.add(packet);
             }
         };
+        // the tests put it in the level, where a failed one would leave it
+        atEnd(helper, () -> {
+            OmnitrixPowerService.forget(player);
+            if (!player.isRemoved()) {
+                helper.getLevel()
+                    .removePlayerImmediately(player,
+                            net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+            }
+        });
         return player;
+    }
+
+    /**
+     * Runs when the test ends, passed or failed. A failed test never reaches its own clean up, and
+     * what it leaves behind fails the tests after it.
+     */
+    private static void atEnd(GameTestHelper helper, Runnable cleanUp) {
+        testInfo(helper).addListener(new GameTestListener() {
+            @Override
+            public void testStructureLoaded(GameTestInfo info) {}
+
+            @Override
+            public void testPassed(GameTestInfo info) {
+                cleanUp.run();
+            }
+
+            @Override
+            public void testFailed(GameTestInfo info) {
+                cleanUp.run();
+            }
+        });
+    }
+
+    /** The helper keeps it to itself, in a field each loader names differently. */
+    private static GameTestInfo testInfo(GameTestHelper helper) {
+        for (Field field : GameTestHelper.class.getDeclaredFields()) {
+            if (field.getType() == GameTestInfo.class) {
+                try {
+                    field.setAccessible(true);
+                    return (GameTestInfo) field.get(helper);
+                } catch (IllegalAccessException e) {
+                    throw new IllegalStateException(e);
+                }
+            }
+        }
+        throw new IllegalStateException("a test helper with no test");
     }
 
     /** Test players are not ticked by the server, so their portal delay would never run down. */

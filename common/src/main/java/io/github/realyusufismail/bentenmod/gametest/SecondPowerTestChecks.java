@@ -15,6 +15,11 @@
  */
 package io.github.realyusufismail.bentenmod.gametest;
 
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.DoublePlantBlock;
+import net.minecraft.world.level.block.FarmBlock;
 import java.util.UUID;
 import java.util.Map;
 import net.minecraft.world.level.material.PushReaction;
@@ -1425,6 +1430,171 @@ public final class SecondPowerTestChecks {
             }
         }
         return count;
+    }
+
+    public static void crystalWallSparesSoil(GameTestHelper helper, ServerPlayer player) {
+        BlockPos feet = arena(helper, 4, 4, 6, 7);
+        become(helper, player, feet, "diamondhead");
+        Block crystal = BlockInit.CRYSTAL_WALL.get();
+        helper.setBlock(feet.offset(-2, -1, 3),
+                Blocks.FARMLAND.defaultBlockState().setValue(FarmBlock.MOISTURE, 7));
+        helper.setBlock(feet.offset(-1, -1, 3), Blocks.DIRT_PATH);
+        helper.setBlock(feet.offset(3, -2, 3), Blocks.STONE);
+        helper.setBlock(feet.offset(3, -1, 3), Blocks.SAND);
+        helper.setBlock(feet.offset(3, 0, 3), Blocks.CACTUS);
+        helper.setBlock(feet.offset(0, 0, 3), Blocks.SNOW);
+        useSecond(helper, player, "Crystal Wall");
+        helper.startSequence()
+            .thenIdle(1)
+            .thenExecuteFor(10, () -> ticks(player, 1))
+            .thenExecute(() -> {
+                helper.assertBlockPresent(crystal, feet.offset(0, 0, 3));
+                helper.assertBlockPresent(crystal, feet.offset(1, 0, 3));
+                for (int x : new int[] {-2, -1, 2}) {
+                    helper.assertBlockNotPresent(crystal, feet.offset(x, 0, 3));
+                }
+                helper.assertBlockPresent(Blocks.FARMLAND, feet.offset(-2, -1, 3));
+                helper.assertBlockPresent(Blocks.DIRT_PATH, feet.offset(-1, -1, 3));
+                helper.assertBlockPresent(Blocks.CACTUS, feet.offset(3, 0, 3));
+                OmnitrixService.revert(player);
+                OmnitrixPowerService.forget(player);
+                finish(helper);
+            })
+            .thenSucceed();
+    }
+
+    public static void takeOverDropsAnOldGrudge(GameTestHelper helper) {
+        BlockPos feet = arena(helper, 7, 6, 10, 6);
+        ServerLevel level = helper.getLevel();
+        ServerPlayer player = survivor(helper, "grudgeTaker", new ArrayList<>());
+        become(helper, player, feet, "upgrade");
+        level.addNewPlayer(player);
+        // tall grass across his look, which must not keep him from the golem
+        helper.setBlock(feet.offset(0, -1, 1), Blocks.DIRT);
+        BlockState grass = Blocks.TALL_GRASS.defaultBlockState();
+        helper.setBlock(feet.offset(0, 0, 1),
+                grass.setValue(DoublePlantBlock.HALF, DoubleBlockHalf.LOWER));
+        helper.setBlock(feet.offset(0, 1, 1),
+                grass.setValue(DoublePlantBlock.HALF, DoubleBlockHalf.UPPER));
+        // and a husk shut where neither of them can see it
+        wall(helper, feet.offset(-7, 0, -6), feet.offset(-5, 3, -4));
+        helper.setBlock(feet.offset(-6, 0, -5), Blocks.AIR);
+        helper.setBlock(feet.offset(-6, 1, -5), Blocks.AIR);
+        Husk shut = husk(helper, feet.offset(-6, 0, -5));
+        IronGolem golem = GameTestChecks.spawn(helper, EntityType.IRON_GOLEM, feet.offset(0, 0, 6));
+        helper.startSequence()
+            // a mob hit on the tick it appears does not remember it
+            .thenIdle(5)
+            .thenExecute(() -> golem.hurt(player.damageSources().playerAttack(player), 1.0F))
+            .thenWaitUntil(() -> helper.assertTrue(golem.getTarget() == player,
+                    "the golem never turned on him"))
+            .thenExecute(() -> {
+                lookAtCentreOf(player, golem);
+                BlockHitResult seen = level.clip(
+                        new ClipContext(player.getEyePosition(), golem.getBoundingBox().getCenter(),
+                                ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
+                helper.assertTrue(level.getBlockState(seen.getBlockPos()).is(Blocks.TALL_GRASS),
+                        "the grass is not in the way");
+                useSecond(helper, player, "Take Over");
+            })
+            // looked at before the power's tick, which would hide what the golem chose itself
+            .thenExecuteFor(40, () -> {
+                helper.assertTrue(golem.getTarget() != player, "the taken golem went back to him");
+                helper.assertTrue(golem.getTarget() != shut, "it went for a husk nobody can see");
+                ticks(player, 1);
+            })
+            .thenExecute(
+                    () -> helper.assertTrue(OmnitrixService.revert(player), "could not revert"))
+            .thenExecuteFor(40,
+                    () -> helper.assertTrue(golem.getTarget() != player,
+                            "the freed golem turned on him"))
+            .thenExecute(() -> finish(helper))
+            .thenSucceed();
+    }
+
+    public static void scareKeepsNoGrudge(GameTestHelper helper) {
+        BlockPos feet = arena(helper, 10, 10, 10, 5);
+        ServerLevel level = helper.getLevel();
+        ServerPlayer player = survivor(helper, "oldFoe", new ArrayList<>());
+        become(helper, player, feet, "ghostfreak");
+        level.addNewPlayer(player);
+        Husk husk = GameTestChecks.spawn(helper, EntityType.HUSK, feet.offset(0, 0, 6));
+        Cow free = GameTestChecks.spawn(helper, EntityType.COW, feet.offset(3, 0, 0));
+        Cow tied = GameTestChecks.spawn(helper, EntityType.COW, feet.offset(-3, 0, 0));
+        tied.setLeashedTo(
+                GameTestChecks.spawn(helper, EntityType.ARMOR_STAND, feet.offset(-3, 0, -1)),
+                false);
+        Wolf sitting = GameTestChecks.spawn(helper, EntityType.WOLF, feet.offset(0, 0, -3));
+        sitting.setTame(true);
+        sitting.setOwnerUUID(UUID.randomUUID());
+        sitting.setOrderedToSit(true);
+        sitting.setInSittingPose(true);
+        helper.startSequence()
+            .thenIdle(5)
+            .thenExecute(() -> husk.hurt(player.damageSources().playerAttack(player), 1.0F))
+            .thenWaitUntil(() -> helper.assertTrue(husk.getTarget() == player && free.onGround()
+                    && tied.onGround() && sitting.onGround(), "they are not ready to be scared"))
+            .thenExecute(() -> {
+                List.of(free, tied, sitting).forEach(mob -> mob.getNavigation().stop());
+                useSecond(helper, player, "Scare");
+                // only the power runs between these, so any path is one it gave
+                for (int i = 0; i < 30; i++) {
+                    ticks(player, 1);
+                    helper.assertTrue(tied.getNavigation().isDone(),
+                            "the leashed cow was sent off");
+                    helper.assertTrue(sitting.getNavigation().isDone(),
+                            "the sitting wolf was moved");
+                }
+                helper.assertFalse(free.getNavigation().isDone(), "the loose cow stayed");
+            })
+            .thenExecuteFor(40, () -> {
+                helper.assertTrue(husk.getTarget() != player, "the husk he hit took him up again");
+                ticks(player, 1);
+            })
+            .thenExecute(() -> finish(helper))
+            .thenSucceed();
+    }
+
+    public static void powersTakeBackOnlyTheirOwn(GameTestHelper helper) {
+        BlockPos feet = arena(helper, 6, 4, 8, 5);
+        ServerLevel level = helper.getLevel();
+        ServerPlayer first = survivor(helper, "firstFright", new ArrayList<>());
+        ServerPlayer second = survivor(helper, "secondFright", new ArrayList<>());
+        ServerPlayer victim = survivor(helper, "frightened", new ArrayList<>());
+        become(helper, first, feet, "ghostfreak");
+        become(helper, second, feet.offset(2, 0, 0), "ghostfreak");
+        standAt(helper, victim, feet.offset(0, 0, 3));
+        List.of(first, second, victim).forEach(level::addNewPlayer);
+        victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 600, 0));
+        var server = level.getServer();
+        boolean pvp = server.isPvpAllowed();
+        // the test server has it off, and a scare only takes players he may harm
+        server.setPvpAllowed(true);
+        useSecond(helper, first, "Scare");
+        useSecond(helper, second, "Scare");
+        server.setPvpAllowed(pvp);
+
+        helper.assertTrue(OmnitrixService.revert(first), "could not revert");
+        helper.assertTrue(victim.hasEffect(MobEffects.DARKNESS), "the other scare's went too");
+        helper.assertTrue(OmnitrixService.revert(second), "could not revert");
+        helper.assertFalse(victim.hasEffect(MobEffects.DARKNESS), "the darkness stayed");
+        MobEffectInstance slow = victim.getEffect(MobEffects.MOVEMENT_SLOWDOWN);
+        helper.assertTrue(slow != null && slow.getAmplifier() == 0 && slow.getDuration() > 500
+                && !slow.isAmbient(), "his earlier slowness is now " + slow);
+
+        OmnitrixPowerService.forget(first);
+        become(helper, first, feet, "wildmutt");
+        Husk marked = husk(helper, feet.offset(3, 0, 3));
+        marked.addEffect(new MobEffectInstance(MobEffects.GLOWING, 100));
+        useSecond(helper, first, "Scent Track");
+        helper.assertTrue(marked.getEffect(MobEffects.GLOWING).getDuration() > 100,
+                "it was not marked");
+        helper.assertTrue(OmnitrixService.revert(first), "could not revert");
+        MobEffectInstance glow = marked.getEffect(MobEffects.GLOWING);
+        helper.assertTrue(
+                glow != null && !glow.isAmbient() && glow.isVisible() && glow.getDuration() <= 100,
+                "its earlier glow is now " + glow);
+        finish(helper);
     }
 
     public static void crystalWallNeedsRoom(GameTestHelper helper, ServerPlayer player) {

@@ -16,6 +16,7 @@
 package io.github.realyusufismail.bentenmod.omnitrix;
 
 import io.github.realyusufismail.bentenmod.alien.power.PowerTypes;
+import javax.annotation.Nullable;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -26,6 +27,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.decoration.ArmorStand;
@@ -34,6 +36,7 @@ import net.minecraft.world.entity.monster.Shulker;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -48,6 +51,7 @@ final class SenseMoves {
     private static final double FLEE_SPEED = 1.3;
     /** How often a fleeing mob picks somewhere new to run to. */
     private static final int REPATH_EVERY = 20;
+    private static final int SEARCH_GAP = 10;
 
     private SenseMoves() {}
 
@@ -74,6 +78,7 @@ final class SenseMoves {
     /** Holds only the glow, so that leaving the form takes it off again. */
     private static final class Scent implements LastingPowers.LastingPower {
         private final List<LivingEntity> marked;
+        private final List<LentEffect> glows = new ArrayList<>();
 
         private Scent(List<LivingEntity> marked) {
             this.marked = marked;
@@ -84,9 +89,9 @@ final class SenseMoves {
             if (age == 0) {
                 for (LivingEntity target : marked) {
                     // ambient without particles marks it as this power's own glow
-                    target.addEffect(
+                    glows.add(LentEffect.give(target,
                             new MobEffectInstance(MobEffects.GLOWING, SCENT_TICKS, 0, true, false),
-                            player);
+                            player));
                 }
             }
             return true;
@@ -94,13 +99,7 @@ final class SenseMoves {
 
         @Override
         public void end(ServerPlayer player, boolean release) {
-            for (LivingEntity target : marked) {
-                MobEffectInstance glow = target.getEffect(MobEffects.GLOWING);
-                if (glow != null && glow.isAmbient() && !glow.isVisible()
-                        && glow.getDuration() <= SCENT_TICKS) {
-                    target.removeEffect(MobEffects.GLOWING);
-                }
-            }
+            glows.forEach(LentEffect::takeBack);
         }
     }
 
@@ -117,15 +116,16 @@ final class SenseMoves {
         if (mobs.isEmpty() && others.isEmpty()) {
             return false;
         }
+        List<LentEffect> frights = new ArrayList<>();
         for (ServerPlayer other : others) {
             // ambient marks them as the scare's own, to be taken off with it
-            other.addEffect(
+            frights.add(LentEffect.give(other,
                     new MobEffectInstance(MobEffects.DARKNESS, SCARE_PLAYER_TICKS, 0, true, true),
-                    player);
-            other.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, SCARE_PLAYER_TICKS,
-                    1, true, true), player);
+                    player));
+            frights.add(LentEffect.give(other, new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
+                    SCARE_PLAYER_TICKS, 1, true, true), player));
         }
-        LastingPowers.start(player, PowerTypes.SCARE, SCARE_TICKS, new Scare(mobs, others));
+        LastingPowers.start(player, PowerTypes.SCARE, SCARE_TICKS, new Scare(mobs, frights));
         level.sendParticles(ParticleTypes.SOUL, player.getX(),
                 player.getY() + player.getBbHeight() / 2, player.getZ(), 30, 0.6, 0.7, 0.6, 0.08);
         StrikeMoves.sound(player, SoundEvents.ENDERMAN_SCREAM, 1.2F, 0.5F);
@@ -145,23 +145,26 @@ final class SenseMoves {
      * way out is put back.
      */
     private static final class Scare implements LastingPowers.LastingPower {
-        /** Each scared mob and the path it was last given. */
-        private final Map<Mob, Path> fleeing = new LinkedHashMap<>();
+        /** Each scared mob and the way out it was last given. */
+        private final Map<Mob, Flight> fleeing = new LinkedHashMap<>();
 
-        private final List<ServerPlayer> players;
+        /** What the players caught in it were given. */
+        private final List<LentEffect> frights;
 
-        private Scare(List<Mob> mobs, List<ServerPlayer> players) {
-            mobs.forEach(mob -> fleeing.put(mob, null));
-            this.players = players;
+        private Scare(List<Mob> mobs, List<LentEffect> frights) {
+            mobs.forEach(mob -> fleeing.put(mob, new Flight()));
+            this.frights = frights;
         }
 
         @Override
         public boolean step(ServerPlayer player, int age) {
             LastingPowers.whileRunning(player, List.copyOf(fleeing.keySet()), mob -> {
                 if (!mob.isAlive() || mob.isRemoved() || mob.level() != player.level()) {
+                    MobTargets.release(mob);
                     fleeing.remove(mob);
                     return;
                 }
+                MobTargets.hold(mob);
                 mob.setTarget(null);
                 mob.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
                 mob.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
@@ -170,46 +173,54 @@ final class SenseMoves {
                 }
                 // slimes, shulkers, ghasts and phantoms have no way to walk off
                 if (mob instanceof PathfinderMob walker && !(mob instanceof Shulker)
-                        && !mob.isPassenger() && !mob.isNoAi()) {
+                        && !mob.isPassenger() && !mob.isNoAi() && !staysPut(mob)) {
                     flee(player, walker, age);
                 }
             });
             return true;
         }
 
+        /** A pet told to sit, or an animal on a lead, stays where its owner left it. */
+        private static boolean staysPut(Mob mob) {
+            return mob.isLeashed() || mob instanceof TamableAnimal pet && pet.isOrderedToSit();
+        }
+
         private void flee(ServerPlayer player, PathfinderMob mob, int age) {
-            Path path = fleeing.get(mob);
-            if (path == null || path.isDone() || age % REPATH_EVERY == 0) {
+            Flight flight = fleeing.get(mob);
+            boolean arrived = flight.path == null || flight.path.isDone();
+            int waited = age - flight.searched;
+            // a penned mob never finds a way, so searches are spaced out for it too
+            if (waited >= REPATH_EVERY || arrived && waited >= SEARCH_GAP) {
+                // picking a spot is cheap and often comes up empty, finding the way there is not
                 Vec3 away = DefaultRandomPos.getPosAway(mob, 16, 7, player.position());
                 if (away != null) {
+                    flight.searched = age;
                     Path found = mob.getNavigation().createPath(away.x, away.y, away.z, 0);
                     if (found != null) {
-                        path = found;
-                        fleeing.put(mob, path);
+                        flight.path = found;
                     }
                 }
             }
-            if (path != null && !path.isDone()) {
-                mob.getNavigation().moveTo(path, FLEE_SPEED);
+            if (flight.path != null && !flight.path.isDone()) {
+                mob.getNavigation().moveTo(flight.path, FLEE_SPEED);
             }
         }
 
         @Override
         public void end(ServerPlayer player, boolean release) {
-            fleeing.forEach((mob, path) -> {
-                if (path != null && mob.getNavigation().getPath() == path) {
+            fleeing.forEach((mob, flight) -> {
+                MobTargets.release(mob);
+                if (flight.path != null && mob.getNavigation().getPath() == flight.path) {
                     mob.getNavigation().stop();
                 }
             });
-            for (ServerPlayer other : players) {
-                for (var effect : List.of(MobEffects.DARKNESS, MobEffects.MOVEMENT_SLOWDOWN)) {
-                    MobEffectInstance given = other.getEffect(effect);
-                    if (given != null && given.isAmbient()
-                            && given.getDuration() <= SCARE_PLAYER_TICKS) {
-                        other.removeEffect(effect);
-                    }
-                }
-            }
+            frights.forEach(LentEffect::takeBack);
         }
+    }
+
+    private static final class Flight {
+        @Nullable
+        private Path path;
+        private int searched = -SEARCH_GAP;
     }
 }
