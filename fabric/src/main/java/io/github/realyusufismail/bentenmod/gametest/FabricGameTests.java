@@ -1660,4 +1660,64 @@ public class FabricGameTests implements FabricGameTest {
     public void powersTakeBackOnlyTheirOwn(GameTestHelper helper) {
         SecondPowerTestChecks.powersTakeBackOnlyTheirOwn(helper);
     }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_needs_room_to_be_placed")
+    public void rustbucketNeedsRoomToBePlaced(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketNeedsRoomToBePlaced(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_parts_follow_and_forward")
+    public void rustbucketPartsFollowAndForward(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketPartsFollowAndForward(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_blast_counts_once")
+    public void rustbucketBlastCountsOnce(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketBlastCountsOnce(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_becomes_a_wreck")
+    public void rustbucketBecomesAWreck(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketBecomesAWreck(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_saves_everything")
+    public void rustbucketSavesEverything(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketSavesEverything(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_owner_rules")
+    public void rustbucketOwnerRules(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketOwnerRules(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_packs_only_when_empty")
+    public void rustbucketPacksOnlyWhenEmpty(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketPacksOnlyWhenEmpty(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_packs_once")
+    public void rustbucketPacksOnce(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketPacksOnce(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_ignores_hoppers")
+    public void rustbucketIgnoresHoppers(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketIgnoresHoppers(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_returns_from_the_void")
+    public void rustbucketReturnsFromTheVoid(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketReturnsFromTheVoid(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_rests_across_a_gap")
+    public void rustbucketRestsAcrossAGap(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketRestsAcrossAGap(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_leaves_no_parts")
+    public void rustbucketLeavesNoParts(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketLeavesNoParts(helper);
+    }
 }

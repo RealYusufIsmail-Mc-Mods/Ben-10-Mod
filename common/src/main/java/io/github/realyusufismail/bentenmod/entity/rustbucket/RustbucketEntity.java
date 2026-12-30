@@ -23,6 +23,7 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.DoubleTag;
@@ -240,10 +241,17 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
         }
     }
 
+    /** By column: {@code hasChunksAt} also says no above and below the build height. */
     private boolean chunksLoaded() {
         return boxes().stream()
-            .allMatch(box -> level().hasChunksAt(BlockPos.containing(box.minX, box.minY, box.minZ),
-                    BlockPos.containing(box.maxX, box.maxY, box.maxZ)));
+            .allMatch(box -> isColumnLoaded(box.minX, box.minZ)
+                    && isColumnLoaded(box.minX, box.maxZ) && isColumnLoaded(box.maxX, box.minZ)
+                    && isColumnLoaded(box.maxX, box.maxZ));
+    }
+
+    private boolean isColumnLoaded(double x, double z) {
+        return level().hasChunk(SectionPos.blockToSectionCoord(x),
+                SectionPos.blockToSectionCoord(z));
     }
 
     /** What the server does with nobody at the wheel: fall, and brake to a stop. */
@@ -382,8 +390,7 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
             stack.setHoverName(getCustomName());
         }
         discard();
-        // a creative inventory with no room would swallow the item
-        if (player.getInventory().getFreeSlot() < 0 || !player.getInventory().add(stack)) {
+        if (!player.getInventory().add(stack)) {
             player.spawnAtLocation(stack);
         }
     }
