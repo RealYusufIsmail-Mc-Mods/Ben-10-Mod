@@ -15,10 +15,15 @@
  */
 package io.github.realyusufismail.bentenmod.gametest;
 
+import net.minecraft.world.phys.AABB;
 import com.mojang.authlib.GameProfile;
+import io.github.realyusufismail.bentenmod.entity.DiagonTentacleEntity;
+import io.github.realyusufismail.bentenmod.entity.EsotericBoltEntity;
+import io.github.realyusufismail.bentenmod.entity.part.HitboxPartEntity;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundPlayerAbilitiesPacket;
 import net.minecraft.network.protocol.game.ClientboundUpdateMobEffectPacket;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.GameRules;
@@ -1581,6 +1586,437 @@ public final class GameTestChecks {
             helper.assertFalse(shrine.isBeating(), "a dead heart still beats");
             finish(helper);
         });
+    }
+
+    // ------------------------------------------------------------------ hit box parts (#122)
+
+    public static void tentaclePartsPassDamageOnOnce(GameTestHelper helper) {
+        DiagonTentacleEntity tentacle = testTentacle(helper);
+        helper.startSequence().thenIdle(25).thenExecute(() -> {
+            var parts = partsOf(helper, tentacle);
+            helper.assertTrue(parts.size() == 4, "expected 4 parts, found " + parts.size());
+            var source = tentacle.damageSources().explosion(null, null);
+            float health = tentacle.getHealth();
+            helper.assertTrue(parts.get(1).hurt(source, 10.0F), "a part passed nothing on");
+            float once = health - tentacle.getHealth();
+            helper.assertTrue(once > 0.0F, "a hit on a part did not hurt the tentacle");
+            // without the guard, lost invulnerable frames would let one blast count per box
+            tentacle.invulnerableTime = 0;
+            for (var part : parts) {
+                part.hurt(source, 10.0F);
+            }
+            tentacle.hurt(source, 10.0F);
+            helper.assertTrue(health - tentacle.getHealth() == once,
+                    "one source that reached several boxes counted more than once");
+            tentacle.invulnerableTime = 0;
+            parts.get(2).push(1.0, 1.0, 1.0);
+            parts.get(2).setSecondsOnFire(5);
+            helper.assertFalse(tentacle.isOnFire(), "the tentacle caught fire");
+            helper.assertFalse(parts.get(2).isPushable() || parts.get(2).canBeCollidedWith(),
+                    "a part collides");
+            finish(helper);
+        });
+    }
+
+    public static void swordHitOnPartWorksLikeAHitOnTheMob(GameTestHelper helper,
+            ServerPlayer player) {
+        DiagonTentacleEntity tentacle = testTentacle(helper);
+        BlockPos feet = helper.absolutePos(new BlockPos(2, 2, -2));
+        player.moveTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, 0.0F, 0.0F);
+        player.getAbilities().instabuild = false;
+        // a test player is never ticked, so no attack would charge up or pick up the sword's damage
+        player.getAttribute(Attributes.ATTACK_SPEED).setBaseValue(1024.0);
+        ItemStack sword = new ItemStack(net.minecraft.world.item.Items.DIAMOND_SWORD);
+        sword.enchant(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS, 5);
+        player.setItemInHand(InteractionHand.MAIN_HAND, sword);
+        player.getAttributes()
+            .addTransientAttributeModifiers(
+                    sword.getAttributeModifiers(net.minecraft.world.entity.EquipmentSlot.MAINHAND));
+        helper.startSequence().thenIdle(25).thenExecute(() -> {
+            var part = partsOf(helper, tentacle).get(0);
+            float onPart = swing(tentacle, player, part);
+            helper.assertTrue(sword.getDamageValue() == 1,
+                    "a hit on a part cost no durability: " + sword.getDamageValue());
+            float onMob = swing(tentacle, player, tentacle);
+            helper.assertTrue(Math.abs(onPart - onMob) < 0.01F,
+                    "a part took " + onPart + ", the mob itself " + onMob);
+            helper.assertTrue(onPart > 8.0F, "sharpness was lost on a part: " + onPart);
+            player.fallDistance = 1.0F;
+            float falling = swing(tentacle, player, part);
+            helper.assertTrue(falling > onPart * 1.2F, "no critical hit on a part: " + falling);
+            player.fallDistance = 0.0F;
+            finish(helper);
+        });
+    }
+
+    private static float swing(DiagonTentacleEntity tentacle, ServerPlayer player,
+            net.minecraft.world.entity.Entity target) {
+        tentacle.invulnerableTime = 0;
+        tentacle.setHealth(tentacle.getMaxHealth());
+        player.attack(target);
+        return tentacle.getMaxHealth() - tentacle.getHealth();
+    }
+
+    public static void shotsOnPartsHurtTheOwner(GameTestHelper helper, ServerPlayer player) {
+        DiagonTentacleEntity tentacle = testTentacle(helper);
+        BlockPos feet = helper.absolutePos(new BlockPos(2, 2, -3));
+        player.moveTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, 0.0F, 0.0F);
+        helper.startSequence().thenIdle(25).thenExecute(() -> {
+            var parts = partsOf(helper, tentacle);
+            // high above the mob's own box, so only a part can be in the way
+            Vec3 at = parts.get(2).getBoundingBox().getCenter();
+            Vec3 from = at.add(0.0, 0.0, -2.0);
+            var level = helper.getLevel();
+
+            var arrow =
+                    new net.minecraft.world.entity.projectile.Arrow(level, from.x, from.y, from.z);
+            arrow.shoot(0.0, 0.0, 1.0, 2.0F, 0.0F);
+            assertShotHurts(helper, tentacle, arrow, "an arrow");
+
+            var shard = new CrystalShardEntity(player, from);
+            shard.shoot(0.0, 0.0, 1.0, 1.8F, 0.0F);
+            assertShotHurts(helper, tentacle, shard, "a crystal shard");
+
+            tentacle.invulnerableTime = 0;
+            float health = tentacle.getHealth();
+            var fireball = new net.minecraft.world.entity.projectile.SmallFireball(level, player,
+                    0.0, 0.0, 1.0);
+            OmnitrixPowerService.applyFireballHit(player, fireball, parts.get(2));
+            helper.assertTrue(tentacle.getHealth() < health, "a fireball did nothing to a part");
+
+            var dark = new EsotericBoltEntity(level,
+                    spawn(helper, EntityTypesInit.ESOTERICA.get(), new BlockPos(6, 2, -3)));
+            dark.setPos(from);
+            dark.shoot(0.0, 0.0, 1.0, 1.8F, 0.0F);
+            tentacle.invulnerableTime = 0;
+            health = tentacle.getHealth();
+            flyFor(dark, 4);
+            helper.assertTrue(tentacle.getHealth() == health && !dark.isRemoved(),
+                    "a rift mob's bolt stopped at a tentacle");
+            dark.discard();
+            finish(helper);
+        });
+    }
+
+    private static void flyFor(net.minecraft.world.entity.projectile.Projectile shot, int ticks) {
+        for (int tick = 0; tick < ticks && !shot.isRemoved(); tick++) {
+            shot.tick();
+        }
+    }
+
+    private static void assertShotHurts(GameTestHelper helper, DiagonTentacleEntity tentacle,
+            net.minecraft.world.entity.projectile.Projectile shot, String what) {
+        tentacle.invulnerableTime = 0;
+        float health = tentacle.getHealth();
+        flyFor(shot, 6);
+        helper.assertTrue(tentacle.getHealth() < health, what + " did nothing to a part");
+        shot.discard();
+    }
+
+    public static void partsGoWithTheirOwner(GameTestHelper helper) {
+        DiagonTentacleEntity tentacle = testTentacle(helper);
+        DiagonTentacleEntity other =
+                spawn(helper, EntityTypesInit.DIAGON_TENTACLE.get(), new BlockPos(6, 2, 8));
+        other.setControlled(true);
+        List<HitboxPartEntity> first = new ArrayList<>();
+        List<HitboxPartEntity> second = new ArrayList<>();
+        helper.startSequence().thenIdle(25).thenExecute(() -> {
+            first.addAll(partsOf(helper, tentacle));
+            second.addAll(partsOf(helper, other));
+            helper.assertTrue(first.size() == 4 && second.size() == 4, "parts are missing");
+            var part = first.get(0);
+            helper.assertFalse(part.saveAsPassenger(new net.minecraft.nbt.CompoundTag()),
+                    "a part would be saved");
+            helper.assertFalse(part.getType().canSummon(), "a part can be summoned");
+            helper.assertTrue(part.getPickResult() == null, "a part can be picked");
+            tentacle.discard();
+            other.kill();
+        }).thenExecuteAfter(3, () -> {
+            helper.assertTrue(first.stream().allMatch(HitboxPartEntity::isRemoved),
+                    "parts outlived a removed owner");
+            helper.assertTrue(second.stream().allMatch(HitboxPartEntity::isRemoved),
+                    "parts outlived a dead owner");
+            finish(helper);
+        });
+    }
+
+    // ------------------------------------------------------------------ Diagon's tentacle (#122)
+
+    public static void tentacleCannotBeHurtAsItBreaksOut(GameTestHelper helper) {
+        DiagonTentacleEntity tentacle = testTentacle(helper);
+        var generic = tentacle.damageSources();
+        helper.assertTrue(
+                tentacle.getMaxHealth() == 60.0F
+                        && tentacle.getAttributeValue(Attributes.ARMOR) == 4.0,
+                "wrong health or armour");
+        helper.startSequence().thenIdle(3).thenExecute(() -> {
+            helper.assertFalse(tentacle.hurt(generic.generic(), 5.0F),
+                    "it was hurt as it broke out");
+            var parts = partsOf(helper, tentacle);
+            helper.assertFalse(parts.get(0).hurt(generic.generic(), 5.0F),
+                    "a part was hurt as it broke out");
+        }).thenExecuteAfter(9, () -> {
+            helper.assertTrue(tentacle.getState() == DiagonTentacleEntity.State.EMERGE,
+                    "it emerged too quickly");
+            helper.assertTrue(tentacle.hurt(generic.generic(), 5.0F),
+                    "it could not be hurt late in emerging");
+        }).thenExecuteAfter(12, () -> {
+            helper.assertTrue(tentacle.isFree(), "it never finished emerging");
+            finish(helper);
+        });
+    }
+
+    public static void tentacleSlamHitsOnlyItsStrip(GameTestHelper helper) {
+        DiagonTentacleEntity tentacle = testTentacle(helper);
+        // +Z from (2, 2, 1): the strip runs to z = 9.5 and is one block to either side
+        var near = still(helper, EntityType.VILLAGER, new BlockPos(2, 2, 5));
+        var far = still(helper, EntityType.VILLAGER, new BlockPos(2, 2, 9));
+        var beyond = still(helper, EntityType.VILLAGER, new BlockPos(2, 2, 12));
+        var beside = still(helper, EntityType.VILLAGER, new BlockPos(5, 2, 5));
+        var behind = still(helper, EntityType.VILLAGER, new BlockPos(2, 2, -2));
+        var jumping = still(helper, EntityType.VILLAGER, new BlockPos(2, 4, 7));
+        var rift = still(helper, EntityTypesInit.LUCUBRA.get(), new BlockPos(2, 2, 3));
+        var creative = mockPlayerAt(helper, new Vec3(1.8, 2.0, 7.5));
+        helper.startSequence().thenIdle(25).thenExecute(() -> {
+            helper.assertTrue(tentacle.startSlam(near), "a free tentacle would not slam");
+            helper.assertFalse(tentacle.startSlam(far) || tentacle.isFree(),
+                    "it took a second slam while busy");
+        }).thenExecuteAfter(DiagonTentacleEntity.SLAM_WIND_UP_TICKS, () -> {
+            helper.assertTrue(near.getHealth() == near.getMaxHealth(),
+                    "the slam hurt during its wind-up");
+        }).thenExecuteAfter(6, () -> {
+            for (var hit : List.of(near, far)) {
+                helper.assertTrue(hit.getMaxHealth() - hit.getHealth() == 12.0F,
+                        "the strip took " + (hit.getMaxHealth() - hit.getHealth()));
+                helper.assertTrue(hit.getDeltaMovement().y > 0.4, "no knock-up");
+            }
+            for (var missed : List.of(beyond, beside, behind, jumping, rift)) {
+                helper.assertTrue(missed.getHealth() == missed.getMaxHealth(),
+                        "the slam hit " + missed.getType().toShortString() + " at "
+                                + missed.position().subtract(tentacle.position()));
+            }
+            helper.assertTrue(creative.getHealth() == creative.getMaxHealth(),
+                    "the slam hit a creative player");
+            tentacle.invulnerableTime = 0;
+            var fromRift = tentacle.damageSources().mobAttack(rift);
+            helper.assertFalse(
+                    tentacle.hurt(fromRift, 1.0F)
+                            || partsOf(helper, tentacle).get(0).hurt(fromRift, 1.0F),
+                    "a rift mob hurt the tentacle");
+            finish(helper);
+        });
+    }
+
+    public static void stuckTentacleLiesInItsStripAndTakesMore(GameTestHelper helper) {
+        DiagonTentacleEntity tentacle = testTentacle(helper);
+        var target = spawn(helper, EntityType.ARMOR_STAND, new BlockPos(2, 2, 7));
+        float[] upright = new float[1];
+        helper.startSequence().thenIdle(25).thenExecute(() -> {
+            var parts = partsOf(helper, tentacle);
+            helper.assertTrue(parts.get(3).getY() > tentacle.getY() + 6.0,
+                    "upright, the last part was only at " + parts.get(3).getY());
+            upright[0] = hurtThroughPart(tentacle, parts.get(1));
+            helper.assertTrue(tentacle.startSlam(target), "no slam");
+        }).thenExecuteAfter(DiagonTentacleEntity.SLAM_IMPACT_TICK + 8, () -> {
+            helper.assertTrue(tentacle.getState() == DiagonTentacleEntity.State.STUCK,
+                    "not stuck after the slam: " + tentacle.getState());
+            var parts = partsOf(helper, tentacle);
+            double previous = 0.0;
+            for (var part : parts) {
+                Vec3 offset = part.position().subtract(tentacle.position());
+                helper.assertTrue(
+                        offset.z > previous && offset.z < DiagonTentacleEntity.STRIP_LENGTH
+                                && Math.abs(offset.x) < 0.01,
+                        "part " + part.index() + " is not along the strip: " + offset);
+                helper.assertTrue(Math.abs(offset.y) < 0.4 && part.getBbHeight() < 2.0F,
+                        "part " + part.index() + " is not lying down: " + offset);
+                previous = offset.z;
+            }
+            float stuck = hurtThroughPart(tentacle, parts.get(1));
+            helper.assertTrue(Math.abs(stuck - 1.5F * upright[0]) < 0.01F,
+                    "stuck took " + stuck + " against " + upright[0] + " upright");
+            tentacle.invulnerableTime = 0;
+            float health = tentacle.getHealth();
+            tentacle.hurt(tentacle.damageSources().magic(), 10.0F);
+            float base = health - tentacle.getHealth();
+            helper.assertTrue(Math.abs(base - stuck) < 0.01F,
+                    "the base box took " + base + " against " + stuck + " on a part");
+        })
+            .thenExecuteAfter(DiagonTentacleEntity.STUCK_TICKS + DiagonTentacleEntity.RISE_TICKS,
+                    () -> {
+                        helper.assertTrue(tentacle.isFree(), "it never got up again");
+                        finish(helper);
+                    });
+    }
+
+    private static float hurtThroughPart(DiagonTentacleEntity tentacle, HitboxPartEntity part) {
+        tentacle.invulnerableTime = 0;
+        float health = tentacle.getHealth();
+        part.hurt(tentacle.damageSources().generic(), 10.0F);
+        return health - tentacle.getHealth();
+    }
+
+    public static void tentacleSubmergesOrIsSevered(GameTestHelper helper) {
+        DiagonTentacleEntity tentacle = testTentacle(helper);
+        DiagonTentacleEntity other =
+                spawn(helper, EntityTypesInit.DIAGON_TENTACLE.get(), new BlockPos(6, 2, 8));
+        other.setControlled(true);
+        int[] severed = new int[2];
+        tentacle.setOnSevered(() -> severed[0]++);
+        other.setOnSevered(() -> severed[1]++);
+        helper.startSequence().thenIdle(25).thenExecute(() -> {
+            tentacle.submerge();
+            other.kill();
+            other.kill();
+        }).thenExecuteAfter(DiagonTentacleEntity.DEATH_TICKS + 4, () -> {
+            helper.assertTrue(tentacle.isRemoved() && other.isRemoved(), "one of them stayed");
+            helper.assertTrue(severed[0] == 0 && severed[1] == 1,
+                    "severed hooks ran " + severed[0] + " and " + severed[1] + " times");
+            finish(helper);
+        });
+    }
+
+    public static void loneTentaclePicksAPlayer(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        DiagonTentacleEntity tentacle = testTentacle(helper);
+        tentacle.setControlled(false);
+        ServerPlayer player = tickablePlayer(helper, "tentaclePrey", new ArrayList<>());
+        player.setGameMode(GameType.SURVIVAL);
+        Vec3 spot = helper.absoluteVec(new Vec3(5.5, 2.0, 1.5));
+        player.moveTo(spot.x, spot.y, spot.z);
+        level.addNewPlayer(player);
+        helper.startSequence().thenIdle(55).thenExecute(() -> {
+            var state = tentacle.getState();
+            float yaw = tentacle.getYRot();
+            level.removePlayerImmediately(player,
+                    net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+            helper.assertTrue(
+                    state == DiagonTentacleEntity.State.SLAM
+                            || state == DiagonTentacleEntity.State.STUCK,
+                    "it did not slam on its own: " + state);
+            helper.assertTrue(Math.abs(Mth.wrapDegrees(yaw + 90.0F)) < 2.0F,
+                    "it did not face the player: " + yaw);
+            finish(helper);
+        });
+    }
+
+    public static void beamHitsATentaclePart(GameTestHelper helper, ServerPlayer player) {
+        DiagonTentacleEntity tentacle = testTentacle(helper);
+        helper.startSequence().thenIdle(25).thenExecute(() -> {
+            transformAtOrigin(helper, player, "eyeguy");
+            BlockPos feet = helper.absolutePos(new BlockPos(2, 2, 8));
+            player.moveTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, 180.0F, 0.0F);
+            // high up, far above the tentacle's own box
+            lookAtCentreOf(player, partsOf(helper, tentacle).get(2));
+            float health = tentacle.getHealth();
+            helper.assertTrue(OmnitrixService.usePower(player), "Eye Beam was refused");
+            float dealt = health - tentacle.getHealth();
+            helper.assertTrue(dealt > 11.0F && dealt < 12.0F,
+                    "one Eye Beam on a part dealt " + dealt);
+            AbilityTicker.forget(player);
+            finish(helper);
+        });
+    }
+
+    public static void areaPowersReachTheTipOfAStuckTentacle(GameTestHelper helper,
+            ServerPlayer player) {
+        DiagonTentacleEntity tentacle = testTentacle(helper);
+        var target = spawn(helper, EntityType.ARMOR_STAND, new BlockPos(2, 2, 7));
+        helper.startSequence()
+            .thenIdle(25)
+            .thenExecute(() -> helper.assertTrue(tentacle.startSlam(target), "no slam"))
+            .thenExecuteAfter(DiagonTentacleEntity.SLAM_IMPACT_TICK + 8, () -> {
+                target.discard();
+                transformAtOrigin(helper, player, "fourarms");
+                BlockPos feet = helper.absolutePos(new BlockPos(2, 2, 9));
+                player.moveTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, 180.0F, 0.0F);
+                AABB reach = player.getBoundingBox().inflate(6.0, 1.5, 6.0);
+                helper.assertTrue(!reach.intersects(tentacle.getBoundingBox()),
+                        "the base is in reach, so this proves nothing");
+                Vec3 rooted = tentacle.position();
+
+                tentacle.invulnerableTime = 0;
+                float health = tentacle.getHealth();
+                helper.assertTrue(OmnitrixService.usePower(player), "the slam was refused");
+                float slam = health - tentacle.getHealth();
+                // 24, half as much again while stuck, once
+                helper.assertTrue(slam > 34.0F && slam < 36.0F, "the slam dealt " + slam);
+
+                tentacle.invulnerableTime = 0;
+                health = tentacle.getHealth();
+                helper.assertTrue(OmnitrixService.useSecondaryPower(player), "no thunder clap");
+                float clap = health - tentacle.getHealth();
+                helper.assertTrue(clap > 14.0F && clap < 15.0F, "the clap dealt " + clap);
+                helper.assertTrue(tentacle.position().equals(rooted), "it was pushed about");
+                AbilityTicker.forget(player);
+                finish(helper);
+            });
+    }
+
+    public static void raisedShieldStopsATentacleSlam(GameTestHelper helper) {
+        DiagonTentacleEntity tentacle = testTentacle(helper);
+        var villager = spawn(helper, EntityType.VILLAGER, new BlockPos(2, 2, 5));
+        villager.setNoAi(true);
+        villager.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+        villager.setYRot(180.0F);
+        villager.setYHeadRot(180.0F);
+        float[] health = new float[1];
+        helper.startSequence().thenIdle(25).thenExecute(() -> {
+            villager.startUsingItem(InteractionHand.OFF_HAND);
+            health[0] = villager.getHealth();
+            helper.assertTrue(tentacle.startSlam(villager), "no slam");
+        }).thenExecuteAfter(DiagonTentacleEntity.SLAM_IMPACT_TICK + 2, () -> {
+            helper.assertTrue(villager.isBlocking(), "the shield was not up");
+            helper.assertTrue(villager.getHealth() == health[0],
+                    "the shield let through " + (health[0] - villager.getHealth()));
+            helper.assertTrue(villager.getDeltaMovement().y < 0.1, "knocked up through a shield");
+            finish(helper);
+        });
+    }
+
+    public static void nullVoidPortalLeavesATentacleAlone(GameTestHelper helper) {
+        DiagonTentacleEntity tentacle = testTentacle(helper);
+        Zombie zombie = spawn(helper, EntityType.ZOMBIE, new BlockPos(6, 2, 3));
+        zombie.setNoAi(true);
+        var portal = spawn(helper, EntityTypesInit.NULL_VOID_PORTAL.get(), new BlockPos(2, 2, 3));
+        Vec3 rooted = tentacle.position();
+        helper.startSequence().thenIdle(30).thenExecute(() -> {
+            helper.assertTrue(
+                    zombie.isRemoved() || zombie.level() != tentacle.level()
+                            || zombie.getDeltaMovement().x < -0.02,
+                    "the portal did not even pull a zombie");
+            helper.assertTrue(
+                    tentacle.isAlive() && tentacle.level() == helper.getLevel()
+                            && tentacle.position().equals(rooted)
+                            && tentacle.getDeltaMovement().horizontalDistanceSqr() < 1.0E-4,
+                    "the portal moved the tentacle");
+            helper.assertTrue(
+                    !NullVoidProjectorItem.banishEntity(helper.getLevel(), tentacle)
+                            && !NullVoidProjectorItem.banishEntity(helper.getLevel(),
+                                    partsOf(helper, tentacle).get(0)),
+                    "the tentacle could be banished");
+            portal.discard();
+            finish(helper);
+        });
+    }
+
+    private static DiagonTentacleEntity testTentacle(GameTestHelper helper) {
+        prepareArena(helper, -2, -3, 7, 12, 10);
+        DiagonTentacleEntity tentacle =
+                spawn(helper, EntityTypesInit.DIAGON_TENTACLE.get(), new BlockPos(2, 2, 1));
+        // no picking its own targets: it slams when the test says
+        tentacle.setControlled(true);
+        return tentacle;
+    }
+
+    private static List<HitboxPartEntity> partsOf(GameTestHelper helper,
+            DiagonTentacleEntity tentacle) {
+        return helper.getLevel()
+            .getEntitiesOfClass(HitboxPartEntity.class, tentacle.getBoundingBox().inflate(12.0),
+                    part -> part.owner() == tentacle)
+            .stream()
+            .sorted(java.util.Comparator.comparingInt(HitboxPartEntity::index))
+            .toList();
     }
 
     // ------------------------------------------------------------------ Forever Knight (#135)

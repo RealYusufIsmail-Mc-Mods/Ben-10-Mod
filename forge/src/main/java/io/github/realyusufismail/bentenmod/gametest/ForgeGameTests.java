@@ -1108,6 +1108,72 @@ public class ForgeGameTests {
         GameTestChecks.riftMobsSpareEachOther(helper);
     }
 
+    @GameTest(template = "empty", batch = "tentacle_parts", timeoutTicks = 200)
+    public static void tentaclePartsPassDamageOnOnce(GameTestHelper helper) {
+        GameTestChecks.tentaclePartsPassDamageOnOnce(helper);
+    }
+
+    @GameTest(template = "empty", batch = "tentacle_sword", timeoutTicks = 200)
+    public static void swordHitOnPartWorksLikeAHitOnTheMob(GameTestHelper helper) {
+        GameTestChecks.swordHitOnPartWorksLikeAHitOnTheMob(helper, player(helper, "tentacleSword"));
+    }
+
+    @GameTest(template = "empty", batch = "tentacle_shots", timeoutTicks = 200)
+    public static void shotsOnPartsHurtTheOwner(GameTestHelper helper) {
+        GameTestChecks.shotsOnPartsHurtTheOwner(helper, player(helper, "tentacleShots"));
+    }
+
+    @GameTest(template = "empty", batch = "tentacle_removal", timeoutTicks = 200)
+    public static void partsGoWithTheirOwner(GameTestHelper helper) {
+        GameTestChecks.partsGoWithTheirOwner(helper);
+    }
+
+    @GameTest(template = "empty", batch = "tentacle_emerge", timeoutTicks = 200)
+    public static void tentacleCannotBeHurtAsItBreaksOut(GameTestHelper helper) {
+        GameTestChecks.tentacleCannotBeHurtAsItBreaksOut(helper);
+    }
+
+    @GameTest(template = "empty", batch = "tentacle_slam", timeoutTicks = 200)
+    public static void tentacleSlamHitsOnlyItsStrip(GameTestHelper helper) {
+        GameTestChecks.tentacleSlamHitsOnlyItsStrip(helper);
+    }
+
+    @GameTest(template = "empty", batch = "tentacle_stuck", timeoutTicks = 200)
+    public static void stuckTentacleLiesInItsStripAndTakesMore(GameTestHelper helper) {
+        GameTestChecks.stuckTentacleLiesInItsStripAndTakesMore(helper);
+    }
+
+    @GameTest(template = "empty", batch = "tentacle_sever", timeoutTicks = 200)
+    public static void tentacleSubmergesOrIsSevered(GameTestHelper helper) {
+        GameTestChecks.tentacleSubmergesOrIsSevered(helper);
+    }
+
+    @GameTest(template = "empty", batch = "tentacle_lone", timeoutTicks = 200)
+    public static void loneTentaclePicksAPlayer(GameTestHelper helper) {
+        GameTestChecks.loneTentaclePicksAPlayer(helper);
+    }
+
+    @GameTest(template = "empty", batch = "tentacle_beam", timeoutTicks = 200)
+    public static void beamHitsATentaclePart(GameTestHelper helper) {
+        GameTestChecks.beamHitsATentaclePart(helper, player(helper, "beamHitsATentaclePart"));
+    }
+
+    @GameTest(template = "empty", batch = "tentacle_area", timeoutTicks = 200)
+    public static void areaPowersReachTheTipOfAStuckTentacle(GameTestHelper helper) {
+        GameTestChecks.areaPowersReachTheTipOfAStuckTentacle(helper,
+                player(helper, "areaPowersReachTheTipOfAStuckTentacle"));
+    }
+
+    @GameTest(template = "empty", batch = "tentacle_shield", timeoutTicks = 200)
+    public static void raisedShieldStopsATentacleSlam(GameTestHelper helper) {
+        GameTestChecks.raisedShieldStopsATentacleSlam(helper);
+    }
+
+    @GameTest(template = "empty", batch = "tentacle_portal", timeoutTicks = 200)
+    public static void nullVoidPortalLeavesATentacleAlone(GameTestHelper helper) {
+        GameTestChecks.nullVoidPortalLeavesATentacleAlone(helper);
+    }
+
     @GameTest(template = "empty")
     public static void heartShrineStaysPutAndDies(GameTestHelper helper) {
         GameTestChecks.heartShrineStaysPutAndDies(helper);

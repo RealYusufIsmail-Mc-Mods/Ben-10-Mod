@@ -16,6 +16,7 @@
 package io.github.realyusufismail.bentenmod.entity;
 
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
+import io.github.realyusufismail.bentenmod.entity.part.HitboxPartEntity;
 import io.github.realyusufismail.bentenmod.rift.RiftMob;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.server.level.ServerLevel;
@@ -72,16 +73,18 @@ public class EsotericBoltEntity extends ThrowableProjectile {
 
     @Override
     protected boolean canHitEntity(Entity entity) {
-        return !(entity instanceof RiftMob) && super.canHitEntity(entity);
+        return !(HitboxPartEntity.livingBehind(entity) instanceof RiftMob)
+                && super.canHitEntity(entity);
     }
 
     @Override
     protected void onHitEntity(EntityHitResult hit) {
         if (level() instanceof ServerLevel level
-                && hit.getEntity() instanceof LivingEntity target) {
+                && HitboxPartEntity.livingBehind(hit.getEntity()) != null) {
             Entity owner = getOwner();
-            target.hurt(damageSources().mobProjectile(this,
-                    owner instanceof LivingEntity living ? living : null), DAMAGE);
+            hit.getEntity()
+                .hurt(damageSources().mobProjectile(this,
+                        owner instanceof LivingEntity living ? living : null), DAMAGE);
             burst(level);
         }
         discard();

@@ -18,6 +18,7 @@ package io.github.realyusufismail.bentenmod.client;
 import io.github.realyusufismail.bentenmod.client.renderer.KraabRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.VilgaxDroneRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.VilgaxRenderer;
+import io.github.realyusufismail.bentenmod.client.renderer.DiagonTentacleRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.DittoCloneRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.NullVoidPrisonerRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.NullGuardianRenderer;
@@ -52,6 +53,7 @@ import io.github.realyusufismail.bentenmod.client.screen.OmnitrixCrafterScreen;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
 import io.github.realyusufismail.bentenmod.core.init.MenuTypeInit;
 import io.github.realyusufismail.bentenmod.core.item.ModSpawnEggItem;
+import io.github.realyusufismail.bentenmod.entity.DiagonTentacleEntity;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixFlash;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixHud;
 import io.github.realyusufismail.bentenmod.omnitrix.ClientOmnitrixState;
@@ -101,6 +103,8 @@ public class BenTenModFabricClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         AlienPanelHud.install(OPEN_OMNITRIX, USE_ALIEN_POWER, USE_ALIEN_SECONDARY_POWER);
+        DiagonTentacleEntity
+            .onSlamSeen(at -> ScreenShake.around(at, DiagonTentacleEntity.SHAKE_RANGE, 2.2F, 12));
         ClientOmnitrixState.installLocalFormTransition((playerId, timedOut) -> {
             AlienPlayerReplacementRenderer.forgetPlayer(playerId);
             Minecraft client = Minecraft.getInstance();
@@ -238,6 +242,9 @@ public class BenTenModFabricClient implements ClientModInitializer {
                 context -> new EnergyBoltRenderer<>(context, "plumber_bolt"));
         EntityRendererRegistry.register(EntityTypesInit.ESOTERIC_BOLT.get(),
                 context -> new EnergyBoltRenderer<>(context, "esoteric_bolt"));
+        EntityRendererRegistry.register(EntityTypesInit.DIAGON_TENTACLE.get(),
+                DiagonTentacleRenderer::new);
+        EntityRendererRegistry.register(EntityTypesInit.HITBOX_PART.get(), NoopRenderer::new);
         EntityRendererRegistry.register(EntityTypesInit.HEART_SHRINE.get(),
                 HeartShrineRenderer::new);
         EntityRendererRegistry.register(EntityTypesInit.LUCUBRA.get(), LucubraRenderer::new);

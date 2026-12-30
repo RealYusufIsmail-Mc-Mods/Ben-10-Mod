@@ -16,6 +16,7 @@
 package io.github.realyusufismail.bentenmod.entity;
 
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
+import io.github.realyusufismail.bentenmod.entity.part.HitboxPartEntity;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixPowerService;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -85,9 +86,10 @@ public class CrystalShardEntity extends ThrowableProjectile implements GeoEntity
     @Override
     protected void onHitEntity(EntityHitResult result) {
         super.onHitEntity(result);
-        if (!this.level().isClientSide && result.getEntity() instanceof LivingEntity target) {
+        if (!this.level().isClientSide
+                && HitboxPartEntity.livingBehind(result.getEntity()) != null) {
             LivingEntity owner = getOwner() instanceof LivingEntity living ? living : null;
-            target.hurt(damageSources().mobProjectile(this, owner), DAMAGE);
+            result.getEntity().hurt(damageSources().mobProjectile(this, owner), DAMAGE);
         }
     }
 

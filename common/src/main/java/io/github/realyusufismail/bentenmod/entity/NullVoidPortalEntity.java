@@ -17,6 +17,7 @@ package io.github.realyusufismail.bentenmod.entity;
 
 import io.github.realyusufismail.bentenmod.core.item.NullVoidProjectorItem;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
+import io.github.realyusufismail.bentenmod.rift.RiftMob;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -163,7 +164,7 @@ public final class NullVoidPortalEntity extends Entity {
     }
 
     private boolean excluded(Entity entity) {
-        if (entity instanceof Player player && player.isSpectator()) {
+        if (entity instanceof Player player && player.isSpectator() || entity instanceof RiftMob) {
             return true;
         }
         if (tickCount < 20 && ownerId().filter(id -> id.equals(entity.getUUID())).isPresent()) {

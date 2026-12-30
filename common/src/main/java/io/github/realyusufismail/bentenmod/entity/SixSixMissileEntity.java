@@ -16,6 +16,7 @@
 package io.github.realyusufismail.bentenmod.entity;
 
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
+import io.github.realyusufismail.bentenmod.entity.part.PartSearch;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -114,20 +115,19 @@ public class SixSixMissileEntity extends ThrowableProjectile implements GeoEntit
     }
 
     /** Whether no block stands between the blast and the victim. */
-    private boolean isExposed(LivingEntity victim) {
+    private boolean isExposed(Vec3 victim) {
         return this.level()
-            .clip(new ClipContext(position(), victim.getBoundingBox().getCenter(),
-                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this))
+            .clip(new ClipContext(position(), victim, ClipContext.Block.COLLIDER,
+                    ClipContext.Fluid.NONE, this))
             .getType() == HitResult.Type.MISS;
     }
 
     /** Hurts everything close by except the shooter, once. */
     private void explode() {
         LivingEntity owner = getOwner() instanceof LivingEntity living ? living : null;
-        for (LivingEntity victim : this.level()
-            .getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(BLAST_RADIUS),
-                    e -> e.isAlive() && !e.is(owner) && isExposed(e))) {
-            victim.hurt(damageSources().mobProjectile(this, owner), DAMAGE);
+        for (var reached : PartSearch.living(this.level(), getBoundingBox().inflate(BLAST_RADIUS),
+                e -> e.isAlive() && !e.is(owner), found -> isExposed(found.centre()))) {
+            reached.target().hurt(damageSources().mobProjectile(this, owner), DAMAGE);
         }
         if (this.level() instanceof ServerLevel server) {
             server.sendParticles(ParticleTypes.EXPLOSION, getX(), getY(), getZ(), 1, 0.0, 0.0, 0.0,

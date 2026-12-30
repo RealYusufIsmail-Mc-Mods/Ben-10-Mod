@@ -23,6 +23,7 @@ import io.github.realyusufismail.bentenmod.core.item.ModSpawnEggItem;
 import io.github.realyusufismail.bentenmod.core.itemgroup.BenTenModItemGroup;
 import io.github.realyusufismail.bentenmod.data.CodecJsonReloadListener;
 import io.github.realyusufismail.bentenmod.entity.CrabEntity;
+import io.github.realyusufismail.bentenmod.entity.DiagonTentacleEntity;
 import io.github.realyusufismail.bentenmod.entity.DittoCloneEntity;
 import io.github.realyusufismail.bentenmod.entity.EsotericaEntity;
 import io.github.realyusufismail.bentenmod.entity.HeartShrineEntity;
@@ -126,6 +127,8 @@ public final class BenTenMod {
                 MutantBatEntity.registerAttributes().build());
         registrar.accept(EntityTypesInit.HEART_SHRINE.get(),
                 HeartShrineEntity.registerAttributes().build());
+        registrar.accept(EntityTypesInit.DIAGON_TENTACLE.get(),
+                DiagonTentacleEntity.registerAttributes().build());
         registrar.accept(EntityTypesInit.LUCUBRA.get(), LucubraEntity.registerAttributes().build());
         registrar.accept(EntityTypesInit.ESOTERICA.get(),
                 EsotericaEntity.registerAttributes().build());

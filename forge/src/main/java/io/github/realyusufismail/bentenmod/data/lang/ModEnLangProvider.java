@@ -435,6 +435,8 @@ public class ModEnLangProvider extends LanguageProvider {
         entity(EntityTypesInit.MUTANT_FROG.get(), "Mutant Frog");
         entity(EntityTypesInit.MUTANT_BAT.get(), "Mutant Bat");
         entity(EntityTypesInit.HEART_SHRINE.get(), "Heart Shrine");
+        entity(EntityTypesInit.DIAGON_TENTACLE.get(), "Diagon Tentacle");
+        entity(EntityTypesInit.HITBOX_PART.get(), "Hitbox Part");
         entity(EntityTypesInit.LUCUBRA.get(), "Lucubra");
         entity(EntityTypesInit.ESOTERICA.get(), "Esoterica");
         entity(EntityTypesInit.ESOTERIC_BOLT.get(), "Dark Bolt");

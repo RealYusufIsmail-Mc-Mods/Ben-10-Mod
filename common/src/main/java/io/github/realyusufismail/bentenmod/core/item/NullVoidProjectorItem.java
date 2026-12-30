@@ -20,9 +20,11 @@ import io.github.realyusufismail.bentenmod.core.init.BlockInit;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
 import io.github.realyusufismail.bentenmod.core.init.ItemInit;
 import io.github.realyusufismail.bentenmod.entity.NullVoidPortalEntity;
+import io.github.realyusufismail.bentenmod.entity.part.HitboxPartEntity;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixSavedData;
 import io.github.realyusufismail.bentenmod.platform.Services;
 import io.github.realyusufismail.bentenmod.rift.RiftFight;
+import io.github.realyusufismail.bentenmod.rift.RiftMob;
 import io.github.realyusufismail.bentenmod.worldgen.NullVoidWorldgen;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -310,7 +312,8 @@ public class NullVoidProjectorItem extends Item {
 
     public static boolean banishEntity(ServerLevel source, Entity entity) {
         ServerLevel target = source.getServer().getLevel(NullVoidWorldgen.DIMENSION);
-        if (target == null) {
+        // the Diagon fight stays where it is
+        if (target == null || entity instanceof RiftMob || entity instanceof HitboxPartEntity) {
             return false;
         }
         BlockPos origin = BlockPos.containing(entity.getX() + source.random.nextInt(65) - 32, 0,
