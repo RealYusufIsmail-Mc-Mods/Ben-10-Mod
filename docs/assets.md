@@ -2,7 +2,9 @@
 
 Every alien model, texture, glow mask and animation, the Omnitrix watch model, and the Omnitrix dial and flash textures come from the Python generator in `tools/alien-gen/`. Edit the generator, not the PNGs: a re-export overwrites them.
 
-The Omnitrix Crafter has a separate pixel-art generator: `python3 tools/crafter-assets/generate.py`. It writes the block face textures, screen, recipe button, and `docs/images/crafter.png`. The preview shows flat pixels, not an in-game render. Its authored block geometry is `models/block/omnitrix_crafter_device.json`; the Forge data provider generates the blockstate and item model for both loaders. Change the generator when changing its palette or pixel layout.
+The Omnitrix Crafter has a separate pixel-art generator: `python3 tools/crafter-assets/generate.py`. It writes the block face textures, screen and recipe button. Its authored block geometry is `models/block/omnitrix_crafter_device.json`; the Forge data provider generates the blockstate and item model for both loaders. Change the generator when changing its palette or pixel layout.
+
+The README and CurseForge images in `docs/images/` come from `python3 tools/page-assets/generate.py`, which poses the models with their own clips. Rerun it after changing a model or texture. It needs macOS for its font. CurseForge loads the images from the `1.20.1` branch, so a merge changes that page too: show only released content.
 
 ## Setup
 
