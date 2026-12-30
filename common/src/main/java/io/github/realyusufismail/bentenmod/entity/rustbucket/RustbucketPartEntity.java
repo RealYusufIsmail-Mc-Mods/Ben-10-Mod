@@ -101,6 +101,12 @@ public final class RustbucketPartEntity extends Entity {
     }
 
     @Override
+    public boolean skipAttackInteraction(Entity attacker) {
+        RustbucketEntity vehicle = vehicle();
+        return vehicle != null && vehicle.skipAttackInteraction(attacker);
+    }
+
+    @Override
     public boolean hurt(DamageSource source, float amount) {
         RustbucketEntity vehicle = vehicle();
         return vehicle != null && vehicle.hurt(source, amount);

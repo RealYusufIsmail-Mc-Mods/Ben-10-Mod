@@ -42,12 +42,12 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.HasCustomInventoryScreen;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -76,6 +76,7 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
     private static final double DRAG = 0.98;
     private static final double BRAKE = 0.6;
     private static final double STOPPED = 0.01;
+    private static final int GROUND_CHECK_TICKS = 10;
 
     private static final EntityDataAccessor<Float> HEALTH =
             SynchedEntityData.defineId(RustbucketEntity.class, EntityDataSerializers.FLOAT);
@@ -99,6 +100,8 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
     };
     private final RustbucketPartEntity[] parts = new RustbucketPartEntity[2];
 
+    // not the entity's own motion, which blasts, fishing rods and water write to
+    private Vec3 velocity = Vec3.ZERO;
     @Nullable
     private Vec3 lastGround;
     /** Back from the void with nothing under it: it hangs there until it has ground again. */
@@ -171,10 +174,9 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
         return this.entityData.get(SHARED);
     }
 
-    /** The owner, and creative players and operators, who may do whatever he may. */
+    /** The owner, and operators, who may do whatever he may. */
     public boolean isOwnerOrBypasses(Player player) {
-        return player.getUUID().equals(owner()) || player.getAbilities().instabuild
-                || player.hasPermissions(2);
+        return player.getUUID().equals(owner()) || player.hasPermissions(2);
     }
 
     /** Whether he may use what is inside: the owner, or anyone once it is shared. */
@@ -222,10 +224,19 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
         if (isRemoved() || !chunksLoaded()) {
             return;
         }
-        if (getControllingPassenger() == null) {
+        if (getControllingPassenger() == null && !isResting()) {
             settle();
         }
+        setDeltaMovement(Vec3.ZERO);
         tickParts();
+    }
+
+    /**
+     * Standing still on the ground, which only needs a look now and then in case it was dug away.
+     */
+    private boolean isResting() {
+        return onGround() && this.velocity.lengthSqr() == 0.0
+                && this.tickCount % GROUND_CHECK_TICKS != 0;
     }
 
     private void tickParts() {
@@ -256,11 +267,12 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
 
     /** What the server does with nobody at the wheel: fall, and brake to a stop. */
     private void settle() {
-        this.adrift &= !hasGroundBelow();
-        Vec3 motion = getDeltaMovement();
-        double fall = isNoGravity() || this.adrift ? 0.0 : (motion.y - GRAVITY) * DRAG;
-        setDeltaMovement(brake(motion.x), fall, brake(motion.z));
-        move(MoverType.SELF, getDeltaMovement());
+        if (this.adrift && hasGroundBelow()) {
+            this.adrift = false;
+        }
+        double fall = isNoGravity() || this.adrift ? 0.0 : (this.velocity.y - GRAVITY) * DRAG;
+        this.velocity = new Vec3(brake(this.velocity.x), fall, brake(this.velocity.z));
+        move(MoverType.SELF, this.velocity);
         if (onGround() && hasGroundBelow()) {
             this.lastGround = position();
             resetFallDistance();
@@ -291,9 +303,9 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
         }
         Vec3 allowed = collide(movement);
         super.move(type, allowed);
-        Vec3 motion = getDeltaMovement();
-        setDeltaMovement(allowed.x == movement.x ? motion.x : 0.0,
-                allowed.y == movement.y ? motion.y : 0.0, allowed.z == movement.z ? motion.z : 0.0);
+        this.velocity = new Vec3(allowed.x == movement.x ? this.velocity.x : 0.0,
+                allowed.y == movement.y ? this.velocity.y : 0.0,
+                allowed.z == movement.z ? this.velocity.z : 0.0);
         setOnGround(movement.y < 0.0 && allowed.y != movement.y);
     }
 
@@ -334,6 +346,26 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
     }
 
     @Override
+    public boolean isPushedByFluid() {
+        return false;
+    }
+
+    /**
+     * Packing is handled before any damage is worked out, or an owner with Weakness, whose bare
+     * hand does none, could never pack it.
+     */
+    @Override
+    public boolean skipAttackInteraction(Entity attacker) {
+        if (!(attacker instanceof Player player) || !isPackingHit(player)) {
+            return false;
+        }
+        if (!level().isClientSide) {
+            pack(player);
+        }
+        return true;
+    }
+
+    @Override
     public boolean hurt(DamageSource source, float amount) {
         if (isRemoved() || isInvulnerableTo(source)) {
             return false;
@@ -341,24 +373,24 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
         if (level().isClientSide) {
             return true;
         }
-        if (source.getEntity() instanceof Player attacker) {
-            if (isPackingHit(source, attacker)) {
-                pack(attacker);
-                return true;
-            }
-            if (!isOwnerOrBypasses(attacker) && !level().getServer().isPvpAllowed()) {
-                return false;
-            }
+        if (source.getEntity() instanceof Player attacker && !isOwnerOrBypasses(attacker)
+                && !level().getServer().isPvpAllowed()) {
+            return false;
         }
         if (!(amount > 0.0F)) {
             return false;
         }
-        // one explosion or other source that reaches several boxes counts once, at its hardest
+        // one explosion that reaches several boxes, or one arrow through them, counts once, at its
+        // hardest. An arrow makes a new source for each box, and may take two ticks
         long now = level().getGameTime();
+        Entity direct = source.getDirectEntity();
+        boolean sameProjectile = direct instanceof Projectile && this.lastSource != null
+                && direct == this.lastSource.getDirectEntity();
         float dealt = 0.0F;
-        if (source == this.lastSource && now == this.lastHurtTick) {
+        if (sameProjectile || source == this.lastSource && now == this.lastHurtTick) {
             if (amount <= this.lastAmount) {
-                return false;
+                // a piercing arrow that is refused would bounce off the next box
+                return sameProjectile;
             }
             dealt = this.lastAmount;
         }
@@ -370,10 +402,10 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
     }
 
     /** The owner, sneaking, with an empty hand. */
-    private boolean isPackingHit(DamageSource source, Player attacker) {
-        return source.is(DamageTypes.PLAYER_ATTACK) && source.getDirectEntity() == attacker
-                && attacker.isSecondaryUseActive() && attacker.getMainHandItem().isEmpty()
-                && isOwnerOrBypasses(attacker);
+    private boolean isPackingHit(Player attacker) {
+        return !isRemoved() && attacker.isSecondaryUseActive()
+                && attacker.getMainHandItem().isEmpty() && isOwnerOrBypasses(attacker)
+                && !isInvulnerableTo(damageSources().playerAttack(attacker));
     }
 
     private void pack(Player player) {
@@ -466,7 +498,7 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
         Vec3 back = this.lastGround != null ? this.lastGround
                 : Vec3.atBottomCenterOf(level().getSharedSpawnPos());
         setPos(back);
-        setDeltaMovement(Vec3.ZERO);
+        this.velocity = Vec3.ZERO;
         resetFallDistance();
         setHealth(0.0F);
         this.adrift = true;
@@ -545,6 +577,8 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
             tag.put("LastGround", ground);
         }
         tag.putBoolean("Adrift", this.adrift);
+        // restoreFrom drops "Dimension", so another key
+        tag.putString("GroundDimension", level().dimension().location().toString());
     }
 
     @Override
@@ -557,9 +591,14 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
         for (int slot = 0; slot < STORAGE_SIZE; slot++) {
             this.storage.setItem(slot, items.get(slot));
         }
+        // a spot in the dimension it was left in means nothing in another
+        boolean sameDimension =
+                tag.getString("GroundDimension").equals(level().dimension().location().toString());
         ListTag ground = tag.getList("LastGround", Tag.TAG_DOUBLE);
         Vec3 spot = new Vec3(ground.getDouble(0), ground.getDouble(1), ground.getDouble(2));
-        this.lastGround = ground.size() == 3 && Double.isFinite(spot.lengthSqr()) ? spot : null;
-        this.adrift = tag.getBoolean("Adrift");
+        this.lastGround =
+                sameDimension && ground.size() == 3 && Double.isFinite(spot.lengthSqr()) ? spot
+                        : null;
+        this.adrift = sameDimension && tag.getBoolean("Adrift");
     }
 }
