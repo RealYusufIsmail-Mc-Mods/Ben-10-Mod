@@ -1046,6 +1046,76 @@ public class FabricGameTests implements FabricGameTest {
         GameTestChecks.riftMobsSpareEachOther(helper);
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, batch = "diagon_slam", timeoutTicks = 200)
+    public void diagonSlamHitsInFrontOnly(GameTestHelper helper) {
+        GameTestChecks.diagonSlamHitsInFrontOnly(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "diagon_ring", timeoutTicks = 200)
+    public void diagonRingMissesAJumpAndAWall(GameTestHelper helper) {
+        GameTestChecks.diagonRingMissesAJumpAndAWall(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "diagon_lightning", timeoutTicks = 200)
+    public void diagonLightningStaysOnItsMark(GameTestHelper helper) {
+        GameTestChecks.diagonLightningStaysOnItsMark(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "diagon_wounded", timeoutTicks = 200)
+    public void diagonWoundedLightningIsWeaker(GameTestHelper helper) {
+        GameTestChecks.diagonWoundedLightningIsWeaker(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "diagon_reflect", timeoutTicks = 200)
+    public void diagonAscalonSendsLightningBack(GameTestHelper helper) {
+        GameTestChecks.diagonAscalonSendsLightningBack(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "diagon_shrines", timeoutTicks = 300)
+    public void diagonShrinesHealHim(GameTestHelper helper) {
+        GameTestChecks.diagonShrinesHealHim(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "diagon_sever", timeoutTicks = 400)
+    public void diagonSeveredTentacleStaggersAndReturns(GameTestHelper helper) {
+        GameTestChecks.diagonSeveredTentacleStaggersAndReturns(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "diagon_submerge", timeoutTicks = 400)
+    public void diagonTentaclesSubmergeAtTheChangeAndDeath(GameTestHelper helper) {
+        GameTestChecks.diagonTentaclesSubmergeAtTheChangeAndDeath(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "diagon_rain", timeoutTicks = 300)
+    public void diagonAcidRainStopsAtARoof(GameTestHelper helper) {
+        GameTestChecks.diagonAcidRainStopsAtARoof(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "diagon_blink", timeoutTicks = 200)
+    public void diagonBlinkShowsWhereItLands(GameTestHelper helper) {
+        GameTestChecks.diagonBlinkShowsWhereItLands(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "diagon_waves", timeoutTicks = 300)
+    public void diagonWavesRespectTheCaps(GameTestHelper helper) {
+        GameTestChecks.diagonWavesRespectTheCaps(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "diagon_spare", timeoutTicks = 400)
+    public void diagonAttacksSpareRiftMobsAndCreative(GameTestHelper helper) {
+        GameTestChecks.diagonAttacksSpareRiftMobsAndCreative(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "diagon_reload_tentacles", timeoutTicks = 400)
+    public void diagonTakesHisTentaclesBackAfterAReload(GameTestHelper helper) {
+        GameTestChecks.diagonTakesHisTentaclesBackAfterAReload(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "diagon_nobody", timeoutTicks = 400)
+    public void diagonGivesUpWithNobodyNear(GameTestHelper helper) {
+        GameTestChecks.diagonGivesUpWithNobodyNear(helper);
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, batch = "diagon_attributes", timeoutTicks = 200)
     public void diagonHasAttributes(GameTestHelper helper) {
         GameTestChecks.diagonHasAttributes(helper);

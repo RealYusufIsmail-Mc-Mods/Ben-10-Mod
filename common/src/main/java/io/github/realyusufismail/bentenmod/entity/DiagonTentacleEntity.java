@@ -207,6 +207,10 @@ public class DiagonTentacleEntity extends Mob implements GeoEntity, RiftMob, Par
         this.controlled = controlled;
     }
 
+    public boolean isControlled() {
+        return this.controlled;
+    }
+
     /** Runs once if the tentacle is killed. Hooks aren't saved. */
     public void setOnSevered(Runnable hook) {
         this.severedHook = hook;

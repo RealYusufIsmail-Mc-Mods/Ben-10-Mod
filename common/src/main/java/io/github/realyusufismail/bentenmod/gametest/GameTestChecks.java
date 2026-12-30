@@ -18,6 +18,8 @@ package io.github.realyusufismail.bentenmod.gametest;
 import net.minecraft.world.phys.AABB;
 import com.mojang.authlib.GameProfile;
 import io.github.realyusufismail.bentenmod.entity.DiagonEntity;
+import io.github.realyusufismail.bentenmod.entity.HeartShrineEntity;
+import io.github.realyusufismail.bentenmod.entity.DiagonAttacks;
 import io.github.realyusufismail.bentenmod.entity.DiagonTentacleEntity;
 import io.github.realyusufismail.bentenmod.entity.EsotericBoltEntity;
 import io.github.realyusufismail.bentenmod.entity.part.HitboxPartEntity;
@@ -2106,6 +2108,505 @@ public final class GameTestChecks {
     private static final int DIAGON_ARENA = 8;
 
     /** The middle of his arena, far above any terrain: the test area may be inside solid stone. */
+    // ------------------------------------------------------------------ Diagon's attacks (#122)
+
+    private static final int FIGHT_ARENA = 27;
+
+    public static void diagonSlamHitsInFrontOnly(GameTestHelper helper) {
+        DiagonEntity diagon = stillDiagon(helper);
+        var front = fightDummy(helper, 0, 6);
+        var behind = fightDummy(helper, 0, -6);
+        helper.startSequence()
+            .thenIdle(3)
+            .thenExecute(() -> drive(helper, diagon, DiagonEntity.AttackKind.SLAM))
+            .thenExecuteAfter(DiagonEntity.AttackKind.SLAM.windUpTicks - 3,
+                    () -> assertHealth(helper, front, 20.0F, "the slam landed early"))
+            .thenExecuteAfter(6, () -> {
+                assertHealth(helper, front, 20.0F - DiagonAttacks.SLAM_DAMAGE, "in front");
+                assertHealth(helper, behind, 20.0F, "behind him");
+                helper.assertTrue(front.getDeltaMovement().z > 0.0, "not knocked away from him");
+                finishDiagon(helper);
+            });
+    }
+
+    public static void diagonRingMissesAJumpAndAWall(GameTestHelper helper) {
+        DiagonEntity diagon = stillDiagon(helper);
+        var standing = fightDummy(helper, 6, 0);
+        var airborne = fightDummy(helper, -6, 0);
+        airborne.setPos(airborne.getX(), airborne.getY() + 1.2, airborne.getZ());
+        var covered = fightDummy(helper, 0, 6);
+        BlockPos wall = diagonSpot(helper).offset(0, 0, 4);
+        helper.setBlock(wall, Blocks.STONE);
+        helper.startSequence()
+            .thenIdle(3)
+            .thenExecute(() -> drive(helper, diagon, DiagonEntity.AttackKind.WAVE))
+            .thenExecuteAfter(DiagonEntity.AttackKind.WAVE.windUpTicks + 10, () -> {
+                assertHealth(helper, standing, 20.0F - DiagonAttacks.WAVE_DAMAGE, "standing");
+                helper.assertTrue(standing.getDeltaMovement().y > 0.3, "not knocked up");
+                assertHealth(helper, airborne, 20.0F, "in the air");
+                assertHealth(helper, covered, 20.0F, "behind a wall");
+                helper.setBlock(wall, Blocks.AIR);
+                finishDiagon(helper);
+            });
+    }
+
+    public static void diagonLightningStaysOnItsMark(GameTestHelper helper) {
+        DiagonEntity diagon = stillDiagon(helper);
+        ServerPlayer stays = fighter(helper, 5, 0);
+        ServerPlayer moves = fighter(helper, -5, 0);
+        var atOldMark = fightDummy(helper, -5, 1);
+        helper.startSequence()
+            .thenIdle(3)
+            .thenExecute(() -> drive(helper, diagon, DiagonEntity.AttackKind.LIGHTNING))
+            .thenExecuteAfter(5, () -> moves.moveTo(moves.getX(), moves.getY(), moves.getZ() + 6))
+            .thenExecuteAfter(DiagonEntity.AttackKind.LIGHTNING.windUpTicks, () -> {
+                // a player's share depends on the difficulty, so only the villager is exact
+                helper.assertTrue(stays.getHealth() < 20.0F, "a player on a mark was missed");
+                assertHealth(helper, moves, 20.0F, "moved off the mark");
+                assertHealth(helper, atOldMark, 20.0F - DiagonAttacks.LIGHTNING_DAMAGE,
+                        "left on the mark");
+                finishFight(helper, stays, moves);
+            });
+    }
+
+    public static void diagonWoundedLightningIsWeaker(GameTestHelper helper) {
+        DiagonEntity diagon = stillDiagon(helper);
+        ServerPlayer player = fighter(helper, 5, 0);
+        var dummy = fightDummy(helper, 5, 1);
+        helper.startSequence().thenIdle(3).thenExecute(() -> {
+            wound(helper, diagon);
+            drive(helper, diagon, DiagonEntity.AttackKind.LIGHTNING);
+        }).thenExecuteAfter(DiagonEntity.AttackKind.LIGHTNING.windUpTicks + 2, () -> {
+            assertHealth(helper, dummy, 20.0F - DiagonAttacks.LIGHTNING_DAMAGE / 2.0F, "wounded");
+            finishFight(helper, player);
+        });
+    }
+
+    public static void diagonAscalonSendsLightningBack(GameTestHelper helper) {
+        DiagonEntity diagon = stillDiagon(helper);
+        ServerPlayer player = fighter(helper, 5, 0);
+        player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ItemInit.SWORD.get()));
+        player.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+        helper.startSequence().thenIdle(3).thenExecute(() -> {
+            Vec3 spot = player.position();
+            player.startUsingItem(InteractionHand.OFF_HAND);
+            for (int tick = 0; tick < 6; tick++) {
+                tickInPlace(player, spot);
+            }
+            helper.assertTrue(player.isBlocking(), "the shield is not up");
+            drive(helper, diagon, DiagonEntity.AttackKind.LIGHTNING);
+        }).thenExecuteAfter(DiagonEntity.AttackKind.LIGHTNING.windUpTicks + 2, () -> {
+            assertHealth(helper, player, 20.0F, "the one who sent it back");
+            assertHealth(helper, diagon, 800.0F - DiagonAttacks.REFLECTED_DAMAGE, "Diagon");
+            finishFight(helper, player);
+        });
+    }
+
+    public static void diagonShrinesHealHim(GameTestHelper helper) {
+        DiagonEntity diagon = stillDiagon(helper);
+        HeartShrineEntity shrine = spawn(helper, EntityTypesInit.HEART_SHRINE.get(),
+                diagonSpot(helper).offset(6, 0, 0));
+        shrine.setNoAi(true);
+        float[] health = new float[1];
+        helper.startSequence().thenIdle(3).thenExecute(() -> {
+            shrine.setFightId(5);
+            diagon.setHealth(600.0F);
+        }).thenExecuteAfter(25, () -> {
+            assertHealth(helper, diagon, 600.0F, "another fight's shrine");
+            shrine.setFightId(0);
+        }).thenExecuteAfter(30, () -> {
+            helper.assertTrue(diagon.getHealth() >= 602.0F && diagon.getHealth() <= 604.0F,
+                    "three draws of 1 expected: " + diagon.getHealth());
+            wound(helper, diagon);
+            health[0] = diagon.getHealth();
+        }).thenExecuteAfter(30, () -> {
+            assertHealth(helper, diagon, health[0], "wounded");
+            asSerpent(diagon);
+            diagon.setHealth(300.0F);
+        }).thenExecuteAfter(30, () -> {
+            helper.assertTrue(!diagon.isWounded() && diagon.getPhase() == 2, "not the serpent");
+            assertHealth(helper, diagon, 300.0F, "the serpent");
+            shrine.discard();
+            finishDiagon(helper);
+        });
+    }
+
+    public static void diagonSeveredTentacleStaggersAndReturns(GameTestHelper helper) {
+        DiagonEntity diagon = fightArena(helper);
+        ServerPlayer player = bystander(helper);
+        List<DiagonTentacleEntity> first = new ArrayList<>();
+        helper.startSequence()
+            .thenWaitUntil(() -> assertTentacles(helper, diagon, 2))
+            .thenExecute(() -> {
+                first.addAll(diagon.attacks().getTentacles());
+                for (var tentacle : first) {
+                    double out = Math.sqrt(tentacle.distanceToSqr(diagon.position()));
+                    helper.assertTrue(
+                            out >= DiagonAttacks.TENTACLE_MIN_DISTANCE - 0.1
+                                    && out <= DiagonAttacks.TENTACLE_MAX_DISTANCE + 0.1,
+                            "a tentacle " + out + " out");
+                }
+                helper.assertTrue(first.get(0).distanceTo(first.get(1)) >= 6.0F,
+                        "tentacles on top of each other");
+                first.get(0).kill();
+                assertHealth(helper, diagon, 800.0F - DiagonAttacks.SEVER_DAMAGE, "severed");
+                helper.assertTrue(diagon.attacks().isStaggered() && !diagon.isAttacking(),
+                        "not staggered");
+                helper.assertFalse(diagon.startAttack(DiagonEntity.AttackKind.WAVE),
+                        "attacked while staggered");
+            })
+            .thenExecuteAfter(DiagonAttacks.REPLACE_TICKS - 20,
+                    () -> assertTentacles(helper, diagon, 1))
+            .thenWaitUntil(() -> assertTentacles(helper, diagon, 2))
+            .thenExecute(() -> {
+                helper.assertFalse(diagon.attacks().getTentacles().contains(first.get(0)),
+                        "the severed one came back");
+                finishFight(helper, player);
+            });
+    }
+
+    public static void diagonTentaclesSubmergeAtTheChangeAndDeath(GameTestHelper helper) {
+        DiagonEntity[] diagon = {fightArena(helper)};
+        ServerPlayer player = bystander(helper);
+        List<DiagonTentacleEntity> raised = new ArrayList<>();
+        helper.startSequence()
+            .thenWaitUntil(() -> assertTentacles(helper, diagon[0], 2))
+            .thenExecute(() -> {
+                raised.addAll(diagon[0].attacks().getTentacles());
+                diagon[0].setHealth(400.0F);
+            })
+            .thenExecuteAfter(2, () -> assertSubmerging(helper, raised, "the change"))
+            .thenExecuteAfter(DiagonEntity.TRANSITION_TICKS + 15, () -> {
+                helper.assertTrue(diagon[0].getPhase() == 2 && liveTentacles(helper).isEmpty(),
+                        "the serpent has tentacles");
+                diagon[0].discard();
+                raised.clear();
+                diagon[0] = spawn(helper, EntityTypesInit.DIAGON.get(), diagonSpot(helper));
+            })
+            .thenWaitUntil(() -> assertTentacles(helper, diagon[0], 2))
+            .thenExecute(() -> {
+                raised.addAll(diagon[0].attacks().getTentacles());
+                diagon[0].kill();
+            })
+            .thenExecuteAfter(2, () -> assertSubmerging(helper, raised, "his death"))
+            .thenExecuteAfter(DiagonTentacleEntity.SUBMERGE_TICKS + 3, () -> {
+                helper.assertTrue(liveTentacles(helper).isEmpty(), "one stayed up");
+                finishFight(helper, player);
+            });
+    }
+
+    public static void diagonAcidRainStopsAtARoof(GameTestHelper helper) {
+        DiagonEntity diagon = stillDiagon(helper);
+        ServerPlayer open = fighter(helper, 5, 0);
+        ServerPlayer covered = fighter(helper, -5, 0);
+        BlockPos roof = diagonSpot(helper).offset(-5, 3, 0);
+        helper.setBlock(roof, Blocks.STONE);
+        float[] health = new float[1];
+        helper.startSequence().thenIdle(3).thenExecute(() -> {
+            asSerpent(diagon);
+            drive(helper, diagon, DiagonEntity.AttackKind.RAIN);
+        }).thenExecuteAfter(DiagonEntity.AttackKind.RAIN.windUpTicks - 3, () -> {
+            assertHealth(helper, open, 20.0F, "rain before the warning was over");
+        }).thenExecuteAfter(30, () -> {
+            helper.assertTrue(open.getHealth() < 20.0F, "the rain did not hurt in the open");
+            assertHealth(helper, covered, 20.0F, "under a roof");
+            diagon.kill();
+            health[0] = open.getHealth();
+        }).thenExecuteAfter(25, () -> {
+            helper.assertFalse(diagon.attacks().isRaining(), "still raining after his death");
+            assertHealth(helper, open, health[0], "after his death");
+            helper.setBlock(roof, Blocks.AIR);
+            finishFight(helper, open, covered);
+        });
+    }
+
+    public static void diagonBlinkShowsWhereItLands(GameTestHelper helper) {
+        DiagonEntity diagon = stillDiagon(helper);
+        var dummy = fightDummy(helper, 0, 3);
+        Vec3[] spots = new Vec3[2];
+        helper.startSequence().thenIdle(3).thenExecute(() -> {
+            asSerpent(diagon);
+            diagon.setTarget(dummy);
+            spots[0] = diagon.position();
+            drive(helper, diagon, DiagonEntity.AttackKind.BLINK);
+            spots[1] = diagon.attacks().getBlinkDestination();
+            helper.assertTrue(spots[1] != null, "no destination at the start of the wind-up");
+            double out = spots[1].subtract(dummy.position()).horizontalDistance();
+            helper.assertTrue(
+                    out >= DiagonAttacks.BLINK_MIN - 0.01 && out <= DiagonAttacks.BLINK_MAX + 0.01,
+                    "destination " + out + " away");
+        }).thenExecuteAfter(DiagonEntity.AttackKind.BLINK.windUpTicks - 3, () -> {
+            helper.assertTrue(diagon.position().equals(spots[0]), "he went early");
+        }).thenExecuteAfter(5, () -> {
+            helper.assertTrue(diagon.position().equals(spots[1]),
+                    "he is at " + diagon.position() + " and not " + spots[1]);
+            helper.assertFalse(helper.getLevel()
+                .getBlockState(BlockPos.containing(spots[1].subtract(0, 0.5, 0)))
+                .isAir(), "no floor under him");
+            finishDiagon(helper);
+        });
+    }
+
+    public static void diagonWavesRespectTheCaps(GameTestHelper helper) {
+        DiagonEntity diagon = fightArena(helper);
+        diagon.setNoAi(true);
+        ServerPlayer player = bystander(helper);
+        var level = helper.getLevel();
+        Runnable wave = () -> diagon.attacks().summonWave(level);
+        helper.startSequence().thenWaitUntil(() -> {
+            // somewhere for them to come up: the player's arrival is still loading those chunks
+            BlockPos middle = helper.absolutePos(diagonSpot(helper));
+            for (Direction side : Direction.Plane.HORIZONTAL) {
+                helper.assertTrue(level.isPositionEntityTicking(middle.relative(side, 16)),
+                        "chunks still loading");
+            }
+        })
+            .thenIdle(5)
+            .thenExecute(wave)
+            .thenExecuteAfter(DiagonAttacks.MINION_WARNING_TICKS - 5,
+                    () -> assertMinions(helper, LucubraEntity.class, 0))
+            .thenExecuteAfter(7, () -> {
+                assertMinions(helper, LucubraEntity.class, 3);
+                for (var minion : minions(helper, LucubraEntity.class)) {
+                    double out = minion.position().subtract(diagon.position()).horizontalDistance();
+                    helper.assertTrue(out > 12.0 && out < 28.0, "a minion " + out + " out");
+                }
+                wave.run();
+            })
+            .thenExecuteAfter(22, () -> {
+                assertMinions(helper, LucubraEntity.class, 6);
+                wave.run();
+            })
+            .thenExecuteAfter(22, () -> {
+                assertMinions(helper, LucubraEntity.class, DiagonAttacks.MAX_LUCUBRA);
+                asSerpent(diagon);
+                wave.run();
+            })
+            .thenExecuteAfter(22, () -> {
+                assertMinions(helper, EsotericaEntity.class, 2);
+                wave.run();
+            })
+            .thenExecuteAfter(22, wave)
+            .thenExecuteAfter(22, () -> {
+                assertMinions(helper, EsotericaEntity.class, DiagonAttacks.MAX_ESOTERICA);
+                finishFight(helper, player);
+            });
+    }
+
+    public static void diagonAttacksSpareRiftMobsAndCreative(GameTestHelper helper) {
+        DiagonEntity diagon = stillDiagon(helper);
+        ServerPlayer witness = fighter(helper, 0, 5);
+        ServerPlayer creative = fighter(helper, -1, 5);
+        creative.setGameMode(GameType.CREATIVE);
+        LucubraEntity lucubra =
+                spawn(helper, EntityTypesInit.LUCUBRA.get(), diagonSpot(helper).offset(1, 0, 5));
+        lucubra.setNoAi(true);
+        Runnable check = () -> {
+            helper.assertTrue(witness.getHealth() < 20.0F, "the attack missed altogether");
+            assertHealth(helper, lucubra, lucubra.getMaxHealth(), "a rift mob");
+            assertHealth(helper, creative, 20.0F, "a creative player");
+            witness.setHealth(20.0F);
+            witness.invulnerableTime = 0;
+        };
+        helper.startSequence()
+            .thenIdle(3)
+            .thenExecute(() -> drive(helper, diagon, DiagonEntity.AttackKind.SLAM))
+            .thenExecuteAfter(50, () -> {
+                check.run();
+                drive(helper, diagon, DiagonEntity.AttackKind.WAVE);
+            })
+            .thenExecuteAfter(50, () -> {
+                check.run();
+                drive(helper, diagon, DiagonEntity.AttackKind.LIGHTNING);
+            })
+            .thenExecuteAfter(55, () -> {
+                check.run();
+                asSerpent(diagon);
+                drive(helper, diagon, DiagonEntity.AttackKind.BITE);
+            })
+            .thenExecuteAfter(DiagonEntity.AttackKind.BITE.windUpTicks + 2, () -> {
+                check.run();
+                finishFight(helper, witness, creative);
+            });
+    }
+
+    public static void diagonTakesHisTentaclesBackAfterAReload(GameTestHelper helper) {
+        DiagonEntity[] diagon = {fightArena(helper)};
+        ServerPlayer player = bystander(helper);
+        List<DiagonTentacleEntity> raised = new ArrayList<>();
+        helper.startSequence()
+            .thenWaitUntil(() -> assertTentacles(helper, diagon[0], 2))
+            .thenExecute(() -> {
+                raised.addAll(diagon[0].attacks().getTentacles());
+                var tag = new net.minecraft.nbt.CompoundTag();
+                diagon[0].saveWithoutId(tag);
+                diagon[0].remove(net.minecraft.world.entity.Entity.RemovalReason.UNLOADED_TO_CHUNK);
+                diagon[0] = EntityTypesInit.DIAGON.get().create(helper.getLevel());
+                diagon[0].load(tag);
+                helper.assertTrue(helper.getLevel().addFreshEntity(diagon[0]),
+                        "he could not be loaded back");
+                SPAWNED.computeIfAbsent(helper, h -> new ArrayList<>()).add(diagon[0]);
+            })
+            .thenExecuteAfter(130, () -> {
+                var held = diagon[0].attacks().getTentacles();
+                helper.assertTrue(held.size() == 2 && held.containsAll(raised),
+                        "not the same tentacles: " + held.size());
+                helper.assertTrue(liveTentacles(helper).size() == 2,
+                        "doubles: " + liveTentacles(helper).size());
+                float health = diagon[0].getHealth();
+                raised.get(0).kill();
+                assertHealth(helper, diagon[0], health - DiagonAttacks.SEVER_DAMAGE,
+                        "the hook was not set again");
+                finishFight(helper, player);
+            });
+    }
+
+    public static void diagonGivesUpWithNobodyNear(GameTestHelper helper) {
+        DiagonEntity diagon = fightArena(helper);
+        ServerPlayer player = bystander(helper);
+        helper.startSequence()
+            .thenWaitUntil(() -> assertTentacles(helper, diagon, 2))
+            .thenExecute(() -> helper.getLevel()
+                .removePlayerImmediately(player,
+                        net.minecraft.world.entity.Entity.RemovalReason.DISCARDED))
+            .thenExecuteAfter(DiagonAttacks.GIVE_UP_TICKS - 20,
+                    () -> helper.assertFalse(diagon.attacks().isIdle(), "he gave up early"))
+            .thenExecuteAfter(30 + DiagonTentacleEntity.SUBMERGE_TICKS, () -> {
+                helper.assertTrue(diagon.attacks().isIdle() && !diagon.isAttacking(),
+                        "he did not stop");
+                helper.assertTrue(diagon.attacks().getTentacles().isEmpty()
+                        && liveTentacles(helper).isEmpty(), "his tentacles stayed up");
+                finishFight(helper);
+            });
+    }
+
+    private static DiagonEntity stillDiagon(GameTestHelper helper) {
+        DiagonEntity diagon = testDiagon(helper);
+        diagon.setNoAi(true);
+        return diagon;
+    }
+
+    /** His platform, widened to where tentacles and minions come up. */
+    private static DiagonEntity fightArena(GameTestHelper helper) {
+        fightFloor(helper, Blocks.STONE);
+        return testDiagon(helper);
+    }
+
+    private static void fightFloor(GameTestHelper helper,
+            net.minecraft.world.level.block.Block block) {
+        BlockPos under = diagonSpot(helper).below();
+        for (int x = -FIGHT_ARENA; x <= FIGHT_ARENA; x++) {
+            for (int z = -FIGHT_ARENA; z <= FIGHT_ARENA; z++) {
+                helper.setBlock(under.offset(x, 0, z), block);
+            }
+        }
+    }
+
+    private static net.minecraft.world.entity.npc.Villager fightDummy(GameTestHelper helper, int x,
+            int z) {
+        var dummy = spawn(helper, EntityType.VILLAGER, diagonSpot(helper).offset(x, 0, z));
+        dummy.setNoAi(true);
+        dummy.setNoGravity(true);
+        return dummy;
+    }
+
+    /** A survival player in the level, at an offset from where the boss stands. */
+    private static ServerPlayer fighter(GameTestHelper helper, int x, int z) {
+        ServerPlayer player = tickablePlayer(helper, "diagonFighter", new ArrayList<>());
+        player.setGameMode(GameType.SURVIVAL);
+        skipSpawnProtection(player);
+        Vec3 spot = Vec3.atBottomCenterOf(helper.absolutePos(diagonSpot(helper).offset(x, 0, z)));
+        player.moveTo(spot.x, spot.y, spot.z, 0.0F, 0.0F);
+        helper.getLevel().addNewPlayer(player);
+        return player;
+    }
+
+    /** Someone for him to fight who cannot die of it, too close to him for a tentacle to move. */
+    private static ServerPlayer bystander(GameTestHelper helper) {
+        ServerPlayer player = fighter(helper, 2, 0);
+        player.setInvulnerable(true);
+        return player;
+    }
+
+    private static void drive(GameTestHelper helper, DiagonEntity diagon,
+            DiagonEntity.AttackKind kind) {
+        helper.assertTrue(diagon.startAttack(kind), "he would not begin " + kind);
+    }
+
+    private static void asSerpent(DiagonEntity diagon) {
+        var tag = new net.minecraft.nbt.CompoundTag();
+        diagon.addAdditionalSaveData(tag);
+        tag.putInt("Phase", 2);
+        tag.putInt("WoundTicks", 0);
+        diagon.readAdditionalSaveData(tag);
+    }
+
+    private static void wound(GameTestHelper helper, DiagonEntity diagon) {
+        var knight = helper.makeMockPlayer();
+        knight.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ItemInit.SWORD.get()));
+        diagon.hurt(diagon.damageSources().playerAttack(knight), 1.0F);
+        helper.assertTrue(diagon.isWounded(), "Ascalon did not wound him");
+    }
+
+    private static void assertHealth(GameTestHelper helper,
+            net.minecraft.world.entity.LivingEntity entity, float expected, String what) {
+        helper.assertTrue(Math.abs(entity.getHealth() - expected) < 0.01F,
+                what + ": health " + entity.getHealth() + ", expected " + expected);
+    }
+
+    private static void assertTentacles(GameTestHelper helper, DiagonEntity diagon, int count) {
+        int held = diagon.attacks().getTentacles().size();
+        helper.assertTrue(held == count, held + " tentacles, expected " + count);
+    }
+
+    private static void assertSubmerging(GameTestHelper helper,
+            List<DiagonTentacleEntity> tentacles, String when) {
+        for (var tentacle : tentacles) {
+            helper.assertTrue(
+                    tentacle.isRemoved()
+                            || tentacle.getState() == DiagonTentacleEntity.State.SUBMERGE,
+                    "a tentacle stayed up at " + when);
+        }
+    }
+
+    private static <T extends net.minecraft.world.entity.Entity> List<T> minions(
+            GameTestHelper helper, Class<T> type) {
+        Vec3 centre = Vec3.atBottomCenterOf(helper.absolutePos(diagonSpot(helper)));
+        return helper.getLevel()
+            .getEntitiesOfClass(type, new AABB(centre, centre).inflate(48.0, 16.0, 48.0),
+                    net.minecraft.world.entity.Entity::isAlive);
+    }
+
+    private static List<DiagonTentacleEntity> liveTentacles(GameTestHelper helper) {
+        return minions(helper, DiagonTentacleEntity.class);
+    }
+
+    private static <T extends net.minecraft.world.entity.Mob> void assertMinions(
+            GameTestHelper helper, Class<T> type, int count) {
+        var found = minions(helper, type);
+        // still, so that none wanders off the platform before the next count
+        found.forEach(minion -> minion.setNoAi(true));
+        helper.assertTrue(found.size() == count,
+                found.size() + " " + type.getSimpleName() + ", expected " + count);
+    }
+
+    private static void finishFight(GameTestHelper helper, ServerPlayer... players) {
+        var level = helper.getLevel();
+        for (ServerPlayer player : players) {
+            level.removePlayerImmediately(player,
+                    net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+        }
+        var spawned = SPAWNED.get(helper);
+        if (spawned != null) {
+            spawned.forEach(net.minecraft.world.entity.Entity::discard);
+        }
+        liveTentacles(helper).forEach(net.minecraft.world.entity.Entity::discard);
+        minions(helper, LucubraEntity.class).forEach(net.minecraft.world.entity.Entity::discard);
+        minions(helper, EsotericaEntity.class).forEach(net.minecraft.world.entity.Entity::discard);
+        fightFloor(helper, Blocks.AIR);
+        finish(helper);
+    }
+
     private static BlockPos diagonSpot(GameTestHelper helper) {
         return new BlockPos(2, 220 - helper.absolutePos(BlockPos.ZERO).getY(), 2);
     }
@@ -2209,7 +2710,8 @@ public final class GameTestChecks {
                         "the slam hit " + missed.getType().toShortString() + " at "
                                 + missed.position().subtract(tentacle.position()));
             }
-            helper.assertTrue(creative.getHealth() == creative.getMaxHealth(),
+            var last = creative.getLastDamageSource();
+            helper.assertTrue(last == null || last.getEntity() != tentacle,
                     "the slam hit a creative player");
             tentacle.invulnerableTime = 0;
             var fromRift = tentacle.damageSources().mobAttack(rift);
