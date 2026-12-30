@@ -14,6 +14,18 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 ## Done (newest first)
 
+### 2026-12-30: Rustbucket, build 3b of 6, water, lava, falls and edges (#124), branch `t3/124-terrain` (on top of `t3/124-driving`), NOT VERIFIED
+
+- State: the game code compiled (`spotlessApply compileJava`) before the last change to `countFall`; that change and the 12 new GameTests with their Forge and Fabric wrappers have never been compiled or run. No guard has been switched off yet. Not pushed.
+- To verify: `spotlessApply compileJava`, `build`, both `runGameTestServer` twice each (`runData` not needed, lang unchanged); then switch off the important guards and watch their tests fail.
+- Water and lava (`RustbucketLiquid`): one surface for all three boxes, draft 0.8, rise 0.1 a tick, crawl at a quarter of cruise, climbs banks up to 1.2 above the surface. Falling water never lifts it. Lava costs 4 a second; riders of a working vehicle don't burn.
+- Falls (`RustbucketFall`): counted by the server from what it accepted, lands within a step of the ground, (drop - 8) x 3.75. Liquid under it breaks the fall.
+- Edges (`RustbucketEdges`): holds at chunks the client lacks (`getChunkSource().hasChunk`; `ClientLevel.hasChunk` is always true) and at the world border.
+- Odd blocks: tag `powder_snow_walkable_mobs` keeps it on powder snow; honey, slime, cobwebs and berry bushes do nothing; bubble columns are water; ladders are a thin wall; a nether portal is driven through and takes nothing; an end portal is solid to the vehicle; an end gateway is refused by portal cooldown.
+- Known limits: a water source at the foot of a two-block wall lets a floating vehicle climb it; an end portal completed around a parked vehicle isn't handled.
+- Check in a client: floating height, rider feet and camera in water and lava, the jump climbing out up a bank, fall damage and wrecking, holding at unloaded chunks, portal overlays.
+- Next: verify this, then build 4 (model and renderer).
+
 ### 2026-12-30: Rustbucket, build 3a of 6, driving on land (#124), branch `t3/124-driving` (on top of `t3/124-riding`)
 
 - `RustbucketDrive.step` (velocity, yaw, throttle, steer, thrust) is the side-neutral tick; `RustbucketEntity.drive` collides it and is what the driver's client and the tests call. Cruise 0.5, thrust 0.8, reverse 0.2 blocks a tick; acceleration 0.02 (0.03 on thrusters), coasting 0.012, braking 0.04; turning 1.5 degrees on the spot up to 4.5 at cruise. Steering is boat-like: left is left in reverse too.
