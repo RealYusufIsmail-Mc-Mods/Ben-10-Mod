@@ -1,0 +1,27 @@
+{
+  "title": "mission.bentenmod.prison_block.title",
+  "description": "mission.bentenmod.prison_block.description",
+  "icon": "bentenmod:cell_key",
+  "order": 4,
+  "repeatable": true,
+  "cooldown": 48000,
+  "requires": [
+    "bentenmod:escaped_prisoners"
+  ],
+  "objectives": [
+    {
+      "type": "clear_prison_block",
+      "count": 1,
+      "label": "mission.bentenmod.prison_block.objective"
+    }
+  ],
+  "rewards": {
+    "items": [
+      {
+        "item": "bentenmod:taydenite",
+        "count": 10
+      }
+    ],
+    "experience": 150
+  }
+}

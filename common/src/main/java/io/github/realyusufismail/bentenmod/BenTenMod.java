@@ -43,10 +43,12 @@ import io.github.realyusufismail.bentenmod.entity.TechadonEntity;
 import io.github.realyusufismail.bentenmod.entity.TechadonSpawns;
 import io.github.realyusufismail.bentenmod.entity.OmnitrixCowEntity;
 import io.github.realyusufismail.bentenmod.entity.OmnitrixCowSpawns;
+import io.github.realyusufismail.bentenmod.entity.PlumberEntity;
 import io.github.realyusufismail.bentenmod.entity.PrisonWardenEntity;
 import io.github.realyusufismail.bentenmod.entity.VilgaxDroneEntity;
 import io.github.realyusufismail.bentenmod.entity.VilgaxEntity;
 import io.github.realyusufismail.bentenmod.entity.ZsSkayrEntity;
+import io.github.realyusufismail.bentenmod.mission.Missions;
 import io.github.realyusufismail.bentenmod.platform.Services;
 import io.github.realyusufismail.bentenmod.util.ModResourceLocation;
 import net.minecraft.resources.ResourceLocation;
@@ -91,7 +93,7 @@ public final class BenTenMod {
 
     /** Data-pack reload listeners. Each loader registers these for server data. */
     public static List<CodecJsonReloadListener<?>> reloadListeners() {
-        return List.of(Aliens.DATA, ArmorSets.DATA);
+        return List.of(Aliens.DATA, ArmorSets.DATA, Missions.DATA);
     }
 
     /** Default attributes for every living entity in the mod. */
@@ -109,6 +111,7 @@ public final class BenTenMod {
                 NullGuardianEntity.registerAttributes().build());
         registrar.accept(EntityTypesInit.LEPIDOPTERAN.get(),
                 LepidopterranEntity.registerAttributes().build());
+        registrar.accept(EntityTypesInit.PLUMBER.get(), PlumberEntity.registerAttributes().build());
         registrar.accept(EntityTypesInit.PRISON_WARDEN.get(),
                 PrisonWardenEntity.registerAttributes().build());
         registrar.accept(EntityTypesInit.ZS_SKAYR_ENTITY.get(),

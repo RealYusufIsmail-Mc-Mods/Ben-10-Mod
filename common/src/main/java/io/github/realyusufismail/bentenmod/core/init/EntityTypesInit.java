@@ -16,6 +16,7 @@
 package io.github.realyusufismail.bentenmod.core.init;
 
 import io.github.realyusufismail.bentenmod.BenTenMod;
+import io.github.realyusufismail.bentenmod.entity.PlumberEntity;
 import io.github.realyusufismail.bentenmod.entity.CrabBoltEntity;
 import io.github.realyusufismail.bentenmod.entity.CrabEntity;
 import io.github.realyusufismail.bentenmod.entity.CrystalShardEntity;
@@ -134,6 +135,12 @@ public class EntityTypesInit {
                         .sized(0.6F, 1.95F)
                         .clientTrackingRange(8)
                         .build(BenTenMod.MOD_ID + ":forever_knight"));
+    public static final RegistryObject<EntityType<PlumberEntity>> PLUMBER =
+            ENTITY_TYPES.register("plumber",
+                    () -> EntityType.Builder.of(PlumberEntity::new, MobCategory.MISC)
+                        .sized(0.6F, 1.95F)
+                        .clientTrackingRange(10)
+                        .build(BenTenMod.MOD_ID + ":plumber"));
     public static final RegistryObject<EntityType<TechadonEntity>> TECHADON =
             ENTITY_TYPES.register("techadon",
                     () -> EntityType.Builder.of(TechadonEntity::new, MobCategory.MONSTER)
@@ -259,6 +266,10 @@ public class EntityTypesInit {
     public static final RegistryObject<Item> FOREVER_KNIGHT_SPAWN_EGG =
             ItemInit.ITEMS.register("forever_knight_spawn_egg",
                     () -> new ModSpawnEggItem(FOREVER_KNIGHT, 0x3A3F4A, 0xB81C1C, spawn_egg_props));
+
+    public static final RegistryObject<Item> PLUMBER_SPAWN_EGG =
+            ItemInit.ITEMS.register("plumber_spawn_egg",
+                    () -> new ModSpawnEggItem(PLUMBER, 0x2F333C, 0x2FD05A, spawn_egg_props));
 
     public static final RegistryObject<Item> MUTANT_FROG_SPAWN_EGG =
             ItemInit.ITEMS.register("mutant_frog_spawn_egg",

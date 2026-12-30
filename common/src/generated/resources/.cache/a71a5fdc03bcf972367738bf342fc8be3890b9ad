@@ -1,4 +1,4 @@
-// 1.20.1	2026-12-30T05:16:49.736963	Item Models: bentenmod
+// 1.20.1	2026-12-30T06:48:23.261321	Item Models: bentenmod
 4a7b15f385106fd606ab09de2d56b29636b385de assets/bentenmod/models/item/animo_mutagen.json
 28a0aa00149acfbb2e0427267cd325dc8f8b34ce assets/bentenmod/models/item/axe.json
 e1374325b4dd1ef3765d0b62a69cc7dcb64c7245 assets/bentenmod/models/item/black_diamond.json
@@ -75,8 +75,10 @@ e0f7b66a84e6588f01abbbce75b1803ffe5d46e2 assets/bentenmod/models/item/omnitrix_w
 3ee4da3c3a8bb0a1d53404ee33a389582a7df87d assets/bentenmod/models/item/plumber_blaster.json
 bb83b3a72eaf45a2dd1d2f8c39f44b93312db30a assets/bentenmod/models/item/plumber_boots.json
 ddb54ac91d4776a643ad79ddc2e1f5709a7936b1 assets/bentenmod/models/item/plumber_chestplate.json
+c947db83bf3a35ff6f2dfe8852e7d90626e770c8 assets/bentenmod/models/item/plumber_data_core.json
 8fb6886d258fe95ee82b397388125a3ebbe05515 assets/bentenmod/models/item/plumber_helmet.json
 0136f5db41b934ad5e2dc684e0cb81ff241db01a assets/bentenmod/models/item/plumber_leggings.json
+63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/bentenmod/models/item/plumber_spawn_egg.json
 788f866bc630e6df8e32780a968ded5b8eeac1a9 assets/bentenmod/models/item/prisoner_cuffs.json
 efedca6e584ab9c86db9199db9c64d4b5e793ef5 assets/bentenmod/models/item/raw_imperium.json
 0f9bd03c220a901c01ae72c45a68670f1e219847 assets/bentenmod/models/item/raw_legendary.json

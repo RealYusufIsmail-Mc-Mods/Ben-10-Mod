@@ -185,13 +185,15 @@ public class ModEnLangProvider extends LanguageProvider {
         add("tooltip.bentenmod.celestialsapien_dna", "For later. Nothing uses it yet.");
         add("biome.bentenmod.diagon_rift", "Diagon Rift");
         item(ItemInit.PLUMBER_BADGE, "Plumber Badge");
+        item(ItemInit.PLUMBER_DATA_CORE, "Plumber Data Core");
         item(ItemInit.PLUMBER_BLASTER, "Plumber Blaster");
         item(ItemInit.NULL_VOID_GLIDER, "Null Void Glider");
         item(ItemInit.PLUMBER_HELMET, "Plumber Helmet");
         item(ItemInit.PLUMBER_CHESTPLATE, "Plumber Chestplate");
         item(ItemInit.PLUMBER_LEGGINGS, "Plumber Leggings");
         item(ItemInit.PLUMBER_BOOTS, "Plumber Boots");
-        add("tooltip.bentenmod.plumber_badge", "Missions arrive in a future update");
+        addMissions();
+        add("tooltip.bentenmod.plumber_badge", "Right-click to check your missions");
         add("message.bentenmod.prison_vault_key_required", "A cell key is required");
         add("biome.bentenmod.null_void", "Null Void");
         add("message.bentenmod.null_void_projector_failed",
@@ -449,6 +451,7 @@ public class ModEnLangProvider extends LanguageProvider {
         add(LangKeys.OMNITRIX_SCREEN, "Omnitrix Craftier");
         entity(EntityTypesInit.CRAB_ENTITY.get(), "Kraab");
         entity(EntityTypesInit.VILGAX_ENTITY.get(), "Vilgax");
+        entity(EntityTypesInit.PLUMBER.get(), "Plumber");
         entity(EntityTypesInit.VILGAX_DRONE_ENTITY.get(), "Vilgax Drone");
         entity(EntityTypesInit.NULL_VOID_PRISONER.get(), "Null Void Prisoner");
         entity(EntityTypesInit.ZS_SKAYR_ENTITY.get(), "Zs'Skayr");
@@ -578,5 +581,97 @@ public class ModEnLangProvider extends LanguageProvider {
 
     protected void add(Component translatableComponent, String lang) {
         super.add(translatableComponent.getString(), lang);
+    }
+
+    private void addMissions() {
+        add("mission.bentenmod.clear_the_landing.objective", "Void creatures");
+        add("mission.bentenmod.clear_the_landing.title", "Secure the Outpost");
+        add("mission.bentenmod.clear_the_landing.description",
+                "The local wildlife keeps testing our walls. Thin them out.");
+        add("mission.bentenmod.escaped_prisoners.objective", "Escaped prisoners");
+        add("mission.bentenmod.escaped_prisoners.title", "Escaped Prisoners");
+        add("mission.bentenmod.escaped_prisoners.description",
+                "Five prisoners are loose. Send them through a Null Void portal to catch them.");
+        add("mission.bentenmod.lost_records.objective", "Plumber data core");
+        add("mission.bentenmod.lost_records.title", "Lost Records");
+        add("mission.bentenmod.lost_records.description",
+                "Retrieve a Plumber data core. Try a prison vault or another outpost's chest.");
+        add("mission.bentenmod.prison_block.objective", "Prison blocks cleared");
+        add("mission.bentenmod.prison_block.title", "Clear a Prison Block");
+        add("mission.bentenmod.prison_block.description",
+                "A warden has taken over one of the floating blocks. Take it back.");
+        add("mission.bentenmod.heavy_hitter.objective", "Knights beaten as Four Arms");
+        add("mission.bentenmod.heavy_hitter.title", "Heavy Hitter");
+        add("mission.bentenmod.heavy_hitter.description",
+                "Forever Knights are raiding Plumber caches back home. Show them Four Arms.");
+        add("mission.bentenmod.war_machines.objective", "War machines scrapped");
+        add("mission.bentenmod.war_machines.title", "Machines of War");
+        add("mission.bentenmod.war_machines.description",
+                "Vilgax left his machines behind. Scrap Techadons or his drones on Earth.");
+        add("mission.bentenmod.ghost_in_the_fortress.objective.1", "Find Zs'Skayr");
+        add("mission.bentenmod.ghost_in_the_fortress.objective.2", "Zs'Skayr defeated");
+        add("mission.bentenmod.ghost_in_the_fortress.title", "The Ghost in the Fortress");
+        add("mission.bentenmod.ghost_in_the_fortress.description",
+                "Zs'Skayr hides in the Null Void fortress. End his haunting.");
+        add("mission.bentenmod.diagon.objective.1", "Reach Diagon's rift");
+        add("mission.bentenmod.diagon.objective.2", "Diagon defeated");
+        add("mission.bentenmod.diagon.title", "The Sleeper");
+        add("mission.bentenmod.diagon.description",
+                "Diagon is stirring. Open the way to his rift and stop him for good.");
+
+        add("mission.bentenmod.objective.kill", "Defeat %s");
+        add("mission.bentenmod.objective.banish", "Banish %s");
+        add("mission.bentenmod.objective.collect", "Hand over %s");
+        add("mission.bentenmod.objective.clear_prison_block", "Prison blocks cleared");
+        add("mission.bentenmod.objective.visit", "Visit %s");
+        add("mission.bentenmod.objective.transform_kill", "Defeat %s as %s");
+        add("mission.bentenmod.objective.transform_kill.any", "Defeat %s as any alien");
+        add("mission.bentenmod.objective.transform_kill.enemies", "monsters");
+        add("dimension.bentenmod.null_void", "the Null Void");
+        add("dimension.bentenmod.diagon_rift", "Diagon's rift");
+        add("entity_tag.bentenmod.null_void_fauna", "Void creatures");
+        add("entity_tag.bentenmod.war_machines", "war machines");
+
+        add("screen.bentenmod.missions", "Plumber Missions");
+        add("screen.bentenmod.missions.accept", "Accept");
+        add("screen.bentenmod.missions.turn_in", "Turn in");
+        add("screen.bentenmod.missions.drop", "Drop");
+        add("screen.bentenmod.missions.objectives", "Objectives");
+        add("screen.bentenmod.missions.rewards", "Rewards");
+        add("screen.bentenmod.missions.experience", "%s experience");
+        add("screen.bentenmod.missions.requires", "First finish: %s");
+        add("screen.bentenmod.missions.again_in", "Available again in %s");
+        add("screen.bentenmod.missions.repeatable", "Can be repeated");
+        add("screen.bentenmod.missions.status.open", "Open");
+        add("screen.bentenmod.missions.status.active", "In progress");
+        add("screen.bentenmod.missions.status.ready", "Ready to turn in");
+        add("screen.bentenmod.missions.status.locked", "Locked");
+        add("screen.bentenmod.missions.status.cooldown", "Come back later");
+        add("screen.bentenmod.missions.status.done", "Done");
+        add("message.bentenmod.mission_ready", "%s: ready to turn in");
+        add("message.bentenmod.mission_limit", "You can only take %s missions at once");
+
+        add("dialogue.bentenmod.plumber.greet.1", "Plumber on duty. I help whoever asks.");
+        add("dialogue.bentenmod.plumber.greet.2",
+                "You made it out here in one piece. Need something?");
+        add("dialogue.bentenmod.plumber.greet.3",
+                "Good to see a friendly face. There's work, if you want it.");
+        add("dialogue.bentenmod.plumber.accept.1", "Good. Watch your step out there.");
+        add("dialogue.bentenmod.plumber.accept.2", "It's yours. Come back when it's done.");
+        add("dialogue.bentenmod.plumber.accept.3", "Thanks. That takes a weight off.");
+        add("dialogue.bentenmod.plumber.turn_in.1", "Nice work. Here's what I can spare.");
+        add("dialogue.bentenmod.plumber.turn_in.2", "That's one less problem. Take this.");
+        add("dialogue.bentenmod.plumber.turn_in.3", "Well done. You've earned it.");
+
+        add("advancements.bentenmod.story.first_mission.title", "Deputised");
+        add("advancements.bentenmod.story.first_mission.description",
+                "Finish a mission for a Plumber");
+        add("advancements.bentenmod.story.all_missions.title", "Officer of the Year");
+        add("advancements.bentenmod.story.all_missions.description",
+                "Finish every Plumber mission");
+
+        add("guide.bentenmod.chapter.missions.title", "Plumber missions");
+        add("guide.bentenmod.chapter.missions.body",
+                "A Plumber guards each wrecked outpost. Right-click him to take up to 3 missions, then return to turn them in. Use your Plumber Badge to check progress anywhere. Some missions can be repeated.");
     }
 }

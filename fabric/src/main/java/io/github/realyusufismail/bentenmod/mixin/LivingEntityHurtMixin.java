@@ -15,6 +15,7 @@
  */
 package io.github.realyusufismail.bentenmod.mixin;
 
+import io.github.realyusufismail.bentenmod.mission.MissionService;
 import io.github.realyusufismail.bentenmod.omnitrix.FourArmsMoves;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -31,6 +32,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 public abstract class LivingEntityHurtMixin {
     @ModifyVariable(method = "actuallyHurt", at = @At("HEAD"), argsOnly = true)
     private float bentenmod$fourArmsHurt(float amount, DamageSource source) {
+        MissionService.onHurt((LivingEntity) (Object) this, source);
         return FourArmsMoves.onHurt((LivingEntity) (Object) this, source, amount);
     }
 }

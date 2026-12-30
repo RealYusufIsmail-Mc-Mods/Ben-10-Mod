@@ -1,0 +1,29 @@
+{
+  "title": "mission.bentenmod.war_machines.title",
+  "description": "mission.bentenmod.war_machines.description",
+  "icon": "bentenmod:techadon_core",
+  "order": 6,
+  "repeatable": true,
+  "cooldown": 24000,
+  "requires": [
+    "bentenmod:prison_block",
+    "bentenmod:heavy_hitter"
+  ],
+  "objectives": [
+    {
+      "type": "kill",
+      "entity": "#bentenmod:war_machines",
+      "count": 2,
+      "label": "mission.bentenmod.war_machines.objective"
+    }
+  ],
+  "rewards": {
+    "items": [
+      {
+        "item": "bentenmod:taydenite",
+        "count": 8
+      }
+    ],
+    "experience": 150
+  }
+}

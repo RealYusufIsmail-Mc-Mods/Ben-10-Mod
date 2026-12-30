@@ -48,6 +48,7 @@ NAV_REFERENCE = [
     ("recipes.html", "Recipes", "recipes"),
     ("ores-and-armour.html", "Ores & armour", "ores"),
     ("null-void.html", "Null Void", "null-void"),
+    ("missions.html", "Missions", "missions"),
     ("advancements.html", "Advancements", "advancements"),
 ]
 
@@ -1387,6 +1388,46 @@ class WikiBuilder:
   <p class="article-copy">{health("EsotericaEntity")} health. A cultist who steps between dimensions to come back behind you. <strong>Drops:</strong> {drops("esoterica")}.</p>
 </section>'''
 
+    def render_missions(self) -> str:
+        """The shipped Plumber missions, read from their JSON and the lang file."""
+        folder = ROOT / "common" / "src" / "main" / "resources" / "data" / "bentenmod" / "missions"
+        missions = {file.stem: read_json(file) for file in folder.glob("*.json")}
+
+        def text(value: str) -> str:
+            return self.lang.get(value, value)
+
+        def title_of(resource: str) -> str:
+            return text(missions[resource_parts(resource)[1]]["title"])
+
+        cards = []
+        for slug, data in sorted(missions.items(), key=lambda entry: entry[1].get("order", 0)):
+            goals = "".join(f"<li>{escaped(text(goal['label']))} ({goal.get('count', 1)})</li>"
+                            for goal in data["objectives"])
+            rewards = data.get("rewards", {})
+            gifts = [f"{item.get('count', 1)} {self.name(item['item'], 'item')}" for item in rewards.get("items", [])]
+            if rewards.get("experience"):
+                gifts.append(f"{rewards['experience']} experience")
+            notes = []
+            if data.get("requires"):
+                notes.append("Needs " + " and ".join(title_of(required) for required in data["requires"]))
+            if data.get("repeatable"):
+                minutes = data.get("cooldown", 0) // 1200
+                notes.append(f"Can be done again after {minutes} minutes" if minutes else "Can be done again")
+            note = f'<p class="article-copy">{escaped(". ".join(notes))}.</p>' if notes else ""
+            cards.append(f'''<section class="content-section casing casing-pad" id="{escaped(slug)}">
+  <h2 class="section-heading">{escaped(text(data["title"]))}</h2>
+  <p class="article-copy">{escaped(text(data["description"]))}</p>
+  <ul class="article-copy">{goals}</ul>
+  <p class="article-copy">Reward: {escaped(", ".join(gifts))}</p>
+  {note}
+</section>''')
+
+        content = self.page_heading("Null Void", "Plumber missions",
+                                    "A Plumber waits at each wrecked outpost. Right-click him to take up to 3 missions at a time, "
+                                    "and go back to him to turn them in. The Plumber Badge shows your progress anywhere.")
+        content += "".join(cards)
+        return self.page("Missions", "Every Plumber mission, its goals and its rewards.", "missions", content)
+
     def render_advancements(self) -> str:
         """Both advancement tabs, read from the generated advancement JSON and the lang file."""
         entries = {}
@@ -1555,6 +1596,7 @@ class WikiBuilder:
             "bosses.html": self.render_bosses(),
             "null-void.html": self.render_null_void(),
             "advancements.html": self.render_advancements(),
+            "missions.html": self.render_missions(),
             "roadmap.html": self.render_roadmap(),
         }
         for slug, data in sorted(self.aliens.items()):

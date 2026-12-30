@@ -57,6 +57,8 @@ The watch's item model is `builtin/entity`, so `client/renderer/OmnitrixWatchIte
 - The 32x32 swords are held about 1.4x larger. `ModItemModelProvider.bigTool` sets the four held transforms in the item model `display` block (scale is vanilla handheld times 1.4, translation shifted so the hilt stays in the hand); GUI, ground and fixed transforms come from `item/handheld`, so the icon still reads at 1x. Run `:forge:runData` after changing it. Check the hold in `runClient`, first and third person.
 - `python3 tools/item-icons/tools_sheet.py --out FILE` builds the before/after sheet (1x, 2x, 8x) for a PR.
 
+The Plumber (#123) is `plumber()` in `tools/alien-gen/creatures.py` with its clips (idle, walk, talk, salute) in `clips.py`; export with `python3 tools/alien-gen/export_creatures.py plumber`. The Plumber data core icon is `python3 tools/item-icons/plumber_data_core.py`.
+
 ## Bosses, mobs and boss-progression items
 
 Vilgax, the Vilgax drone, Zs'Skayr, the Null Void prisoner and the 2.1 Null Void mobs (Null Guardian, Lepidopterran scout, prison warden) use the same engine. Their models are in `tools/alien-gen/creatures.py` (`CREATURES`), their animations in `tools/alien-gen/clips.py` (built with `motion.py`) and `export_creatures.py` writes both. Paths and animation names follow the asset contract: `geo/entity/<id>.geo.json`, `animations/entity/<id>.animation.json`, `textures/entity/<id>.png` and `<id>_glowmask.png`. The aliens and Omnitrix files are never touched by this exporter.

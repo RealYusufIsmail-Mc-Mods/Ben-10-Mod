@@ -63,9 +63,10 @@ public class BenTenModItemGroup {
                 ItemInit.OMNITRIX_APPLE, ItemInit.ENCHANTED_OMNITRIX_APPLE, ItemInit.FIRE_APPLE,
                 ItemInit.RUBY_APPLE,
                 // Plumber and Null Void gear
-                ItemInit.PLUMBER_BADGE, ItemInit.PLUMBER_BLASTER, ItemInit.PLUMBER_HELMET,
-                ItemInit.PLUMBER_CHESTPLATE, ItemInit.PLUMBER_LEGGINGS, ItemInit.PLUMBER_BOOTS,
-                ItemInit.NULL_VOID_PROJECTOR, ItemInit.NULL_VOID_GLIDER, ItemInit.CELL_KEY,
+                ItemInit.PLUMBER_BADGE, ItemInit.PLUMBER_DATA_CORE, ItemInit.PLUMBER_BLASTER,
+                ItemInit.PLUMBER_HELMET, ItemInit.PLUMBER_CHESTPLATE, ItemInit.PLUMBER_LEGGINGS,
+                ItemInit.PLUMBER_BOOTS, ItemInit.NULL_VOID_PROJECTOR, ItemInit.NULL_VOID_GLIDER,
+                ItemInit.CELL_KEY,
                 // Bosses: the summoning item, then what mobs drop
                 ItemInit.VILGAX_BEACON, ItemInit.VILGAX_CORE, ItemInit.KRAAB_CLAW,
                 ItemInit.TECHADON_CORE, ItemInit.ANIMO_MUTAGEN, ItemInit.NULL_GUARDIAN_MEMBRANE,
@@ -114,8 +115,9 @@ public class BenTenModItemGroup {
                 EntityTypesInit.MUTANT_FROG_SPAWN_EGG, EntityTypesInit.MUTANT_BAT_SPAWN_EGG,
                 EntityTypesInit.LUCUBRA_SPAWN_EGG, EntityTypesInit.ESOTERICA_SPAWN_EGG,
                 EntityTypesInit.DIAGON_SPAWN_EGG, EntityTypesInit.TECHADON_SPAWN_EGG,
-                EntityTypesInit.SIXSIX_SPAWN_EGG, EntityTypesInit.CRAB_SPAWN_EGG,
-                EntityTypesInit.VILGAX_DRONE_SPAWN_EGG, EntityTypesInit.VILGAX_SPAWN_EGG)
+                EntityTypesInit.PLUMBER_SPAWN_EGG, EntityTypesInit.SIXSIX_SPAWN_EGG,
+                EntityTypesInit.CRAB_SPAWN_EGG, EntityTypesInit.VILGAX_DRONE_SPAWN_EGG,
+                EntityTypesInit.VILGAX_SPAWN_EGG)
             .map(item -> item.get().asItem())
             .toList();
     }

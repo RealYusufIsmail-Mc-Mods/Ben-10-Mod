@@ -15,6 +15,8 @@
  */
 package io.github.realyusufismail.bentenmod.client;
 
+import io.github.realyusufismail.bentenmod.client.renderer.PlumberRenderer;
+import io.github.realyusufismail.bentenmod.client.screen.MissionScreen;
 import io.github.realyusufismail.bentenmod.BenTenMod;
 import io.github.realyusufismail.bentenmod.OmnitrixNetwork;
 import io.github.realyusufismail.bentenmod.entity.DiagonAttacks;
@@ -155,6 +157,7 @@ public final class BenTenModForgeClient {
             });
             MenuScreens.register(MenuTypeInit.OmnitrixCrafterMenuType.get(),
                     OmnitrixCrafterScreen::new);
+            MenuScreens.register(MenuTypeInit.MISSIONS.get(), MissionScreen::new);
             OmnitrixClientHooks.install(
                     () -> Minecraft.getInstance().setScreen(new OmnitrixDialScreen()),
                     alien -> TransformCutInView
@@ -351,6 +354,7 @@ public final class BenTenModForgeClient {
         event.registerEntityRenderer(EntityTypesInit.FOREVER_KNIGHT.get(),
                 ForeverKnightRenderer::new);
         event.registerEntityRenderer(EntityTypesInit.TECHADON.get(), TechadonRenderer::new);
+        event.registerEntityRenderer(EntityTypesInit.PLUMBER.get(), PlumberRenderer::new);
         event.registerEntityRenderer(EntityTypesInit.SIXSIX.get(), SixSixRenderer::new);
         event.registerEntityRenderer(EntityTypesInit.SIXSIX_MISSILE.get(),
                 context -> new FlightRenderer<>(context, "sixsix_missile", true));

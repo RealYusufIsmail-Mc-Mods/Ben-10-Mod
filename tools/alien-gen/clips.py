@@ -2186,10 +2186,66 @@ def diagon_serpent():
             "death": death.spec(0.15)}
 
 
+# ------------------------------------------------------------------ the Plumber officer (#123)
+def plumber():
+    model = creatures.plumber()
+    rig = Rig.of(model)
+    legs = [Leg(rig, s, 2.2, -3.5) for s in ("right", "left")]
+    stance = {"right": ((0.4, 0, 0.3), 9.0), "left": ((-0.4, 0, -0.3), -9.0)}
+    base = base_of({"pelvis@": (0, -0.25, 0), "body": (-1, 0, 0), "head": (0, 0, 0)},
+                   sym("arm", (0, 0, 7)), sym("forearm", (-9, 0, 0)))
+
+    # an officer on watch: breathes, shifts his weight and looks over both shoulders
+    L = 6.0
+    idle = Clip(rig, L, True)
+    idle.fn("pelvis", lambda u: (0.55 * wave(u, 1), -0.3 + 0.12 * wave(u, 3), 0.0), "pos")
+    idle.fn("pelvis", lambda u: (0, 2.0 * wave(u, 1, 0.1), 1.4 * wave(u, 1)))
+    idle.fn("body", lambda u: (-1 - 1.6 * wave(u, 2, -0.05), -1.5 * wave(u, 1, 0.05), -1.3 * wave(u, 1)))
+    idle.keys("head", [(0, (0, 0, 0)), (1.0, (1, 0, 0)), (1.6, (-1, 22, 0)), (2.6, (0, 24, 1)), (3.2, (2, 0, 0)),
+                       (4.0, (0, -18, 0)), (4.9, (1, -20, -1)), (5.5, (0, 0, 0)), (L, (0, 0, 0))])
+    for s, k in (("right", 1), ("left", -1)):
+        idle.fn(f"{s}_arm", lambda u, k=k: (1.8 * k * wave(u, 1, -0.1), 0, k * (7 + 1.4 * wave(u, 2, -0.1))))
+        idle.fn(f"{s}_forearm", lambda u: (-9 - 3 * wave(u, 2, -0.22), 0, 0))
+    idle.stand(legs, stance=stance)
+
+    walk = gait(rig, legs, 0.96, 0.09, duty=0.62, lift=1.9, strike=18, push=28, toe_out=7, width=2.2, lean=3,
+                crouch=0.35, bob=0.4, sway=0.55, turn=5, chest=6, tilt=2.0, jolt=0.35, arms=26, elbow=(14, 18),
+                spread=6)
+
+    order = {"pelvis": -0.04, "body": -0.02, "right_forearm": 0.04, "left_forearm": 0.06}
+    # talking: the right hand comes up and makes the point twice while he nods
+    up = {"body": (2, 5, 0), "head": (6, -4, 2), "right_arm": (-30, 8, 14), "right_forearm": (-72, 0, 0),
+          "left_arm": (-6, 0, -9), "left_forearm": (-22, 0, 0), "pelvis@": (0.3, -0.35, -0.3)}
+    talk = Clip(rig, 2.0).poses(base, [
+        (0.30, up),
+        (0.55, dict(up, **{"head": (-3, -2, 0), "right_arm": (-22, 4, 18), "right_forearm": (-50, 0, 0)})),
+        (0.85, dict(up, **{"head": (8, 5, -2), "right_arm": (-36, 10, 12), "right_forearm": (-80, 0, 0)})),
+        (1.15, dict(up, **{"head": (-2, 6, 0), "right_arm": (-24, 6, 20), "right_forearm": (-48, 0, 0),
+                           "body": (0, 2, 0)})),
+        (1.45, dict(up, **{"head": (7, 0, 0), "right_arm": (-26, 6, 16), "right_forearm": (-62, 0, 0)})),
+    ], order)
+    talk.stand(legs, stance=stance)
+
+    # salute: heels together, chest out, the glove to the brim; held, then snapped down
+    at = {"body": (-5, 0, 0), "head": (-3, 0, 0), "right_arm": (-59, 31, 111), "right_forearm": (-60, 38, 0),
+          "left_arm": (2, 0, -4), "left_forearm": (-3, 0, 0), "pelvis@": (0, 0.0, 0)}
+    salute = Clip(rig, 1.8).poses(base, [
+        (0.12, {"right_arm": (-40, 16, 50), "right_forearm": (-60, 0, 0), "body": (0, 0, 0), "head": (3, 0, 0)}),
+        (0.34, at),
+        (0.44, dict(at, **{"right_forearm": (-57, 38, 0)})),
+        (1.25, at),
+        (1.42, {"right_arm": (-40, 16, 40), "right_forearm": (-62, 0, 0), "body": (-2, 0, 0)}),
+    ], {"right_forearm": 0.03})
+    together = {s: [(0.3, (-0.15 * k, 0, 0), 0, 9.0 * k), (1.35, (-0.15 * k, 0, 0), 0, 9.0 * k)]
+                for s, k in (("right", 1), ("left", -1))}
+    salute.stand(legs, together, stance)
+    return {"idle": idle.spec(), "walk": walk.spec(), "talk": talk.spec(), "salute": salute.spec()}
+
+
 ANIMATIONS = {"vilgax": vilgax, "vilgax_drone": vilgax_drone, "zs_skayr": zs_skayr, "kraab": kraab_clips,
               "null_void_prisoner": null_void_prisoner, "null_guardian": null_guardian, "lepidopterran": lepidopterran,
               "prison_warden": prison_warden, "omnitrix_cow": omnitrix_cow, "forever_knight": forever_knight,
-              "techadon": techadon, "mutant_frog": mutant_frog, "mutant_bat": mutant_bat, "sixsix": sixsix,
+              "plumber": plumber, "techadon": techadon, "mutant_frog": mutant_frog, "mutant_bat": mutant_bat, "sixsix": sixsix,
               "sixsix_missile": sixsix_missile,
               "crystal_shard": crystal_shard, "heart_shrine": heart_shrine, "lucubra": lucubra,
               "esoterica": esoterica, "diagon_tentacle": diagon_tentacle,

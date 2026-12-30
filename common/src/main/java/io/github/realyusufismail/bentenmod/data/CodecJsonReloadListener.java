@@ -28,8 +28,10 @@ import net.minecraft.util.profiling.ProfilerFiller;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Loads every JSON file under {@code data/<namespace>/<folder>/} with a codec. Bad files are logged
@@ -41,6 +43,7 @@ public class CodecJsonReloadListener<T> extends SimpleJsonResourceReloadListener
     private final String folder;
     private final Codec<T> codec;
     private Map<ResourceLocation, T> entries = Map.of();
+    private Set<ResourceLocation> skipped = Set.of();
 
     public CodecJsonReloadListener(String folder, Codec<T> codec) {
         super(GSON, folder);
@@ -55,13 +58,25 @@ public class CodecJsonReloadListener<T> extends SimpleJsonResourceReloadListener
     @Override
     protected void apply(Map<ResourceLocation, JsonElement> files, ResourceManager resourceManager,
             ProfilerFiller profiler) {
+        load(files);
+    }
+
+    /** Replaces what is loaded with these files. */
+    public void load(Map<ResourceLocation, JsonElement> files) {
         Map<ResourceLocation, T> loaded = new LinkedHashMap<>();
+        Set<ResourceLocation> failed = new LinkedHashSet<>();
         files.forEach((id, json) -> codec.parse(JsonOps.INSTANCE, json)
             .resultOrPartial(
                     error -> BenTenMod.LOGGER.error("Skipping {} {}: {}", folder, id, error))
-            .ifPresent(value -> loaded.put(id, value)));
+            .ifPresentOrElse(value -> loaded.put(id, value), () -> failed.add(id)));
         this.entries = Collections.unmodifiableMap(loaded);
+        this.skipped = Collections.unmodifiableSet(failed);
         BenTenMod.LOGGER.info("Loaded {} {}", loaded.size(), folder);
+    }
+
+    /** The files the last load could not read. */
+    public Set<ResourceLocation> skipped() {
+        return skipped;
     }
 
     public Map<ResourceLocation, T> all() {

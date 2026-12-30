@@ -1,0 +1,35 @@
+{
+  "title": "mission.bentenmod.heavy_hitter.title",
+  "description": "mission.bentenmod.heavy_hitter.description",
+  "icon": "bentenmod:forever_knight_sword",
+  "order": 5,
+  "requires": [
+    "bentenmod:lost_records"
+  ],
+  "objectives": [
+    {
+      "type": "transform_kill",
+      "alien": "bentenmod:fourarms",
+      "entity": "bentenmod:forever_knight",
+      "count": 5,
+      "label": "mission.bentenmod.heavy_hitter.objective"
+    }
+  ],
+  "rewards": {
+    "items": [
+      {
+        "item": "bentenmod:plumber_leggings",
+        "count": 1
+      },
+      {
+        "item": "bentenmod:plumber_boots",
+        "count": 1
+      },
+      {
+        "item": "bentenmod:taydenite",
+        "count": 4
+      }
+    ],
+    "experience": 120
+  }
+}

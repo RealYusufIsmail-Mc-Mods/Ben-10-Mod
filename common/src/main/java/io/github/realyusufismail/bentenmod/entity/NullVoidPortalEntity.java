@@ -16,6 +16,7 @@
 package io.github.realyusufismail.bentenmod.entity;
 
 import io.github.realyusufismail.bentenmod.core.item.NullVoidProjectorItem;
+import io.github.realyusufismail.bentenmod.mission.MissionService;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
 import io.github.realyusufismail.bentenmod.rift.RiftMob;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -46,6 +47,7 @@ import java.util.UUID;
 
 /** Server-authoritative Null Void portal with a short open, hold and close cycle. */
 public final class NullVoidPortalEntity extends Entity {
+    private static final String BANISHED_TAG = "bentenmod.banished";
     public static final int LIFETIME_TICKS = 200;
     private static final int OPEN_TICKS = 10;
     private static final int CLOSE_START = LIFETIME_TICKS - OPEN_TICKS;
@@ -167,6 +169,9 @@ public final class NullVoidPortalEntity extends Entity {
         if (entity instanceof Player player && player.isSpectator() || entity instanceof RiftMob) {
             return true;
         }
+        if (entity instanceof PlumberEntity) {
+            return true;
+        }
         if (tickCount < 20 && ownerId().filter(id -> id.equals(entity.getUUID())).isPresent()) {
             return true;
         }
@@ -185,12 +190,29 @@ public final class NullVoidPortalEntity extends Entity {
         if (entity instanceof ServerPlayer player) {
             moved = NullVoidProjectorItem.transferPlayer(player);
         } else {
-            moved = NullVoidProjectorItem.banishEntity(serverLevel, entity);
+            moved = banish(serverLevel, entity);
         }
         // a player gets one try, so a trip another mod cancels is not retried every tick
         if (moved || entity instanceof ServerPlayer) {
             transferred.add(entity.getUUID());
         }
+    }
+
+    /**
+     * Banishes a mob for the owner. The mark goes with it, so throwing the same one through a
+     * portal again does not count twice for a mission.
+     */
+    private boolean banish(ServerLevel level, Entity entity) {
+        boolean first = entity.addTag(BANISHED_TAG);
+        boolean moved = NullVoidProjectorItem.banishEntity(level, entity);
+        if (!moved && first) {
+            entity.removeTag(BANISHED_TAG);
+        }
+        if (moved && first) {
+            ownerId().map(id -> level.getServer().getPlayerList().getPlayer(id))
+                .ifPresent(owner -> MissionService.onBanish(owner, entity));
+        }
+        return moved;
     }
 
     private static boolean isBoss(Entity entity) {

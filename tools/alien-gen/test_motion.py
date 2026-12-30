@@ -24,7 +24,8 @@ from motion import Rig
 GAIT = {("vilgax", "walk"): 0.17, ("vilgax", "run"): 0.24, ("null_void_prisoner", "walk"): 0.138,
         ("prison_warden", "walk"): 0.127, ("forever_knight", "walk"): 0.117, ("forever_knight", "run"): 0.154,
         ("techadon", "walk"): 0.088, ("omnitrix_cow", "walk"): 0.088, ("omnitrix_cow", "gallop"): 0.345, ("kraab", "walk"): 0.16,
-        ("lucubra", "walk"): 0.19, ("esoterica", "walk"): 0.13}
+        ("lucubra", "walk"): 0.19, ("esoterica", "walk"): 0.13,
+        ("plumber", "walk"): 0.09}
 FEET = {"omnitrix_cow": [f"{s}_{e}_hoof" for s in ("right", "left") for e in ("front", "hind")],
         "kraab": [f"lowerLeg{i}" for i in range(1, 5)],
         "lucubra": [f"{s}_{e}_foot" for s in ("right", "left") for e in ("front", "hind")]}
@@ -48,7 +49,7 @@ ARC_CLIPS = {"emerge": (0, 14.0), "slam": (2, 6.0), "stuck": (2, 9.0), "rise": (
 HANDOVER = (("slam", "stuck"), ("stuck", "rise"), ("rise", "idle"), ("emerge", "idle"))
 LIES_DOWN = {("diagon_tentacle", c) for c in ("slam", "stuck", "submerge")} | {("diagon_colossus", "crack")}
 GROUNDED = {"vilgax", "null_void_prisoner", "prison_warden", "forever_knight", "techadon", "omnitrix_cow",
-            "lucubra", "esoterica"}
+            "lucubra", "esoterica", "plumber"}
 for _n in alien_clips.STYLE:
     GAIT[_n, "walk"], GAIT[_n, "run"] = alien_clips.WALK, alien_clips.SPRINTERS.get(_n, alien_clips.RUN)
     GROUNDED.add(_n)

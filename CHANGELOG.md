@@ -6,6 +6,15 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [1.20.1-2.3.0] - Unreleased
 
 ### Added
+- The Plumber, a friendly officer who stands in wrecked outposts in the Null Void and hands out missions.
+  - Right-click him to accept a mission, turn it in or drop it. You can have 3 at a time, and progress shows above the
+    hotbar. The Plumber Badge opens the same list anywhere, for checking progress.
+  - Eight missions, from securing the outpost to beating Diagon. Some can be done again. Rewards are Taydenite,
+    Plumber gear and experience.
+  - Missions are JSON, so data packs can add their own.
+  - A Plumber data core item, found in outpost and prison vault chests.
+  - "Deputised" and "Officer of the Year" advancements for your first mission and for all of them, and a Field
+    Guide page.
 - Diagon, the last fight of the original series, in his own rift.
   - A Rift Key opens a green portal to the rift, and an exit gate brings you home. Falling off puts you back on the
     arrival platform, and dying there does not cost you the key.

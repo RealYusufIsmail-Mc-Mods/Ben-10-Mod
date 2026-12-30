@@ -17,6 +17,7 @@ package io.github.realyusufismail.bentenmod.core.init;
 
 import io.github.realyusufismail.bentenmod.BenTenMod;
 import io.github.realyusufismail.bentenmod.core.blocks.bententable.OmnitrixCrafterMenu;
+import io.github.realyusufismail.bentenmod.mission.MissionMenu;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.inventory.MenuType;
 import io.github.realyusufismail.bentenmod.platform.Services;
@@ -30,6 +31,9 @@ public class MenuTypeInit {
     public static final RegistryObject<MenuType<OmnitrixCrafterMenu>> OmnitrixCrafterMenuType =
             MENUS.register("omnitrix_crafter",
                     () -> Services.PLATFORM.createMenuType(OmnitrixCrafterMenu::new));
+
+    public static final RegistryObject<MenuType<MissionMenu>> MISSIONS =
+            MENUS.register("missions", () -> Services.PLATFORM.createMenuType(MissionMenu::new));
 
     /** Loads this class so its entries are registered. */
     public static void init() {}

@@ -2,17 +2,31 @@
 
 Read this first when you start, resume, or come back from a context compaction. It records what has been done, what was decided, and what comes next, so work can continue without the original conversation. Keep it current: update it after every milestone (see "How to update" at the bottom). `CLAUDE.md` has the stable project rules; this file has the moving state.
 
-## Current state (2026-12-27)
+## Current state (2026-12-30)
 
 - **Branches:** every 2.2.0 PR is merged into `1.20.1`. The release itself is `release/2.2.0` (#170).
 - **Release in progress: 2.3.0 "Diagon"**, next row.
-- **2.3.0 "Diagon":** Diagon (#122, built, not seen in a client), Plumber missions (#123), Rustbucket (#124), alien polish (#128), second powers (#164). It has to ship before 3.0.0 (Alien Force, from February 2027), because Alien X needs Diagon's DNA.
+- **2.3.0 "Diagon":** Diagon (#122) and Plumber missions (#123) are built but not seen in a client. Left, in order: second powers (#164), Rustbucket (#124), alien polish (#128). It has to ship before 3.0.0 (Alien Force, from February 2027), because Alien X needs Diagon's DNA.
 - **Routing (2026-12-08):** Opus plans and reviews; Sonnet writes the code; Haiku scouts and checks diffs; Gemini gives optional reviews. See skill `build-loop`. Exception: the user asked for Opus to do the #133 animation work itself.
 - **Latest release:** 2.2.0 "The Original Series" (2026-12-27; the user gave the go for CurseForge). `publishCurseForge` reads `CURSEFORGE_TOKEN` from `~/.zshenv` (run through `zsh -c`); uploads need the `Client`/`Server` game versions.
 - **Client check:** nothing in 2.2.0 has had an in-game pass, and neither have the 2.1.0 round-3 fixes. NeoForge: the Forge jar runs on a NeoForge 47.1.106 server (2026-12-27: loads, all 15 mobs spawn, Null Void, loot, clean stop). The NeoForge client is untested.
 - **GitHub:** `1.20.1` is the default branch since 2026-12-27, so `Closes #N` works again. `main` is old and only has two Dependabot bumps of its own. Open issues sit in milestones 2.2.0 and 2.3.0.
 
 ## Done (newest first)
+
+### 2026-12-30: a flat test world for Forge (#182, PR #190), branch `t3/182-terrain`
+
+- Forge's GameTests ran in a normal world with a random seed that was kept between runs, so terrain and leftovers got into the tests. `runGameTestServer` now makes a new flat world each time (`forge/build.gradle`), like Fabric's.
+- Three of about 40 Forge runs on GitHub ended after about 35 seconds with no test result. If it happens again, the temporary workflow has to print the end of the log: that is where the cause will be.
+
+### 2026-12-30: Plumber NPC and missions (#123, PR #189), branch `t3/123-missions`
+
+- Branched from `t3/122-fight`. `PlumberEntity` (one per wrecked outpost, adopted once for old outposts), 8 JSON missions (`data/bentenmod/missions`, [data-missions.md](data-missions.md)), vanilla-menu mission screen (no new packets), per-player progress in `MissionSavedData`, `plumber_data_core`, two story advancements, guide page, wiki page.
+- An old outpost gets no Plumber if its chest is gone or its floor mostly removed. A killed Plumber is not replaced.
+- No DNA reward: the only DNA item is the Diagon boss drop.
+- An independent review found ten problems, all fixed: air in a mission file hung the server, a second chest brought another Plumber, helpers got no credit unless the killer had the mission too, and smaller ones. Each count is now saved with a key for its objective, so a changed mission file resets it.
+- Verified: `build`, Forge 277 and Fabric 266 GameTests, `test_motion.py`. Fabric's test server loads no custom dimensions, so `missionVisitDimension` is Forge only.
+- Nothing has been seen in a client: screen, renderer, animations. Previews were rendered with `tools/alien-gen`.
 
 ### 2026-12-30: the whole Diagon fight (#122), last part on branch `t3/122-fight`, uncommitted
 
@@ -432,16 +446,15 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 ## Next
 
-0. Wiki: boss previews (Vilgax, drone, Zs'Skayr, prisoner) as clips from `creatures.py`/`export_creatures.py`, same approach as `animate.py` (left out of #127).
-1. In-game check of the new motion (#133) on both loaders, then the fail-safe and the 2.1.0 round-3 fixes.
-2. Merge the #133 PR once that look is fine.
-3. The rest of 2.2.0: SixSix (#135), cut-in (#121), aliens batch 2 (#119).
-4. 2.3.0: Diagon (#122, with an Opus plan first), missions (#123), Rustbucket (#124), alien polish (#128).
+1. 2.3.0: second powers (#164), Rustbucket (#124, with an Opus plan first), alien polish (#128).
+2. In-game check on both loaders of everything in 2.3.0 so far (rift, Diagon, missions), and of the open 2.2.0 checklists (#121, #131-#134, #138, #140, #141, #163).
+3. Wiki: boss previews (Vilgax, drone, Zs'Skayr, prisoner) as clips from `creatures.py`/`export_creatures.py`, same approach as `animate.py` (left out of #127).
+4. For the user: whether to ship a 2.2.1 for the tool bug in 2.2.0 (swords deal 1 damage, the mod's pickaxes can't break stone; fixed in `1.20.1` by #180).
 
 ## Open questions
 
 - Which of the old 2.3.0 Null Void research items (roadmap) to build.
-- Does the mod load on NeoForge 1.20.1?
+- Does the NeoForge 1.20.1 client work? The server does.
 
 ## Gotchas
 
