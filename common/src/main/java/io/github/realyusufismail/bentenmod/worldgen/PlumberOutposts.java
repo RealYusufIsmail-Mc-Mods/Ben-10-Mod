@@ -39,6 +39,9 @@ public final class PlumberOutposts {
     private static final int CHUNK_RADIUS = 2;
     /** Hull blocks the 15 by 15 floor under the chest must still have; it was built with more. */
     private static final int MIN_FLOOR = 120;
+    /** Another chest this near is inside the same outpost, whose floor is 15 across. */
+    private static final int SAME_OUTPOST_ACROSS = 14;
+    private static final int SAME_OUTPOST_UP = 4;
 
     private PlumberOutposts() {}
 
@@ -76,22 +79,36 @@ public final class PlumberOutposts {
         }
     }
 
+    /** Whether two chests or posts belong to one outpost. */
+    public static boolean sameOutpost(BlockPos first, BlockPos second) {
+        return Math.abs(first.getX() - second.getX()) <= SAME_OUTPOST_ACROSS
+                && Math.abs(first.getZ() - second.getZ()) <= SAME_OUTPOST_ACROSS
+                && Math.abs(first.getY() - second.getY()) <= SAME_OUTPOST_UP;
+    }
+
     /** Gives the outpost around this chest its Plumber, if it is one and has never had one. */
     public static void adopt(ServerLevel level, BlockPos chest) {
         MissionSavedData data = MissionSavedData.get(level);
         // entities load after blocks, so wait until one already there would be seen
-        if (data.hasOutpost(chest) || !level.isPositionEntityTicking(chest)
-                || !isOutpost(level, chest)) {
+        if (data.hasOutpost(chest) || !isLoaded(level, chest) || !isOutpost(level, chest)) {
             return;
         }
-        boolean staffed = !level
-            .getEntitiesOfClass(PlumberEntity.class, new AABB(chest).inflate(24),
-                    plumber -> chest.equals(plumber.getPost()))
-            .isEmpty();
+        boolean staffed =
+                !level
+                    .getEntitiesOfClass(PlumberEntity.class, new AABB(chest).inflate(24),
+                            plumber -> plumber.getPost() != null
+                                    && sameOutpost(chest, plumber.getPost()))
+                    .isEmpty();
         if (!staffed) {
             spawn(level, level, chest, PlumberEntity.standingSpot(level, chest));
         }
         data.addOutpost(chest);
+    }
+
+    /** A Plumber may have strayed into the next chunk, whose entities load on their own. */
+    private static boolean isLoaded(ServerLevel level, BlockPos chest) {
+        return level.isPositionEntityTicking(chest) && ChunkPos.rangeClosed(new ChunkPos(chest), 1)
+            .allMatch(chunk -> level.areEntitiesLoaded(chunk.toLong()));
     }
 
     private static boolean isOutpost(ServerLevel level, BlockPos chest) {

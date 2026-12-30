@@ -44,8 +44,10 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -62,12 +64,16 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import java.io.IOException;
+import java.io.Reader;
+import java.io.UncheckedIOException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -159,7 +165,14 @@ public final class MissionTestChecks {
                          "objectives": [{"type": "clear_prison_block"}]}""", "bad_count", """
                         {"title": "t", "objectives": [{"type": "clear_prison_block",
                          "count": "many"}]}""", "no_objectives", """
-                        {"title": "t", "objectives": []}""", "not_an_object", "[1, 2]");
+                        {"title": "t", "objectives": []}""", "not_an_object", "[1, 2]",
+                "air_reward", """
+                        {"title": "t", "objectives": [{"type": "clear_prison_block"}],
+                         "rewards": {"items": [{"item": "minecraft:air"}]}}""", "air_icon", """
+                        {"title": "t", "icon": "minecraft:air",
+                         "objectives": [{"type": "clear_prison_block"}]}""", "air_collect", """
+                        {"title": "t",
+                         "objectives": [{"type": "collect", "item": "minecraft:air"}]}""");
         Map<ResourceLocation, JsonElement> files = new LinkedHashMap<>();
         broken.forEach((name, json) -> files.put(mission(name), JsonParser.parseString(json)));
         files.put(mission("good"), JsonParser.parseString(good));
@@ -428,6 +441,11 @@ public final class MissionTestChecks {
             entry.putString("id", id);
             entry.putIntArray("progress", new int[] {3});
             entry.putBoolean("announced", false);
+            if (id.startsWith("bentenmod:")) {
+                ListTag keys = new ListTag();
+                keys.add(StringTag.valueOf("banish bentenmod:null_void_prisoner"));
+                entry.put("keys", keys);
+            }
             active.add(entry);
         }
         player.put("active", active);
@@ -492,6 +510,151 @@ public final class MissionTestChecks {
         finishAndSweep(helper);
     }
 
+    /** A helper is credited for their own missions, whatever the killer has taken on. */
+    public static void missionHelperSharesOwnMissions(GameTestHelper helper) {
+        postedPlumber(helper);
+        ServerPlayer killer = player(helper, new BlockPos(1, 2, 1));
+        ServerPlayer helping = player(helper, new BlockPos(1, 2, 1));
+        helper.assertTrue(MissionService.accept(helping, LANDING) == Result.OK, "not accepted");
+        Mob shared = mob(helper, EntityTypesInit.LEPIDOPTERAN.get());
+        helper.assertTrue(shared.hurt(helping.damageSources().playerAttack(helping), 1.0F),
+                "the helper's hit did not land");
+        shared.invulnerableTime = 0;
+        kill(helper, killer, shared);
+        expectProgress(helper, helping, LANDING, 1);
+        finishAndSweep(helper);
+    }
+
+    /** After a reload a row can hold another mission, so the choice of row is forgotten. */
+    public static void missionReloadClearsSelection(GameTestHelper helper) {
+        PlumberEntity plumber = postedPlumber(helper);
+        ServerPlayer player = player(helper, new BlockPos(1, 2, 1));
+        done(player, LANDING);
+        MissionMenu menu = new MissionMenu(1, player.getInventory(), plumber);
+        helper.assertTrue(menu.clickMenuButton(player, row(menu, RECORDS)), "row not selected");
+        Map<ResourceLocation, JsonElement> reordered = missionFiles(helper);
+        reordered.get(RECORDS).getAsJsonObject().addProperty("order", 0);
+        try {
+            Missions.DATA.load(reordered);
+            for (int i = 0; i < 20; i++) {
+                menu.broadcastChanges();
+            }
+            helper.assertTrue(
+                    !menu.clickMenuButton(player, MissionMenu.ACCEPT)
+                            && !state(player).isActive(RECORDS),
+                    "acted on a choice from before the reload");
+            helper.assertTrue(
+                    menu.clickMenuButton(player, row(menu, RECORDS))
+                            && menu.clickMenuButton(player, MissionMenu.ACCEPT),
+                    "could not choose again");
+        } finally {
+            Missions.DATA.load(missionFiles(helper));
+        }
+        finish(helper);
+    }
+
+    public static void missionBadgeCannotDrop(GameTestHelper helper) {
+        postedPlumber(helper);
+        ServerPlayer player = player(helper, new BlockPos(1, 2, 1));
+        helper.assertTrue(MissionService.accept(player, LANDING) == Result.OK, "not accepted");
+        MissionMenu badge = new MissionMenu(1, player.getInventory());
+        helper.assertTrue(badge.clickMenuButton(player, row(badge, LANDING)), "row not selected");
+        helper.assertTrue(
+                !badge.clickMenuButton(player, MissionMenu.DROP) && state(player).isActive(LANDING),
+                "the badge dropped it");
+        finish(helper);
+    }
+
+    /** A pack that changes what an objective asks for does not hand over the old count. */
+    public static void missionChangedObjectiveStartsAgain(GameTestHelper helper) {
+        postedPlumber(helper);
+        ServerPlayer player = player(helper, new BlockPos(1, 2, 1));
+        done(player, LANDING);
+        helper.assertTrue(MissionService.accept(player, PRISONERS) == Result.OK, "not accepted");
+        for (int i = 0; i < 5; i++) {
+            MissionService.onBanish(player, mob(helper, EntityTypesInit.NULL_VOID_PRISONER.get()));
+        }
+        expectProgress(helper, player, PRISONERS, 5);
+        Map<ResourceLocation, JsonElement> changed = missionFiles(helper);
+        changed.get(PRISONERS).getAsJsonObject().add("objectives", JsonParser.parseString("""
+                [{"type": "kill", "entity": "minecraft:pig", "count": 5}]"""));
+        try {
+            Missions.DATA.load(changed);
+            expectProgress(helper, player, PRISONERS, 0);
+            helper.assertTrue(MissionService.turnIn(player, PRISONERS) == Result.NOT_READY,
+                    "completed for free");
+        } finally {
+            Missions.DATA.load(missionFiles(helper));
+        }
+
+        // a save from before the keys were written keeps its counts
+        CompoundTag entry = new CompoundTag();
+        entry.putString("id", PRISONERS.toString());
+        entry.putIntArray("progress", new int[] {3});
+        ListTag active = new ListTag();
+        active.add(entry);
+        CompoundTag saved = new CompoundTag();
+        saved.putUUID("player", player.getUUID());
+        saved.put("active", active);
+        ListTag players = new ListTag();
+        players.add(saved);
+        CompoundTag old = new CompoundTag();
+        old.put("players", players);
+
+        var storage = helper.getLevel().getServer().overworld().getDataStorage();
+        MissionSavedData real = MissionSavedData.get(helper.getLevel());
+        try {
+            storage.set("bentenmod_missions", MissionSavedData.load(old));
+            expectProgress(helper, player, PRISONERS, 3);
+        } finally {
+            storage.set("bentenmod_missions", real);
+        }
+        finish(helper);
+    }
+
+    /** The tag comes first in the file and would take the only oak planks. */
+    public static void missionExactItemsBeforeTags(GameTestHelper helper) {
+        postedPlumber(helper);
+        ServerPlayer player = player(helper, new BlockPos(1, 2, 1));
+        ResourceLocation id = mission("planks");
+        Map<ResourceLocation, JsonElement> files = missionFiles(helper);
+        files.put(id, JsonParser.parseString("""
+                {"title": "t", "objectives": [
+                 {"type": "collect", "item": "#minecraft:planks"},
+                 {"type": "collect", "item": "minecraft:oak_planks"}]}"""));
+        try {
+            Missions.DATA.load(files);
+            helper.assertTrue(MissionService.accept(player, id) == Result.OK, "not accepted");
+            player.getInventory().add(new ItemStack(Items.OAK_PLANKS));
+            player.getInventory().add(new ItemStack(Items.BIRCH_PLANKS));
+            helper.assertTrue(MissionService.status(player, id) == Status.READY, "not ready");
+            helper.assertTrue(MissionService.turnIn(player, id) == Result.OK, "not turned in");
+            helper.assertTrue(
+                    count(player, Items.OAK_PLANKS) == 0 && count(player, Items.BIRCH_PLANKS) == 0,
+                    "the planks were not taken");
+        } finally {
+            Missions.DATA.load(missionFiles(helper));
+        }
+        finish(helper);
+    }
+
+    public static void missionDeadPlayerRefused(GameTestHelper helper) {
+        postedPlumber(helper);
+        ServerPlayer player = player(helper, new BlockPos(1, 2, 1));
+        helper.assertTrue(MissionService.accept(player, LANDING) == Result.OK, "not accepted");
+        for (int i = 0; i < 4; i++) {
+            kill(helper, player, mob(helper, EntityTypesInit.LEPIDOPTERAN.get()));
+        }
+        player.setHealth(0.0F);
+        helper.assertTrue(MissionService.turnIn(player, LANDING) == Result.DEAD
+                && count(player, ItemInit.TAYDENITE.get()) == 0, "turned in while dead");
+        ServerPlayer other = player(helper, new BlockPos(1, 2, 1));
+        other.setHealth(0.0F);
+        helper.assertTrue(MissionService.accept(other, LANDING) == Result.DEAD,
+                "accepted while dead");
+        finishAndSweep(helper);
+    }
+
     // ------------------------------------------------------------------ the Plumber
 
     public static void plumberKeepsOutOfTrouble(GameTestHelper helper) {
@@ -536,11 +699,19 @@ public final class MissionTestChecks {
 
     /** A new outpost has one Plumber; one from before him gets one, once. */
     public static void plumberOutpostHasOnePlumber(GameTestHelper helper) {
-        GameTestChecks.prepareArena(helper, 0, 0, 14, 14, 6);
+        GameTestChecks.prepareArena(helper, 0, 0, 14, 14, 14);
         ServerLevel level = helper.getLevel();
-        BlockPos floor = helper.absolutePos(new BlockPos(7, 2, 7));
+        // high up, away from the posts other tests leave noted
+        BlockPos floor = helper.absolutePos(new BlockPos(7, 10, 7));
+        // as ground rising through the outpost would be where the Plumber stands
+        BlockPos feet = floor.offset(1, 1, 1);
+        level.setBlock(feet, Blocks.STONE.defaultBlockState(), 2);
+        level.setBlock(feet.above(), Blocks.STONE.defaultBlockState(), 2);
         PlumberOutpostFeature.build(level, floor, RandomSource.create(123L));
         BlockPos chest = floor.above();
+        helper.assertTrue(
+                level.getBlockState(feet).isAir() && level.getBlockState(feet.above()).isAir(),
+                "the Plumber is inside rock");
         helper.runAfterDelay(5, () -> {
             List<PlumberEntity> plumbers = plumbersAround(level, chest);
             helper.assertTrue(plumbers.size() == 1, plumbers.size() + " Plumbers were placed");
@@ -557,28 +728,68 @@ public final class MissionTestChecks {
                 adopted.forEach(PlumberEntity::discard);
                 PlumberOutposts.adopt(level, chest);
                 helper.assertTrue(plumbersAround(level, chest).isEmpty(), "he was replaced");
-                for (BlockPos pos : BlockPos.betweenClosed(floor.offset(-7, 0, -7),
-                        floor.offset(7, 4, 7))) {
-                    level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
-                }
-                // the chest spills its loot as it goes
-                level.getEntitiesOfClass(ItemEntity.class, new AABB(chest).inflate(9.0))
-                    .forEach(ItemEntity::discard);
+                clearOutpost(level, floor);
                 finish(helper);
+            });
+        });
+    }
+
+    /** Another chest put down inside an outpost does not bring another Plumber. */
+    public static void plumberSecondChestBringsNoPlumber(GameTestHelper helper) {
+        GameTestChecks.prepareArena(helper, 0, 0, 14, 14, 24);
+        ServerLevel level = helper.getLevel();
+        // clear of the other outpost tests' heights
+        BlockPos floor = helper.absolutePos(new BlockPos(7, 20, 7));
+        PlumberOutpostFeature.build(level, floor, RandomSource.create(123L));
+        BlockPos chest = floor.above();
+        BlockState hull = BlockInit.PLUMBER_HULL.get().defaultBlockState();
+        // whole, so a chest anywhere near the middle has an outpost's floor under it
+        BlockPos.betweenClosed(floor.offset(-7, 0, -7), floor.offset(7, 0, 7))
+            .forEach(pos -> level.setBlock(pos, hull, 2));
+        BlockPos second = chest.west(4);
+        BlockPos third = chest.east(4);
+        level.setBlock(second, Blocks.CHEST.defaultBlockState(), 3);
+        level.setBlock(third, Blocks.CHEST.defaultBlockState(), 3);
+        helper.runAfterDelay(5, () -> {
+            // the first Plumber's post is near
+            PlumberOutposts.adopt(level, second);
+            helper.runAfterDelay(5, () -> {
+                List<PlumberEntity> plumbers = plumbersAround(level, chest);
+                helper.assertTrue(plumbers.size() == 1, plumbers.size() + " Plumbers by the post");
+
+                // and a noted outpost is near, with nobody left
+                plumbers.forEach(PlumberEntity::discard);
+                PlumberOutposts.adopt(level, chest);
+                PlumberOutposts.adopt(level, third);
+                helper.runAfterDelay(5, () -> {
+                    List<PlumberEntity> after = plumbersAround(level, chest);
+                    helper.assertTrue(after.isEmpty(), after.size() + " Plumbers moved back in");
+                    clearOutpost(level, floor);
+                    finish(helper);
+                });
             });
         });
     }
 
     /** A chest on a few hull blocks is a player's own, not an outpost. */
     public static void plumberIgnoresOtherChests(GameTestHelper helper) {
-        GameTestChecks.prepareArena(helper, 0, 0, 2, 2, 3);
-        helper.setBlock(new BlockPos(1, 2, 1), BlockInit.PLUMBER_HULL.get());
-        helper.setBlock(new BlockPos(1, 3, 1), Blocks.CHEST);
-        BlockPos chest = helper.absolutePos(new BlockPos(1, 3, 1));
-        PlumberOutposts.adopt(helper.getLevel(), chest);
-        helper.assertTrue(plumbersAround(helper.getLevel(), chest).stream()
-            .noneMatch(plumber -> chest.equals(plumber.getPost())), "a Plumber moved in");
-        finish(helper);
+        GameTestChecks.prepareArena(helper, 0, 0, 2, 2, 32);
+        // high up, where no outpost noted by another test can stand in for the floor check
+        helper.setBlock(new BlockPos(1, 30, 1), BlockInit.PLUMBER_HULL.get());
+        helper.setBlock(new BlockPos(1, 31, 1), Blocks.CHEST);
+        BlockPos chest = helper.absolutePos(new BlockPos(1, 31, 1));
+        helper.runAfterDelay(5, () -> {
+            helper.assertTrue(!MissionSavedData.get(helper.getLevel()).hasOutpost(chest),
+                    "already noted");
+            PlumberOutposts.adopt(helper.getLevel(), chest);
+            helper.assertTrue(
+                    plumbersAround(helper.getLevel(), chest).stream()
+                        .noneMatch(plumber -> chest.equals(plumber.getPost())),
+                    "a Plumber moved in");
+            helper.setBlock(new BlockPos(1, 31, 1), Blocks.AIR);
+            helper.setBlock(new BlockPos(1, 30, 1), Blocks.AIR);
+            finish(helper);
+        });
     }
 
     public static void plumberDataCoreLoot(GameTestHelper helper) {
@@ -624,6 +835,40 @@ public final class MissionTestChecks {
     private static void stand(GameTestHelper helper, ServerPlayer player, BlockPos pos) {
         Vec3 at = Vec3.atBottomCenterOf(helper.absolutePos(pos));
         player.setPos(at.x, at.y, at.z);
+    }
+
+    /** The mission files as shipped, read afresh so a test can change them. */
+    private static Map<ResourceLocation, JsonElement> missionFiles(GameTestHelper helper) {
+        FileToIdConverter converter = FileToIdConverter.json("missions");
+        Map<ResourceLocation, JsonElement> files = new LinkedHashMap<>();
+        converter.listMatchingResources(helper.getLevel().getServer().getResourceManager())
+            .forEach((path, resource) -> {
+                try (Reader reader = resource.openAsReader()) {
+                    files.put(converter.fileToId(path), JsonParser.parseReader(reader));
+                } catch (IOException e) {
+                    throw new UncheckedIOException(e);
+                }
+            });
+        return files;
+    }
+
+    private static int row(MissionMenu menu, ResourceLocation id) {
+        return menu.entries()
+            .stream()
+            .filter(entry -> entry.id().equals(id))
+            .findFirst()
+            .orElseThrow()
+            .row();
+    }
+
+    private static void clearOutpost(ServerLevel level, BlockPos floor) {
+        for (BlockPos pos : BlockPos.betweenClosed(floor.offset(-7, 0, -7),
+                floor.offset(7, 4, 7))) {
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+        }
+        // the chest spills its loot as it goes
+        level.getEntitiesOfClass(ItemEntity.class, new AABB(floor.above()).inflate(9.0))
+            .forEach(ItemEntity::discard);
     }
 
     /** An arena with a Plumber in it who stands still. */

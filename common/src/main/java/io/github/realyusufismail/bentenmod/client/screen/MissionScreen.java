@@ -21,6 +21,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
@@ -44,7 +45,9 @@ public class MissionScreen extends AbstractContainerScreen<MissionMenu> {
     private Button accept;
     private Button turnIn;
     private Button drop;
-    private int selected = -1;
+    /** Kept by id: a reload can move a mission to another row. */
+    private ResourceLocation selected;
+    private List<ResourceLocation> listed = List.of();
     private int listScroll;
     private int detailScroll;
     private int detailLines;
@@ -78,15 +81,16 @@ public class MissionScreen extends AbstractContainerScreen<MissionMenu> {
     }
 
     private MissionMenu.Entry selectedEntry(List<MissionMenu.Entry> entries) {
-        return entries.stream().filter(entry -> entry.row() == selected).findFirst().orElse(null);
+        return entries.stream()
+            .filter(entry -> entry.id().equals(selected))
+            .findFirst()
+            .orElse(null);
     }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         List<MissionMenu.Entry> entries = menu.entries();
-        if (selected < 0 && !entries.isEmpty()) {
-            select(entries.get(0).row());
-        }
+        keepSelection(entries);
         MissionMenu.Entry entry = selectedEntry(entries);
         MissionService.Status status = entry == null ? null : entry.status();
         boolean atPlumber = menu.atPlumber();
@@ -94,6 +98,7 @@ public class MissionScreen extends AbstractContainerScreen<MissionMenu> {
         turnIn.visible = atPlumber;
         accept.active = status == MissionService.Status.OPEN;
         turnIn.active = status == MissionService.Status.READY;
+        drop.visible = atPlumber;
         drop.active =
                 status == MissionService.Status.ACTIVE || status == MissionService.Status.READY;
 
@@ -127,9 +132,10 @@ public class MissionScreen extends AbstractContainerScreen<MissionMenu> {
             int y = topPos + TOP + i * ROW_HEIGHT;
             boolean hovered = mouseX >= x && mouseX < leftPos + LIST_WIDTH && mouseY >= y
                     && mouseY < y + ROW_HEIGHT;
-            if (entry.row() == selected || hovered) {
+            boolean chosen = entry.id().equals(selected);
+            if (chosen || hovered) {
                 graphics.fill(x, y, leftPos + LIST_WIDTH, y + ROW_HEIGHT,
-                        entry.row() == selected ? 0xFF2F333C : 0xFF2A2D35);
+                        chosen ? 0xFF2F333C : 0xFF2A2D35);
             }
             graphics.renderItem(entry.icon(), x + 2, y + 4);
             graphics.drawString(font,
@@ -193,10 +199,25 @@ public class MissionScreen extends AbstractContainerScreen<MissionMenu> {
         };
     }
 
-    private void select(int row) {
-        selected = row;
+    /** The server forgets its choice when the list changes, so it has to be told again. */
+    private void keepSelection(List<MissionMenu.Entry> entries) {
+        List<ResourceLocation> ids = entries.stream().map(MissionMenu.Entry::id).toList();
+        if (ids.equals(listed)) {
+            return;
+        }
+        listed = ids;
+        MissionMenu.Entry entry = selectedEntry(entries);
+        if (entry != null) {
+            send(entry.row());
+        } else if (!entries.isEmpty()) {
+            select(entries.get(0));
+        }
+    }
+
+    private void select(MissionMenu.Entry entry) {
+        selected = entry.id();
         detailScroll = 0;
-        send(row);
+        send(entry.row());
     }
 
     @Override
@@ -206,7 +227,7 @@ public class MissionScreen extends AbstractContainerScreen<MissionMenu> {
             List<MissionMenu.Entry> entries = menu.entries();
             int index = listScroll + (int) (mouseY - topPos - TOP) / ROW_HEIGHT;
             if (index < entries.size()) {
-                select(entries.get(index).row());
+                select(entries.get(index));
                 return true;
             }
         }

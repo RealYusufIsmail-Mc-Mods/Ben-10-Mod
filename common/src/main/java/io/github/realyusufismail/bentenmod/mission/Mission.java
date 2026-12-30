@@ -121,7 +121,11 @@ public record Mission(String title, String description, Item icon, int order, bo
 
     static Item item(String id) {
         ResourceLocation key = new ResourceLocation(id);
-        return BuiltInRegistries.ITEM.getOptional(key)
+        Item item = BuiltInRegistries.ITEM.getOptional(key)
             .orElseThrow(() -> new JsonParseException("unknown item " + id));
+        if (item == Items.AIR) {
+            throw new JsonParseException(id + " is not an item that can be held");
+        }
+        return item;
     }
 }

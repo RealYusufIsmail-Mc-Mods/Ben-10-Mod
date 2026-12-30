@@ -1391,6 +1391,41 @@ public class FabricGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void missionHelperSharesOwnMissions(GameTestHelper helper) {
+        MissionTestChecks.missionHelperSharesOwnMissions(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "mission_reload")
+    public void missionReloadClearsSelection(GameTestHelper helper) {
+        MissionTestChecks.missionReloadClearsSelection(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void missionBadgeCannotDrop(GameTestHelper helper) {
+        MissionTestChecks.missionBadgeCannotDrop(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "mission_reload")
+    public void missionChangedObjectiveStartsAgain(GameTestHelper helper) {
+        MissionTestChecks.missionChangedObjectiveStartsAgain(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "mission_reload")
+    public void missionExactItemsBeforeTags(GameTestHelper helper) {
+        MissionTestChecks.missionExactItemsBeforeTags(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void missionDeadPlayerRefused(GameTestHelper helper) {
+        MissionTestChecks.missionDeadPlayerRefused(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "plumber_outpost_second", timeoutTicks = 200)
+    public void plumberSecondChestBringsNoPlumber(GameTestHelper helper) {
+        MissionTestChecks.plumberSecondChestBringsNoPlumber(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void plumberIgnoresOtherChests(GameTestHelper helper) {
         MissionTestChecks.plumberIgnoresOtherChests(helper);
     }

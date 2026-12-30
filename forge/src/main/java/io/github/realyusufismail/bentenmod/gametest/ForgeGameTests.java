@@ -1475,6 +1475,41 @@ public class ForgeGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void missionHelperSharesOwnMissions(GameTestHelper helper) {
+        MissionTestChecks.missionHelperSharesOwnMissions(helper);
+    }
+
+    @GameTest(template = "empty", batch = "mission_reload")
+    public static void missionReloadClearsSelection(GameTestHelper helper) {
+        MissionTestChecks.missionReloadClearsSelection(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void missionBadgeCannotDrop(GameTestHelper helper) {
+        MissionTestChecks.missionBadgeCannotDrop(helper);
+    }
+
+    @GameTest(template = "empty", batch = "mission_reload")
+    public static void missionChangedObjectiveStartsAgain(GameTestHelper helper) {
+        MissionTestChecks.missionChangedObjectiveStartsAgain(helper);
+    }
+
+    @GameTest(template = "empty", batch = "mission_reload")
+    public static void missionExactItemsBeforeTags(GameTestHelper helper) {
+        MissionTestChecks.missionExactItemsBeforeTags(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void missionDeadPlayerRefused(GameTestHelper helper) {
+        MissionTestChecks.missionDeadPlayerRefused(helper);
+    }
+
+    @GameTest(template = "empty", batch = "plumber_outpost_second", timeoutTicks = 200)
+    public static void plumberSecondChestBringsNoPlumber(GameTestHelper helper) {
+        MissionTestChecks.plumberSecondChestBringsNoPlumber(helper);
+    }
+
+    @GameTest(template = "empty")
     public static void plumberIgnoresOtherChests(GameTestHelper helper) {
         MissionTestChecks.plumberIgnoresOtherChests(helper);
     }

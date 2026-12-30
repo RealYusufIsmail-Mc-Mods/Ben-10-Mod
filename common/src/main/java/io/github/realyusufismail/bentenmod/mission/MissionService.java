@@ -36,12 +36,12 @@ import org.jetbrains.annotations.Nullable;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.WeakHashMap;
-import java.util.function.Predicate;
 
 /**
  * Everything that happens to a mission. It all runs on the server: the mission screen only asks,
@@ -79,7 +79,8 @@ public final class MissionService {
         ALREADY_ACTIVE,
         TOO_MANY,
         NOT_ACTIVE,
-        NOT_READY
+        NOT_READY,
+        DEAD
     }
 
     private MissionService() {}
@@ -137,7 +138,7 @@ public final class MissionService {
         if (active == null) {
             return counts;
         }
-        int[] stored = active.progress(counts.length);
+        int[] stored = data(player).progress(active, mission.objectives());
         for (int i = 0; i < counts.length; i++) {
             Objective objective = mission.objectives().get(i);
             counts[i] = objective.type() == Objective.Type.COLLECT ? carried(player, objective)
@@ -156,6 +157,9 @@ public final class MissionService {
     // ------------------------------------------------------------------ requests
 
     public static Result accept(ServerPlayer player, ResourceLocation id) {
+        if (!player.isAlive()) {
+            return Result.DEAD;
+        }
         if (Missions.get(id).isEmpty()) {
             return Result.UNKNOWN;
         }
@@ -190,6 +194,9 @@ public final class MissionService {
     }
 
     public static Result turnIn(ServerPlayer player, ResourceLocation id) {
+        if (!player.isAlive()) {
+            return Result.DEAD;
+        }
         Mission mission = Missions.get(id).orElse(null);
         if (mission == null) {
             return Result.UNKNOWN;
@@ -204,7 +211,7 @@ public final class MissionService {
             return Result.NO_PLUMBER;
         }
         int[][] taken = handOver(player, mission);
-        if (taken == null || !countsMet(mission, active)) {
+        if (taken == null || !countsMet(player, mission, active)) {
             return Result.NOT_READY;
         }
 
@@ -220,12 +227,10 @@ public final class MissionService {
             offhand.get(i).shrink(taken[1][i]);
         }
         for (Mission.Reward reward : mission.rewards()) {
-            int left = reward.count();
-            while (left > 0) {
-                ItemStack stack = new ItemStack(reward.item());
-                stack.setCount(Math.min(left, stack.getMaxStackSize()));
-                left -= stack.getCount();
-                give(player, stack);
+            // counted down by the size asked for: an empty stack reports 0 and would never end
+            int size = Math.max(1, new ItemStack(reward.item()).getMaxStackSize());
+            for (int left = reward.count(); left > 0; left -= size) {
+                give(player, new ItemStack(reward.item(), Math.min(left, size)));
             }
         }
         player.giveExperiencePoints(mission.experience());
@@ -263,12 +268,13 @@ public final class MissionService {
 
     private static boolean isReady(ServerPlayer player, Mission mission,
             MissionSavedData.Active active) {
-        return countsMet(mission, active) && handOver(player, mission) != null;
+        return countsMet(player, mission, active) && handOver(player, mission) != null;
     }
 
     /** Whether every objective that is counted as it happens has been reached. */
-    private static boolean countsMet(Mission mission, MissionSavedData.Active active) {
-        int[] progress = active.progress(mission.objectives().size());
+    private static boolean countsMet(ServerPlayer player, Mission mission,
+            MissionSavedData.Active active) {
+        int[] progress = data(player).progress(active, mission.objectives());
         for (int i = 0; i < progress.length; i++) {
             Objective objective = mission.objectives().get(i);
             if (objective.type() != Objective.Type.COLLECT && progress[i] < objective.count()) {
@@ -287,10 +293,13 @@ public final class MissionService {
         List<List<ItemStack>> pockets =
                 List.of(player.getInventory().items, player.getInventory().offhand);
         int[][] taken = {new int[pockets.get(0).size()], new int[pockets.get(1).size()]};
-        for (Objective objective : mission.objectives()) {
-            if (objective.type() != Objective.Type.COLLECT) {
-                continue;
-            }
+        // exact items first, so a tag cannot use up what only one item can meet
+        List<Objective> collect = mission.objectives()
+            .stream()
+            .filter(objective -> objective.type() == Objective.Type.COLLECT)
+            .sorted(Comparator.comparing((Objective objective) -> objective.item().tag()))
+            .toList();
+        for (Objective objective : collect) {
             int needed = objective.count();
             for (int pocket = 0; pocket < pockets.size(); pocket++) {
                 for (int slot = 0; slot < pockets.get(pocket).size() && needed > 0; slot++) {
@@ -338,7 +347,7 @@ public final class MissionService {
             if (mission == null) {
                 return;
             }
-            int[] progress = active.progress(mission.objectives().size());
+            int[] progress = data.progress(active, mission.objectives());
             MutableComponent changed = null;
             for (int i = 0; i < progress.length; i++) {
                 Objective objective = mission.objectives().get(i);
@@ -418,29 +427,24 @@ public final class MissionService {
         if (killer == null || killer == dead) {
             return;
         }
-        creditKill(killer, dead, id -> true);
+        creditKill(killer, dead);
         if (hits == null) {
             return;
         }
-        MissionSavedData.PlayerMissions shared = data(killer).of(killer);
         long now = dead.level().getGameTime();
         for (Hit hit : hits.values()) {
             ServerPlayer helper = hit.player().get();
             if (helper != null && !helper.getUUID().equals(killer.getUUID()) && !helper.isRemoved()
                     && helper.level() == dead.level() && now - hit.at() <= SHARE_TICKS
                     && helper.distanceToSqr(dead) <= SHARE_RANGE * SHARE_RANGE) {
-                creditKill(helper, dead, shared::isActive);
+                creditKill(helper, dead);
             }
         }
     }
 
-    private static void creditKill(ServerPlayer player, LivingEntity dead,
-            Predicate<ResourceLocation> missions) {
+    private static void creditKill(ServerPlayer player, LivingEntity dead) {
         ResourceLocation alien = OmnitrixService.snapshot(player).currentAlien();
         update(player, (id, objective, count) -> {
-            if (!missions.test(id)) {
-                return count;
-            }
             boolean counts = switch (objective.type()) {
                 case KILL -> objective.entity().matches(dead.getType());
                 case CLEAR_PRISON_BLOCK -> dead instanceof PrisonWardenEntity;

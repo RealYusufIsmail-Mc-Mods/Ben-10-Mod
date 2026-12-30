@@ -128,7 +128,12 @@ public class MissionMenu extends AbstractContainerMenu {
         }
         List<Map.Entry<ResourceLocation, Mission>> missions =
                 Missions.ordered().stream().limit(MAX_LISTED).toList();
-        listed = missions.stream().map(Map.Entry::getKey).toList();
+        List<ResourceLocation> ids = missions.stream().map(Map.Entry::getKey).toList();
+        if (!ids.equals(listed)) {
+            // after a reload the client may be showing another mission where this one was
+            selected = null;
+            listed = ids;
+        }
         for (int row = 0; row < MAX_LISTED; row++) {
             listing.setItem(row,
                     row < missions.size()
@@ -232,7 +237,8 @@ public class MissionMenu extends AbstractContainerMenu {
                     : MissionService.accept(viewer, selected);
             case TURN_IN -> plumber == null ? MissionService.Result.NO_PLUMBER
                     : MissionService.turnIn(viewer, selected);
-            case DROP -> MissionService.drop(viewer, selected);
+            case DROP -> plumber == null ? MissionService.Result.NO_PLUMBER
+                    : MissionService.drop(viewer, selected);
             default -> null;
         };
         if (result == null) {

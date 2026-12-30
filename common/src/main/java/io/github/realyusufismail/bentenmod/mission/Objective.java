@@ -62,6 +62,12 @@ public record Objective(Type type, int count, @Nullable Target entity, @Nullable
 
     /** An id, or with a leading {@code #} a tag. */
     public record Target(ResourceLocation id, boolean tag) {
+        /** As written in the file. */
+        @Override
+        public String toString() {
+            return tag ? "#" + id : id.toString();
+        }
+
         public boolean matches(EntityType<?> type) {
             return tag ? type.is(TagKey.create(Registries.ENTITY_TYPE, id))
                     : BuiltInRegistries.ENTITY_TYPE.getKey(type).equals(id);
@@ -157,6 +163,18 @@ public record Objective(Type type, int count, @Nullable Target entity, @Nullable
     private static Target target(String value) {
         boolean tag = value.startsWith("#");
         return new Target(new ResourceLocation(tag ? value.substring(1) : value), tag);
+    }
+
+    /** Kept in the save, so a count never carries over to a different objective. */
+    String key() {
+        String target = switch (type) {
+            case KILL, BANISH -> entity.toString();
+            case COLLECT -> item.toString();
+            case CLEAR_PRISON_BLOCK -> "";
+            case VISIT -> dimension != null ? "in " + dimension : "near " + entity;
+            case TRANSFORM_KILL -> alien + " " + entity;
+        };
+        return type.key() + " " + target;
     }
 
     /** What the player reads beside the count: the file's label, or one made from the type. */

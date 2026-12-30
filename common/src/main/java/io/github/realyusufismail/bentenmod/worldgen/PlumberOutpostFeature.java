@@ -90,6 +90,14 @@ public final class PlumberOutpostFeature extends Feature<NoneFeatureConfiguratio
         }
         // the floor has gaps, so the Plumber is given his own footing
         set(level, pos, origin, 1, baseY, 1, hull);
+        // and room to stand, where the ground may rise through the outpost
+        for (int y = 1; y <= 2; y++) {
+            BlockState there =
+                    level.getBlockState(pos.set(origin.getX() + 1, baseY + y, origin.getZ() + 1));
+            if (!there.is(hull.getBlock()) && !there.is(Blocks.CHEST)) {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+            }
+        }
         PlumberOutposts.spawn(level.getLevel(), level, chestPos, chestPos.offset(1, 0, 1));
     }
 

@@ -15,9 +15,11 @@
  */
 package io.github.realyusufismail.bentenmod.mission;
 
+import io.github.realyusufismail.bentenmod.worldgen.PlumberOutposts;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -28,6 +30,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -47,18 +50,12 @@ public final class MissionSavedData extends SavedData {
     public static final class Active {
         int[] progress;
         boolean announced;
+        /** What each count was made against; empty until the mission is first looked at. */
+        List<String> keys = List.of();
 
         Active(int[] progress, boolean announced) {
             this.progress = progress;
             this.announced = announced;
-        }
-
-        /** Matches the array to the mission, which a data pack may have changed. */
-        int[] progress(int objectives) {
-            if (progress.length != objectives) {
-                progress = Arrays.copyOf(progress, objectives);
-            }
-            return progress;
         }
     }
 
@@ -102,8 +99,33 @@ public final class MissionSavedData extends SavedData {
         return players.computeIfAbsent(player.getUUID(), ignored -> new PlayerMissions());
     }
 
-    public boolean hasOutpost(BlockPos post) {
-        return outposts.contains(post.asLong());
+    /**
+     * The counts of a mission in progress, matched to its objectives, which a data pack may have
+     * changed. A count made against a different objective starts again.
+     */
+    int[] progress(Active active, List<Objective> objectives) {
+        List<String> keys = objectives.stream().map(Objective::key).toList();
+        if (keys.equals(active.keys)) {
+            return active.progress;
+        }
+        int[] counts = Arrays.copyOf(active.progress, keys.size());
+        // a save from before the keys were written has none, and keeps its counts
+        for (int i = 0; i < Math.min(active.keys.size(), counts.length); i++) {
+            if (!active.keys.get(i).equals(keys.get(i))) {
+                counts[i] = 0;
+                active.announced = false;
+            }
+        }
+        active.progress = counts;
+        active.keys = keys;
+        setDirty();
+        return counts;
+    }
+
+    /** Whether an outpost already noted is so near that this position is part of it. */
+    public boolean hasOutpost(BlockPos pos) {
+        return outposts.stream()
+            .anyMatch(post -> PlumberOutposts.sameOutpost(pos, BlockPos.of(post)));
     }
 
     public void addOutpost(BlockPos post) {
@@ -124,6 +146,11 @@ public final class MissionSavedData extends SavedData {
                 entry.putString("id", id.toString());
                 entry.putIntArray("progress", mission.progress);
                 entry.putBoolean("announced", mission.announced);
+                if (!mission.keys.isEmpty()) {
+                    ListTag keys = new ListTag();
+                    mission.keys.forEach(key -> keys.add(StringTag.valueOf(key)));
+                    entry.put("keys", keys);
+                }
                 active.add(entry);
             });
             playerTag.put("active", active);
@@ -157,8 +184,13 @@ public final class MissionSavedData extends SavedData {
                 CompoundTag entry = active.getCompound(j);
                 ResourceLocation id = ResourceLocation.tryParse(entry.getString("id"));
                 if (id != null) {
-                    state.active.put(id, new Active(entry.getIntArray("progress"),
-                            entry.getBoolean("announced")));
+                    Active mission = new Active(entry.getIntArray("progress"),
+                            entry.getBoolean("announced"));
+                    mission.keys = entry.getList("keys", Tag.TAG_STRING)
+                        .stream()
+                        .map(Tag::getAsString)
+                        .toList();
+                    state.active.put(id, mission);
                 }
             }
             ListTag done = playerTag.getList("done", Tag.TAG_COMPOUND);

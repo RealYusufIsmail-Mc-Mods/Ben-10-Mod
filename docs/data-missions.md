@@ -62,7 +62,8 @@ line; one is made up if left out). Entity and item fields take an id, or a tag w
 
 ## How progress works
 
-- A kill counts for whoever dealt it. Other players who have the same mission active, are within 32 blocks and hit the
-  mob in the last 10 seconds get it too.
+- A kill counts for whoever dealt it. Other players who are within 32 blocks and hit the mob in the last 10 seconds
+  get it too, each for their own active missions.
 - Fake players (machines that act as players) never count.
 - Progress is saved per player with the overworld. A mission removed from the data is kept in the save and hidden.
+  If an objective's `type` or target changes, its count starts again.
