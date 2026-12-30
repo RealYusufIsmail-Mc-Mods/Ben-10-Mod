@@ -889,7 +889,8 @@ public final class GameTestChecks {
                 "an item is listed twice in the creative tab order");
         var unsorted = ItemInit.ITEMS.getEntries()
             .stream()
-            .filter(item -> !sorted.contains(item.get().asItem()))
+            .filter(item -> !sorted.contains(item.get().asItem())
+                    && !BenTenModItemGroup.hiddenItems().contains(item.get()))
             .map(item -> item.getId().getPath())
             .toList();
         helper.assertTrue(unsorted.isEmpty(),

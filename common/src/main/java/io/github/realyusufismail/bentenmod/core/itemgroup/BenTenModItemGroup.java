@@ -122,11 +122,18 @@ public class BenTenModItemGroup {
             .toList();
     }
 
+    /** Not ready to be had yet, so kept out of the tab. */
+    public static Set<Item> hiddenItems() {
+        // until it can be driven and seen (#124)
+        return Set.of(ItemInit.RUSTBUCKET.get());
+    }
+
     /** The sorted items, then any that were left out, so nothing is ever missing from the tab. */
     public static Set<Item> displayOrder() {
         Set<Item> items = new LinkedHashSet<>(sortedItems());
         // Block items and spawn eggs are registered in ItemInit.ITEMS too, so this covers them.
         ItemInit.ITEMS.getEntries().forEach(item -> items.add(item.get().asItem()));
+        items.removeAll(hiddenItems());
         return items;
     }
 

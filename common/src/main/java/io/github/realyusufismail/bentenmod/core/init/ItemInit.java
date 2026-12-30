@@ -20,6 +20,7 @@ import io.github.realyusufismail.bentenmod.core.material.CustomArmorMaterial;
 import io.github.realyusufismail.bentenmod.core.material.CustomToolMaterial;
 import io.github.realyusufismail.bentenmod.core.item.VilgaxBeaconItem;
 import io.github.realyusufismail.bentenmod.core.item.RiftKeyItem;
+import io.github.realyusufismail.bentenmod.core.item.RustbucketItem;
 import io.github.realyusufismail.bentenmod.core.item.TooltipItem;
 import io.github.realyusufismail.bentenmod.core.item.MasterControlItem;
 import io.github.realyusufismail.bentenmod.core.item.NullVoidProjectorItem;
@@ -104,6 +105,9 @@ public class ItemInit {
             () -> new PlumberBlasterItem(new Item.Properties().durability(250)));
     public static final RegistryObject<Item> NULL_VOID_GLIDER = ITEMS.register("null_void_glider",
             () -> new NullVoidGliderItem(new Item.Properties().durability(360)));
+
+    public static final RegistryObject<Item> RUSTBUCKET = ITEMS.register("rustbucket",
+            () -> new RustbucketItem(new Item.Properties().stacksTo(1)));
 
     public static final RegistryObject<Item> PLUMBER_HELMET =
             ITEMS.register("plumber_helmet", () -> new ArmorItem(PlumberArmorMaterial.PLUMBER,
