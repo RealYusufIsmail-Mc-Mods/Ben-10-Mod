@@ -22,6 +22,7 @@ Read this first when you start, resume, or come back from a context compaction. 
 - What may be taken is the entity type tag `bentenmod:controllable_machines` (Vilgax drone, iron golem). The golem is taken despite its knockback resistance; only the `unshakable` tag blocks it.
 - An arrow or throwable he launches while Slip Past or Climb and Hide runs now ends it when it hits.
 - Clips: `crystal_wall`, `scent_track`, `scare`, `take_over`, `recall_clones`. Ghostfreak's model has no tentacles, so Scare is pose only.
+- `./gradlew build` and both GameTest suites pass (Forge 314, Fabric 303).
 - Nothing has been seen in a client: clips, the wall's see-through texture on either loader, particles, sounds.
 
 ### 2026-12-30: second powers, build B of three (#164), branch `t3/164-moves`
