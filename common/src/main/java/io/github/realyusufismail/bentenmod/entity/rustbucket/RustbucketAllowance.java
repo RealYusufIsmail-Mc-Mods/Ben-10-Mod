@@ -16,16 +16,19 @@
 package io.github.realyusufismail.bentenmod.entity.rustbucket;
 
 /**
- * How far the server lets a driver's client take a {@link RustbucketEntity}: so much a tick, saved
- * up for a few, since packets arrive unevenly.
+ * How far the server lets a driver's client take a {@link RustbucketEntity}: so much for each
+ * tick's worth of real time, saved up for a few, since packets arrive unevenly. A client sends its
+ * packets at its own rate, however slowly the server ticks.
  */
 final class RustbucketAllowance {
     private static final int BANKED_TICKS = 10;
+    private static final double TICK_NANOS = 5.0E7;
     /** Rounding in what an honest client sends. Kept tiny, or many small packets would add up. */
     private static final double SLACK = 1.0E-4;
 
     private final double perTick;
     private double left;
+    private long refilled;
 
     RustbucketAllowance(double perTick) {
         this.perTick = perTick;
@@ -44,7 +47,10 @@ final class RustbucketAllowance {
         this.left = Math.max(0.0, this.left - amount);
     }
 
-    void refill() {
-        this.left = Math.min(this.perTick * BANKED_TICKS, this.left + this.perTick);
+    /** @param now a time in nanoseconds that only goes forwards */
+    void refill(long now) {
+        double ticks = Math.max(0L, now - this.refilled) / TICK_NANOS;
+        this.left = Math.min(this.perTick * BANKED_TICKS, this.left + this.perTick * ticks);
+        this.refilled = now;
     }
 }
