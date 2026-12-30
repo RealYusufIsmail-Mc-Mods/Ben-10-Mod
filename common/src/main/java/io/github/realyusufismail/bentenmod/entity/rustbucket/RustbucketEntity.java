@@ -119,6 +119,8 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
     private static final double REAL_DROP = 0.03125;
     /** Rounding in the height of one that rests on something. */
     private static final double SLACK = 1.0E-3;
+    /** Rounding where two faces meet. */
+    private static final double FACE = 1.0E-5;
     /**
      * Holds the chunks it returns to for long enough that its riders' own tickets take over. Ended
      * sooner, the chunk could be unloaded again with them aboard.
@@ -731,6 +733,18 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
             .anyMatch(box -> !level().noCollision(this, below(box, depth)));
     }
 
+    /**
+     * Whether a driver's client may claim to be higher than it was there, having something under it
+     * within a step. A box let a little way into a wall must not stand on that wall.
+     */
+    private boolean hasFooting(Vec3 position, float yRot) {
+        return RustbucketBoxes.all(position, yRot).stream().anyMatch(box -> {
+            double in = level().noCollision(this, box.deflate(FACE)) ? 2 * FACE : TOUCHING;
+            return !level().noCollision(this,
+                    below(box.deflate(in, 0.0, in), RustbucketDrive.STEP_HEIGHT + SLACK));
+        });
+    }
+
     /** Ground to go back to, which only blocks are, as anything else may be gone by then. */
     private boolean hasBlockBelow() {
         return boxes().stream()
@@ -849,7 +863,7 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
             turned = Math.copySign((float) this.turning.left(), turn);
         }
         float heading = Mth.wrapDegrees(claim.yRot + turned);
-        boolean supported = isCarried(to, heading, RustbucketDrive.STEP_HEIGHT + SLACK);
+        boolean supported = hasFooting(to, heading);
         // the server's own move has just ended where it is now, short of any floor or roof
         boolean refused = !isHostDriving() && (!this.travel.covers(across) || !this.rise.covers(up))
                 || Math.abs(to.y - getY()) > HEIGHT_TOLERANCE

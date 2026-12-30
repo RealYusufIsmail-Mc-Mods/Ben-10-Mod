@@ -2061,12 +2061,20 @@ public final class RustbucketTestChecks {
         RustbucketEntity vehicle = park(helper, feet);
         Wheel wheel = driverOf(helper, vehicle, "rvClimber", feet, new ArrayList<>());
         double ground = vehicle.getY();
-        for (int packet = 0; packet < 20; packet++) {
-            wheel.clock.pass(50);
-            claim(vehicle, wheel.driver, vehicle.position().add(0, 1, 0), 0);
-        }
+        climb(wheel);
         helper.assertTrue(vehicle.getY() - ground < 1.01,
                 "it climbed " + (vehicle.getY() - ground) + " on nothing");
+
+        // as far into a wall as the server lets a box be, which is no footing on it
+        fill(helper, feet.offset(2, 0, -6), feet.offset(2, 5, 6), Blocks.STONE);
+        vehicle.moveTo(vehicle.getX(), ground, vehicle.getZ(), 0, 0);
+        wheel.clock.pass(500);
+        claim(vehicle, wheel.driver, vehicle.position().add(0.15, 0, 0), 0);
+        helper.assertTrue(!helper.getLevel().noCollision(vehicle, vehicle.getBoundingBox()),
+                "it isn't in the wall");
+        climb(wheel);
+        helper.assertTrue(vehicle.getY() - ground < 1.01,
+                "it climbed " + (vehicle.getY() - ground) + " up a wall");
         done(helper, feet);
     }
 
@@ -2271,6 +2279,14 @@ public final class RustbucketTestChecks {
     private static void drain(RustbucketEntity client) {
         for (int tick = 0; tick < 3; tick++) {
             client.follow();
+        }
+    }
+
+    /** Twenty claims, each a block above where it is. */
+    private static void climb(Wheel wheel) {
+        for (int packet = 0; packet < 20; packet++) {
+            wheel.clock.pass(50);
+            claim(wheel.vehicle, wheel.driver, wheel.vehicle.position().add(0, 1, 0), 0);
         }
     }
 
