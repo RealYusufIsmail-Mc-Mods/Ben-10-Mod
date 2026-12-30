@@ -1359,9 +1359,242 @@ def sixsix_missile():
     return {"idle": spin.spec()}
 
 
+# ------------------------------------------------------------------ Diagon's Heart Shrine
+def heart_shrine():
+    rig = Rig.of(creatures.heart_shrine())
+
+    def beat(length):
+        """Lub-dub: a hard squeeze, a softer one, then rest. The claws flex with each."""
+        c = Clip(rig, length, True)
+        k = [(0, 0.0), (0.08, -0.35), (0.17, 1.0), (0.27, 0.0), (0.36, 0.65), (0.5, 0.0), (0.75, 0.0), (1.0, 0.0)]
+        ts = [t * length for t, _ in k]
+        c.keys("heart", [(t, (1 + 0.1 * v, 1 + 0.07 * v, 1 + 0.13 * v)) for t, (_, v) in zip(ts, k)], "scl")
+        c.keys("heart", [(t, (0, 0.7 * v, 0)) for t, (_, v) in zip(ts, k)], "pos")
+        for i, (sx, sz) in enumerate(creatures.SHRINE_CLAWS):
+            c.keys(f"claw_{i}", [(t, (-1.6 * v * sz, 0, 1.6 * v * sx)) for t, (_, v) in zip(ts, k)])
+        return c
+
+    idle = beat(1.5)
+    frantic = beat(0.9)
+    frantic.fn("heart", lambda u: (0, 0, 2.2 * wave(u, 3)))
+    # Death (30 ticks): the heart strains, swells, bursts at tick 12 and the claws fall open.
+    death = Clip(rig, 1.5)
+    death.keys("heart", [(0, (1, 1, 1)), (0.2, (0.86, 0.9, 0.86)), (0.45, (1.2, 1.12, 1.24)), (0.55, (1.42, 1.3, 1.45)),
+                         (0.62, (0.9, 0.55, 0.9)), (0.8, (1.05, 0.34, 1.05)), (1.5, (1.0, 0.3, 1.0))], "scl")
+    death.keys("heart", [(0, (0, 0, 0)), (0.55, (0, 1.6, 0)), (0.95, (0, -17.0, 0)), (1.05, (0, -15.5, 0)),
+                         (1.15, (0, -17.0, 0)), (1.5, (0, -17.0, 0))], "pos")
+    death.keys("heart", [(0, (0, 0, 0)), (0.55, (0, 0, -5)), (0.95, (8, 0, 14)), (1.5, (8, 0, 14))])
+    tremor(death, "heart", 0.1, 0.56, 5.0, 11.0, axis=2)
+    for i, (sx, sz) in enumerate(creatures.SHRINE_CLAWS):
+        d = 0.04 * i
+        out = lambda deg, sx=sx, sz=sz: (deg * sz * 0.7, 0, -deg * sx * 0.7)
+        death.keys(f"claw_{i}", [(0, (0, 0, 0)), (0.5, out(-4)), (0.72 + d, out(24)), (0.9 + d, out(17)), (1.5, out(22))])
+        death.keys(f"claw_{i}_b", [(0, (0, 0, 0)), (0.55, out(-5)), (0.8 + d, out(30)), (1.0 + d, out(20)), (1.5, out(26))])
+    return {"idle": idle.spec(), "frantic": frantic.spec(), "death": death.spec()}
+
+
+# ------------------------------------------------------------------ Lucubra
+def lucubra():
+    model = creatures.lucubra()
+    rig = Rig.of(model)
+    legs = [Leg(rig, s, 2.0, -2.9, pair=p, bend=b) for s in ("right", "left")
+            for p, b in (("_front", 1), ("_hind", -1))]
+    names = [n for n, _, _ in creatures.LUCUBRA_TENTACLES]
+
+    def tentacles(c, cycles, amp, base=0.0, phase=0.0):
+        """Each tentacle ripples a little behind the one before it."""
+        for i, (n, _, lean) in enumerate(creatures.LUCUBRA_TENTACLES):
+            p = phase + i / 3
+            c.fn(f"tentacle_{n}", lambda u, p=p, lean=lean: (base + amp * wave(u, cycles, p), lean * 6 * wave(u, cycles, p + 0.3), 0))
+            c.fn(f"tentacle_{n}_b", lambda u, p=p: (base * 0.5 + 1.5 * amp * wave(u, cycles, p - 0.18), 0, 0))
+        return c
+
+    idle = Clip(rig, 3.0, True)
+    idle.fn("body", lambda u: (0, -0.55 + 0.35 * wave(u, 2), 0), "pos")
+    idle.fn("body", lambda u: (1.0 * wave(u, 2, -0.1), 0, 0.9 * wave(u, 1)))
+    idle.fn("body", lambda u: (1 + 0.025 * wave(u, 2, 0.5), 1 + 0.045 * wave(u, 2), 1 + 0.025 * wave(u, 2, 0.5)), "scl")
+    idle.keys("head", [(0, (0, 0, 0)), (0.7, (2, 0, 0)), (1.1, (-4, 14, 5)), (1.9, (-3, 12, 5)), (2.3, (3, -10, -4)),
+                       (2.75, (0, 0, 0)), (3.0, (0, 0, 0))])
+    tentacles(idle, 2, 9)
+    idle.stand(legs, root="body")
+    # A scuttling trot at 0.19 blocks per tick: diagonal pairs move together.
+    W = 0.24
+    walk = Clip(rig, W, True, 50)
+    walk.fn("body", lambda u: (0, -0.4 + 0.35 * wave(u, 2, 0.1), 0), "pos")
+    walk.fn("body", lambda u: (1.5 * wave(u, 2, 0.3), 3.0 * wave(u, 1), 2.0 * wave(u, 1, 0.2)))
+    walk.fn("head", lambda u: (3 + 2.5 * wave(u, 2), -3.0 * wave(u, 1), -2.0 * wave(u, 1, 0.2)))
+    tentacles(walk, 1, 14, base=-6)
+    feet = {}
+    for leg in legs:
+        ph = {"right_front": 0.0, "left_hind": 0.0, "left_front": 0.5, "right_hind": 0.5}[leg.key]
+        f = foot_track(leg, W, 0.19 * 320, 0.5, 2.0, 0, 10, 6.8, 0.0, 0)
+        feet[leg.key] = tuple(np.array(k) for k in zip(*[f(u - ph) for u in walk.u]))
+    walk.plant(legs, feet, "body")
+
+    def pair(front, hind, front_foot=(0, 0, 0), hind_foot=(0, 0, 0)):
+        out = {}
+        for s, k in (("right", 1), ("left", -1)):
+            for end, (leg, shin), foot in (("front", front, front_foot), ("hind", hind, hind_foot)):
+                out[f"{s}_{end}_leg"] = (leg[0], 0, k * leg[1])
+                out[f"{s}_{end}_shin"] = (shin, 0, 0)
+                out[f"{s}_{end}_foot"] = (foot[0], 0, 0)
+        return out
+
+    curl = lambda a, b: {**{f"tentacle_{n}": (a, 0, 0) for n in names}, **{f"tentacle_{n}_b": (b, 0, 0) for n in names}}
+    # Leap (12 + 16 ticks): squashes down and draws its tentacles back, springs with them thrown forward.
+    leap = Clip(rig, 1.45).poses({}, [
+        (0.34, {"body": (8, 0, 0), "body@": (0, -2.6, 2.0), "head": (-16, 0, 0), **curl(-30, -20),
+                **pair(((-30, 14), 56), ((30, 14), -56), (-26, 0, 0), (26, 0, 0))}),
+        (0.53, {"body": (10, 0, 0), "body@": (0, -3.0, 2.6), "head": (-20, 0, 0), **curl(-42, -30),
+                **pair(((-34, 16), 64), ((34, 16), -64), (-30, 0, 0), (30, 0, 0))}),
+        (0.63, {"body": (-22, 0, 0), "body@": (0, 2.0, -2.6), "head": (-4, 0, 0), **curl(16, 34),
+                **pair(((-62, 12), 14), ((48, 8), -14), (20, 0, 0), (20, 0, 0))}),
+        (0.79, {"body": (-8, 0, 0), "body@": (0, 2.2, -2.2), "head": (6, 0, 0), **curl(24, 46),
+                **pair(((-46, 20), 30), ((40, 16), -20), (10, 0, 0), (16, 0, 0))}),
+        (1.07, {"body": (6, 0, 0), "body@": (0, -1.6, 0), "head": (8, 0, 0), **curl(10, 20),
+               **pair(((-16, 14), 30), ((16, 14), -30), (-14, 0, 0), (14, 0, 0))}),
+        (1.25, {"body": (-2, 0, 0), "body@": (0, 0.3, 0), "head": (-2, 0, 0), **curl(-4, -4)}),
+    ], pos=("body",))
+    leap.keys("body", [(0, (1, 1, 1)), (0.52, (1.12, 0.82, 1.08)), (0.64, (0.9, 1.06, 1.18)), (0.92, (1, 1, 1)),
+                       (1.09, (1.1, 0.86, 1.08)), (1.27, (1, 1, 1)), (1.45, (1, 1, 1))], "scl")
+    # Latched: clamped round a head, legs wrapped down it, tentacles digging in and pulsing.
+    latched = Clip(rig, 1.0, True)
+    latched.fn("body", lambda u: (0, 0.5 * wave(u, 1), 0), "pos")
+    latched.fn("body", lambda u: (4 * wave(u, 1, 0.2), 0, 3 * wave(u, 2)))
+    latched.fn("body", lambda u: (1 - 0.04 * wave(u, 1), 1 + 0.08 * wave(u, 1), 1 - 0.04 * wave(u, 1)), "scl")
+    latched.fn("head", lambda u: (26 + 4 * wave(u, 2, 0.1), 0, 0))
+    for s, k in (("right", 1), ("left", -1)):
+        for end, way in (("front", -1), ("hind", 1)):
+            latched.fn(f"{s}_{end}_leg", lambda u, k=k, way=way: (way * (16 + 3 * wave(u, 2)), 0, -k * 4))
+            latched.fn(f"{s}_{end}_shin", lambda u, k=k: (0, 0, -k * (26 + 5 * wave(u, 2, 0.15))))
+            latched.fn(f"{s}_{end}_foot", lambda u, k=k: (0, 0, -k * 14))
+    tentacles(latched, 2, 8, base=46)
+    # Death (24 ticks): rears, then slumps into a flat puddle with its legs splayed.
+    death = Clip(rig, 1.2)
+    death.keys("body", [(0, (0, 0, 0)), (0.2, (-16, 0, 6)), (0.55, (8, 0, -4)), (0.75, (2, 0, 0)), (1.2, (2, 0, 0))])
+    death.keys("body", [(0, (0, 0, 0)), (0.2, (0, 1.4, 1.0)), (0.55, (0, -5.6, 0)), (0.75, (0, -5.0, 0)), (0.95, (0, -5.6, 0)),
+                        (1.2, (0, -5.6, 0))], "pos")
+    death.keys("body", [(0, (1, 1, 1)), (0.2, (0.94, 1.1, 0.96)), (0.55, (1.22, 0.62, 1.16)), (0.75, (1.1, 0.74, 1.08)),
+                        (1.0, (1.26, 0.54, 1.2)), (1.2, (1.28, 0.52, 1.22))], "scl")
+    death.keys("head", [(0, (0, 0, 0)), (0.2, (-22, -8, 0)), (0.55, (20, 6, 14)), (1.2, (18, 8, 16))])
+    for n in names:
+        death.keys(f"tentacle_{n}", [(0, (0, 0, 0)), (0.2, (-40, 0, 0)), (0.55, (30, 0, 0)), (1.2, (24, 0, 0))])
+        death.keys(f"tentacle_{n}_b", [(0, (0, 0, 0)), (0.3, (-30, 0, 0)), (0.7, (26, 0, 0)), (1.2, (16, 0, 0))])
+    for s, k in (("right", 1), ("left", -1)):
+        for end, way in (("front", -1), ("hind", 1)):
+            death.keys(f"{s}_{end}_leg", [(0, (0, 0, 0)), (0.2, (way * 10, 0, k * 6)), (0.55, (way * 24, 0, k * 66)), (1.2, (way * 24, 0, k * 70))])
+            death.keys(f"{s}_{end}_shin", [(0, (0, 0, 0)), (0.55, (0, 0, k * 16)), (1.2, (0, 0, k * 16))])
+    # keep the puddle resting on the floor: lift whatever would sink into it
+    solid = corners(model)
+    for c in (leap, death):
+        c.pos.setdefault("root", np.zeros((c.n + 1, 3)))
+        lift = np.zeros(c.n + 1)
+        for i in range(c.n + 1):
+            w = c.rig.fk({b: v[i] for b, v in c.rot.items()}, {b: v[i] for b, v in c.pos.items()})
+            low = min((v @ w[b][0].T + w[b][1])[:, 1].min() for b, v in solid.items() if not b.startswith("tentacle"))
+            lift[i] = max(0.0, -low)
+        c.pos["root"][:, 1] += np.convolve(np.pad(lift, 2, mode="edge"), (0.1, 0.2, 0.4, 0.2, 0.1), "valid")
+    return {"idle": idle.spec(), "walk": walk.spec(), "leap": leap.spec(0.1), "latched": latched.spec(),
+            "death": death.spec(0.1)}
+
+
+# ------------------------------------------------------------------ Esoterica
+def esoterica():
+    model = creatures.esoterica()
+    rig = Rig.of(model)
+    legs = [Leg(rig, s, 2.6, -2.8) for s in ("right", "left")]
+    lead = 0.1
+    stance = {"right": ((0.5, 0, 1.4), 14.0), "left": ((-0.4, 0, -1.2), -6.0)}
+    # hunched a little, head bowed, dagger held low and forward
+    base = base_of({"pelvis@": (0, -0.5, 0), "pelvis": (1, 6, 0), "body": (6, 2, 0), "head": (7, -8, 0), "dagger": (20, 0, 0)},
+                   {"right_arm": (-10, 0, 7), "left_arm": (-6, 0, -7), "right_forearm": (-30, 0, 0), "left_forearm": (-18, 0, 0)})
+    gone = (0.001, 0.001, 0.001)
+
+    def robes(c, wind=0.0):
+        c.dangle([["robe_front"], ["robe_back"]], [(0, -9, 0)] * 2, gravity=400, stiff=0.0015, drag=0.02, follow=0.4,
+                 wind=(0, 0, wind))
+        thighs = np.stack([c.rot["right_leg"][:, 0], c.rot["left_leg"][:, 0]])
+        c.rot["robe_front"][:, 0] = np.minimum(np.minimum(c.rot["robe_front"][:, 0], 0), thighs.min(0) * 0.9)
+        c.rot["robe_back"][:, 0] = np.maximum(np.maximum(c.rot["robe_back"][:, 0], 0), thighs.max(0) * 0.9)
+        c.rot["robe_front"][:, 1:] *= 0.3
+        c.rot["robe_back"][:, 1:] *= 0.3
+        return c
+
+    def empty(c):
+        c.fn("charge", lambda u: gone, "scl")
+        return c
+
+    L = 4.0
+    idle = Clip(rig, L, True)
+    idle.fn("pelvis", lambda u: (0.4 * wave(u, 1), -0.5 + 0.12 * wave(u, 2), 0), "pos")
+    idle.fn("pelvis", lambda u: (1, 6 + 2 * wave(u, 1), 0.8 * wave(u, 1)))
+    idle.fn("body", lambda u: (6 - 1.4 * wave(u, 2), 2 - 1.5 * wave(u, 1, -0.05), -0.8 * wave(u, 1)))
+    idle.keys("head", [(0, (7, -8, 0)), (1.0, (9, -8, 0)), (1.5, (5, 18, -4)), (2.4, (6, 16, -4)), (3.0, (8, -22, 3)),
+                       (3.5, (7, -8, 0)), (L, (7, -8, 0))])
+    for s, k in (("right", 1), ("left", -1)):
+        idle.fn(f"{s}_arm", lambda u, s=s, k=k: (base[f"{s}_arm"][0] + 2 * wave(u, 1, -0.12), 0, base[f"{s}_arm"][2] + k * 1.2 * wave(u, 2)))
+        idle.fn(f"{s}_forearm", lambda u, s=s: (base[f"{s}_forearm"][0] - 3 * wave(u, 1, -0.2), 0, 0))
+    idle.fn("dagger", lambda u: (20 + 5 * wave(u, 2, -0.25), 0, 0))
+    robes(empty(idle.stand(legs, stance=stance)))
+    # a gliding, deliberate walk at 0.13 blocks per tick
+    walk = gait(rig, legs, 0.68, 0.13, duty=0.6, lift=1.6, strike=12, push=26, width=1.9, bias=0.4, toe_out=6, lean=8,
+                crouch=0.4, bob=0.25, sway=0.5, turn=5, chest=5, tilt=1.5, jolt=0.3, arms=18, elbow=(24, 10), spread=7)
+    walk.fn("dagger", lambda u: (20 + 3 * wave(u, 2), 0, 0))
+    walk.fn("head", lambda u: (10, 0, 0))
+    robes(empty(walk), 0.13 * 640)
+    order = {"pelvis": -0.04, "body": -0.02, "left_forearm": 0.015, "right_forearm": 0.012, "dagger": 0.02}
+    # Bolt (16 + 10 ticks): gathers the energy at the hip while turning away, then thrusts the hand out.
+    bolt = Clip(rig, 1.45).poses(base, [
+        (0.40, {"pelvis@": (-0.6, -1.4, 0.8), "pelvis": (3, -20, 0), "body": (8, -24, -2), "head": (2, 36, 0),
+                "left_arm": (14, 0, -26), "left_forearm": (-70, 0, 0), "right_arm": (-34, 0, 20), "right_forearm": (-46, 0, 0)}),
+        (0.72, {"pelvis@": (-0.9, -1.8, 1.4), "pelvis": (2, -28, 0), "body": (2, -34, -3), "head": (2, 52, 0),
+                "left_arm": (34, 0, -30), "left_forearm": (-92, 0, 0), "right_arm": (-46, 0, 20), "right_forearm": (-52, 0, 0)}),
+        (0.86, {"pelvis@": (0.3, -1.6, -2.2), "pelvis": (5, 16, 0), "body": (13, 20, 2), "head": (-6, -32, 0),
+                "left_arm": (-96, 0, 6), "left_forearm": (-4, 0, 0), "right_arm": (16, 0, 14), "right_forearm": (-34, 0, 0)}),
+        (1.08, {"pelvis@": (0.3, -1.4, -1.8), "pelvis": (4, 13, 0), "body": (11, 16, 2), "head": (-4, -26, 0),
+                "left_arm": (-88, 0, 4), "left_forearm": (-8, 0, 0), "right_arm": (12, 0, 14), "right_forearm": (-34, 0, 0)}),
+    ], order)
+    bolt.keys("charge", [(0, gone), (0.2, (0.3, 0.3, 0.3)), (0.5, (0.9, 0.9, 0.9)), (0.72, (1.15, 1.15, 1.15)),
+                         (0.84, (1.6, 1.6, 1.6)), (0.9, (0.5, 0.5, 0.5)), (0.98, gone), (1.45, gone)], "scl")
+    bolt.stand(legs, stance=stance)
+    # Dagger (10 + 10 ticks): the blade goes up by the hood, then stabs down and forward with a lunge.
+    stab = Clip(rig, 1.08).poses(base, [
+        (0.28, {"pelvis@": (0.6, -1.2, 1.4), "pelvis": (0, 22, 0), "body": (-2, 20, 2), "head": (8, -38, 0),
+                "right_arm": (-126, 0, 22), "right_forearm": (-70, 0, 0), "dagger": (34, 0, 0),
+                "left_arm": (-44, 0, -8), "left_forearm": (-30, 0, 0)}),
+        (0.42, {"pelvis@": (0.8, -1.0, 1.8), "pelvis": (-2, 26, 0), "body": (-8, 24, 3), "head": (12, -46, 0),
+                "right_arm": (-148, 0, 20), "right_forearm": (-62, 0, 0), "dagger": (42, 0, 0),
+                "left_arm": (-52, 0, -8), "left_forearm": (-26, 0, 0)}),
+        (0.57, {"pelvis@": (-0.4, -2.6, -3.0), "pelvis": (8, -14, 0), "body": (24, -18, -3), "head": (-18, 28, 0),
+                "right_arm": (-62, 0, -6), "right_forearm": (-12, 0, 0), "dagger": (26, 0, 0),
+                "left_arm": (20, 0, -22), "left_forearm": (-30, 0, 0)}),
+        (0.74, {"pelvis@": (-0.4, -2.4, -2.6), "pelvis": (7, -10, 0), "body": (20, -14, -2), "head": (-14, 22, 0),
+                "right_arm": (-44, 0, -8), "right_forearm": (-20, 0, 0), "dagger": (30, 0, 0),
+                "left_arm": (10, 0, -18), "left_forearm": (-34, 0, 0)}),
+    ], order)
+    stab.stand(legs, {"left": [(0.32, (-0.4, 0, -1.2), 0, -6), (0.44, (-0.4, 1.6, -3.0), 4, -4), (0.55, (-0.4, 0, -5.0), 0, -3),
+                               (0.78, (-0.4, 0, -5.0), 0, -3), (0.88, (-0.4, 1.0, -2.6), 6, -4), (0.98, (-0.4, 0, -1.2), 0, -6)],
+                      "right": [(0.46, (0.5, 0, 1.4), 0, 14), (0.58, (0.5, 0, 1.4), 28, 10), (0.78, (0.5, 0, 1.4), 22, 12),
+                                (0.98, (0.5, 0, 1.4), 0, 14)]}, stance)
+    death = collapse(model, rig, legs, base, stance, 1.5, 6.0, skip=("dagger", "charge", "robe"),
+                     lying={"dagger": ((0, 0, 0), (86, 0, 0))})
+    empty(stab)
+    robes(bolt)
+    robes(stab)
+    robes(empty(death))
+    for b, keys in (("robe_front", ((0.3, -16), (0.55, -68), (0.66, -76), (0.76, -66), (0.9, -4), (1.05, 6))),
+                    ("robe_back", ((0.3, 14), (0.55, 68), (0.7, 74), (0.9, 40), (1.1, 0)))):
+        # spread on the floor as they kneel, flat against the legs once they are down
+        death.rot[b] = np.zeros((death.n + 1, 3))
+        death.keys(b, [(0, (0, 0, 0)), *((t, (a, 0, 0)) for t, a in keys), (1.5, (keys[-1][1], 0, 0))])
+    return {"idle": idle.spec(), "walk": walk.spec(), "bolt": bolt.spec(lead), "dagger": stab.spec(lead),
+            "death": death.spec(lead)}
+
+
 ANIMATIONS = {"vilgax": vilgax, "vilgax_drone": vilgax_drone, "zs_skayr": zs_skayr, "kraab": kraab_clips,
               "null_void_prisoner": null_void_prisoner, "null_guardian": null_guardian, "lepidopterran": lepidopterran,
               "prison_warden": prison_warden, "omnitrix_cow": omnitrix_cow, "forever_knight": forever_knight,
               "techadon": techadon, "mutant_frog": mutant_frog, "mutant_bat": mutant_bat, "sixsix": sixsix,
               "sixsix_missile": sixsix_missile,
-              "crystal_shard": crystal_shard}
+              "crystal_shard": crystal_shard, "heart_shrine": heart_shrine, "lucubra": lucubra,
+              "esoterica": esoterica}

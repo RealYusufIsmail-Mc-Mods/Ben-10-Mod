@@ -20,6 +20,10 @@ import io.github.realyusufismail.bentenmod.entity.CrabBoltEntity;
 import io.github.realyusufismail.bentenmod.entity.CrabEntity;
 import io.github.realyusufismail.bentenmod.entity.CrystalShardEntity;
 import io.github.realyusufismail.bentenmod.entity.DittoCloneEntity;
+import io.github.realyusufismail.bentenmod.entity.EsotericBoltEntity;
+import io.github.realyusufismail.bentenmod.entity.EsotericaEntity;
+import io.github.realyusufismail.bentenmod.entity.HeartShrineEntity;
+import io.github.realyusufismail.bentenmod.entity.LucubraEntity;
 import io.github.realyusufismail.bentenmod.entity.NullVoidPrisonerEntity;
 import io.github.realyusufismail.bentenmod.entity.NullGuardianEntity;
 import io.github.realyusufismail.bentenmod.entity.ForeverKnightEntity;
@@ -168,6 +172,35 @@ public class EntityTypesInit {
                         .sized(1.0F, 0.9F)
                         .clientTrackingRange(8)
                         .build(BenTenMod.MOD_ID + ":mutant_bat"));
+    public static final RegistryObject<EntityType<HeartShrineEntity>> HEART_SHRINE =
+            ENTITY_TYPES.register("heart_shrine",
+                    () -> EntityType.Builder.of(HeartShrineEntity::new, MobCategory.MISC)
+                        .sized(2.0F, 3.0F)
+                        .fireImmune()
+                        .clientTrackingRange(10)
+                        .build(BenTenMod.MOD_ID + ":heart_shrine"));
+    public static final RegistryObject<EntityType<LucubraEntity>> LUCUBRA =
+            ENTITY_TYPES.register("lucubra",
+                    () -> EntityType.Builder.of(LucubraEntity::new, MobCategory.MONSTER)
+                        .sized(1.2F, 1.1F)
+                        .clientTrackingRange(8)
+                        .updateInterval(2)
+                        .build(BenTenMod.MOD_ID + ":lucubra"));
+    public static final RegistryObject<EntityType<EsotericaEntity>> ESOTERICA =
+            ENTITY_TYPES.register("esoterica",
+                    () -> EntityType.Builder.of(EsotericaEntity::new, MobCategory.MONSTER)
+                        .sized(0.6F, 1.95F)
+                        .clientTrackingRange(8)
+                        .build(BenTenMod.MOD_ID + ":esoterica"));
+    public static final RegistryObject<EntityType<EsotericBoltEntity>> ESOTERIC_BOLT =
+            ENTITY_TYPES.register("esoteric_bolt",
+                    () -> EntityType.Builder
+                        .<EsotericBoltEntity>of(EsotericBoltEntity::new, MobCategory.MISC)
+                        .sized(0.25F, 0.25F)
+                        .noSave()
+                        .clientTrackingRange(6)
+                        .updateInterval(2)
+                        .build(BenTenMod.MOD_ID + ":esoteric_bolt"));
     private static final Item.Properties spawn_egg_props = new Item.Properties();
 
     // register spawn eggs
@@ -203,6 +236,14 @@ public class EntityTypesInit {
     public static final RegistryObject<Item> MUTANT_BAT_SPAWN_EGG =
             ItemInit.ITEMS.register("mutant_bat_spawn_egg",
                     () -> new ModSpawnEggItem(MUTANT_BAT, 0x3A2A4A, 0xFF4FD8, spawn_egg_props));
+
+    public static final RegistryObject<Item> LUCUBRA_SPAWN_EGG =
+            ItemInit.ITEMS.register("lucubra_spawn_egg",
+                    () -> new ModSpawnEggItem(LUCUBRA, 0x4F8A8B, 0xD8262C, spawn_egg_props));
+
+    public static final RegistryObject<Item> ESOTERICA_SPAWN_EGG =
+            ItemInit.ITEMS.register("esoterica_spawn_egg",
+                    () -> new ModSpawnEggItem(ESOTERICA, 0x141116, 0xC9A227, spawn_egg_props));
 
     private EntityTypesInit() {
         throw new IllegalStateException("Entity gen class");

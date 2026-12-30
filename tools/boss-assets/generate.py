@@ -453,6 +453,17 @@ def plumber_bolt_texture():
     return Image.fromarray(rgba, "RGBA")
 
 
+def esoteric_bolt_texture():
+    """The Plumber bolt's shape in the dark red of Diagon's cultists."""
+    r, g, b, a = plumber_bolt_texture().split()
+    core = np.asarray(r, np.float32)
+    red = np.clip(105.0 + core * 0.75, 0, 255)
+    green = np.clip(core * 0.32 - 20.0, 0, 255)
+    blue = np.clip(core * 0.3 - 8.0, 0, 255)
+    alpha = np.clip(np.asarray(a, np.float32) * 1.15, 0, 255)
+    return Image.fromarray(np.stack((red, green, blue, alpha), axis=-1).astype(np.uint8), "RGBA")
+
+
 def null_void_portal_swirl():
     size = 128
     axis = np.linspace(-1.0, 1.0, size, dtype=np.float32)
@@ -875,6 +886,7 @@ BLOCKS = {"null_void_stone": null_void_stone, "null_void_stone_bricks": null_voi
           "prison_vault_side": prison_vault_side, "prison_vault_top": prison_vault_top,
           "plumber_hull": plumber_hull}
 ENTITY_TEXTURES = {"plumber_bolt": plumber_bolt_texture,
+                   "esoteric_bolt": esoteric_bolt_texture,
                    "null_void_portal_swirl": null_void_portal_swirl,
                    "null_void_portal_rim": null_void_portal_rim}
 

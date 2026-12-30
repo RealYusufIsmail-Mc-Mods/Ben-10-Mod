@@ -23,24 +23,29 @@ from motion import Rig
 # clip speeds in blocks per tick; they must match the constants in the entity classes
 GAIT = {("vilgax", "walk"): 0.17, ("vilgax", "run"): 0.24, ("null_void_prisoner", "walk"): 0.138,
         ("prison_warden", "walk"): 0.127, ("forever_knight", "walk"): 0.117, ("forever_knight", "run"): 0.154,
-        ("techadon", "walk"): 0.088, ("omnitrix_cow", "walk"): 0.088, ("omnitrix_cow", "gallop"): 0.345, ("kraab", "walk"): 0.16}
+        ("techadon", "walk"): 0.088, ("omnitrix_cow", "walk"): 0.088, ("omnitrix_cow", "gallop"): 0.345, ("kraab", "walk"): 0.16,
+        ("lucubra", "walk"): 0.19, ("esoterica", "walk"): 0.13}
 FEET = {"omnitrix_cow": [f"{s}_{e}_hoof" for s in ("right", "left") for e in ("front", "hind")],
-        "kraab": [f"lowerLeg{i}" for i in range(1, 5)]}
+        "kraab": [f"lowerLeg{i}" for i in range(1, 5)],
+        "lucubra": [f"{s}_{e}_foot" for s in ("right", "left") for e in ("front", "hind")]}
 # (creature, clip): (wind-up ticks before the damage, transition ticks, bone whose tip strikes)
 STRIKES = {("vilgax", "melee"): (10, 3, "right_forearm"), ("vilgax", "slam"): (16, 3, "right_forearm"),
            ("null_void_prisoner", "attack"): (8, 2, "right_forearm"), ("prison_warden", "attack"): (12, 3, "baton"),
            ("forever_knight", "slash"): (10, 2, "sword"), ("techadon", "stomp"): (14, 2, "right_foot"),
            ("kraab", "claw"): (8, 3, "leftArm2"), ("vilgax_drone", "strike"): (8, 2, "body"),
            ("lepidopterran", "bite"): (6, 2, "head"), ("null_guardian", "bump"): (8, 3, "body"),
-           ("mutant_bat", "swoop"): (10, 2, "head"), ("sixsix", "blades"): (12, 2, "right_blade")}
-GROUNDED = {"vilgax", "null_void_prisoner", "prison_warden", "forever_knight", "techadon", "omnitrix_cow"}
+           ("mutant_bat", "swoop"): (10, 2, "head"), ("sixsix", "blades"): (12, 2, "right_blade"),
+           ("lucubra", "leap"): (12, 2, "head"), ("esoterica", "bolt"): (16, 2, "left_forearm"),
+           ("esoterica", "dagger"): (10, 2, "dagger")}
+GROUNDED = {"vilgax", "null_void_prisoner", "prison_warden", "forever_knight", "techadon", "omnitrix_cow",
+            "lucubra", "esoterica"}
 for _n in alien_clips.STYLE:
     GAIT[_n, "walk"], GAIT[_n, "run"] = alien_clips.WALK, alien_clips.SPRINTERS.get(_n, alien_clips.RUN)
     GROUNDED.add(_n)
 GAIT["wildmutt", "walk"] = GAIT["stinkfly", "walk"] = alien_clips.WALK
 GAIT["wildmutt", "run"] = alien_clips.RUN + 0.05
 FEET["wildmutt"] = FEET["stinkfly"] = [f"{s}_{e}" for s in ("right", "left") for e in ("hand", "foot")]
-AIRBORNE = {"jump", "fly", "roll", "pounce"}
+AIRBORNE = {"jump", "fly", "roll", "pounce", "latched"}  # latched clings to a head
 FPS = 60
 
 

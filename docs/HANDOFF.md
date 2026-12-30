@@ -14,6 +14,11 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 ## Done (newest first)
 
+### 2026-12-30: Diagon fight mobs (#122), branch `t3/122-minions`, uncommitted
+
+- Heart Shrine, Lucubra and Esoterica (entities, models, clips, renderers, loot, eggs, GameTests); shared `rift/RiftMob` for fight ids. The boss is next; he reads `HeartShrineEntity.isBeating()`.
+- Build passes; GameTests: Forge 198/198, Fabric 189/189. `sixSixCirclesThenAttacks` failed once in three Forge runs after the last test fix. No `runClient` pass yet.
+
 ### 2026-12-30: Ben 10 research (#177), branch `t3/177-ben10-research`
 
 - `docs/research/` covers every series: aliens, watches, villains, world, and `mod-notes.md` with suggestions for 2.3.0 to 5.1.0. Facts come from the Ben 10 Wiki through its API, not from rewatching episodes.
