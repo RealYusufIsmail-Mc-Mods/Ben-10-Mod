@@ -30,6 +30,6 @@ side = "BOTH"
 [[dependencies.${mod_id}]]
 modId = "geckolib"
 mandatory = true
-versionRange = "[${geckolib_version},)"
+versionRange = "[${geckolib_min_version},)"
 ordering = "NONE"
 side = "BOTH"

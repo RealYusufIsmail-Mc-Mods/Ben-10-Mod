@@ -2,7 +2,7 @@ import net.darkhax.curseforgegradle.TaskPublishCurseForge
 
 plugins {
     id 'multiloader-loader'
-    id 'fabric-loom'
+    id 'net.fabricmc.fabric-loom-remap'
     id 'net.darkhax.curseforgegradle'
 }
 
@@ -15,7 +15,7 @@ dependencies {
     modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
     modImplementation "software.bernie.geckolib:geckolib-fabric-${minecraft_version}:${geckolib_version}"
-    compileOnly 'com.google.code.findbugs:jsr305:3.0.1'
+    compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
     implementation project(':common')
 }
 
@@ -46,6 +46,8 @@ loom {
 
 tasks.register('publishCurseForge', TaskPublishCurseForge) {
     group = 'publishing'
+    // The upload token must not be written to the configuration cache.
+    notCompatibleWithConfigurationCache('holds the CurseForge token')
     dependsOn('remapJar')
     disableVersionDetection()
     apiToken = project.findProperty('curseforge.token') ?: System.getenv('CURSEFORGE_TOKEN') ?: ''
@@ -59,11 +61,4 @@ tasks.register('publishCurseForge', TaskPublishCurseForge) {
     mainFile.addGameVersion(minecraft_version)
     mainFile.addGameVersion('Client', 'Server')
     mainFile.addRequirement('fabric-api', 'geckolib')
-}
-
-// A failed test leaves its mobs and blocks in the saved world, which then fails the next run too.
-tasks.named('runGameTestServer') {
-    doFirst {
-        project.delete(project.layout.buildDirectory.dir('gametest/world'))
-    }
 }

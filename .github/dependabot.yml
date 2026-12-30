@@ -9,3 +9,12 @@ updates:
       - dependency-name: "*"
         update-types: ["version-update:semver-patch", "version-update:semver-minor"]
     open-pull-requests-limit: 3
+  # Keeps the pinned action commits current, in one PR a week.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    target-branch: "1.20.1"
+    schedule:
+      interval: "weekly"
+    groups:
+      actions:
+        patterns: ["*"]
