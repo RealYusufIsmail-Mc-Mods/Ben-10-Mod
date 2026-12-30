@@ -196,6 +196,12 @@ final class SenseMoves {
 
         private void flee(ServerPlayer player, PathfinderMob mob, int age) {
             Flight flight = fleeing.get(mob);
+            // a block changing nearby makes it work out the same path again. Only the new copy
+            // counts its steps, and the old one would send it back to the start
+            Path walking = mob.getNavigation().getPath();
+            if (walking != null && walking.sameAs(flight.path)) {
+                flight.path = walking;
+            }
             boolean arrived = flight.path == null || flight.path.isDone();
             // searches are at least SEARCH_GAP apart, for a penned mob that never finds a way too
             boolean search = arrived && age - flight.searched >= SEARCH_GAP;
