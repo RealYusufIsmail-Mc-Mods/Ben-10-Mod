@@ -1497,6 +1497,33 @@ public class FabricGameTests implements FabricGameTest {
         SecondPowerTestChecks.everySecondPowerIsWired(helper, player(helper, "everySecondPower"));
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, batch = "second_scan")
+    public void scanningDoesNotAgeAPower(GameTestHelper helper) {
+        SecondPowerTestChecks.scanningDoesNotAgeAPower(helper, player(helper, "scanningDoesNotA"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "second_heavy")
+    public void heavyMobsKeepTheirOwnMotion(GameTestHelper helper) {
+        SecondPowerTestChecks.heavyMobsKeepTheirOwnMotion(helper,
+                player(helper, "heavyMobsKeepThe"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "second_ends_itself")
+    public void aHitThatEndsAPowerStopsIt(GameTestHelper helper) {
+        SecondPowerTestChecks.aHitThatEndsAPowerStopsIt(helper, player(helper, "aHitThatEndsAPow"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "second_wide")
+    public void wideMobsAreReachedByTheirEdge(GameTestHelper helper) {
+        SecondPowerTestChecks.wideMobsAreReachedByTheirEdge(helper,
+                player(helper, "wideMobsAreReach"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "second_fail_safe")
+    public void failSafeEndsARunningPower(GameTestHelper helper) {
+        SecondPowerTestChecks.failSafeEndsARunningPower(helper, player(helper, "failSafeEndsARun"));
+    }
+
     private static ServerPlayer player(GameTestHelper helper, String name) {
         return FakePlayer.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), name));
     }

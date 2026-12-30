@@ -80,6 +80,21 @@ final class LastingPowers {
         });
     }
 
+    /**
+     * Goes through what a power's step reaches, for as long as that power is still the running one:
+     * a hit can hurt back at once and end it. Every loop over several targets in a step uses this.
+     */
+    static <T> void whileRunning(ServerPlayer player, Iterable<T> targets,
+            Consumer<? super T> act) {
+        Running running = RUNNING.get(player.getUUID());
+        for (T target : targets) {
+            if (running == null || RUNNING.get(player.getUUID()) != running || !player.isAlive()) {
+                return;
+            }
+            act.accept(target);
+        }
+    }
+
     static void tick(ServerPlayer player) {
         Running running = RUNNING.get(player.getUUID());
         if (running == null) {

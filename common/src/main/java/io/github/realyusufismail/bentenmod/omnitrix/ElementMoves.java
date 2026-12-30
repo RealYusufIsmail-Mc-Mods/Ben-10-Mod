@@ -94,7 +94,7 @@ final class ElementMoves {
         Vec3 look = player.getLookAngle();
         if (tick % 10 == 0) {
             AABB area = player.getBoundingBox().inflate(JET_RANGE);
-            for (var reached : PartSearch.living(level, area,
+            var cone = PartSearch.living(level, area,
                     entity -> entity.isAlive() && !OmnitrixPowerService.protects(player, entity),
                     found -> {
                         double along =
@@ -104,12 +104,13 @@ final class ElementMoves {
                         return toward.length() <= JET_RANGE
                                 && toward.normalize().dot(look) >= JET_SPREAD
                                 && OmnitrixPowerService.sees(player, eye, point);
-                    })) {
+                    });
+            LastingPowers.whileRunning(player, cone, reached -> {
                 LivingEntity target = reached.target();
                 if (PowerTargets.hit(player, target, 4.0F) && !target.fireImmune()) {
                     target.setSecondsOnFire(4);
                 }
-            }
+            });
         }
         BlockHitResult wall = level.clip(new ClipContext(eye, eye.add(look.scale(JET_RANGE)),
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));

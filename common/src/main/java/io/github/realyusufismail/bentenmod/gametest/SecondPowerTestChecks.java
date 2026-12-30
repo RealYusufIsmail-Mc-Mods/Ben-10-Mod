@@ -31,6 +31,7 @@ import io.github.realyusufismail.bentenmod.alien.power.AlienPower;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
 import io.github.realyusufismail.bentenmod.core.init.TagsInit;
 import io.github.realyusufismail.bentenmod.entity.CrabEntity;
+import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixInteractions;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixPowerService;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixService;
 import io.github.realyusufismail.bentenmod.omnitrix.PowerTargets;
@@ -40,12 +41,19 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.entity.projectile.Snowball;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.Blocks;
@@ -73,11 +81,7 @@ public final class SecondPowerTestChecks {
     private static BlockPos arena(GameTestHelper helper, int side, int back, int front,
             int height) {
         BlockPos feet = new BlockPos(1, ARENA_Y + 1, 1);
-        BlockPos centre = helper.absolutePos(feet);
-        // mobs away from the structure's own chunk must still tick, or a second hit is refused
-        helper.getLevel()
-            .getChunkSource()
-            .addRegionTicket(TicketType.PORTAL, new ChunkPos(centre), 3, centre);
+        tickArena(helper, feet, side, back, front);
         for (int x = -side; x <= side; x++) {
             for (int z = -back; z <= front; z++) {
                 helper.setBlock(feet.offset(x, -1, z), Blocks.STONE);
@@ -86,6 +90,31 @@ public final class SecondPowerTestChecks {
         GameTestChecks.clearSpace(helper, feet.offset(-side, 0, -back),
                 feet.offset(side, height - 1, front));
         return feet;
+    }
+
+    /**
+     * Mobs away from the structure's own chunk must tick, or a second hit is refused. This waits
+     * for the whole arena to, the way {@code spawn} waits for a mob to be added.
+     */
+    private static void tickArena(GameTestHelper helper, BlockPos feet, int side, int back,
+            int front) {
+        ServerLevel level = helper.getLevel();
+        BlockPos centre = helper.absolutePos(feet);
+        level.getChunkSource().addRegionTicket(TicketType.PORTAL, new ChunkPos(centre), 4, centre);
+        ChunkPos from = new ChunkPos(helper.absolutePos(feet.offset(-side, 0, -back)));
+        ChunkPos to = new ChunkPos(helper.absolutePos(feet.offset(side, 0, front)));
+        List<BlockPos> chunks = ChunkPos.rangeClosed(from, to)
+            .map(chunk -> chunk.getMiddleBlockPosition(centre.getY()))
+            .toList();
+        long giveUp = System.nanoTime() + 5_000_000_000L;
+        while (!chunks.stream().allMatch(level::isPositionEntityTicking)
+                && System.nanoTime() < giveUp) {
+            if (!level.getChunkSource().pollTask()) {
+                Thread.onSpinWait();
+            }
+        }
+        helper.assertTrue(chunks.stream().allMatch(level::isPositionEntityTicking),
+                "the arena never started to tick");
     }
 
     private static void become(GameTestHelper helper, ServerPlayer player, BlockPos feet,
@@ -516,6 +545,132 @@ public final class SecondPowerTestChecks {
         become(helper, player, feet, "wildvine");
         lookAtCentreOf(player, crab);
         helper.assertFalse(OmnitrixService.usePower(player), "Vine Grab pulled the Kraab");
+        finish(helper);
+    }
+
+    public static void scanningDoesNotAgeAPower(GameTestHelper helper, ServerPlayer player) {
+        BlockPos feet = arena(helper, 3, 3, 8, 4);
+        become(helper, player, feet, "ripjaws");
+        Husk front = husk(helper, feet.offset(0, 0, 2));
+        Wolf wolf = pet(helper, player, feet.offset(2, 0, 6));
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        useSecond(helper, player, "Tail Sweep");
+        player.setShiftKeyDown(true);
+        for (int i = 0; i < 10; i++) {
+            helper.assertTrue(
+                    OmnitrixInteractions.scanEntity(player, wolf) == InteractionResult.PASS,
+                    "a transformed player's scan did something");
+        }
+        player.setShiftKeyDown(false);
+        ticks(player, 4);
+        helper.assertTrue(unharmed(front), "scanning aged the running power");
+        ticks(player, 1);
+        helper.assertFalse(unharmed(front), "the tail never came round");
+        finish(helper);
+    }
+
+    public static void heavyMobsKeepTheirOwnMotion(GameTestHelper helper, ServerPlayer player) {
+        BlockPos feet = arena(helper, 3, 3, 8, 4);
+        become(helper, player, feet, "ripjaws");
+        Husk heavy = husk(helper, feet.offset(0, 0, 2));
+        heavy.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(0.9);
+        useSecond(helper, player, "Tail Sweep");
+        heavy.setDeltaMovement(0, 0, 2);
+        ticks(player, 5);
+        helper.assertTrue(!unharmed(heavy) && heavy.getDeltaMovement().z > 0.8,
+                "a heavy mob was stopped in its tracks: " + heavy.getDeltaMovement());
+        finish(helper);
+    }
+
+    /** A husk whose hurting back ends the attacker's power within the hit, as a fail-safe does. */
+    private static Husk endsThePower(GameTestHelper helper, ServerPlayer player, BlockPos pos) {
+        Husk husk = new Husk(EntityType.HUSK, helper.getLevel()) {
+            @Override
+            public boolean hurt(DamageSource source, float amount) {
+                boolean hurt = super.hurt(source, amount);
+                OmnitrixPowerService.cancelOngoing(player);
+                return hurt;
+            }
+        };
+        husk.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(pos)));
+        husk.setNoAi(true);
+        helper.assertTrue(helper.getLevel().addFreshEntity(husk), "could not add a husk");
+        return husk;
+    }
+
+    public static void aHitThatEndsAPowerStopsIt(GameTestHelper helper, ServerPlayer player) {
+        BlockPos feet = arena(helper, 5, 5, 8, 12);
+        become(helper, player, feet, "heatblast");
+        List<Husk> mobs = Stream.of(-1, 0, 1)
+            .map(x -> endsThePower(helper, player, feet.offset(x, 0, 2)))
+            .toList();
+        var powers = List.of(new String[] {"heatblast", "4"}, new String[] {"ripjaws", "5"},
+                new String[] {"xlr8", "0"}, new String[] {"waybig", "12"});
+        for (String[] power : powers) {
+            OmnitrixPowerService.forget(player);
+            become(helper, player, feet, power[0]);
+            mobs.forEach(mob -> {
+                mob.invulnerableTime = 0;
+                mob.setHealth(mob.getMaxHealth());
+                mob.clearFire();
+                mob.setDeltaMovement(Vec3.ZERO);
+            });
+            useSecond(helper, player, power[0]);
+            ticks(player, Integer.parseInt(power[1]));
+            long hit = mobs.stream().filter(mob -> !unharmed(mob)).count();
+            helper.assertTrue(hit == 1,
+                    power[0] + ": the power went on after it had ended, hitting " + hit);
+            helper.assertFalse(OmnitrixPowerService.isSecondPowerRunning(player),
+                    power[0] + " is still running");
+        }
+        mobs.forEach(Husk::discard);
+        finish(helper);
+    }
+
+    public static void wideMobsAreReachedByTheirEdge(GameTestHelper helper, ServerPlayer player) {
+        BlockPos feet = arena(helper, 6, 4, 17, 14);
+        become(helper, player, feet, "ripjaws");
+        Slime slime = still(helper, EntityType.SLIME, feet.offset(0, 0, 6));
+        // a little over six blocks across, so its side is three blocks nearer than its middle
+        slime.setSize(12, true);
+        var powers = List.of(new int[] {6, 5}, new int[] {12, 12}, new int[] {7, 0});
+        var forms = List.of("ripjaws", "waybig", "xlr8");
+        for (int i = 0; i < forms.size(); i++) {
+            OmnitrixPowerService.forget(player);
+            become(helper, player, feet, forms.get(i));
+            slime.moveTo(
+                    Vec3.atBottomCenterOf(helper.absolutePos(feet.offset(0, 0, powers.get(i)[0]))));
+            slime.invulnerableTime = 0;
+            slime.setHealth(slime.getMaxHealth());
+            useSecond(helper, player, forms.get(i));
+            ticks(player, powers.get(i)[1]);
+            helper.assertFalse(unharmed(slime), forms.get(i) + " missed the side of a wide mob");
+        }
+        OmnitrixPowerService.cancelOngoing(player);
+        finish(helper);
+    }
+
+    public static void failSafeEndsARunningPower(GameTestHelper helper, ServerPlayer player) {
+        BlockPos feet = arena(helper, 5, 5, 8, 5);
+        become(helper, player, feet, "xlr8");
+        Husk mob = husk(helper, feet.offset(0, 0, 3));
+        startSpin(helper, player, mob);
+
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.TOTEM_OF_UNDYING));
+        helper.assertFalse(OmnitrixService.tryFailSafe(player, player.damageSources().generic()),
+                "the fail-safe ran over a held totem");
+        helper.assertTrue(OmnitrixPowerService.isSecondPowerRunning(player),
+                "the totem ended the power");
+        player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+
+        mob.setDeltaMovement(Vec3.ZERO);
+        helper.assertTrue(OmnitrixService.tryFailSafe(player, player.damageSources().generic()),
+                "the fail-safe did not run");
+        helper.assertTrue(OmnitrixService.snapshot(player).currentAlien() == null,
+                "the player is still an alien");
+        helper.assertTrue(player.getHealth() == OmnitrixService.FAIL_SAFE_HEALTH,
+                "wrong fail-safe health: " + player.getHealth());
+        assertEnded(helper, player, mob, true, "the fail-safe");
         finish(helper);
     }
 

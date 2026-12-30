@@ -47,13 +47,14 @@ public final class PowerTargets {
         return hurt;
     }
 
-    /** Sets a target moving, less so the more it resists knockback. */
+    /** Sets a target moving. The more it resists knockback, the more it keeps its own motion. */
     static void shove(LivingEntity target, Vec3 velocity) {
         if (unshakable(target)) {
             return;
         }
+        double resistance = target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
         target.setDeltaMovement(
-                velocity.scale(1.0 - target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE)));
+                target.getDeltaMovement().scale(resistance).add(velocity.scale(1.0 - resistance)));
         target.hurtMarked = true;
     }
 

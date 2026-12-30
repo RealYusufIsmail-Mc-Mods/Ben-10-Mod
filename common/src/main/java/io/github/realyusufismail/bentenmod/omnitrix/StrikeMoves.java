@@ -61,11 +61,14 @@ final class StrikeMoves {
         double range = water ? SWEEP_RANGE_IN_WATER : SWEEP_RANGE;
         Vec3 centre = player.getBoundingBox().getCenter();
         AABB area = player.getBoundingBox().inflate(range, water ? range : 0.5, range);
-        for (var reached : PartSearch.living(level, area,
+        var swept = PartSearch.living(level, area,
                 entity -> entity.isAlive() && !OmnitrixPowerService.protects(player, entity),
-                found -> (water ? found.centre().distanceTo(centre)
-                        : flatDistance(found.position(), player.position())) <= range
-                        && OmnitrixPowerService.sees(player, centre, found.centre()))) {
+                found -> {
+                    Vec3 point = PowerTargets.nearest(found.box(), centre);
+                    double away = water ? point.distanceTo(centre) : flatDistance(point, centre);
+                    return away <= range && OmnitrixPowerService.sees(player, centre, point);
+                });
+        LastingPowers.whileRunning(player, swept, reached -> {
             LivingEntity target = reached.target();
             if (PowerTargets.hit(player, target, 10.0F)) {
                 Vec3 away = reached.centre().subtract(centre);
@@ -77,7 +80,7 @@ final class StrikeMoves {
                 }
                 PowerTargets.shove(target, away.normalize().scale(1.2).add(0, water ? 0 : 0.35, 0));
             }
-        }
+        });
         for (int i = 0; i < 12; i++) {
             double angle = i * Math.PI / 6;
             double x = player.getX() + Math.cos(angle) * 2.2;
@@ -123,17 +126,19 @@ final class StrikeMoves {
             .inflate(STOMP_RANGE, 0, STOMP_RANGE)
             .setMinY(player.getY() - STOMP_REACH_UP_DOWN)
             .setMaxY(player.getY() + STOMP_REACH_UP_DOWN);
-        for (var reached : PartSearch.living(level, area,
+        var shaken = PartSearch.living(level, area,
                 entity -> entity.isAlive() && !OmnitrixPowerService.protects(player, entity),
-                found -> flatDistance(found.position(), player.position()) <= STOMP_RANGE
+                found -> flatDistance(PowerTargets.nearest(found.box(), player.position()),
+                        player.position()) <= STOMP_RANGE
                         && Math.abs(found.position().y - player.getY()) <= STOMP_REACH_UP_DOWN
-                        && standing(found.target(), found.box()))) {
+                        && standing(found.target(), found.box()));
+        LastingPowers.whileRunning(player, shaken, reached -> {
             LivingEntity target = reached.target();
             if (PowerTargets.hit(player, target, 14.0F)) {
                 Vec3 moving = target.getDeltaMovement();
                 PowerTargets.shove(target, new Vec3(moving.x, 0.4, moving.z));
             }
-        }
+        });
         level.sendParticles(ParticleTypes.EXPLOSION, player.getX(), player.getY() + 0.4,
                 player.getZ(), 6, 1.6, 0.2, 1.6, 0);
         sound(player, SoundEvents.GENERIC_EXPLODE, 2.0F, 0.55F);
@@ -177,21 +182,22 @@ final class StrikeMoves {
             ServerLevel level = player.serverLevel();
             if (age % TORNADO_HIT_EVERY == 0) {
                 AABB area = player.getBoundingBox().inflate(TORNADO_RANGE);
-                for (var reached : PartSearch.living(level, area,
+                var near = PartSearch.living(level, area,
                         entity -> entity.isAlive()
                                 && !OmnitrixPowerService.protects(player, entity),
-                        found -> inReach(player, found.position(), found.centre()))) {
+                        found -> inReach(player, found.box()));
+                LastingPowers.whileRunning(player, near, reached -> {
                     if (PowerTargets.hit(player, reached.target(), 3.0F)) {
                         caught.add(reached.target());
                     }
-                }
+                });
                 sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.6F);
             }
-            for (LivingEntity target : caught) {
+            LastingPowers.whileRunning(player, caught, target -> {
                 if (holds(player, target)) {
                     swirl(player, target);
                 }
-            }
+            });
             for (int i = 0; i < 6; i++) {
                 double angle = age * 0.9 + i * Math.PI / 3;
                 double radius = 0.8 + i * 0.4;
@@ -216,15 +222,19 @@ final class StrikeMoves {
             sound(player, SoundEvents.PHANTOM_FLAP, 2.0F, 0.7F);
         }
 
-        private static boolean inReach(ServerPlayer player, Vec3 position, Vec3 centre) {
-            return position.distanceTo(player.position()) <= TORNADO_RANGE && OmnitrixPowerService
-                .sees(player, player.getBoundingBox().getCenter(), centre);
+        private static boolean inReach(ServerPlayer player, AABB box) {
+            Vec3 centre = player.getBoundingBox().getCenter();
+            Vec3 point = PowerTargets.nearest(box, centre);
+            return point.distanceTo(centre) <= TORNADO_RANGE
+                    && OmnitrixPowerService.sees(player, centre, point);
         }
 
         private static boolean holds(ServerPlayer player, LivingEntity target) {
             // a block further than the catch, so the swirl doesn't drop what it carries
+            Vec3 centre = player.getBoundingBox().getCenter();
             return target.isAlive() && target.level() == player.level()
-                    && target.distanceTo(player) <= TORNADO_RANGE + 1
+                    && PowerTargets.nearest(target.getBoundingBox(), centre)
+                        .distanceTo(centre) <= TORNADO_RANGE + 1
                     && !OmnitrixPowerService.protects(player, target);
         }
 

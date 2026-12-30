@@ -78,8 +78,7 @@ public final class OmnitrixInteractions {
             return InteractionResult.CONSUME;
         }
 
-        long worldTime = serverPlayer.serverLevel().getServer().overworld().getGameTime();
-        OmnitrixService.tick(serverPlayer, worldTime);
+        // the player's own tick ends a form; ticking here would age what it has running
         if (OmnitrixService.snapshot(serverPlayer).currentAlien() != null) {
             return InteractionResult.PASS;
         }
