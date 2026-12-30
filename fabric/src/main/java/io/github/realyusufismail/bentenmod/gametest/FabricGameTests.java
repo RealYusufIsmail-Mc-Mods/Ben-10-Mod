@@ -1090,6 +1090,27 @@ public class FabricGameTests implements FabricGameTest {
         GameTestChecks.loneTentaclePicksAPlayer(helper);
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, batch = "tentacle_beam", timeoutTicks = 200)
+    public void beamHitsATentaclePart(GameTestHelper helper) {
+        GameTestChecks.beamHitsATentaclePart(helper, player(helper, "beamHitsATentaclePart"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "tentacle_area", timeoutTicks = 200)
+    public void areaPowersReachTheTipOfAStuckTentacle(GameTestHelper helper) {
+        GameTestChecks.areaPowersReachTheTipOfAStuckTentacle(helper,
+                player(helper, "areaPowersReachTheTipOfAStuckTentacle"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "tentacle_shield", timeoutTicks = 200)
+    public void raisedShieldStopsATentacleSlam(GameTestHelper helper) {
+        GameTestChecks.raisedShieldStopsATentacleSlam(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "tentacle_portal", timeoutTicks = 200)
+    public void nullVoidPortalLeavesATentacleAlone(GameTestHelper helper) {
+        GameTestChecks.nullVoidPortalLeavesATentacleAlone(helper);
+    }
+
     @GameTest(template = EMPTY_STRUCTURE)
     public void heartShrineStaysPutAndDies(GameTestHelper helper) {
         GameTestChecks.heartShrineStaysPutAndDies(helper);

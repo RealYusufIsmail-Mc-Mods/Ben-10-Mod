@@ -1304,6 +1304,7 @@ def octo_hide(girth_at, seed=1201):
 
 def diagon_tentacle():
     m = Model("diagon_tentacle", 256, 256)
+    m.palette = True
     seg, base = TENTACLE_SEGMENT, TENTACLE_BASE
     joints = [base + i * seg for i in range(9)]
     top = joints[-1]

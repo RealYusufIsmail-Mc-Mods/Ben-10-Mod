@@ -1152,6 +1152,27 @@ public class ForgeGameTests {
         GameTestChecks.loneTentaclePicksAPlayer(helper);
     }
 
+    @GameTest(template = "empty", batch = "tentacle_beam", timeoutTicks = 200)
+    public static void beamHitsATentaclePart(GameTestHelper helper) {
+        GameTestChecks.beamHitsATentaclePart(helper, player(helper, "beamHitsATentaclePart"));
+    }
+
+    @GameTest(template = "empty", batch = "tentacle_area", timeoutTicks = 200)
+    public static void areaPowersReachTheTipOfAStuckTentacle(GameTestHelper helper) {
+        GameTestChecks.areaPowersReachTheTipOfAStuckTentacle(helper,
+                player(helper, "areaPowersReachTheTipOfAStuckTentacle"));
+    }
+
+    @GameTest(template = "empty", batch = "tentacle_shield", timeoutTicks = 200)
+    public static void raisedShieldStopsATentacleSlam(GameTestHelper helper) {
+        GameTestChecks.raisedShieldStopsATentacleSlam(helper);
+    }
+
+    @GameTest(template = "empty", batch = "tentacle_portal", timeoutTicks = 200)
+    public static void nullVoidPortalLeavesATentacleAlone(GameTestHelper helper) {
+        GameTestChecks.nullVoidPortalLeavesATentacleAlone(helper);
+    }
+
     @GameTest(template = "empty")
     public static void heartShrineStaysPutAndDies(GameTestHelper helper) {
         GameTestChecks.heartShrineStaysPutAndDies(helper);

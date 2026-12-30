@@ -427,18 +427,15 @@ public class DiagonTentacleEntity extends Mob implements GeoEntity, RiftMob, Par
     }
 
     @Override
-    public boolean hurtPart(int index, DamageSource source, float amount) {
-        return hurt(source, getState() == State.STUCK ? amount * STUCK_DAMAGE_MULTIPLIER : amount);
-    }
-
-    @Override
     public boolean hurt(DamageSource source, float amount) {
         boolean breakingOut = getState() == State.EMERGE && this.stateTicks < EMERGE_SAFE_TICKS
                 && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
         if (breakingOut || source.getEntity() instanceof RiftMob) {
             return false;
         }
-        return this.parts.hurt(source, amount, super::hurt);
+        // applied after the parts have sorted out the hit, so no route counts it twice
+        return this.parts.hurt(source, amount, (from, dealt) -> super.hurt(from,
+                getState() == State.STUCK ? dealt * STUCK_DAMAGE_MULTIPLIER : dealt));
     }
 
     @Override

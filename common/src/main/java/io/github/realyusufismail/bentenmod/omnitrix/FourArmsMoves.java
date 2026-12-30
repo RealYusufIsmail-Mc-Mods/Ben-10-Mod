@@ -17,6 +17,7 @@ package io.github.realyusufismail.bentenmod.omnitrix;
 
 import io.github.realyusufismail.bentenmod.advancement.OmnitrixTriggers;
 import io.github.realyusufismail.bentenmod.BenTenMod;
+import io.github.realyusufismail.bentenmod.entity.part.PartSearch;
 import io.github.realyusufismail.bentenmod.platform.Services;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -234,11 +235,10 @@ public final class FourArmsMoves {
     static void thunderClap(ServerPlayer player, ServerLevel level) {
         Vec3 facing = Vec3.directionFromRotation(0, player.getYRot());
         AABB bounds = player.getBoundingBox().inflate(CLAP_RANGE, 1.5, CLAP_RANGE);
-        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, bounds,
-                entity -> entity.isAlive() && !OmnitrixPowerService.protects(player, entity))) {
-            if (!inCone(player, target.getX(), target.getZ(), facing, true)) {
-                continue;
-            }
+        for (var reached : PartSearch.living(level, bounds,
+                entity -> entity.isAlive() && !OmnitrixPowerService.protects(player, entity),
+                found -> inCone(player, found.position().x, found.position().z, facing, true))) {
+            LivingEntity target = reached.target();
             if (hurtWithoutCombo(target, player.damageSources().playerAttack(player),
                     CLAP_DAMAGE)) {
                 push(player, target, 1.8);

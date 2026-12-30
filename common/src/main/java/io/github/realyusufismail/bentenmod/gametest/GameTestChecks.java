@@ -15,6 +15,7 @@
  */
 package io.github.realyusufismail.bentenmod.gametest;
 
+import net.minecraft.world.phys.AABB;
 import com.mojang.authlib.GameProfile;
 import io.github.realyusufismail.bentenmod.entity.DiagonTentacleEntity;
 import io.github.realyusufismail.bentenmod.entity.EsotericBoltEntity;
@@ -1834,6 +1835,12 @@ public final class GameTestChecks {
             float stuck = hurtThroughPart(tentacle, parts.get(1));
             helper.assertTrue(Math.abs(stuck - 1.5F * upright[0]) < 0.01F,
                     "stuck took " + stuck + " against " + upright[0] + " upright");
+            tentacle.invulnerableTime = 0;
+            float health = tentacle.getHealth();
+            tentacle.hurt(tentacle.damageSources().magic(), 10.0F);
+            float base = health - tentacle.getHealth();
+            helper.assertTrue(Math.abs(base - stuck) < 0.01F,
+                    "the base box took " + base + " against " + stuck + " on a part");
         })
             .thenExecuteAfter(DiagonTentacleEntity.STUCK_TICKS + DiagonTentacleEntity.RISE_TICKS,
                     () -> {
@@ -1889,6 +1896,106 @@ public final class GameTestChecks {
                     "it did not slam on its own: " + state);
             helper.assertTrue(Math.abs(Mth.wrapDegrees(yaw + 90.0F)) < 2.0F,
                     "it did not face the player: " + yaw);
+            finish(helper);
+        });
+    }
+
+    public static void beamHitsATentaclePart(GameTestHelper helper, ServerPlayer player) {
+        DiagonTentacleEntity tentacle = testTentacle(helper);
+        helper.startSequence().thenIdle(25).thenExecute(() -> {
+            transformAtOrigin(helper, player, "eyeguy");
+            BlockPos feet = helper.absolutePos(new BlockPos(2, 2, 8));
+            player.moveTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, 180.0F, 0.0F);
+            // high up, far above the tentacle's own box
+            lookAtCentreOf(player, partsOf(helper, tentacle).get(2));
+            float health = tentacle.getHealth();
+            helper.assertTrue(OmnitrixService.usePower(player), "Eye Beam was refused");
+            float dealt = health - tentacle.getHealth();
+            helper.assertTrue(dealt > 11.0F && dealt < 12.0F,
+                    "one Eye Beam on a part dealt " + dealt);
+            AbilityTicker.forget(player);
+            finish(helper);
+        });
+    }
+
+    public static void areaPowersReachTheTipOfAStuckTentacle(GameTestHelper helper,
+            ServerPlayer player) {
+        DiagonTentacleEntity tentacle = testTentacle(helper);
+        var target = spawn(helper, EntityType.ARMOR_STAND, new BlockPos(2, 2, 7));
+        helper.startSequence()
+            .thenIdle(25)
+            .thenExecute(() -> helper.assertTrue(tentacle.startSlam(target), "no slam"))
+            .thenExecuteAfter(DiagonTentacleEntity.SLAM_IMPACT_TICK + 8, () -> {
+                target.discard();
+                transformAtOrigin(helper, player, "fourarms");
+                BlockPos feet = helper.absolutePos(new BlockPos(2, 2, 9));
+                player.moveTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, 180.0F, 0.0F);
+                AABB reach = player.getBoundingBox().inflate(6.0, 1.5, 6.0);
+                helper.assertTrue(!reach.intersects(tentacle.getBoundingBox()),
+                        "the base is in reach, so this proves nothing");
+                Vec3 rooted = tentacle.position();
+
+                tentacle.invulnerableTime = 0;
+                float health = tentacle.getHealth();
+                helper.assertTrue(OmnitrixService.usePower(player), "the slam was refused");
+                float slam = health - tentacle.getHealth();
+                // 24, half as much again while stuck, once
+                helper.assertTrue(slam > 34.0F && slam < 36.0F, "the slam dealt " + slam);
+
+                tentacle.invulnerableTime = 0;
+                health = tentacle.getHealth();
+                helper.assertTrue(OmnitrixService.useSecondaryPower(player), "no thunder clap");
+                float clap = health - tentacle.getHealth();
+                helper.assertTrue(clap > 14.0F && clap < 15.0F, "the clap dealt " + clap);
+                helper.assertTrue(tentacle.position().equals(rooted), "it was pushed about");
+                AbilityTicker.forget(player);
+                finish(helper);
+            });
+    }
+
+    public static void raisedShieldStopsATentacleSlam(GameTestHelper helper) {
+        DiagonTentacleEntity tentacle = testTentacle(helper);
+        var villager = spawn(helper, EntityType.VILLAGER, new BlockPos(2, 2, 5));
+        villager.setNoAi(true);
+        villager.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+        villager.setYRot(180.0F);
+        villager.setYHeadRot(180.0F);
+        float[] health = new float[1];
+        helper.startSequence().thenIdle(25).thenExecute(() -> {
+            villager.startUsingItem(InteractionHand.OFF_HAND);
+            health[0] = villager.getHealth();
+            helper.assertTrue(tentacle.startSlam(villager), "no slam");
+        }).thenExecuteAfter(DiagonTentacleEntity.SLAM_IMPACT_TICK + 2, () -> {
+            helper.assertTrue(villager.isBlocking(), "the shield was not up");
+            helper.assertTrue(villager.getHealth() == health[0],
+                    "the shield let through " + (health[0] - villager.getHealth()));
+            helper.assertTrue(villager.getDeltaMovement().y < 0.1, "knocked up through a shield");
+            finish(helper);
+        });
+    }
+
+    public static void nullVoidPortalLeavesATentacleAlone(GameTestHelper helper) {
+        DiagonTentacleEntity tentacle = testTentacle(helper);
+        Zombie zombie = spawn(helper, EntityType.ZOMBIE, new BlockPos(6, 2, 3));
+        zombie.setNoAi(true);
+        var portal = spawn(helper, EntityTypesInit.NULL_VOID_PORTAL.get(), new BlockPos(2, 2, 3));
+        Vec3 rooted = tentacle.position();
+        helper.startSequence().thenIdle(30).thenExecute(() -> {
+            helper.assertTrue(
+                    zombie.isRemoved() || zombie.level() != tentacle.level()
+                            || zombie.getDeltaMovement().x < -0.02,
+                    "the portal did not even pull a zombie");
+            helper.assertTrue(
+                    tentacle.isAlive() && tentacle.level() == helper.getLevel()
+                            && tentacle.position().equals(rooted)
+                            && tentacle.getDeltaMovement().horizontalDistanceSqr() < 1.0E-4,
+                    "the portal moved the tentacle");
+            helper.assertTrue(
+                    !NullVoidProjectorItem.banishEntity(helper.getLevel(), tentacle)
+                            && !NullVoidProjectorItem.banishEntity(helper.getLevel(),
+                                    partsOf(helper, tentacle).get(0)),
+                    "the tentacle could be banished");
+            portal.discard();
             finish(helper);
         });
     }

@@ -196,6 +196,7 @@ class Model:
         self.name, self.tex_w, self.tex_h = name, tex_w * D // 2, tex_h * D // 2
         self.bones, self.cubes, self.decals = {}, [], []
         self.ao_strength = ao_strength
+        self.palette = False  # save the texture as an 8-bit PNG, far smaller for a noisy hide
         self.bone("root", (0, 0, 0))
 
     def bone(self, name, pivot, parent="root"):
@@ -312,7 +313,11 @@ class Model:
         return tex, gm
 
     def save_textures(self, path, glow_path=None):
-        Image.fromarray((self.tex * 255).astype(np.uint8), "RGBA").save(path)
+        rgba = (self.tex * 255).astype(np.uint8)
+        if self.palette:
+            palette_image(rgba, self.gm[..., 3] > 0).save(path, optimize=True)
+        else:
+            Image.fromarray(rgba, "RGBA").save(path)
         if glow_path is not None and self.gm[..., 3].max() > 0:
             Image.fromarray((self.gm * 255).astype(np.uint8), "RGBA").save(glow_path)
             return True
@@ -356,6 +361,26 @@ class Model:
 
     def save_geo(self, path):
         path.write_text(json.dumps(self.geo(), indent="\t"))
+
+
+def palette_image(rgba, glowing):
+    """rgba (alpha on or off only) as a palette image. Glowing texels get colours of their own,
+    because there are few of them and the game takes their colour from this texture."""
+    out = np.full(rgba.shape[:2], 255, np.uint8)
+    palette = []
+    opaque = rgba[..., 3] > 0
+    for texels, colours in ((opaque & ~glowing, 127), (opaque & glowing, 64)):
+        if not texels.any():
+            continue
+        strip = Image.fromarray(rgba[..., :3][texels][None], "RGB")
+        q = strip.quantize(colours, method=Image.Quantize.MEDIANCUT, kmeans=3,
+                           dither=Image.Dither.NONE)
+        out[texels] = np.asarray(q)[0] + len(palette) // 3
+        palette += (q.getpalette() + [0] * (colours * 3))[:colours * 3]
+    image = Image.fromarray(out, "P")
+    image.putpalette((palette + [0] * 768)[:768])
+    image.info["transparency"] = 255
+    return image
 
 
 # ------------------------------------------------------------------ preview renderer

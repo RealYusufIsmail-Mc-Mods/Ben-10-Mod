@@ -28,7 +28,12 @@ makes one swing or blast count once, and hands a melee hit on a part to `hurtPar
   statistics work. Sweep and crit particles appear at the mob's own box.
 - Parts aren't `LivingEntity`, so area attacks and target searches never pick them up. A projectile's `onHitEntity`
   should hurt the entity it hit and put effects on `HitboxPartEntity.livingBehind(hit)`.
-- Alien powers that aim by ray (beams, grabs, strikes) look for living things only: they need the mob's own box.
+- A search for `LivingEntity` only finds the mob's own box. Code that should reach a limb (every player power) uses
+  `PartSearch.living(level, area, wanted, fits)` or `PartSearch.ray(shooter, from, to, wanted)`. Both give each mob
+  once, with the box that was found. Measure range, cones and sight against that box (`position()`, `centre()`),
+  not the mob, or a part far from the base is thrown out again.
+- Those searches call the mob's `hurt`, not `hurtPart`. A rule for the whole mob (the stuck tentacle's 1.5 times)
+  belongs in `hurt`; `hurtPart` only fits what a melee hit or projectile on one part should change.
 - Tipped arrow effects and punch knockback are lost on a part.
 - F3+B shows the boxes.
 
