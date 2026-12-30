@@ -17,6 +17,7 @@ package io.github.realyusufismail.bentenmod.core.init;
 
 import io.github.realyusufismail.bentenmod.BenTenMod;
 import io.github.realyusufismail.bentenmod.core.blocks.bententable.OmnitrixCrafter;
+import io.github.realyusufismail.bentenmod.core.blocks.CrystalWallBlock;
 import io.github.realyusufismail.bentenmod.core.blocks.PrisonVaultBlock;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.BlockItem;
@@ -24,7 +25,10 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 import io.github.realyusufismail.bentenmod.platform.registry.RegistrationProvider;
 import io.github.realyusufismail.bentenmod.platform.registry.RegistryObject;
 
@@ -82,6 +86,21 @@ public class BlockInit {
             registerSpecial("prison_vault",
                     () -> new PrisonVaultBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)
                         .requiresCorrectToolForDrops()));
+
+    /** Only Diamondhead's power places it, so it has no item and is in no creative tab. */
+    public static final RegistryObject<CrystalWallBlock> CRYSTAL_WALL =
+            BLOCKS.register("crystal_wall",
+                    () -> new CrystalWallBlock(BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.EMERALD)
+                        .strength(5.0F, 6.0F)
+                        .sound(SoundType.AMETHYST)
+                        .noOcclusion()
+                        .randomTicks()
+                        .pushReaction(PushReaction.BLOCK)
+                        .isValidSpawn((state, level, pos, type) -> false)
+                        .isRedstoneConductor((state, level, pos) -> false)
+                        .isSuffocating((state, level, pos) -> false)
+                        .isViewBlocking((state, level, pos) -> false)));
 
     // deepslate ores
     public static final RegistryObject<Block> DEEPSLATE_LEGENDARY_ORE =

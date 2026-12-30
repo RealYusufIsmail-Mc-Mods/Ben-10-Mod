@@ -82,6 +82,10 @@ public class TagsInit {
         public static final TagKey<EntityType<?>> WAR_MACHINES =
                 TagKey.create(Registries.ENTITY_TYPE, BenTenMod.getModIdAndName("war_machines"));
 
+        /** Machines Upgrade can take over. */
+        public static final TagKey<EntityType<?>> CONTROLLABLE_MACHINES = TagKey
+            .create(Registries.ENTITY_TYPE, BenTenMod.getModIdAndName("controllable_machines"));
+
         private EntityTypes() {}
     }
 

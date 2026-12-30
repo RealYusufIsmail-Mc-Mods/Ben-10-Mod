@@ -51,6 +51,7 @@ public class ModEnLangProvider extends LanguageProvider {
         block(BlockInit.TAYDENITE_BLOCK, "Taydenite Block");
         block(BlockInit.PRISON_WALL, "Prison Wall");
         block(BlockInit.PLUMBER_HULL, "Plumber Hull");
+        block(BlockInit.CRYSTAL_WALL, "Crystal Wall");
         block(BlockInit.PRISON_VAULT, "Prison Vault");
         block(BlockInit.OmnitrixCrafter, "Omnitrix Crafter");
         block(BlockInit.OMNITRIX_POD, "Omnitrix Pod");
@@ -261,6 +262,16 @@ public class ModEnLangProvider extends LanguageProvider {
         add("power.bentenmod.climb_and_hide", "Climb and Hide");
         add("power.bentenmod.slip_past", "Slip Past");
         add("power.bentenmod.magnetic_pull", "Magnetic Pull");
+        add("power.bentenmod.crystal_wall", "Crystal Wall");
+        add("power.bentenmod.scent_track", "Scent Track");
+        add("power.bentenmod.scare", "Scare");
+        add("power.bentenmod.take_over", "Take Over");
+        add("power.bentenmod.recall_clones", "Recall");
+        add("message.bentenmod.crystal_wall_no_room", "There is no room for a wall there.");
+        add("message.bentenmod.scent_track", "Living things nearby: %s");
+        add("message.bentenmod.scent_track_none", "You smell nothing.");
+        add("message.bentenmod.take_over_refused", "There is no machine there to take over.");
+        add("message.bentenmod.take_over_furnace", "There is nothing in there to smelt.");
         add("message.bentenmod.leap_airborne", "You can only leap from the ground.");
         add("message.bentenmod.dive_grounded", "You can only dive in the air.");
         add("message.bentenmod.omnitrix_no_room",

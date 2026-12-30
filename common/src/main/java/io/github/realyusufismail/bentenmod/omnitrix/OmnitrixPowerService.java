@@ -61,6 +61,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.Map;
 import java.util.Locale;
@@ -125,6 +126,11 @@ public final class OmnitrixPowerService {
     public static final int ACTION_LEAP_LAND = 40;
     /** Ends the clip of a lasting power that stopped before its clip did. */
     public static final int ACTION_STOP = 41;
+    public static final int ACTION_CRYSTAL_WALL = 42;
+    public static final int ACTION_SCENT_TRACK = 43;
+    public static final int ACTION_SCARE = 44;
+    public static final int ACTION_TAKE_OVER = 45;
+    public static final int ACTION_RECALL_CLONES = 46;
     /** The clip each power plays as it goes off. Powers that wind up send their own action. */
     private static final Map<ResourceLocation, Integer> POWER_ACTIONS =
             Map.ofEntries(Map.entry(PowerTypes.FIREBALL.id(), ACTION_FIREBALL),
@@ -152,7 +158,12 @@ public final class OmnitrixPowerService {
                     Map.entry(PowerTypes.SHELL_GUARD.id(), ACTION_SHELL_GUARD),
                     Map.entry(PowerTypes.CLIMB_AND_HIDE.id(), ACTION_CLIMB_AND_HIDE),
                     Map.entry(PowerTypes.SLIP_PAST.id(), ACTION_SLIP_PAST),
-                    Map.entry(PowerTypes.MAGNETIC_PULL.id(), ACTION_MAGNETIC_PULL));
+                    Map.entry(PowerTypes.MAGNETIC_PULL.id(), ACTION_MAGNETIC_PULL),
+                    Map.entry(PowerTypes.CRYSTAL_WALL.id(), ACTION_CRYSTAL_WALL),
+                    Map.entry(PowerTypes.SCENT_TRACK.id(), ACTION_SCENT_TRACK),
+                    Map.entry(PowerTypes.SCARE.id(), ACTION_SCARE),
+                    Map.entry(PowerTypes.TAKE_OVER.id(), ACTION_TAKE_OVER),
+                    Map.entry(PowerTypes.RECALL_CLONES.id(), ACTION_RECALL_CLONES));
     /** Way Big's arms stay crossed for a second before the ray leaves. */
     public static final int COSMIC_CHARGE_TICKS = 20;
     public static final double COSMIC_RAY_RANGE = 48.0;
@@ -166,6 +177,9 @@ public final class OmnitrixPowerService {
     private static final double ROLL_SPEED = 1.35;
     /** Wildvine's tendril reach in blocks. */
     public static final double VINE_RANGE = 16.0;
+    /** How far Ditto's clones are looked for, and the health a whole one gives back. */
+    private static final double CLONE_RANGE = 64.0;
+    private static final float CLONE_HEALTH = 3.0F;
     /** Eye Guy's beam reach in blocks. */
     public static final double EYE_BEAM_RANGE = 24.0;
 
@@ -443,6 +457,16 @@ public final class OmnitrixPowerService {
             BodyPowers.slipPast(player);
         } else if (power.type().equals(PowerTypes.MAGNETIC_PULL.id())) {
             return MagneticPull.pulse(player);
+        } else if (power.type().equals(PowerTypes.CRYSTAL_WALL.id())) {
+            return CrystalWall.raise(player);
+        } else if (power.type().equals(PowerTypes.SCENT_TRACK.id())) {
+            return SenseMoves.scentTrack(player);
+        } else if (power.type().equals(PowerTypes.SCARE.id())) {
+            return SenseMoves.scare(player);
+        } else if (power.type().equals(PowerTypes.TAKE_OVER.id())) {
+            return TakeOver.use(player);
+        } else if (power.type().equals(PowerTypes.RECALL_CLONES.id())) {
+            return recallClones(player, player.serverLevel());
         } else {
             return false;
         }
@@ -757,11 +781,7 @@ public final class OmnitrixPowerService {
 
     /** Ditto: two short-lived clones that draw hostile mobs away from the player. */
     private static boolean dittoSplit(ServerPlayer player, ServerLevel level) {
-        for (DittoCloneEntity old : level.getEntitiesOfClass(DittoCloneEntity.class,
-                player.getBoundingBox().inflate(64),
-                clone -> player.getUUID().equals(clone.getOwnerUUID()))) {
-            old.discard();
-        }
+        clones(player, level).forEach(Entity::discard);
         Vec3 look = player.getLookAngle();
         Vec3 right = new Vec3(-look.z, 0, look.x);
         right = right.lengthSqr() < 1.0e-4 ? new Vec3(1, 0, 0) : right.normalize();
@@ -783,6 +803,34 @@ public final class OmnitrixPowerService {
             spawned++;
         }
         return spawned > 0;
+    }
+
+    private static List<DittoCloneEntity> clones(ServerPlayer player, ServerLevel level) {
+        return level.getEntitiesOfClass(DittoCloneEntity.class,
+                player.getBoundingBox().inflate(CLONE_RANGE),
+                clone -> clone.isAlive() && player.getUUID().equals(clone.getOwnerUUID()));
+    }
+
+    /** Ditto: the clones come back into him, each giving back health as much as it has left. */
+    private static boolean recallClones(ServerPlayer player, ServerLevel level) {
+        List<DittoCloneEntity> clones = clones(player, level);
+        if (clones.isEmpty()) {
+            return false;
+        }
+        float health = 0;
+        Vec3 chest = player.getBoundingBox().getCenter();
+        for (DittoCloneEntity clone : clones) {
+            health += CLONE_HEALTH * clone.getHealth() / clone.getMaxHealth();
+            Vec3 from = clone.getBoundingBox().getCenter();
+            particleLine(level, from, chest, ParticleTypes.HAPPY_VILLAGER);
+            level.sendParticles(ParticleTypes.POOF, from.x, from.y, from.z, 10, 0.25, 0.4, 0.25,
+                    0.02);
+            clone.discard();
+        }
+        player.heal(health);
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.SLIME_SQUISH,
+                SoundSource.PLAYERS, 1.0F, 1.5F);
+        return true;
     }
 
     /** Eye Guy: a hitscan beam from the chest eye that damages and ignites its target. */
@@ -1024,7 +1072,7 @@ public final class OmnitrixPowerService {
         if (entity instanceof HitboxPartEntity part && part.owner() != null) {
             return protects(player, part.owner());
         }
-        if (entity == player || entity.isAlliedTo(player)) {
+        if (entity == player || entity.isAlliedTo(player) || TakeOver.controls(player, entity)) {
             return true;
         }
         return entity instanceof OwnableEntity ownable

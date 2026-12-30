@@ -32,6 +32,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
@@ -115,6 +116,14 @@ public final class BodyPowers {
         if (LastingPowers.isRunning(player, PowerTypes.CLIMB_AND_HIDE)
                 || LastingPowers.isRunning(player, PowerTypes.SLIP_PAST)) {
             LastingPowers.stop(player, true);
+        }
+    }
+
+    /** As a hit by hand does, for a shot loosed while the power ran but not one already flying. */
+    static void onShotHit(ServerPlayer player, Projectile shot) {
+        // one more for a shot loosed between the key and the power's next tick
+        if (shot.tickCount <= LastingPowers.age(player) + 1) {
+            onHitDealt(player);
         }
     }
 

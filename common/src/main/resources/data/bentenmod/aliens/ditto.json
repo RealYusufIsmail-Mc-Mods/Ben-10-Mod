@@ -4,6 +4,7 @@
   "unlocked_by_default": false,
   "duration_ticks": 6000,
   "power": { "type": "bentenmod:ditto_split", "cooldown_ticks": 300 },
+  "secondary_power": { "type": "bentenmod:recall_clones", "cooldown_ticks": 100 },
   "dna_sources": {
     "entities": ["minecraft:slime"]
   },

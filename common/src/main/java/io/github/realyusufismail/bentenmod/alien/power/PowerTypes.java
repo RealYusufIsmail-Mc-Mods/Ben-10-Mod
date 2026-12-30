@@ -59,6 +59,11 @@ public final class PowerTypes {
     public static final PowerType CLIMB_AND_HIDE = register("climb_and_hide", 240);
     public static final PowerType SLIP_PAST = register("slip_past", 200);
     public static final PowerType MAGNETIC_PULL = register("magnetic_pull", 120);
+    public static final PowerType CRYSTAL_WALL = register("crystal_wall", 240);
+    public static final PowerType SCENT_TRACK = register("scent_track", 200);
+    public static final PowerType SCARE = register("scare", 160);
+    public static final PowerType TAKE_OVER = register("take_over", 300);
+    public static final PowerType RECALL_CLONES = register("recall_clones", 100);
 
     private static final Codec<PowerType> TYPE_CODEC = ResourceLocation.CODEC.comapFlatMap(id -> {
         PowerType type = TYPES.get(id);

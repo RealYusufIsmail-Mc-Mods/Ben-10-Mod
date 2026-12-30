@@ -1,6 +1,7 @@
-// 1.20.1	2026-10-14T23:41:17.954863	Ben 10 Mod - Block States/Models
+// 1.20.1	2026-12-30T12:10:02.868122	Ben 10 Mod - Block States/Models
 72298f0d1cd9dade3a62dfe80b9a8d20e3eced93 assets/bentenmod/blockstates/black_diamond_block.json
 de50442b0274bb53d6417e6220fb679d50ad2e69 assets/bentenmod/blockstates/black_diamond_ore.json
+e0c0c9c097836d2de37fade33c9fc9299a3a7de9 assets/bentenmod/blockstates/crystal_wall.json
 7b3012455c76a2e66e768d0e6bb4c26fcd6418f2 assets/bentenmod/blockstates/deepslate_black_diamond_ore.json
 3d627af871e9c02b339dd66c881d0a5d4e17290e assets/bentenmod/blockstates/deepslate_imperium_ore.json
 3ce79d82acde929920bcc4303537e9f4497b95e3 assets/bentenmod/blockstates/deepslate_legendary_ore.json
@@ -33,6 +34,7 @@ a2cd1c736d9bb8b5505257c8500378adcd1cbd3a assets/bentenmod/blockstates/taydenite_
 3c6dfd9824016295f4a3da11f84d434a616f6873 assets/bentenmod/blockstates/taydenite_ore.json
 92698a45a0e19e306d5857197d0531f177c5d631 assets/bentenmod/models/block/black_diamond_block.json
 a573d37a902daae966ef8a4b33a78d546d99d21b assets/bentenmod/models/block/black_diamond_ore.json
+742fa5c1b123a404a0e2e1f6b4a899aa2811fc0e assets/bentenmod/models/block/crystal_wall.json
 342a3dc19aed28c5b6e3ef16d1874f1ac49372f9 assets/bentenmod/models/block/deepslate_black_diamond_ore.json
 bcd852109e4c9be84d7bbe617ae72989b3abc909 assets/bentenmod/models/block/deepslate_imperium_ore.json
 2503689f23558a9ec2b925b1d981fd95c09a447a assets/bentenmod/models/block/deepslate_legendary_ore.json
