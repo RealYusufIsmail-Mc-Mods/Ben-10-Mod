@@ -67,6 +67,10 @@ Verification ladder for any change, in order:
 
 Assets are generated, not hand-drawn. See [docs/assets.md](docs/assets.md) and the `alien-assets` skill. Generator: `tools/alien-gen/` (Python, numpy + Pillow), which writes into `common/src/main/resources/assets/bentenmod`.
 
+## Ben 10 facts
+
+[docs/research/](docs/research/README.md) covers every series: aliens, watches, villains, places and gear. Before designing an alien, boss, place or item, read `mod-notes.md` there, then the page for the thing you're building.
+
 ## Direction (decided 2026-10-13)
 
 1. Done: port to 1.20.1; drop the core library, Lombok and Logback; split client code out.

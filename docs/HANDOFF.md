@@ -14,6 +14,17 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 ## Done (newest first)
 
+### 2026-12-30: Ben 10 research (#177), branch `t3/177-ben10-research`
+
+- `docs/research/` covers every series: aliens, watches, villains, world, and `mod-notes.md` with suggestions for 2.3.0 to 5.1.0. Facts come from the Ben 10 Wiki through its API, not from rewatching episodes.
+- `mod-notes.md` lists where the roadmap differs from the shows (for example, Alien X's third mind is Ben). The roadmap itself is unchanged: the user decides.
+
+### 2026-12-30: build update (#175, PR #176), branch `t3/175-build-update`
+
+- Gradle 9.9.4 on JDK 25, Loom 1.20.2, ModDevGradle 2.0.152, Forge 47.4.32, Loader 0.20.1, Fabric API 0.92.13, GeckoLib 4.8.6. The mod stays on Java 17. Configuration cache, build cache and parallel builds are on.
+- Checked on GitHub: data run without a diff, build, Fabric 156/156, Forge 161/161 on the second try (the first hit the flaky SixSix test, #172). The jars hold the same files as 2.2.0. Fabric mixins no longer use a refmap: the names are remapped in the classes, and all 21 targets were checked in the built jar.
+- Not started in a client with the new versions yet. No local build finished: the Mac ran out of memory, so heavy runs go through temporary `ci/verify-*` branches.
+
 ### 2026-12-27: release 2.2.0 (#170), branch `release/2.2.0`
 
 - Version 2.2.0, changelog date, roadmap rows (2.2.0 released, 2.3.0 in progress).
