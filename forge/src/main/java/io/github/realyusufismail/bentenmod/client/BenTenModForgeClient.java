@@ -37,7 +37,10 @@ import io.github.realyusufismail.bentenmod.client.renderer.TechadonRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.OmnitrixCowRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.PrisonWardenRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.ZsSkayrRenderer;
-import io.github.realyusufismail.bentenmod.client.renderer.PlumberBoltRenderer;
+import io.github.realyusufismail.bentenmod.client.renderer.EnergyBoltRenderer;
+import io.github.realyusufismail.bentenmod.client.renderer.EsotericaRenderer;
+import io.github.realyusufismail.bentenmod.client.renderer.HeartShrineRenderer;
+import io.github.realyusufismail.bentenmod.client.renderer.LucubraRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.NullVoidPortalRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.RiftPortalRenderer;
 import io.github.realyusufismail.bentenmod.client.omnitrix.AlienPanelHud;
@@ -350,7 +353,13 @@ public final class BenTenModForgeClient {
                 PrisonWardenRenderer::new);
         event.registerEntityRenderer(EntityTypesInit.LEPIDOPTERAN_SLIME.get(),
                 ThrownItemRenderer::new);
-        event.registerEntityRenderer(EntityTypesInit.PLUMBER_BOLT.get(), PlumberBoltRenderer::new);
+        event.registerEntityRenderer(EntityTypesInit.PLUMBER_BOLT.get(),
+                context -> new EnergyBoltRenderer<>(context, "plumber_bolt"));
+        event.registerEntityRenderer(EntityTypesInit.ESOTERIC_BOLT.get(),
+                context -> new EnergyBoltRenderer<>(context, "esoteric_bolt"));
+        event.registerEntityRenderer(EntityTypesInit.HEART_SHRINE.get(), HeartShrineRenderer::new);
+        event.registerEntityRenderer(EntityTypesInit.LUCUBRA.get(), LucubraRenderer::new);
+        event.registerEntityRenderer(EntityTypesInit.ESOTERICA.get(), EsotericaRenderer::new);
         event.registerEntityRenderer(EntityTypesInit.NULL_VOID_PORTAL.get(),
                 NullVoidPortalRenderer::new);
         event.registerEntityRenderer(EntityTypesInit.RIFT_PORTAL.get(), RiftPortalRenderer::new);

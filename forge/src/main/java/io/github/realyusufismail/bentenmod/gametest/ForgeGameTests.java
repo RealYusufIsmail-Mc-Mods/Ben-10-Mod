@@ -1032,6 +1032,81 @@ public class ForgeGameTests {
         return player;
     }
 
+    @GameTest(template = "empty")
+    public static void diagonMobsHaveAttributes(GameTestHelper helper) {
+        GameTestChecks.diagonMobsHaveAttributes(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void diagonMobLootDrops(GameTestHelper helper) {
+        GameTestChecks.diagonMobLootDrops(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void esotericaBoltHurtsOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.esotericaBoltHurtsOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void esotericaDaggerHurtsOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.esotericaDaggerHurtsOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void lucubraLeapBitesOnlyAfterWindUp(GameTestHelper helper) {
+        GameTestChecks.lucubraLeapBitesOnlyAfterWindUp(helper);
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void lucubraLatchHurtsAndTimesOut(GameTestHelper helper) {
+        GameTestChecks.lucubraLatchHurtsAndTimesOut(helper);
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void lucubraLatchBreaksWhenHit(GameTestHelper helper) {
+        GameTestChecks.lucubraLatchBreaksWhenHit(helper);
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void lucubraLatchBlockedByHelmetAndCreative(GameTestHelper helper) {
+        GameTestChecks.lucubraLatchBlockedByHelmetAndCreative(helper);
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void lucubraLatchNeverSticks(GameTestHelper helper) {
+        GameTestChecks.lucubraLatchNeverSticks(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void esotericaDodgesBehindAttacker(GameTestHelper helper) {
+        GameTestChecks.esotericaDodgesBehindAttacker(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void esotericaDodgesProjectiles(GameTestHelper helper) {
+        GameTestChecks.esotericaDodgesProjectiles(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void esotericaDoesNotDodgeWithoutRoom(GameTestHelper helper) {
+        GameTestChecks.esotericaDoesNotDodgeWithoutRoom(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void staleRiftMobsRemoveThemselves(GameTestHelper helper) {
+        GameTestChecks.staleRiftMobsRemoveThemselves(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void riftMobsSpareEachOther(GameTestHelper helper) {
+        GameTestChecks.riftMobsSpareEachOther(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void heartShrineStaysPutAndDies(GameTestHelper helper) {
+        GameTestChecks.heartShrineStaysPutAndDies(helper);
+    }
+
     private static ServerPlayer player(GameTestHelper helper, String name) {
         return FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), name));
     }

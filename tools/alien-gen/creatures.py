@@ -974,10 +974,310 @@ def sixsix_missile():
     return m
 
 
+# ------------------------------------------------------------------ Diagon's Heart Shrine (2 x 3 blocks)
+def heart_flesh(base, dark, vein, seed=911):
+    """Wet muscle crossed by glowing veins."""
+    b, d, v = hexrgb(base), hexrgb(dark), hexrgb(vein)
+
+    def mat(s):
+        muscle = fbm(s.P * np.array([1.0, 0.35, 1.0]), 0.45, 3, seed)
+        rgb = mix(b, d, (0.55 - muscle) * 2.4)
+        n = fbm(s.P, 0.2, 3, seed + 3)
+        line = np.clip(1 - np.abs(n - 0.5) * 17.0, 0, 1)
+        return mix(rgb, v, line), line * 0.9
+    return mat
+
+
+def mossy(stone, dark, moss, level=14.0, seed=921):
+    """Dark stone with moss gathering low down and on top faces."""
+    st, dk, mo = hexrgb(stone), hexrgb(dark), hexrgb(moss)
+
+    def mat(s):
+        n = fbm(s.P, 0.3, 4, seed)
+        rgb = mix(st, dk, (0.5 - n) * 2.2) * (1 + 0.16 * (vnoise(s.P * 1.3, seed + 2) - 0.5))[:, None]
+        bias = 0.1 * (s.n[1] > 0) + 0.06 * np.clip((level - s.P[:, 1]) / level, 0, 1)
+        patch = np.clip((fbm(s.P, 0.17, 3, seed + 7) + bias - 0.6) * 9.0, 0, 1)
+        green = mo * (0.75 + 0.6 * vnoise(s.P * 1.7, seed + 11))[:, None]
+        return mix(rgb, green, patch), np.zeros(len(s.P))
+    return mat
+
+
+# corner of the shrine each claw rises from
+SHRINE_CLAWS = ((1, -1), (-1, -1), (1, 1), (-1, 1))
+
+
+def heart_shrine():
+    m = Model("heart_shrine", 256, 256)
+    stone = mossy("3b3a42", "1b1a20", "3f6b2f")
+    stone_d = mossy("2a2930", "121116", "335a28", seed=931)
+    spike = skin("4b4450", "221e27", "77707c", 0.5, 941)
+    tip = skin("b8ad98", "6e6452", "ddd5c2", 0.6, 942)
+    flesh = heart_flesh("8c1220", "3a060c", "ff3a2a")
+    flesh_d = heart_flesh("6a0d18", "2a0408", "e0261c", seed=951)
+    tube = skin("5a1a30", "2e0a18", "8a3450", 0.6, 952)
+    red = glow("ff1f14", "ff8a60")
+    m.bone("plinth", (0, 0, 0))
+    m.bone("heart", (0, 30, 0))
+    for i, (sx, sz) in enumerate(SHRINE_CLAWS):
+        m.bone(f"claw_{i}", (sx * 11.5, 13, sz * 11.5))
+        m.bone(f"claw_{i}_b", (sx * 14.0, 27, sz * 14.0), f"claw_{i}")
+    # stepped octagonal plinth with a raised socket under the heart
+    octa(m, "plinth", 0.0, 3.0, 16.0, 5.0, stone_d)
+    octa(m, "plinth", 3.0, 3.0, 13.5, 4.5, stone)
+    octa(m, "plinth", 6.0, 6.0, 10.0, 3.5, stone_d)
+    octa(m, "plinth", 12.0, 3.0, 12.5, 4.0, stone)
+    octa(m, "plinth", 15.0, 1.6, 7.0, 2.5, stone_d)
+    octa(m, "plinth", 16.6, 0.5, 5.0, 2.0, red, ao=False)  # the glow pooled under the heart
+    # veins running from the socket down every side
+    for face in (-1, 1):
+        for x, y0, y1, z in ((-4.0, 12.0, 15.0, 12.5), (-4.0, 6.0, 12.0, 10.0), (-5.4, 3.0, 6.3, 13.5),
+                             (2.6, 12.0, 15.0, 12.5), (4.2, 6.0, 12.4, 10.0), (3.0, 3.0, 6.6, 13.5)):
+            lo_z = z - 0.1 if face > 0 else -z - 0.35
+            m.box("plinth", (x * face, y0, lo_z), (0.9, y1 - y0, 0.45), red, ao=False)
+            lo_x = z - 0.1 if face > 0 else -z - 0.35
+            m.box("plinth", (lo_x, y0, -x * face), (0.45, y1 - y0, 0.9), red, ao=False)
+        for x, z, n in ((-4.0, 10.0, 2.6), (4.2, 10.0, 2.6), (-5.4, 13.5, 2.4), (3.0, 13.5, 2.4)):
+            y = 6.0 if n > 2.5 else 3.0
+            m.box("plinth", (x * face, y - 0.05, z - 0.1 if face > 0 else -z - n), (0.9, 0.35, n + 0.1), red, ao=False)
+    # claw spikes: thick roots on the corners, bowing out round the heart and hooking in over it
+    path = np.array([(11.5, 13.0, 5.6), (14.4, 19.0, 4.8), (15.2, 27.0, 4.2), (14.4, 34.0, 3.6), (12.0, 39.5, 3.0),
+                     (8.8, 42.4, 2.4), (6.4, 41.4, 1.7), (5.4, 38.0, 0.9)])  # (reach from the middle, height, width)
+    length = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(path[:, :2], axis=0).T))])
+    steps = [0.0]
+    while steps[-1] < length[-1]:
+        steps.append(steps[-1] + 0.45 * np.interp(steps[-1], length, path[:, 2]))
+    for i, (sx, sz) in enumerate(SHRINE_CLAWS):
+        for d in steps:
+            r, y, w = (float(np.interp(d, length, path[:, k])) for k in range(3))
+            bone = f"claw_{i}" if y < 27 and d < length[3] else f"claw_{i}_b"
+            mat = tip if d > length[5] else spike
+            m.box(bone, (sx * r - w / 2, y - w / 2, sz * r - w / 2), (w, w, w), mat)
+        for r, w in ((14.0, 3.0), (12.6, 2.6), (11.3, 2.2), (10.1, 1.9), (9.0, 1.6), (8.0, 1.2), (7.2, 0.9)):
+            y = 26.0 - (14.0 - r) * 0.22 - w / 2  # a barb reaching in to grip the flesh
+            m.box(f"claw_{i}", (sx * r - w / 2, y, sz * r - w / 2), (w, w, w), spike if r > 10.5 else tip)
+
+    def oval(y, dy, hx, hz, c, mat, x=0.0):
+        """A slab with its corners cut, for something round."""
+        m.box("heart", (x - hx, y, -(hz - c)), (2 * hx, dy, 2 * (hz - c)), mat)
+        m.box("heart", (x - (hx - c), y, -hz), (2 * (hx - c), dy, 2 * hz), mat)
+
+    # the heart: a blunt point leaning to one side, swelling into two rounded chambers with a cleft between
+    for y, dy, hx, hz, c, x in ((16.8, 1.8, 2.0, 2.2, 0.8, 2.2), (18.6, 2.0, 4.0, 3.6, 1.4, 1.7), (20.6, 2.2, 6.0, 4.8, 1.8, 1.1),
+                                (22.8, 2.4, 7.8, 6.2, 2.4, 0.6), (25.2, 2.8, 9.2, 7.4, 3.0, 0.2), (28.0, 4.0, 10.2, 8.2, 3.4, 0.0),
+                                (32.0, 2.8, 9.8, 7.8, 3.2, -0.2)):
+        oval(y, dy, hx, hz, c, flesh_d if y < 21 else flesh, x)
+    for x, top, hx, mat in ((-4.8, 0.0, 4.8, flesh), (4.9, -1.2, 4.3, flesh_d)):
+        oval(34.8, 2.2 + top * 0.5, hx, 6.8, 2.6, mat, x)
+        oval(37.0 + top * 0.5, 1.6 + top * 0.4, hx - 1.0, 5.2, 2.0, mat, x)
+        oval(38.6 + top * 0.9, 1.2, hx - 2.4, 3.2, 1.2, mat, x)
+    # great vessels arching out of the top
+    for lo, size in (((-2.2, 34.8, -2.0), (4.2, 8.4, 4.0)), ((-1.0, 42.0, -1.8), (4.4, 3.4, 3.6)),
+                     ((2.4, 40.8, -1.6), (3.6, 3.6, 3.2)), ((4.4, 38.4, -1.4), (2.8, 3.4, 2.8)),
+                     ((-6.4, 36.8, 0.8), (2.8, 6.4, 2.8)), ((-8.0, 42.0, 1.0), (3.0, 2.6, 2.4)),
+                     ((0.2, 35.6, 2.6), (2.4, 6.2, 2.4))):
+        m.box("heart", lo, size, tube)
+    for x, y, z, w in ((4.8, 37.9, -1.0, 2.0), (-7.6, 44.6, 1.4, 2.0), (0.4, 41.8, 2.8, 2.0)):  # open ends glow
+        m.box("heart", (x, y, z), (w, 0.5, w), red, ao=False)
+    # thick veins standing proud of the front and back
+    for z, dz in ((-8.6, 0.5), (8.1, 0.5)):
+        for x, y, w, h in ((-3.0, 28.0, 1.0, 6.0), (-5.0, 31.0, 2.0, 1.0), (-2.0, 29.0, 4.0, 1.0),
+                           (2.0, 28.0, 1.0, 2.0), (3.0, 28.0, 3.0, 1.0), (-3.0, 34.0, 1.0, 0.8)):
+            m.box("heart", (x, y, z), (w, h, dz), red, ao=False)
+    return m
+
+
+# ------------------------------------------------------------------ Lucubra (1.2 x 1.1 blocks)
+def jelly(color, dark, light, seed=961):
+    """Grey-teal jelly: soft mottling with pale bubbles inside."""
+    c, d, l = hexrgb(color), hexrgb(dark), hexrgb(light)
+
+    def mat(s):
+        n = fbm(s.P, 0.22, 3, seed)
+        rgb = mix(c, d, (0.52 - n) * 2.0)
+        bubble = np.clip((vnoise(s.P * 0.9, seed + 4) - 0.7) * 5.0, 0, 1)
+        return mix(rgb, l, bubble * 0.75 + np.clip((n - 0.66) * 2.5, 0, 1)), np.zeros(len(s.P))
+    return mat
+
+
+LUCUBRA_LEGS = (("front", -4.2), ("hind", 5.4))
+# head tentacles: bone suffix, root on the head, sideways lean per segment
+LUCUBRA_TENTACLES = (("top", (0.0, 15.4, -5.6), 0.0), ("right", (3.6, 14.8, -5.4), 1.0),
+                     ("left", (-3.6, 14.8, -5.4), -1.0))
+
+
+def lucubra():
+    m = Model("lucubra", 128, 128)
+    hide = jelly("5f8f92", "3b6068", "a9d6d2")
+    hide_d = jelly("46737a", "2b4a52", "7fb3b3", seed=971)
+    belly = jelly("8ab5b0", "5f8b8a", "cfeae4", seed=972)
+    maw = flat("1a0b10", 0.05)
+    red = glow("ff2630", "ff9a80")
+    m.bone("body", (0, 8, 0))
+    m.bone("head", (0, 10, -5), "body")
+    for side, sgn in (("right", 1), ("left", -1)):
+        for end, z in LUCUBRA_LEGS:
+            x = sgn * 6.4
+            m.bone(f"{side}_{end}_leg", (x, 8.4, z), "body")
+            m.bone(f"{side}_{end}_shin", (x, 4.6, z), f"{side}_{end}_leg")
+            m.bone(f"{side}_{end}_foot", (x, 1.4, z), f"{side}_{end}_shin")
+    for name, (x, y, z), _ in LUCUBRA_TENTACLES:
+        m.bone(f"tentacle_{name}", (x, y, z), "head")
+        m.bone(f"tentacle_{name}_b", (x + 1.6 * np.sign(x), y + 0.8, z - 5.2), f"tentacle_{name}")
+    # a rounded sagging body: stacked octagonal slabs
+    for y, dy, h, c in ((5.4, 1.4, 4.6, 2.0), (6.8, 2.0, 6.0, 2.4), (8.8, 3.6, 6.8, 2.8),
+                        (12.4, 1.8, 5.8, 2.6), (14.2, 1.2, 4.0, 1.8)):
+        mat = belly if y < 6 else hide
+        m.box("body", (-h, y, -(h - c) + 1.4), (2 * h, dy, 2 * (h - c) + 1.0), mat)
+        m.box("body", (-(h - c), y, -h + 1.4), (2 * (h - c), dy, 2 * h + 1.0), mat)
+    m.box("body", (-3.0, 8.0, 8.0), (6.0, 4.6, 2.0), hide_d)  # rump
+    for x, y, z, w in ((-4.2, 14.6, 0.4, 2.8), (1.6, 14.8, 3.6, 3.2), (-0.8, 15.2, -2.4, 2.2), (4.6, 12.8, -0.6, 2.2),
+                       (-5.6, 12.4, 4.0, 2.4), (-2.4, 13.8, 6.4, 2.2)):  # soft swellings
+        m.box("body", (x, y, z), (w, 1.6, w), hide)
+        m.box("body", (x + 0.5, y + 1.6, z + 0.5), (w - 1.0, 0.6, w - 1.0), belly)
+    # head: a blunt dome ending in a flat face
+    m.box("head", (-5.0, 6.6, -10.0), (10.0, 8.0, 6.0), hide)
+    m.box("head", (-4.0, 5.8, -9.6), (8.0, 9.8, 5.4), hide)
+    m.box("head", (-5.8, 7.8, -9.0), (11.6, 5.6, 4.4), hide_d)
+    # the face: a ring of red tooth marks pointing in at a small dark mouth
+    cx, cy = 0.0, 10.6
+    m.box("head", (cx - 1.5, cy - 1.5, -10.25), (3.0, 3.0, 0.3), maw, ao=False)
+    for i in range(10):
+        a = 2 * np.pi * (i + 0.5) / 10
+        ux, uy = np.sin(a), np.cos(a)
+        for r, w, depth in ((3.55, 1.35, 0.5), (2.75, 0.9, 0.65), (2.1, 0.5, 0.8)):
+            m.box("head", (cx + r * ux - w / 2, cy + r * uy - w / 2, -10.0 - depth), (w, w, depth), red, ao=False)
+    # short head tentacles that rear up and curl forward past the face, red at the tips
+    for name, (x, y, z), lean in LUCUBRA_TENTACLES:
+        bone, far = f"tentacle_{name}", f"tentacle_{name}_b"
+        for dx, dy, dz, w in ((0.0, -0.2, 0.0, 2.5), (0.5, 0.5, -1.7, 2.2), (1.1, 0.9, -3.4, 2.0), (1.6, 0.8, -5.0, 1.8)):
+            m.box(bone, (x + lean * dx - w / 2, y + dy - w / 2, z + dz - w / 2), (w, w, w), hide_d)
+        for dx, dy, dz, w in ((2.1, 0.2, -6.4, 1.6), (2.4, -0.9, -7.4, 1.4), (2.5, -2.2, -7.7, 1.2)):
+            m.box(far, (x + lean * dx - w / 2, y + dy - w / 2, z + dz - w / 2), (w, w, w), hide)
+        m.box(far, (x + lean * 2.5 - 0.5, y - 3.8, z - 8.15), (1.0, 1.0, 0.9), red, ao=False)
+    # four soft legs with broad splayed feet
+    for side, sgn in (("right", 1), ("left", -1)):
+        for end, z in LUCUBRA_LEGS:
+            x = sgn * 6.4
+            leg, shin, foot = (f"{side}_{end}_{n}" for n in ("leg", "shin", "foot"))
+            m.box(leg, (x - 1.9, 4.2, z - 2.0), (3.8, 5.0, 4.0), hide)
+            m.box(shin, (x - 1.5, 1.1, z - 1.6), (3.0, 4.0, 3.2), hide_d)
+            m.box(foot, (x - 2.2, 0.0, z - 2.9), (4.4, 1.6, 5.0), hide)
+            for tx in (-1.9, -0.45, 1.0):
+                m.box(foot, (x + tx, 0.0, z - 3.9), (0.9, 0.9, 1.1), hide_d)
+    return m
+
+
+# ------------------------------------------------------------------ Esoterica (a player-sized cultist)
+def gilt(seed=981):
+    """Gold thread that catches the light even in the dark."""
+    gold = metal("d4a52a", 1.2, seed)
+
+    def mat(s):
+        rgb, _ = gold(s)
+        return rgb, np.full(len(s.P), 0.45)
+    return mat
+
+
+def esoterica():
+    m = Model("esoterica", 256, 256)
+    black = skin("1b171f", "0c0a0f", "2e2834", 0.45, 982)
+    black_l = skin("29232f", "17131c", "3f3748", 0.45, 983)
+    red = skin("8e1519", "57090d", "b32a2a", 0.4, 984)
+    void = flat("020103", 0.0)
+    steel = metal("555a66", 0.9, 985)
+    skin_h = skin("b98d6e", "8c6650", "d6ae8c", 0.5, 986)
+    gold = gilt()
+    hex_red = glow("e0101c", "ff7060")
+    for b, piv, par in (("pelvis", (0, 14, 0), "root"), ("body", (0, 14, 0), "pelvis"), ("head", (0, 25, 0), "body"),
+                        ("right_arm", (5.6, 23.6, 0), "body"), ("left_arm", (-5.6, 23.6, 0), "body"),
+                        ("right_forearm", (5.6, 17.6, 0), "right_arm"),
+                        ("left_forearm", (-5.6, 17.6, 0), "left_arm"),
+                        ("right_leg", (2.1, 14, 0), "pelvis"), ("left_leg", (-2.1, 14, 0), "pelvis"),
+                        ("right_shin", (2.1, 7.4, 0), "right_leg"), ("left_shin", (-2.1, 7.4, 0), "left_leg"),
+                        ("right_foot", (2.1, 2.2, 0), "right_shin"), ("left_foot", (-2.1, 2.2, 0), "left_shin"),
+                        ("robe_front", (0, 14.4, -2.8), "pelvis"), ("robe_back", (0, 14.4, 2.8), "pelvis"),
+                        ("dagger", (5.6, 11.4, 0), "right_forearm"),
+                        ("charge", (-5.6, 10.0, -1.0), "left_forearm")):
+        m.bone(b, piv, par)
+    # legs, mostly hidden under the robe
+    m.sym("right_leg", "left_leg", (0.3, 7.2, -1.8), (3.6, 7.0, 3.6), black)
+    m.sym("right_shin", "left_shin", (0.4, 2.0, -1.7), (3.4, 5.6, 3.4), black)
+    m.sym("right_foot", "left_foot", (0.2, 0.0, -2.8), (3.8, 2.2, 5.2), black_l)
+    # robe skirts: split front and back panels on hinges, red lining, gold hem and centre stripe
+    for bone, z in (("robe_front", -3.1), ("robe_back", 2.3)):
+        front = z < 0
+        m.box(bone, (-4.9, 3.6, z), (9.8, 10.8, 0.8), black)
+        m.box(bone, (-5.2, 2.9, z - 0.05), (10.4, 1.2, 0.9), red)
+        m.box(bone, (-5.3, 4.1, z - 0.1), (10.6, 0.55, 1.0), gold, ao=False)
+        face = z - 0.2 if front else z + 0.75
+        m.box(bone, (-1.5, 4.6, face), (3.0, 9.8, 0.25), red, ao=False)
+        for x in (-1.9, 1.45):
+            m.box(bone, (x, 4.6, face - 0.05), (0.45, 9.8, 0.35), gold, ao=False)
+    # side panels hang from the hips so the skirt has no gap
+    for b, x in (("right_leg", 4.0), ("left_leg", -4.9)):
+        m.box(b, (x, 5.0, -2.4), (0.9, 9.2, 4.8), black)
+        m.box(b, (x - 0.05, 5.0, -2.45), (1.0, 0.55, 4.9), gold, ao=False)
+    # torso: black robe, a red stole, gold clasps and belt
+    m.box("body", (-4.2, 14.0, -2.5), (8.4, 10.6, 5.0), black)
+    m.box("body", (-4.7, 13.4, -3.0), (9.4, 2.0, 6.0), red)  # sash
+    m.box("body", (-4.8, 15.2, -3.1), (9.6, 0.5, 6.2), gold, ao=False)
+    for x in (-3.1, 1.3):
+        m.box("body", (x, 15.7, -2.95), (1.8, 8.9, 0.55), red)
+        m.box("body", (x + (-0.4 if x < 0 else 1.8), 15.7, -3.0), (0.4, 8.9, 0.55), gold, ao=False)
+    # the sigil on the chest: a red eye in a gold diamond
+    for w, h, y in ((0.8, 0.7, 22.0), (2.0, 0.7, 21.3), (3.0, 0.8, 20.5), (2.0, 0.7, 19.8), (0.8, 0.7, 19.1)):
+        m.box("body", (-w / 2, y, -2.85), (w, h, 0.4), gold, ao=False)
+    m.box("body", (-0.6, 20.45, -3.0), (1.2, 0.9, 0.3), hex_red, ao=False)
+    # shoulder mantle
+    m.box("body", (-5.4, 23.0, -3.3), (10.8, 2.4, 6.6), red)
+    m.box("body", (-5.5, 22.7, -3.4), (11.0, 0.5, 6.8), gold, ao=False)
+    # head: deep hood with nothing but darkness inside
+    m.box("head", (-3.0, 25.0, -1.9), (6.0, 6.6, 4.9), void, ao=False)
+    m.box("head", (-4.3, 30.8, -4.2), (8.6, 1.9, 8.2), black_l)  # crown of the hood
+    m.box("head", (-3.0, 32.5, -2.4), (6.0, 1.1, 6.0), black_l)
+    m.box("head", (-2.0, 32.0, 2.6), (4.0, 1.2, 2.6), black)  # the peak falling back
+    m.box("head", (-4.3, 24.6, -3.8), (1.5, 6.4, 7.8), black_l)
+    m.box("head", (2.8, 24.6, -3.8), (1.5, 6.4, 7.8), black_l)
+    m.box("head", (-4.0, 24.6, 2.6), (8.0, 6.4, 1.6), black)
+    m.box("head", (-4.35, 30.7, -4.45), (8.7, 0.6, 0.55), gold, ao=False)  # gold edge of the opening
+    for x in (-4.35, 2.75):
+        m.box("head", (x, 25.0, -4.05), (1.6, 0.5, 0.45), gold, ao=False)
+        m.box("head", (x + (0.0 if x > 0 else 1.05), 25.0, -4.1), (0.55, 6.2, 0.5), gold, ao=False)
+    m.box("head", (-0.3, 33.55, -2.6), (0.6, 0.4, 5.0), gold, ao=False)
+    m.box("head", (-2.4, 31.6, -5.0), (4.8, 1.3, 1.2), black_l)  # the brim peaking over the face
+    m.box("head", (-0.9, 31.2, -5.8), (1.8, 1.2, 1.4), black_l)
+    m.box("head", (-0.45, 30.6, -6.0), (0.9, 0.7, 0.6), gold, ao=False)
+    for x in (-4.9, 3.9):  # the hood widens onto the shoulders
+        m.box("head", (x, 24.4, -2.8), (1.0, 3.6, 6.2), black_l)
+    # sleeves widening to a red cuff with a gold edge, bare hands
+    for b, fb, sgn in (("right_arm", "right_forearm", 1), ("left_arm", "left_forearm", -1)):
+        ax = 4.2 if sgn > 0 else -7.4
+        m.box(b, (ax, 17.2, -1.7), (3.2, 7.2, 3.4), black)
+        m.box(fb, (ax - 0.3, 14.4, -2.1), (3.8, 3.8, 4.2), black)
+        m.box(fb, (ax - 0.6, 12.2, -2.5), (4.4, 2.6, 5.0), red)
+        m.box(fb, (ax - 0.7, 12.0, -2.6), (4.6, 0.5, 5.2), gold, ao=False)
+        m.box(fb, (ax + 0.4, 10.2, -1.2), (2.4, 2.0, 2.4), skin_h)
+    # a wavy ritual dagger in the right fist, its edge lit red
+    m.box("dagger", (5.1, 10.7, -1.4), (1.0, 1.0, 3.4), black_l)
+    m.box("dagger", (4.9, 10.5, 1.9), (1.4, 1.4, 0.9), gold, ao=False)
+    m.box("dagger", (3.9, 10.6, -2.1), (3.4, 1.2, 0.8), gold, ao=False)
+    for z, dy in ((-4.6, 0.0), (-6.8, 0.5), (-9.0, 0.0)):
+        m.box("dagger", (5.25, 10.5 + dy, z), (0.7, 1.5, 2.5), steel)
+        m.box("dagger", (5.3, 10.3 + dy, z), (0.6, 0.3, 2.5), hex_red, ao=False)
+    m.box("dagger", (5.3, 10.8, -10.4), (0.6, 0.9, 1.5), steel)
+    # the energy gathered in the left hand (scaled away except while casting)
+    m.box("charge", (-6.8, 7.8, -2.2), (2.4, 2.4, 2.4), hex_red, ao=False)
+    m.box("charge", (-7.3, 8.5, -1.5), (3.4, 1.0, 1.0), hex_red, ao=False)
+    m.box("charge", (-6.1, 7.3, -1.5), (1.0, 3.4, 1.0), hex_red, ao=False)
+    m.box("charge", (-6.1, 8.5, -2.7), (1.0, 1.0, 3.4), hex_red, ao=False)
+    return m
+
+
 CREATURES = {"vilgax": vilgax, "vilgax_drone": vilgax_drone, "zs_skayr": zs_skayr,
              "null_void_prisoner": null_void_prisoner, "null_guardian": null_guardian,
              "lepidopterran": lepidopterran, "prison_warden": prison_warden,
              "omnitrix_cow": omnitrix_cow, "forever_knight": forever_knight, "techadon": techadon,
              "mutant_frog": mutant_frog, "mutant_bat": mutant_bat,
              "sixsix": sixsix, "sixsix_missile": sixsix_missile,
-             "crystal_shard": crystal_shard}
+             "crystal_shard": crystal_shard, "heart_shrine": heart_shrine, "lucubra": lucubra,
+             "esoterica": esoterica}

@@ -187,6 +187,31 @@ public class ModEntityLootTables extends EntityLootSubProvider {
                 .when(LootItemRandomChanceWithLootingCondition.randomChanceAndLootingBoost(0.06F,
                         0.03F))
                 .add(LootItem.lootTableItem(ItemInit.ANIMO_MUTAGEN.get()))));
+        add(EntityTypesInit.LUCUBRA.get(), LootTable.lootTable()
+            .withPool(LootPool.lootPool()
+                .setRolls(ConstantValue.exactly(1))
+                .add(LootItem.lootTableItem(Items.SLIME_BALL)
+                    .apply(SetItemCountFunction.setCount(UniformGenerator.between(0.0F, 2.0F)))
+                    .apply(LootingEnchantFunction
+                        .lootingMultiplier(UniformGenerator.between(0.0F, 1.0F)))))
+            .withPool(LootPool.lootPool()
+                .setRolls(ConstantValue.exactly(1))
+                .add(LootItem.lootTableItem(Items.ROTTEN_FLESH)
+                    .apply(SetItemCountFunction.setCount(UniformGenerator.between(0.0F, 1.0F)))
+                    .apply(LootingEnchantFunction
+                        .lootingMultiplier(UniformGenerator.between(0.0F, 1.0F))))));
+        add(EntityTypesInit.ESOTERICA.get(), LootTable.lootTable()
+            .withPool(LootPool.lootPool()
+                .setRolls(ConstantValue.exactly(1))
+                .add(LootItem.lootTableItem(Items.GOLD_NUGGET)
+                    .apply(SetItemCountFunction.setCount(UniformGenerator.between(0.0F, 3.0F)))
+                    .apply(LootingEnchantFunction
+                        .lootingMultiplier(UniformGenerator.between(0.0F, 1.0F)))))
+            .withPool(LootPool.lootPool()
+                .setRolls(ConstantValue.exactly(1))
+                .when(LootItemRandomChanceWithLootingCondition.randomChanceAndLootingBoost(0.05F,
+                        0.02F))
+                .add(LootItem.lootTableItem(Items.GOLD_INGOT))));
         add(EntityTypesInit.ZS_SKAYR_ENTITY.get(),
                 LootTable.lootTable()
                     .withPool(LootPool.lootPool()

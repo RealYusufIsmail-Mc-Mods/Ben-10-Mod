@@ -112,6 +112,7 @@ public class BenTenModItemGroup {
                 // Spawn eggs
                 EntityTypesInit.OMNITRIX_COW_SPAWN_EGG, EntityTypesInit.FOREVER_KNIGHT_SPAWN_EGG,
                 EntityTypesInit.MUTANT_FROG_SPAWN_EGG, EntityTypesInit.MUTANT_BAT_SPAWN_EGG,
+                EntityTypesInit.LUCUBRA_SPAWN_EGG, EntityTypesInit.ESOTERICA_SPAWN_EGG,
                 EntityTypesInit.TECHADON_SPAWN_EGG, EntityTypesInit.SIXSIX_SPAWN_EGG,
                 EntityTypesInit.CRAB_SPAWN_EGG, EntityTypesInit.VILGAX_DRONE_SPAWN_EGG,
                 EntityTypesInit.VILGAX_SPAWN_EGG)

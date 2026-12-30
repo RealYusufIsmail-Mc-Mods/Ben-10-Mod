@@ -24,6 +24,9 @@ import io.github.realyusufismail.bentenmod.core.itemgroup.BenTenModItemGroup;
 import io.github.realyusufismail.bentenmod.data.CodecJsonReloadListener;
 import io.github.realyusufismail.bentenmod.entity.CrabEntity;
 import io.github.realyusufismail.bentenmod.entity.DittoCloneEntity;
+import io.github.realyusufismail.bentenmod.entity.EsotericaEntity;
+import io.github.realyusufismail.bentenmod.entity.HeartShrineEntity;
+import io.github.realyusufismail.bentenmod.entity.LucubraEntity;
 import io.github.realyusufismail.bentenmod.entity.NullVoidPrisonerEntity;
 import io.github.realyusufismail.bentenmod.entity.NullGuardianEntity;
 import io.github.realyusufismail.bentenmod.entity.LepidopterranEntity;
@@ -121,6 +124,11 @@ public final class BenTenMod {
                 MutantFrogEntity.registerAttributes().build());
         registrar.accept(EntityTypesInit.MUTANT_BAT.get(),
                 MutantBatEntity.registerAttributes().build());
+        registrar.accept(EntityTypesInit.HEART_SHRINE.get(),
+                HeartShrineEntity.registerAttributes().build());
+        registrar.accept(EntityTypesInit.LUCUBRA.get(), LucubraEntity.registerAttributes().build());
+        registrar.accept(EntityTypesInit.ESOTERICA.get(),
+                EsotericaEntity.registerAttributes().build());
     }
 
     /** Spawn placements for the mod's natural spawns. Each loader registers them its own way. */

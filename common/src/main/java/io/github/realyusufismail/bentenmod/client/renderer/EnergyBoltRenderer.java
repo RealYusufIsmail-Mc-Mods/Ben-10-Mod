@@ -18,7 +18,6 @@ package io.github.realyusufismail.bentenmod.client.renderer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.realyusufismail.bentenmod.BenTenMod;
-import io.github.realyusufismail.bentenmod.entity.PlumberBoltEntity;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -26,23 +25,24 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
 /** Full-bright, camera-facing energy bolt. */
-public final class PlumberBoltRenderer extends EntityRenderer<PlumberBoltEntity> {
-    private static final ResourceLocation TEXTURE =
-            new ResourceLocation(BenTenMod.MOD_ID, "textures/entity/plumber_bolt.png");
+public final class EnergyBoltRenderer<T extends Entity> extends EntityRenderer<T> {
+    private final ResourceLocation texture;
 
-    public PlumberBoltRenderer(EntityRendererProvider.Context context) {
+    public EnergyBoltRenderer(EntityRendererProvider.Context context, String name) {
         super(context);
+        this.texture = new ResourceLocation(BenTenMod.MOD_ID, "textures/entity/" + name + ".png");
     }
 
     @Override
-    public void render(PlumberBoltEntity entity, float entityYaw, float partialTick,
-            PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+    public void render(T entity, float entityYaw, float partialTick, PoseStack poseStack,
+            MultiBufferSource buffer, int packedLight) {
         poseStack.pushPose();
         poseStack.mulPose(entityRenderDispatcher.cameraOrientation());
-        VertexConsumer consumer = buffer.getBuffer(RenderType.entityTranslucentEmissive(TEXTURE));
+        VertexConsumer consumer = buffer.getBuffer(RenderType.entityTranslucentEmissive(texture));
         float length = 0.32F;
         float width = 0.075F;
         drawQuad(poseStack, consumer, -width, -length, width, length, 0, 0, 1, 1);
@@ -74,7 +74,7 @@ public final class PlumberBoltRenderer extends EntityRenderer<PlumberBoltEntity>
     }
 
     @Override
-    public ResourceLocation getTextureLocation(PlumberBoltEntity entity) {
-        return TEXTURE;
+    public ResourceLocation getTextureLocation(T entity) {
+        return texture;
     }
 }

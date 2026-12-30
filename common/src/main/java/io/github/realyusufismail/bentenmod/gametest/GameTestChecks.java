@@ -42,6 +42,8 @@ import io.github.realyusufismail.bentenmod.entity.CrystalShardEntity;
 import io.github.realyusufismail.bentenmod.entity.DittoCloneEntity;
 import io.github.realyusufismail.bentenmod.entity.CrabBoltEntity;
 import io.github.realyusufismail.bentenmod.entity.CrabEntity;
+import io.github.realyusufismail.bentenmod.entity.LucubraEntity;
+import io.github.realyusufismail.bentenmod.entity.EsotericaEntity;
 import io.github.realyusufismail.bentenmod.entity.VilgaxDroneEntity;
 import io.github.realyusufismail.bentenmod.entity.VilgaxEntity;
 import io.github.realyusufismail.bentenmod.entity.ZsSkayrEntity;
@@ -81,6 +83,7 @@ import io.github.realyusufismail.bentenmod.worldgen.NullVoidWorldgen;
 import io.github.realyusufismail.bentenmod.core.blocks.bententable.OmnitrixCrafterContainer;
 import io.github.realyusufismail.bentenmod.entity.RiftPortalEntity;
 import io.github.realyusufismail.bentenmod.rift.RiftFight;
+import io.github.realyusufismail.bentenmod.rift.RiftMob;
 import io.github.realyusufismail.bentenmod.rift.RiftArena;
 import io.github.realyusufismail.bentenmod.rift.RiftSavedData;
 import io.github.realyusufismail.bentenmod.worldgen.RiftWorldgen;
@@ -1174,6 +1177,395 @@ public final class GameTestChecks {
         helper.getLevel().addFreshEntity(player);
         SPAWNED.computeIfAbsent(helper, h -> new java.util.ArrayList<>()).add(player);
         return player;
+    }
+
+    /**
+     * A fresh ServerPlayer ignores damage for its first 3 seconds; that timer is found by value.
+     */
+    private static void skipSpawnProtection(ServerPlayer player) {
+        try {
+            for (var field : ServerPlayer.class.getDeclaredFields()) {
+                if (field.getType() == int.class
+                        && !java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
+                    field.setAccessible(true);
+                    if (field.getInt(player) == 60) {
+                        field.setInt(player, 0);
+                    }
+                }
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    // ------------------------------------------------------------------ Diagon's mobs (#122)
+
+    public static void diagonMobsHaveAttributes(GameTestHelper helper) {
+        prepareArena(helper, -1, -1, 6, 3, 5);
+        var shrine = spawn(helper, EntityTypesInit.HEART_SHRINE.get(), new BlockPos(1, 2, 1));
+        var lucubra = spawn(helper, EntityTypesInit.LUCUBRA.get(), new BlockPos(3, 2, 1));
+        var cultist = spawn(helper, EntityTypesInit.ESOTERICA.get(), new BlockPos(5, 2, 1));
+        helper.assertTrue(shrine.getMaxHealth() == 40.0F, "the shrine should have 40 health");
+        helper.assertTrue(shrine.getAttributeValue(Attributes.ARMOR) > 0.0,
+                "the shrine should have armour");
+        helper.assertTrue(shrine.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) == 1.0,
+                "the shrine should resist all knockback");
+        helper.assertTrue(shrine.fireImmune() && shrine.canBreatheUnderwater(),
+                "the shrine should not burn or drown");
+        helper.assertTrue(shrine.isBeating(), "a living heart beats");
+        helper.assertTrue(lucubra.getMaxHealth() == 24.0F, "the Lucubra should have 24 health");
+        helper.assertTrue(cultist.getMaxHealth() == 30.0F, "the Esoterica should have 30 health");
+        helper.assertTrue(
+                Math.abs(lucubra.getBbWidth() - 1.2F) < 0.01F
+                        && Math.abs(cultist.getBbHeight() - 1.95F) < 0.01F,
+                "the hitboxes are wrong");
+        finish(helper);
+    }
+
+    public static void diagonMobLootDrops(GameTestHelper helper) {
+        prepareArena(helper, -1, -1, 6, 3, 5);
+        var lucubra = spawn(helper, EntityTypesInit.LUCUBRA.get(), new BlockPos(1, 2, 1));
+        var cultist = spawn(helper, EntityTypesInit.ESOTERICA.get(), new BlockPos(3, 2, 1));
+        var shrine = spawn(helper, EntityTypesInit.HEART_SHRINE.get(), new BlockPos(5, 2, 1));
+        assertLootExists(helper, "entities/lucubra", lucubra, Items.SLIME_BALL, 100);
+        assertLootExists(helper, "entities/lucubra", lucubra, Items.ROTTEN_FLESH, 100);
+        assertLootExists(helper, "entities/esoterica", cultist, Items.GOLD_NUGGET, 100);
+        assertLootExists(helper, "entities/esoterica", cultist, Items.GOLD_INGOT, 3000);
+        helper.assertTrue(helper.getLevel()
+            .getServer()
+            .getLootData()
+            .getLootTable(shrine.getType()
+                .getDefaultLootTable()) == net.minecraft.world.level.storage.loot.LootTable.EMPTY,
+                "the shrine has a loot table");
+        finish(helper);
+    }
+
+    public static void esotericaBoltHurtsOnlyAfterWindUp(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        var cultist = mobAndDummy(helper, EntityTypesInit.ESOTERICA.get(), 5, dummyBox);
+        helper.assertTrue(cultist.startBolt(dummyBox[0]), "no bolt was started");
+        helper.assertFalse(cultist.startDagger(dummyBox[0]), "it stabbed mid-throw");
+        assertHurtOnlyAfterWindUp(helper, dummyBox[0], EsotericaEntity.AttackKind.BOLT.windUpTicks,
+                16, "the dark bolt");
+    }
+
+    public static void esotericaDaggerHurtsOnlyAfterWindUp(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        var cultist = mobAndDummy(helper, EntityTypesInit.ESOTERICA.get(), 2, dummyBox);
+        helper.assertTrue(cultist.startDagger(dummyBox[0]), "no stab was started");
+        assertHurtOnlyAfterWindUp(helper, dummyBox[0],
+                EsotericaEntity.AttackKind.DAGGER.windUpTicks, 3, "the dagger");
+    }
+
+    public static void lucubraLeapBitesOnlyAfterWindUp(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        var lucubra = mobAndDummy(helper, EntityTypesInit.LUCUBRA.get(), 3, dummyBox);
+        helper.assertTrue(lucubra.startLeap(dummyBox[0]), "no leap was started");
+        assertHurtOnlyAfterWindUp(helper, dummyBox[0], LucubraEntity.LEAP_WIND_UP_TICKS, 4,
+                "the bite");
+    }
+
+    /**
+     * A survival player that damage and effects really apply to. It is not added to the level, so
+     * nothing but the test and the Lucubra changes it.
+     */
+    private static ServerPlayer latchTarget(GameTestHelper helper, BlockPos pos) {
+        var level = helper.getLevel();
+        ServerPlayer player = new ServerPlayer(level.getServer(), level,
+                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "lucubraHost"));
+        new net.minecraft.server.network.ServerGamePacketListenerImpl(level.getServer(),
+                new net.minecraft.network.Connection(
+                        net.minecraft.network.protocol.PacketFlow.SERVERBOUND),
+                player);
+        player.setGameMode(GameType.SURVIVAL);
+        skipSpawnProtection(player);
+        BlockPos feet = helper.absolutePos(pos);
+        player.setPos(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5);
+        return player;
+    }
+
+    private static LucubraEntity stillLucubra(GameTestHelper helper, BlockPos pos) {
+        LucubraEntity lucubra = spawn(helper, EntityTypesInit.LUCUBRA.get(), pos);
+        lucubra.setNoAi(true);
+        // a neighbouring test's area attack would knock it off
+        lucubra.setInvulnerable(true);
+        return lucubra;
+    }
+
+    private static boolean isClean(ServerPlayer player) {
+        return !player.hasEffect(MobEffects.MOVEMENT_SLOWDOWN)
+                && !player.hasEffect(MobEffects.DARKNESS);
+    }
+
+    /** Ticks after a leap starts by which it has landed. */
+    private static final int LEAP_LANDED = LucubraEntity.LEAP_WIND_UP_TICKS + 3;
+
+    public static void lucubraLatchHurtsAndTimesOut(GameTestHelper helper) {
+        prepareArena(helper, -1, -1, 3, 4, 5);
+        var lucubra = stillLucubra(helper, new BlockPos(1, 2, 1));
+        var player = latchTarget(helper, new BlockPos(1, 2, 3));
+        float full = player.getHealth();
+        helper.assertTrue(lucubra.startLeap(player), "no leap was started");
+        helper.runAfterDelay(LucubraEntity.LEAP_WIND_UP_TICKS - 3,
+                () -> helper.assertTrue(!lucubra.isLatched() && isClean(player),
+                        "it latched before the wind-up ended"));
+        helper.runAfterDelay(LEAP_LANDED, () -> {
+            helper.assertTrue(lucubra.getHost() == player, "it did not latch");
+            helper.assertTrue(
+                    player.hasEffect(MobEffects.MOVEMENT_SLOWDOWN)
+                            && player.hasEffect(MobEffects.DARKNESS),
+                    "the latch gives Slowness and Darkness");
+            helper.assertTrue(lucubra.getY() > player.getY() + 1.0, "it is not on the head");
+        });
+        helper.runAfterDelay(LEAP_LANDED + 24,
+                () -> helper.assertTrue(Math.abs(full - player.getHealth() - 1.0F) < 0.01F,
+                        "about a second of latch should cost 1 health, cost "
+                                + (full - player.getHealth())));
+        helper.runAfterDelay(LEAP_LANDED + LucubraEntity.LATCH_TICKS, () -> {
+            helper.assertFalse(lucubra.isLatched(), "the latch never timed out");
+            helper.assertTrue(isClean(player), "the player was not left clean");
+            finish(helper);
+        });
+    }
+
+    public static void lucubraLatchBreaksWhenHit(GameTestHelper helper) {
+        prepareArena(helper, -1, -1, 3, 4, 5);
+        var lucubra = stillLucubra(helper, new BlockPos(1, 2, 1));
+        var player = latchTarget(helper, new BlockPos(1, 2, 3));
+        lucubra.startLeap(player);
+        helper.runAfterDelay(LEAP_LANDED, () -> {
+            helper.assertTrue(lucubra.isLatched(), "it did not latch");
+            // the host can knock it off too
+            lucubra.setInvulnerable(false);
+            lucubra.hurt(player.damageSources().playerAttack(player), 1.0F);
+            helper.assertFalse(lucubra.isLatched(), "a hit did not knock it off");
+            helper.assertTrue(isClean(player), "the player was not left clean");
+        });
+        helper.runAfterDelay(LEAP_LANDED + 20, () -> {
+            lucubra.setPos(player.getX(), player.getY(), player.getZ() - 1.5);
+            helper.assertTrue(lucubra.startLeap(player), "no second leap was started");
+        });
+        helper.runAfterDelay(LEAP_LANDED * 2 + 20, () -> {
+            helper.assertFalse(lucubra.isLatched(), "it latched again within 100 ticks");
+            finish(helper);
+        });
+    }
+
+    public static void lucubraLatchBlockedByHelmetAndCreative(GameTestHelper helper) {
+        prepareArena(helper, -1, -1, 6, 4, 5);
+        var first = stillLucubra(helper, new BlockPos(1, 2, 1));
+        var helmeted = latchTarget(helper, new BlockPos(1, 2, 3));
+        helmeted.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
+        float full = helmeted.getHealth();
+        var second = stillLucubra(helper, new BlockPos(5, 2, 1));
+        var creative = latchTarget(helper, new BlockPos(5, 2, 3));
+        creative.setGameMode(GameType.CREATIVE);
+        helper.assertTrue(first.startLeap(helmeted), "no leap was started");
+        second.startLeap(creative);
+        helper.runAfterDelay(LEAP_LANDED, () -> {
+            helper.assertFalse(first.isLatched(), "it latched through a helmet");
+            helper.assertTrue(isClean(helmeted) && helmeted.getHealth() == full,
+                    "bouncing off a helmet should do nothing to the player");
+            helper.assertTrue(first.getDeltaMovement().z < 0, "it did not bounce off");
+            helper.assertFalse(second.isLatched(), "it latched onto a creative player");
+            finish(helper);
+        });
+    }
+
+    public static void lucubraLatchNeverSticks(GameTestHelper helper) {
+        prepareArena(helper, -1, -1, 6, 4, 5);
+        var first = stillLucubra(helper, new BlockPos(1, 2, 1));
+        var second = stillLucubra(helper, new BlockPos(2, 2, 1));
+        var player = latchTarget(helper, new BlockPos(1, 2, 3));
+        var third = stillLucubra(helper, new BlockPos(5, 2, 1));
+        var leaver = latchTarget(helper, new BlockPos(5, 2, 3));
+        first.startLeap(player);
+        third.startLeap(leaver);
+        helper.runAfterDelay(LEAP_LANDED, () -> {
+            helper.assertTrue(first.isLatched() && third.isLatched(), "they did not latch");
+            float before = player.getHealth();
+            player.invulnerableTime = 0;
+            second.startLeap(player);
+            leaver.discard();
+            helper.runAfterDelay(LEAP_LANDED, () -> {
+                helper.assertFalse(second.isLatched(), "a second one latched onto the same head");
+                helper.assertTrue(player.getHealth() < before, "the second one did not bite");
+                helper.assertFalse(third.isLatched(), "it stayed on a player who left");
+                first.discard();
+                helper.assertFalse(first.isLatched(), "removing it did not end the latch");
+                helper.assertTrue(isClean(player), "the player was not left clean");
+                finish(helper);
+            });
+        });
+    }
+
+    /** A husk (it does not burn) facing +Z, for an Esoterica to get behind. */
+    private static net.minecraft.world.entity.monster.Husk dodgedHusk(GameTestHelper helper) {
+        var husk = spawn(helper, EntityType.HUSK, new BlockPos(3, 2, 5));
+        husk.setNoAi(true);
+        husk.setYRot(0.0F);
+        husk.setYHeadRot(0.0F);
+        return husk;
+    }
+
+    private static EsotericaEntity stillEsoterica(GameTestHelper helper) {
+        EsotericaEntity cultist =
+                spawn(helper, EntityTypesInit.ESOTERICA.get(), new BlockPos(3, 2, 8));
+        cultist.setNoAi(true);
+        return cultist;
+    }
+
+    public static void esotericaDodgesBehindAttacker(GameTestHelper helper) {
+        prepareArena(helper, -1, -1, 7, 10, 4);
+        var cultist = stillEsoterica(helper);
+        var husk = dodgedHusk(helper);
+        cultist.hurt(cultist.damageSources().mobAttack(husk), 1.0F);
+        helper.assertTrue(cultist.isFaded() && cultist.isInvisible(), "it did not fade out");
+        helper.assertFalse(cultist.hurt(cultist.damageSources().mobAttack(husk), 5.0F),
+                "it was hurt while faded");
+        helper.assertFalse(cultist.startDagger(husk), "it attacked while faded");
+        helper.runAfterDelay(EsotericaEntity.FADE_TICKS + 3, () -> {
+            helper.assertFalse(cultist.isFaded() || cultist.isInvisible(), "it never came back");
+            double behind = husk.getZ() - cultist.getZ();
+            double away = Math.hypot(cultist.getX() - husk.getX(), behind);
+            helper.assertTrue(behind > 1.5, "it is not behind the attacker: " + behind);
+            helper.assertTrue(away > 1.9 && away < 3.1, "it is " + away + " blocks away");
+            BlockPos ground = cultist.blockPosition().below();
+            helper.assertTrue(
+                    helper.getLevel()
+                        .getBlockState(ground)
+                        .isFaceSturdy(helper.getLevel(), ground, net.minecraft.core.Direction.UP),
+                    "it is not on solid ground");
+            cultist.invulnerableTime = 0;
+            cultist.hurt(cultist.damageSources().mobAttack(husk), 1.0F);
+            helper.assertFalse(cultist.isFaded(), "it dodged again within its cooldown");
+            finish(helper);
+        });
+    }
+
+    public static void esotericaDodgesProjectiles(GameTestHelper helper) {
+        prepareArena(helper, -1, -1, 7, 10, 4);
+        var cultist = stillEsoterica(helper);
+        var husk = dodgedHusk(helper);
+        var arrow = new net.minecraft.world.entity.projectile.Arrow(helper.getLevel(), husk);
+        Vec3 from = helper.absoluteVec(new Vec3(3.5, 3.0, 6.0));
+        arrow.setPos(from.x, from.y, from.z);
+        arrow.shoot(0.0, 0.05, 1.0, 0.5F, 0.0F);
+        helper.getLevel().addFreshEntity(arrow);
+        SPAWNED.get(helper).add(arrow);
+        float full = cultist.getHealth();
+        helper.runAfterDelay(3,
+                () -> helper.assertTrue(cultist.isFaded(), "it did not dodge the arrow"));
+        helper.runAfterDelay(EsotericaEntity.FADE_TICKS + 4, () -> {
+            helper.assertTrue(cultist.getHealth() == full, "the arrow hit it");
+            helper.assertTrue(cultist.getZ() < husk.getZ(), "it is not behind the shooter");
+            finish(helper);
+        });
+    }
+
+    public static void esotericaDoesNotDodgeWithoutRoom(GameTestHelper helper) {
+        prepareArena(helper, -1, -1, 7, 10, 5);
+        for (int x = 0; x <= 6; x++) {
+            for (int z = 0; z <= 3; z++) {
+                for (int y = 2; y <= 6; y++) {
+                    helper.setBlock(new BlockPos(x, y, z), Blocks.STONE);
+                }
+            }
+        }
+        var cultist = stillEsoterica(helper);
+        var husk = dodgedHusk(helper);
+        Vec3 before = cultist.position();
+        helper.assertTrue(cultist.hurt(cultist.damageSources().mobAttack(husk), 1.0F),
+                "the hit did not land");
+        helper.assertFalse(cultist.isFaded() || cultist.isInvisible(),
+                "it faded with nowhere to go");
+        helper.runAfterDelay(EsotericaEntity.FADE_TICKS + 3, () -> {
+            helper.assertTrue(cultist.position().distanceTo(before) < 0.5, "it moved anyway");
+            finish(helper);
+        });
+    }
+
+    public static void staleRiftMobsRemoveThemselves(GameTestHelper helper) {
+        prepareArena(helper, -1, -1, 9, 5, 5);
+        int stale = RiftSavedData.get(helper.getLevel()).fightId() + 1000;
+        var types = List.of(EntityTypesInit.HEART_SHRINE.get(), EntityTypesInit.LUCUBRA.get(),
+                EntityTypesInit.ESOTERICA.get());
+        var old = new java.util.ArrayList<net.minecraft.world.entity.Mob>();
+        var free = new java.util.ArrayList<net.minecraft.world.entity.Mob>();
+        for (int i = 0; i < types.size(); i++) {
+            var leftover = spawn(helper, types.get(i), new BlockPos(1 + 3 * i, 2, 1));
+            ((RiftMob) leftover).setFightId(stale);
+            old.add(leftover);
+            free.add(spawn(helper, types.get(i), new BlockPos(1 + 3 * i, 2, 4)));
+
+            var tag = leftover.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+            var loaded = types.get(i).create(helper.getLevel());
+            loaded.load(tag);
+            helper.assertTrue(((RiftMob) loaded).getFightId() == stale,
+                    "the fight id was not saved");
+        }
+        helper.runAfterDelay(3, () -> {
+            old.forEach(mob -> helper.assertTrue(mob.isRemoved(),
+                    "a stale " + mob.getType().toShortString() + " stayed"));
+            free.forEach(mob -> helper.assertTrue(mob.isAlive(),
+                    "a " + mob.getType().toShortString() + " with no fight left"));
+            helper.assertTrue(helper.getLevel()
+                .getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                        old.get(0).getBoundingBox().inflate(2.0))
+                .isEmpty(), "removal dropped something");
+            finish(helper);
+        });
+    }
+
+    public static void riftMobsSpareEachOther(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        var cultist = mobAndDummy(helper, EntityTypesInit.ESOTERICA.get(), 6, dummyBox);
+        var lucubra = stillLucubra(helper, new BlockPos(1, 2, 3));
+        prepareArena(helper, 3, 2, 6, 4, 4);
+        var shrine = spawn(helper, EntityTypesInit.HEART_SHRINE.get(), new BlockPos(4, 2, 3));
+        helper.assertFalse(
+                cultist.canAttack(lucubra) || cultist.canAttack(shrine)
+                        || lucubra.canAttack(cultist) || lucubra.canAttack(shrine),
+                "a minion would target a rift mob");
+        helper.assertFalse(lucubra.startLeap(cultist), "the Lucubra leapt at an Esoterica");
+        helper.assertFalse(cultist.startDagger(shrine), "the Esoterica stabbed the shrine");
+        helper.assertFalse(
+                shrine.hurt(cultist.damageSources().mobAttack(lucubra), 5.0F)
+                        || lucubra.hurt(cultist.damageSources().mobAttack(cultist), 5.0F)
+                        || cultist.hurt(cultist.damageSources().mobAttack(lucubra), 5.0F),
+                "a rift mob hurt another");
+        // the Lucubra stands right between the thrower and its target
+        helper.assertTrue(cultist.startBolt(dummyBox[0]), "no bolt was started");
+        float full = dummyBox[0].getHealth();
+        helper.runAfterDelay(EsotericaEntity.AttackKind.BOLT.windUpTicks + 16, () -> {
+            helper.assertTrue(dummyBox[0].getHealth() < full, "the bolt did not pass over it");
+            helper.assertTrue(lucubra.getHealth() == lucubra.getMaxHealth(),
+                    "the bolt hurt a rift mob");
+            finish(helper);
+        });
+    }
+
+    public static void heartShrineStaysPutAndDies(GameTestHelper helper) {
+        prepareArena(helper, -1, -1, 5, 5, 5);
+        var shrine = spawn(helper, EntityTypesInit.HEART_SHRINE.get(), new BlockPos(2, 3, 2));
+        Vec3 spot = shrine.position();
+        var golem = spawn(helper, EntityType.IRON_GOLEM, new BlockPos(2, 2, 3));
+        var boat = spawn(helper, EntityType.BOAT, new BlockPos(4, 2, 2));
+        var player = helper.makeMockPlayer();
+        shrine.push(1.0, 0.5, 1.0);
+        shrine.push(golem);
+        shrine.knockback(2.0, 1.0, 1.0);
+        shrine.setDeltaMovement(0.5, 0.5, 0.5);
+        helper.assertFalse(shrine.isPushable() || shrine.canBeLeashed(player),
+                "the shrine can be pushed or leashed");
+        helper.assertFalse(shrine.startRiding(boat), "the shrine got into a boat");
+        helper.runAfterDelay(10, () -> {
+            helper.assertTrue(shrine.position().distanceTo(spot) < 1.0E-6, "the shrine moved");
+            shrine.hurt(shrine.damageSources().playerAttack(player), 1000.0F);
+            helper.assertTrue(shrine.isDeadOrDying(), "a player could not kill the shrine");
+            helper.assertFalse(shrine.isBeating(), "a dead heart still beats");
+            finish(helper);
+        });
     }
 
     // ------------------------------------------------------------------ Forever Knight (#135)
@@ -2887,20 +3279,7 @@ public final class GameTestChecks {
                 new net.minecraft.network.Connection(
                         net.minecraft.network.protocol.PacketFlow.SERVERBOUND),
                 player);
-        // a fresh ServerPlayer ignores damage for its first 3 seconds; find that timer by value
-        try {
-            for (var field : ServerPlayer.class.getDeclaredFields()) {
-                if (field.getType() == int.class
-                        && !java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
-                    field.setAccessible(true);
-                    if (field.getInt(player) == 60) {
-                        field.setInt(player, 0);
-                    }
-                }
-            }
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
+        skipSpawnProtection(player);
         BlockPos feet = helper.absolutePos(new BlockPos(1, 2, 1));
         player.setPos(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5);
         player.setYRot(0.0F);

@@ -8,6 +8,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 - The Diagon rift can be reached. The Rift Key opens a green portal there and home again; an exit gate waits on the
   arrival platform, falling off puts you back on it, and dying there does not cost you your key.
+- Three mobs for the fight against Diagon: the Heart Shrine; the Lucubra, which climbs walls and leaps onto your head
+  unless you wear a helmet; and the Esoterica, cultists who step between dimensions to come back behind you. The two
+  soldiers have spawn eggs. None of them spawn naturally.
 
 ### Fixed
 - Aliens that fly can still fly, and potion effects still work, after travelling to or from the Null Void.
