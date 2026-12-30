@@ -16,6 +16,7 @@
 package io.github.realyusufismail.bentenmod.entity.rustbucket;
 
 import java.util.List;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -35,8 +36,13 @@ public final class RustbucketBoxes {
 
     private RustbucketBoxes() {}
 
+    /**
+     * Snapped to the steps of 1/256 turn that entity packets carry, so that server and client put
+     * the boxes in the same place.
+     */
     public static Vec3 heading(float yRot) {
-        return Vec3.directionFromRotation(0.0F, yRot);
+        float sent = Mth.floor(yRot * 256.0F / 360.0F) * 360.0F / 256.0F;
+        return Vec3.directionFromRotation(0.0F, sent);
     }
 
     /** The bottom centre of one box. */
