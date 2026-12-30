@@ -7,6 +7,7 @@
     "type": "bentenmod:howl",
     "cooldown_ticks": 80
   },
+  "secondary_power": { "type": "bentenmod:leap", "cooldown_ticks": 80 },
   "dna_sources": {
     "entities": [
       "minecraft:fox"

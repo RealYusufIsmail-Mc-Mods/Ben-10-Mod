@@ -18,7 +18,7 @@ package io.github.realyusufismail.bentenmod;
 import io.github.realyusufismail.bentenmod.ability.AbilityTicker;
 import io.github.realyusufismail.bentenmod.data.DataGenerators;
 import io.github.realyusufismail.bentenmod.mission.MissionService;
-import io.github.realyusufismail.bentenmod.omnitrix.FourArmsMoves;
+import io.github.realyusufismail.bentenmod.omnitrix.DamageHooks;
 import io.github.realyusufismail.bentenmod.omnitrix.BountyHunt;
 import io.github.realyusufismail.bentenmod.omnitrix.GiantForm;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixService;
@@ -44,7 +44,10 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraftforge.common.ForgeMod;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.event.entity.EntityEvent;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.ProjectileImpactEvent;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.player.Player;
@@ -84,6 +87,8 @@ public class BenTenModForge {
         MinecraftForge.EVENT_BUS.addListener(this::onPlayerRespawn);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGHEST, this::onLivingDeath);
         MinecraftForge.EVENT_BUS.addListener(this::onLivingHurt);
+        MinecraftForge.EVENT_BUS.addListener(this::onLivingAttack);
+        MinecraftForge.EVENT_BUS.addListener(this::onProjectileImpact);
         // last, so a death that something called off is never counted
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, this::onDeathForMissions);
         MinecraftForge.EVENT_BUS.addListener(this::onPlayerChangedDimension);
@@ -162,9 +167,22 @@ public class BenTenModForge {
     }
 
     private void onLivingHurt(LivingHurtEvent event) {
-        event.setAmount(
-                FourArmsMoves.onHurt(event.getEntity(), event.getSource(), event.getAmount()));
+        event
+            .setAmount(DamageHooks.onHurt(event.getEntity(), event.getSource(), event.getAmount()));
         MissionService.onHurt(event.getEntity(), event.getSource());
+    }
+
+    private void onLivingAttack(LivingAttackEvent event) {
+        if (!DamageHooks.allowsDamage(event.getEntity(), event.getSource())) {
+            event.setCanceled(true);
+        }
+    }
+
+    private void onProjectileImpact(ProjectileImpactEvent event) {
+        if (event.getRayTraceResult() instanceof EntityHitResult hit
+                && DamageHooks.passesThrough(hit.getEntity())) {
+            event.setImpactResult(ProjectileImpactEvent.ImpactResult.SKIP_ENTITY);
+        }
     }
 
     private void onLivingDeath(LivingDeathEvent event) {

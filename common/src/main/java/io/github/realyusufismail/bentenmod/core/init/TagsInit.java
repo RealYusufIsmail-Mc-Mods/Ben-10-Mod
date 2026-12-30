@@ -78,11 +78,17 @@ public class TagsInit {
         /** Bosses and fixed things: powers hurt them but never move, stun or freeze them. */
         public static final TagKey<EntityType<?>> UNSHAKABLE =
                 TagKey.create(Registries.ENTITY_TYPE, BenTenMod.getModIdAndName("unshakable"));
+        /** Built war machines, which are metal all through. */
+        public static final TagKey<EntityType<?>> WAR_MACHINES =
+                TagKey.create(Registries.ENTITY_TYPE, BenTenMod.getModIdAndName("war_machines"));
 
         private EntityTypes() {}
     }
 
     public static final class Items {
+        /** Gear a magnet gets hold of: a mob wearing or holding one can be pulled. */
+        public static final TagKey<Item> MAGNETIC =
+                TagKey.create(Registries.ITEM, BenTenMod.getModIdAndName("magnetic"));
         // ores
         public static final TagKey<Item> ORES_BLACK_DIAMONDS = TagKey.create(Registries.ITEM,
                 ResourceLocation.tryParse("forge:ores/black_diamonds"));

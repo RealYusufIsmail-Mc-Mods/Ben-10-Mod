@@ -6740,8 +6740,7 @@ public final class GameTestChecks {
     }
 
     /** A plain server player: unlike the loaders' fake players, it can be ticked. */
-    private static ServerPlayer tickablePlayer(GameTestHelper helper, String name,
-            List<Packet<?>> sent) {
+    static ServerPlayer tickablePlayer(GameTestHelper helper, String name, List<Packet<?>> sent) {
         var server = helper.getLevel().getServer();
         ServerPlayer player = new ServerPlayer(server, helper.getLevel(),
                 new GameProfile(UUID.randomUUID(), name));

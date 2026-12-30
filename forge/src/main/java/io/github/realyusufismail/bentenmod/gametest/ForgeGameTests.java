@@ -15,6 +15,9 @@
  */
 package io.github.realyusufismail.bentenmod.gametest;
 
+import net.minecraft.network.FriendlyByteBuf;
+import io.netty.buffer.Unpooled;
+import io.github.realyusufismail.bentenmod.OmnitrixNetwork;
 import io.github.realyusufismail.bentenmod.BenTenMod;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.gametest.framework.GameTest;
@@ -1574,6 +1577,61 @@ public class ForgeGameTests {
     public static void unshakableMobsOnlyTakeDamage(GameTestHelper helper) {
         SecondPowerTestChecks.unshakableMobsOnlyTakeDamage(helper,
                 player(helper, "unshakableMobsOn"));
+    }
+
+    @GameTest(template = "empty", batch = "second_leap")
+    public static void leapLandsOnce(GameTestHelper helper) {
+        SecondPowerTestChecks.leapLandsOnce(helper, player(helper, "leapLander"));
+    }
+
+    @GameTest(template = "empty", batch = "second_leap_end")
+    public static void leapEndsCleanly(GameTestHelper helper) {
+        SecondPowerTestChecks.leapEndsCleanly(helper, player(helper, "leapEnder"));
+    }
+
+    @GameTest(template = "empty", batch = "second_dive")
+    public static void diveBurstsOnWhatItMeets(GameTestHelper helper) {
+        SecondPowerTestChecks.diveBurstsOnWhatItMeets(helper, player(helper, "diveBurster"));
+    }
+
+    @GameTest(template = "empty", batch = "second_dive_wall")
+    public static void diveStopsAtWallsAndRunsOut(GameTestHelper helper) {
+        SecondPowerTestChecks.diveStopsAtWallsAndRunsOut(helper, player(helper, "diveWaller"));
+    }
+
+    @GameTest(template = "empty", batch = "second_shell")
+    public static void shellGuardTakesLittleAndThrowsBack(GameTestHelper helper) {
+        SecondPowerTestChecks.shellGuardTakesLittleAndThrowsBack(helper);
+    }
+
+    @GameTest(template = "empty", batch = "second_shell_open")
+    public static void shellGuardOpensAndRolls(GameTestHelper helper) {
+        SecondPowerTestChecks.shellGuardOpensAndRolls(helper);
+    }
+
+    @GameTest(template = "empty", batch = "second_climb")
+    public static void climbAndHideLosesMobs(GameTestHelper helper) {
+        SecondPowerTestChecks.climbAndHideLosesMobs(helper, player(helper, "climbHider"));
+    }
+
+    @GameTest(template = "empty", batch = "second_slip")
+    public static void slipPastLetsHitsThrough(GameTestHelper helper) {
+        SecondPowerTestChecks.slipPastLetsHitsThrough(helper);
+    }
+
+    @GameTest(template = "empty", batch = "second_magnet")
+    public static void magneticPullBringsMetal(GameTestHelper helper) {
+        SecondPowerTestChecks.magneticPullBringsMetal(helper, player(helper, "magnetPuller"));
+    }
+
+    @GameTest(template = "empty", batch = "second_client")
+    public static void runningPowerReachesTheClient(GameTestHelper helper) {
+        SecondPowerTestChecks.runningPowerReachesTheClient(helper, player(helper, "clientWatcher"),
+                snapshot -> {
+                    var buffer = new FriendlyByteBuf(Unpooled.buffer());
+                    OmnitrixNetwork.encode(snapshot, buffer);
+                    return OmnitrixNetwork.decode(buffer);
+                });
     }
 
     @GameTest(template = "empty", batch = "second_wired")

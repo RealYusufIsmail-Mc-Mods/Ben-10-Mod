@@ -219,11 +219,13 @@ public final class AlienPanelHud {
             rows.add(Row.text(passiveLine(line), TEXT));
         }
         if (hud.power() != null) {
-            rows.add(powerRow(powerKey, hud.power(), state.powerCooldownUntil() - gameTime));
+            rows.add(
+                    powerRow(powerKey, hud.power(), status(state.powerCooldownUntil() - gameTime)));
         }
         if (hud.secondaryPower() != null) {
-            rows.add(powerRow(secondaryKey, hud.secondaryPower(),
-                    state.secondaryCooldownUntil() - gameTime));
+            long running = state.secondPowerUntil() - gameTime;
+            rows.add(powerRow(secondaryKey, hud.secondaryPower(), running > 0 ? active(running)
+                    : status(state.secondaryCooldownUntil() - gameTime)));
         }
         for (String hint : hud.hints()) {
             rows.add(Row.text(Component.translatable(hint), DIM));
@@ -231,8 +233,7 @@ public final class AlienPanelHud {
         return rows;
     }
 
-    private static Row powerRow(KeyMapping key, ResourceLocation power, long remaining) {
-        Status status = status(remaining);
+    private static Row powerRow(KeyMapping key, ResourceLocation power, Status status) {
         Component label = Component.translatable("hud.bentenmod.power_line", keyName(key),
                 Component.translatable("power." + power.getNamespace() + "." + power.getPath()));
         return new Row(label, TEXT, status.text, status.color);
@@ -244,6 +245,12 @@ public final class AlienPanelHud {
         }
         String seconds = String.format(Locale.ROOT, "%.1f", remainingTicks / 20.0);
         return new Status(Component.translatable("hud.bentenmod.cooldown", seconds), ORANGE);
+    }
+
+    /** A second power still going, with how long it has left. */
+    private static Status active(long remainingTicks) {
+        String seconds = String.format(Locale.ROOT, "%.1f", remainingTicks / 20.0);
+        return new Status(Component.translatable("hud.bentenmod.active", seconds), GREEN);
     }
 
     private static Component keyName(KeyMapping key) {

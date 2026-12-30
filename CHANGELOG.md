@@ -22,6 +22,14 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   - Eye Guy: Ice Beam, which freezes and slows what it hits and puts out fire.
   - Wildvine: Seed Bombs, three seeds thrown from his back that burst.
   - XLR8: Tornado Spin, which drags enemies round him and flings them out.
+- Second powers for six more aliens, built round movement and defence.
+  - Blitzwolfer: Leap, a long jump that hits what he lands among.
+  - Stinkfly: Dive, a headfirst swoop that bursts into slime on whatever it meets.
+  - Cannonbolt: Shell Guard, which shuts him in his shell, soaks most damage and throws attackers back.
+  - Grey Matter: Climb and Hide, which lets him climb walls, and turn invisible while sneaking.
+  - Snare-oh: Slip Past, which lets blows and arrows go through him.
+  - Frankenstrike: Magnetic Pull, which drags in dropped items, mobs wearing metal and machines, and knocks arrows
+    out of the air.
 - Diagon, the last fight of the original series, in his own rift.
   - A Rift Key opens a green portal to the rift, and an exit gate brings you home. Falling off puts you back on the
     arrival platform, and dying there does not cost you the key.

@@ -6,13 +6,24 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 - **Branches:** every 2.2.0 PR is merged into `1.20.1`. The release itself is `release/2.2.0` (#170).
 - **Release in progress: 2.3.0 "Diagon"**, next row.
-- **2.3.0 "Diagon":** Diagon (#122) and Plumber missions (#123) are built but not seen in a client. Left, in order: second powers (#164), Rustbucket (#124), alien polish (#128). It has to ship before 3.0.0 (Alien Force, from February 2027), because Alien X needs Diagon's DNA.
+- **2.3.0 "Diagon":** Diagon (#122) and Plumber missions (#123) are built but not seen in a client. Left, in order: second powers (#164; builds A and B of three are built), Rustbucket (#124), alien polish (#128). It has to ship before 3.0.0 (Alien Force, from February 2027), because Alien X needs Diagon's DNA.
 - **Routing (2026-12-08):** Opus plans and reviews; Sonnet writes the code; Haiku scouts and checks diffs; Gemini gives optional reviews. See skill `build-loop`. Exception: the user asked for Opus to do the #133 animation work itself.
 - **Latest release:** 2.2.0 "The Original Series" (2026-12-27; the user gave the go for CurseForge). `publishCurseForge` reads `CURSEFORGE_TOKEN` from `~/.zshenv` (run through `zsh -c`); uploads need the `Client`/`Server` game versions.
 - **Client check:** nothing in 2.2.0 has had an in-game pass, and neither have the 2.1.0 round-3 fixes. NeoForge: the Forge jar runs on a NeoForge 47.1.106 server (2026-12-27: loads, all 15 mobs spawn, Null Void, loot, clean stop). The NeoForge client is untested.
 - **GitHub:** `1.20.1` is the default branch since 2026-12-27, so `Closes #N` works again. `main` is old and only has two Dependabot bumps of its own. Open issues sit in milestones 2.2.0 and 2.3.0.
 
 ## Done (newest first)
+
+### 2026-12-30: second powers, build B of three (#164), branch `t3/164-moves`
+
+- Leap (Blitzwolfer), Dive (Stinkfly), Shell Guard (Cannonbolt), Climb and Hide (Grey Matter), Slip Past (Snare-oh) and Magnetic Pull (Frankenstrike). Build C (Diamondhead, Wildmutt, Ghostfreak, Upgrade, Ditto) follows.
+- `OmnitrixSnapshot.secondPowerUntil` tells the client a second power is running (Forge protocol 8). The client does the moving: `omnitrix/WallClimbing` and `client/alien/SecondPowerClientEffects` (holds Cannonbolt still). A `LastingPower` that returns true from `announced()` is synced when it starts and when it ends early.
+- `omnitrix/DamageHooks` is what both loaders call for damage: `allowsDamage` before a hit (Forge `LivingAttackEvent`, Fabric `ALLOW_DAMAGE`), `onHurt` for accepted hits, `passesThrough` for projectiles (Forge `ProjectileImpactEvent`, Fabric `ProjectilePassMixin`). Melee means mob_attack, mob_attack_no_aggro, player_attack and sting.
+- Magnetic Pull moves iron golems and `war_machines` despite their knockback resistance; only the `unshakable` tag stops it. Mob metal is the new item tag `bentenmod:magnetic`.
+- Ending an open shell by pressing B again is told apart from a held key on the server: a request within 5 ticks of the last one counts as held.
+- A form that is invisible to the viewer is no longer drawn, which also affects Ghostfreak's Phase.
+- `./gradlew build`, `test_motion.py` and the GameTest suites pass (Forge 303, Fabric 292). In repeated runs one Fabric run failed `dittoSplitSpawnsClonesThatExpire` (found one clone of two), and a Forge run with the damage hooks disabled on purpose also failed `diagonTakesHisTentaclesBackAfterAReload`; both passed in the other runs.
+- Nothing has been seen in a client: climbing, the leap and dive under real movement, the shell's stillness, the HUD line, clips, particles and sounds.
 
 ### 2026-12-30: second powers, build A of three (#164), branch `t3/164-strikes`
 

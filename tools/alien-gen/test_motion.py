@@ -58,7 +58,7 @@ for _n in alien_clips.STYLE:
 GAIT["wildmutt", "walk"] = GAIT["stinkfly", "walk"] = alien_clips.WALK
 GAIT["wildmutt", "run"] = alien_clips.RUN + 0.05
 FEET["wildmutt"] = FEET["stinkfly"] = [f"{s}_{e}" for s in ("right", "left") for e in ("hand", "foot")]
-AIRBORNE = {"jump", "fly", "roll", "pounce", "latched"}  # latched clings to a head
+AIRBORNE = {"jump", "fly", "roll", "pounce", "leap", "dive", "latched"}  # latched clings to a head
 FPS = 60
 
 
@@ -68,7 +68,9 @@ POWER_CLIPS = {"fireball": "fire", "crystal_shard_volley": "shoot", "slime_spit"
                "vine_grab": "whip", "ditto_split": "split", "eye_beam": "beam", "thunder_clap": "clap", "cosmic_ray": "charge",
                "howl": "howl", "bandage_grab": "grab", "lightning_strike": "strike", "cannon_roll": "roll",
                "flame_jet": "flame_jet", "tail_sweep": "tail_sweep", "stomp": "stomp", "ice_beam": "ice_beam",
-               "seed_bombs": "seed_bombs", "tornado_spin": "tornado_spin"}
+               "seed_bombs": "seed_bombs", "tornado_spin": "tornado_spin", "leap": "leap", "dive": "dive",
+               "shell_guard": "shell_guard", "climb_and_hide": "climb_and_hide", "slip_past": "slip_past",
+               "magnetic_pull": "magnetic_pull"}
 
 
 def power_clip_missing(name, anims):

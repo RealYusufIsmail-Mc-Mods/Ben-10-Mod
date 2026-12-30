@@ -15,18 +15,18 @@
  */
 package io.github.realyusufismail.bentenmod.mixin;
 
-import io.github.realyusufismail.bentenmod.omnitrix.FourArmsMoves;
+import io.github.realyusufismail.bentenmod.omnitrix.DamageHooks;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
-/** The player half of the Four Arms damage hook (see {@link LivingEntityHurtMixin}). */
+/** The player half of the damage hook (see {@link LivingEntityHurtMixin}). */
 @Mixin(Player.class)
 public abstract class PlayerHurtMixin {
     @ModifyVariable(method = "actuallyHurt", at = @At("HEAD"), argsOnly = true)
-    private float bentenmod$fourArmsHurt(float amount, DamageSource source) {
-        return FourArmsMoves.onHurt((Player) (Object) this, source, amount);
+    private float bentenmod$onHurt(float amount, DamageSource source) {
+        return DamageHooks.onHurt((Player) (Object) this, source, amount);
     }
 }

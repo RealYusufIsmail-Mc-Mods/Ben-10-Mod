@@ -73,6 +73,10 @@ public final class OmnitrixPowerService {
     private static final Map<UUID, Long> COOLDOWNS = new HashMap<>();
     private static final Map<UUID, Long> SECONDARY_COOLDOWNS = new HashMap<>();
     private static final Map<UUID, Long> LAST_READY_MESSAGE = new HashMap<>();
+    /** When the second power key last asked: a held key asks every two ticks. */
+    private static final Map<UUID, Long> LAST_SECOND_REQUEST = new HashMap<>();
+    /** Requests closer together than this are one press still held down. */
+    private static final int KEY_HELD_TICKS = 5;
     private static final Map<UUID, Long> FALL_PROTECTION = new HashMap<>();
     private static final Map<UUID, Long> PHASE_UNTIL = new HashMap<>();
     private static final Map<UUID, Long> ROLL_UNTIL = new HashMap<>();
@@ -108,6 +112,15 @@ public final class OmnitrixPowerService {
     public static final int ACTION_TORNADO_SPIN = 32;
     /** No clip: it only shakes the stomper's screen as the foot lands. */
     public static final int ACTION_STOMP_LAND = 33;
+    public static final int ACTION_LEAP = 34;
+    public static final int ACTION_DIVE = 35;
+    public static final int ACTION_SHELL_GUARD = 36;
+    public static final int ACTION_CLIMB_AND_HIDE = 37;
+    public static final int ACTION_SLIP_PAST = 38;
+    public static final int ACTION_MAGNETIC_PULL = 39;
+    public static final int ACTION_LEAP_LAND = 40;
+    /** Ends the clip of a lasting power that stopped before its clip did. */
+    public static final int ACTION_STOP = 41;
     /** The clip each power plays as it goes off. Powers that wind up send their own action. */
     private static final Map<ResourceLocation, Integer> POWER_ACTIONS =
             Map.ofEntries(Map.entry(PowerTypes.FIREBALL.id(), ACTION_FIREBALL),
@@ -129,7 +142,13 @@ public final class OmnitrixPowerService {
                     Map.entry(PowerTypes.STOMP.id(), ACTION_STOMP),
                     Map.entry(PowerTypes.ICE_BEAM.id(), ACTION_ICE_BEAM),
                     Map.entry(PowerTypes.SEED_BOMBS.id(), ACTION_SEED_BOMBS),
-                    Map.entry(PowerTypes.TORNADO_SPIN.id(), ACTION_TORNADO_SPIN));
+                    Map.entry(PowerTypes.TORNADO_SPIN.id(), ACTION_TORNADO_SPIN),
+                    Map.entry(PowerTypes.LEAP.id(), ACTION_LEAP),
+                    Map.entry(PowerTypes.DIVE.id(), ACTION_DIVE),
+                    Map.entry(PowerTypes.SHELL_GUARD.id(), ACTION_SHELL_GUARD),
+                    Map.entry(PowerTypes.CLIMB_AND_HIDE.id(), ACTION_CLIMB_AND_HIDE),
+                    Map.entry(PowerTypes.SLIP_PAST.id(), ACTION_SLIP_PAST),
+                    Map.entry(PowerTypes.MAGNETIC_PULL.id(), ACTION_MAGNETIC_PULL));
     /** Way Big's arms stay crossed for a second before the ray leaves. */
     public static final int COSMIC_CHARGE_TICKS = 20;
     public static final double COSMIC_RAY_RANGE = 48.0;
@@ -168,6 +187,16 @@ public final class OmnitrixPowerService {
         Map<UUID, Long> cooldowns = secondary ? SECONDARY_COOLDOWNS : COOLDOWNS;
         AlienPower power = chosen.orElseThrow();
         long now = player.serverLevel().getServer().overworld().getGameTime();
+        if (secondary) {
+            Long last = LAST_SECOND_REQUEST.put(player.getUUID(), now);
+            // pressed again, the key opens the shell early, at no further cost
+            if (LastingPowers.isRunning(player, PowerTypes.SHELL_GUARD)) {
+                if (last == null || now - last > KEY_HELD_TICKS) {
+                    LastingPowers.stop(player, true);
+                }
+                return false;
+            }
+        }
         long cooldownUntil = cooldowns.getOrDefault(player.getUUID(), 0L);
         if (cooldownUntil > now) {
             long remaining = cooldownUntil - now;
@@ -204,6 +233,16 @@ public final class OmnitrixPowerService {
 
     public static long cooldownUntil(ServerPlayer player) {
         return COOLDOWNS.getOrDefault(player.getUUID(), 0L);
+    }
+
+    /** When the running second power ends, for the client; 0 when there is none to tell of. */
+    public static long secondPowerUntil(ServerPlayer player) {
+        return LastingPowers.until(player);
+    }
+
+    static void protectFall(ServerPlayer player, int ticks) {
+        long now = player.serverLevel().getServer().overworld().getGameTime();
+        FALL_PROTECTION.merge(player.getUUID(), now + ticks, Math::max);
     }
 
     public static void tick(ServerPlayer player, long now) {
@@ -256,6 +295,7 @@ public final class OmnitrixPowerService {
         COOLDOWNS.remove(playerId);
         SECONDARY_COOLDOWNS.remove(playerId);
         LAST_READY_MESSAGE.remove(playerId);
+        LAST_SECOND_REQUEST.remove(playerId);
         FALL_PROTECTION.remove(playerId);
         PHASE_UNTIL.remove(playerId);
         ROLL_UNTIL.remove(playerId);
@@ -334,7 +374,13 @@ public final class OmnitrixPowerService {
         } else if (power.type().equals(PowerTypes.HOWL.id())) {
             howl(player, level);
         } else if (power.type().equals(PowerTypes.BANDAGE_GRAB.id())) {
-            return bandageGrab(player, level);
+            if (!bandageGrab(player, level)) {
+                return false;
+            }
+            // reaching out pulls him back together
+            if (LastingPowers.isRunning(player, PowerTypes.SLIP_PAST)) {
+                LastingPowers.stop(player, true);
+            }
         } else if (power.type().equals(PowerTypes.LIGHTNING_STRIKE.id())) {
             return lightningStrike(player, level);
         } else if (power.type().equals(PowerTypes.FLAME_JET.id())) {
@@ -349,6 +395,21 @@ public final class OmnitrixPowerService {
             ElementMoves.seedBombs(player);
         } else if (power.type().equals(PowerTypes.TORNADO_SPIN.id())) {
             StrikeMoves.tornadoSpin(player);
+        } else if (power.type().equals(PowerTypes.LEAP.id())) {
+            return AirPowers.leap(player);
+        } else if (power.type().equals(PowerTypes.DIVE.id())) {
+            return AirPowers.dive(player);
+        } else if (power.type().equals(PowerTypes.SHELL_GUARD.id())) {
+            if (ROLL_UNTIL.containsKey(player.getUUID())) {
+                endRoll(player);
+            }
+            BodyPowers.shellGuard(player);
+        } else if (power.type().equals(PowerTypes.CLIMB_AND_HIDE.id())) {
+            BodyPowers.climbAndHide(player);
+        } else if (power.type().equals(PowerTypes.SLIP_PAST.id())) {
+            BodyPowers.slipPast(player);
+        } else if (power.type().equals(PowerTypes.MAGNETIC_PULL.id())) {
+            return MagneticPull.pulse(player);
         } else {
             return false;
         }
@@ -533,6 +594,9 @@ public final class OmnitrixPowerService {
 
     /** Curls up and launches forward for {@link #ROLL_TICKS}; {@link #rollStep} does the rest. */
     private static void cannonRoll(ServerPlayer player, long now) {
+        if (LastingPowers.isRunning(player, PowerTypes.SHELL_GUARD)) {
+            LastingPowers.stop(player, true);
+        }
         UUID playerId = player.getUUID();
         Vec3 look = player.getLookAngle();
         Vec3 direction = new Vec3(look.x, 0, look.z);
@@ -651,7 +715,7 @@ public final class OmnitrixPowerService {
     }
 
     /** Bosses and heavy mobs resist the vine; other players only when PvP allows it. */
-    private static boolean canPull(ServerPlayer owner, LivingEntity target) {
+    static boolean canPull(ServerPlayer owner, LivingEntity target) {
         if (protects(owner, target) || PowerTargets.unshakable(target)) {
             return false;
         }

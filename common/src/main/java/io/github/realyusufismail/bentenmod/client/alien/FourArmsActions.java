@@ -65,7 +65,14 @@ public final class FourArmsActions {
                     Map.entry(OmnitrixPowerService.ACTION_STOMP, "stomp"),
                     Map.entry(OmnitrixPowerService.ACTION_ICE_BEAM, "ice_beam"),
                     Map.entry(OmnitrixPowerService.ACTION_SEED_BOMBS, "seed_bombs"),
-                    Map.entry(OmnitrixPowerService.ACTION_TORNADO_SPIN, "tornado_spin"));
+                    Map.entry(OmnitrixPowerService.ACTION_TORNADO_SPIN, "tornado_spin"),
+                    Map.entry(OmnitrixPowerService.ACTION_LEAP, "leap"),
+                    Map.entry(OmnitrixPowerService.ACTION_LEAP_LAND, "leap_land"),
+                    Map.entry(OmnitrixPowerService.ACTION_DIVE, "dive"),
+                    Map.entry(OmnitrixPowerService.ACTION_SHELL_GUARD, "shell_guard"),
+                    Map.entry(OmnitrixPowerService.ACTION_CLIMB_AND_HIDE, "climb_and_hide"),
+                    Map.entry(OmnitrixPowerService.ACTION_SLIP_PAST, "slip_past"),
+                    Map.entry(OmnitrixPowerService.ACTION_MAGNETIC_PULL, "magnetic_pull"));
     private static final Map<Integer, Use> LATEST = new HashMap<>();
     private static long nextId;
 

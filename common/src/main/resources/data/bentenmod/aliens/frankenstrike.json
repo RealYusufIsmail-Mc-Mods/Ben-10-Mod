@@ -7,6 +7,7 @@
     "type": "bentenmod:lightning_strike",
     "cooldown_ticks": 40
   },
+  "secondary_power": { "type": "bentenmod:magnetic_pull", "cooldown_ticks": 120 },
   "dna_sources": {
     "entities": [
       "minecraft:zombie_villager"
