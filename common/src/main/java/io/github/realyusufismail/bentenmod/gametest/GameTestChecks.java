@@ -2748,7 +2748,24 @@ public final class GameTestChecks {
 
     private static String lastHurtBy(net.minecraft.world.entity.LivingEntity victim) {
         var last = victim.getLastDamageSource();
-        return last == null ? "nothing" : last.getMsgId() + " of " + last.getEntity();
+        if (last == null) {
+            return "nothing";
+        }
+        // what stands in the column shows what got into a cleared space
+        StringBuilder column = new StringBuilder(last.getMsgId() + " of " + last.getEntity());
+        BlockPos feet = victim.blockPosition();
+        for (int y = -1; y <= 16; y++) {
+            BlockState state = victim.level().getBlockState(feet.above(y));
+            if (!state.isAir()) {
+                column.append(' ')
+                    .append(y)
+                    .append('=')
+                    .append(net.minecraft.core.registries.BuiltInRegistries.BLOCK
+                        .getKey(state.getBlock())
+                        .getPath());
+            }
+        }
+        return column + " at " + feet;
     }
 
     public static void tentacleSlamHitsOnlyItsStrip(GameTestHelper helper) {
@@ -2768,7 +2785,7 @@ public final class GameTestChecks {
                     "it took a second slam while busy");
         }).thenExecuteAfter(DiagonTentacleEntity.SLAM_WIND_UP_TICKS, () -> {
             helper.assertTrue(near.getHealth() == near.getMaxHealth(),
-                    "the slam hurt during its wind-up");
+                    "the slam hurt during its wind-up: " + lastHurtBy(near));
         }).thenExecuteAfter(6, () -> {
             for (var hit : List.of(near, far)) {
                 helper.assertTrue(hit.getMaxHealth() - hit.getHealth() == 12.0F,
