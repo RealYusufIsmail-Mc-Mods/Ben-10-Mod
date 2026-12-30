@@ -1666,6 +1666,61 @@ public class ForgeGameTests {
         SecondPowerTestChecks.failSafeEndsARunningPower(helper, player(helper, "failSafeEndsARun"));
     }
 
+    @GameTest(template = "empty", batch = "second_wall", timeoutTicks = 400)
+    public static void crystalWallStandsAndCrumbles(GameTestHelper helper) {
+        SecondPowerTestChecks.crystalWallStandsAndCrumbles(helper, player(helper, "wallRaiser"));
+    }
+
+    @GameTest(template = "empty", batch = "second_wall_room")
+    public static void crystalWallNeedsRoom(GameTestHelper helper) {
+        SecondPowerTestChecks.crystalWallNeedsRoom(helper, player(helper, "wallRoom"));
+    }
+
+    @GameTest(template = "empty", batch = "second_scent")
+    public static void scentTrackShowsWhatIsNear(GameTestHelper helper) {
+        SecondPowerTestChecks.scentTrackShowsWhatIsNear(helper);
+    }
+
+    @GameTest(template = "empty", batch = "second_scare", timeoutTicks = 300)
+    public static void scareSendsMobsRunning(GameTestHelper helper) {
+        SecondPowerTestChecks.scareSendsMobsRunning(helper, player(helper, "scareCaster"));
+    }
+
+    @GameTest(template = "empty", batch = "second_scare_players")
+    public static void scareDarkensOtherPlayers(GameTestHelper helper) {
+        SecondPowerTestChecks.scareDarkensOtherPlayers(helper);
+    }
+
+    @GameTest(template = "empty", batch = "second_drone", timeoutTicks = 400)
+    public static void takeOverTurnsADrone(GameTestHelper helper) {
+        SecondPowerTestChecks.takeOverTurnsADrone(helper);
+    }
+
+    @GameTest(template = "empty", batch = "second_golem", timeoutTicks = 400)
+    public static void takeOverTurnsAGolem(GameTestHelper helper) {
+        SecondPowerTestChecks.takeOverTurnsAGolem(helper);
+    }
+
+    @GameTest(template = "empty", batch = "second_take_refused")
+    public static void takeOverRefusesOtherThings(GameTestHelper helper) {
+        SecondPowerTestChecks.takeOverRefusesOtherThings(helper, player(helper, "takeRefused"));
+    }
+
+    @GameTest(template = "empty", batch = "second_furnace")
+    public static void takeOverFinishesAFurnace(GameTestHelper helper) {
+        SecondPowerTestChecks.takeOverFinishesAFurnace(helper, player(helper, "furnaceTaker"));
+    }
+
+    @GameTest(template = "empty", batch = "second_recall")
+    public static void recallTakesTheClonesBack(GameTestHelper helper) {
+        SecondPowerTestChecks.recallTakesTheClonesBack(helper, player(helper, "cloneRecaller"));
+    }
+
+    @GameTest(template = "empty", batch = "second_shot", timeoutTicks = 200)
+    public static void aShotWhileHiddenGivesHimAway(GameTestHelper helper) {
+        SecondPowerTestChecks.aShotWhileHiddenGivesHimAway(helper, player(helper, "shotGiver"));
+    }
+
     private static ServerPlayer player(GameTestHelper helper, String name) {
         return FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), name));
     }
