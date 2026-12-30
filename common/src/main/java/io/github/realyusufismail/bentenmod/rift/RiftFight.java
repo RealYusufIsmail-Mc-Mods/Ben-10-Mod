@@ -15,9 +15,12 @@
  */
 package io.github.realyusufismail.bentenmod.rift;
 
+import io.github.realyusufismail.bentenmod.advancement.OmnitrixTriggers;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
 import io.github.realyusufismail.bentenmod.core.init.ItemInit;
 import io.github.realyusufismail.bentenmod.core.item.NullVoidProjectorItem;
+import io.github.realyusufismail.bentenmod.entity.DiagonEntity;
+import io.github.realyusufismail.bentenmod.entity.HeartShrineEntity;
 import io.github.realyusufismail.bentenmod.entity.RiftPortalEntity;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixSavedData.ReturnPoint;
 import io.github.realyusufismail.bentenmod.platform.Services;
@@ -30,6 +33,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -56,6 +62,13 @@ public final class RiftFight {
     private static final double SURFACE_REACH = 3.0;
     /** Facing north, from the arrival platform towards the centre. */
     private static final float ARRIVAL_YAW = 180.0F;
+    /** How long the boss has to be missing from a loaded arena before the fight starts again. */
+    public static final int BOSS_MISSING_TICKS = 100;
+    public static final int CENTRE_GATE_DELAY_TICKS = 60;
+    private static final int CENTRE_GATE_DISTANCE = 8;
+    /** Sideways and upward speed of each dropped DNA. */
+    private static final double LOOT_SPREAD = 0.12;
+    private static final double LOOT_TOSS = 0.25;
 
     private RiftFight() {}
 
@@ -70,7 +83,7 @@ public final class RiftFight {
 
     /**
      * Sends a player to the arrival platform. The first one into an empty arena starts a fresh
-     * fight; anyone after that joins it.
+     * fight, whether the last one was won or abandoned; anyone after that joins it.
      */
     public static boolean enter(ServerPlayer player, ServerLevel level, BlockPos centre) {
         player.stopRiding();
@@ -96,37 +109,88 @@ public final class RiftFight {
     }
 
     /**
-     * Puts the arena back together under a new fight id and pays out any loot the last fight still
-     * owes.
+     * Puts the arena back together under a new fight id, pays out any loot the last fight still
+     * owes and sets up the new one. Nobody has to be near: nothing here needs a loaded chunk
+     * beforehand.
      */
     public static void startFight(ServerLevel level, BlockPos centre) {
         RiftSavedData data = RiftSavedData.get(level);
         data.setFightId(data.fightId() + 1);
+        data.setArena(level.dimension().location());
         RiftArena.build(level, centre);
-        data.setState(RiftSavedData.State.ACTIVE);
-        dropUnpaidLoot(level, centre, data);
-        spawnFight(level, centre, data.fightId());
+        dropUnpaidLoot(level, Vec3.atBottomCenterOf(RiftArena.arrival(centre)), data);
+        // without its boss there is no fight: the next one into the empty rift tries again
+        data.setState(spawnFight(level, centre, data.fightId()) ? RiftSavedData.State.ACTIVE
+                : RiftSavedData.State.IDLE);
         save(level);
     }
 
-    /** Everything a new fight puts into the arena: for now, only the exit gate. */
-    public static void spawnFight(ServerLevel level, BlockPos centre, int fightId) {
-        exitGates(level, centre).forEach(RiftPortalEntity::discard);
-        addExitGate(level, centre, fightId);
+    /**
+     * Everything a new fight puts into the arena: the exit gate, Diagon and his four heart shrines.
+     *
+     * @return false, leaving only the gate, when Diagon could not be added
+     */
+    public static boolean spawnFight(ServerLevel level, BlockPos centre, int fightId) {
+        clearFightMobs(level, centre, null);
+        exitGates(level, exitGateSpot(centre)).forEach(RiftPortalEntity::discard);
+        exitGates(level, centreGateSpot(centre)).forEach(RiftPortalEntity::discard);
+        addExitGate(level, exitGateSpot(centre), fightId);
+
+        DiagonEntity boss = EntityTypesInit.DIAGON.get().create(level);
+        if (boss == null) {
+            return false;
+        }
+        boss.setFightId(fightId);
+        boss.setArenaCentre(centre);
+        if (!level.addFreshEntity(boss)) {
+            return false;
+        }
+        for (BlockPos spot : RiftArena.shrineSpots(centre)) {
+            HeartShrineEntity shrine = EntityTypesInit.HEART_SHRINE.get().create(level);
+            if (shrine != null) {
+                shrine.setFightId(fightId);
+                shrine.moveTo(Vec3.atBottomCenterOf(spot));
+                level.addFreshEntity(shrine);
+            }
+        }
+        return true;
     }
 
-    private static List<RiftPortalEntity> exitGates(ServerLevel level, BlockPos centre) {
-        Vec3 spot = exitGateSpot(centre);
+    /** Fight mobs that are loaded go now; the rest go when they load. */
+    private static void clearFightMobs(ServerLevel level, BlockPos centre, Entity keep) {
+        level
+            .getEntitiesOfClass(Mob.class, AABB.of(RiftArena.volume(centre)),
+                    mob -> mob != keep && mob instanceof RiftMob fought && fought.getFightId() != 0)
+            .forEach(Mob::discard);
+    }
+
+    private static List<RiftPortalEntity> exitGates(ServerLevel level, Vec3 spot) {
         return level.getEntitiesOfClass(RiftPortalEntity.class, new AABB(spot, spot).inflate(8.0),
                 RiftPortalEntity::isExitGate);
     }
 
-    private static void addExitGate(ServerLevel level, BlockPos centre, int fightId) {
+    private static void addExitGate(ServerLevel level, Vec3 spot, int fightId) {
         RiftPortalEntity gate = EntityTypesInit.RIFT_PORTAL.get().create(level);
-        if (gate != null) {
-            gate.makeExitGate(fightId);
-            gate.setPos(exitGateSpot(centre));
-            level.addFreshEntity(gate);
+        if (gate == null) {
+            return;
+        }
+        gate.makeExitGate(fightId);
+        gate.setPos(spot);
+        level.addFreshEntity(gate);
+        // one opening around a player must not whisk them away from the fight's reward
+        for (ServerPlayer player : level.players()) {
+            if (player.getBoundingBox().intersects(gate.getBoundingBox())) {
+                player.setPortalCooldown(RiftPortalEntity.TRAVEL_DELAY_TICKS);
+            }
+        }
+    }
+
+    /** The arrival gate, and a while after the win a second one near the centre. */
+    private static void keepExitGates(ServerLevel level, BlockPos centre, RiftSavedData data) {
+        keepOneExitGate(level, exitGateSpot(centre), data.fightId());
+        if (data.state() == RiftSavedData.State.WON
+                && level.getGameTime() - data.wonAt() >= CENTRE_GATE_DELAY_TICKS) {
+            keepOneExitGate(level, centreGateSpot(centre), data.fightId());
         }
     }
 
@@ -134,19 +198,17 @@ public final class RiftFight {
      * The gate and the fight id are saved separately, so a crash can leave the current fight with
      * no gate or with two.
      */
-    private static void keepOneExitGate(ServerLevel level, BlockPos centre) {
-        int fightId = RiftSavedData.get(level).fightId();
-        BlockPos spot = BlockPos.containing(exitGateSpot(centre));
+    private static void keepOneExitGate(ServerLevel level, Vec3 spot, int fightId) {
+        BlockPos pos = BlockPos.containing(spot);
         // until its entities have loaded, a gate that is there can't be seen
-        if (fightId == 0 || !level.areEntitiesLoaded(ChunkPos.asLong(spot))
-                || !level.isPositionEntityTicking(spot)) {
+        if (fightId == 0 || !level.areEntitiesLoaded(ChunkPos.asLong(pos))
+                || !level.isPositionEntityTicking(pos)) {
             return;
         }
-        List<RiftPortalEntity> gates = exitGates(level, centre).stream()
-            .filter(gate -> gate.fightId() == fightId)
-            .toList();
+        List<RiftPortalEntity> gates =
+                exitGates(level, spot).stream().filter(gate -> gate.fightId() == fightId).toList();
         if (gates.isEmpty()) {
-            addExitGate(level, centre, fightId);
+            addExitGate(level, spot, fightId);
         } else {
             gates.subList(1, gates.size()).forEach(RiftPortalEntity::discard);
         }
@@ -155,6 +217,11 @@ public final class RiftFight {
     /** The back of the arrival platform, clear of the spot players land on. */
     public static Vec3 exitGateSpot(BlockPos centre) {
         return Vec3.atBottomCenterOf(RiftArena.arrival(centre).south(3));
+    }
+
+    /** Where the gate opens after the win: clear of the DNA dropped at the centre. */
+    public static Vec3 centreGateSpot(BlockPos centre) {
+        return Vec3.atBottomCenterOf(centre.south(CENTRE_GATE_DISTANCE));
     }
 
     /**
@@ -258,14 +325,22 @@ public final class RiftFight {
 
     /**
      * Puts a player who has left the arena, or is stuck inside a block, back on the arrival
-     * platform, unhurt. It also looks after the exit gate.
+     * platform, unhurt. It also looks after the fight: a missing boss, loot still owed and the exit
+     * gates.
      */
     public static void tick(ServerPlayer player, ServerLevel level, BlockPos centre) {
         if (player.serverLevel() != level || player.isSpectator() || !player.isAlive()) {
             return;
         }
-        RiftSavedData.get(level).setKeyCarrier(player.getUUID(), carriesKey(player));
-        keepOneExitGate(level, centre);
+        RiftSavedData data = RiftSavedData.get(level);
+        data.setKeyCarrier(player.getUUID(), carriesKey(player));
+        watchForBoss(level, centre, data);
+        // owed after a win: the server stopped between the death and the drop
+        if (data.state() == RiftSavedData.State.WON
+                && level.areEntitiesLoaded(ChunkPos.asLong(centre))) {
+            dropUnpaidLoot(level, Vec3.atBottomCenterOf(centre), data);
+        }
+        keepExitGates(level, centre, data);
         double dx = player.getX() - (centre.getX() + 0.5);
         double dz = player.getZ() - (centre.getZ() + 0.5);
         if (player.getY() >= centre.getY() - FALL_DEPTH
@@ -313,32 +388,98 @@ public final class RiftFight {
         return fightId != 0 && fightId != RiftSavedData.get(level).fightId();
     }
 
-    public static void onBossDeath(ServerLevel level) {
-        RiftSavedData.get(level).setState(RiftSavedData.State.WON);
-        save(level);
+    /** Whether a mob of that fight has no business being here: the fight is old, or won. */
+    static boolean isOver(ServerLevel level, int fightId) {
+        return isStale(level, fightId)
+                || fightId != 0 && RiftSavedData.get(level).state() == RiftSavedData.State.WON;
     }
 
-    public static void lootPaid(ServerLevel level) {
-        RiftSavedData.get(level).setUnpaidLoot(0);
-        save(level);
+    /**
+     * A fight whose boss has gone without dying, to a crash or a command, starts again. A dying or
+     * changing boss is still there, and nothing is counted until the arena has loaded.
+     */
+    private static void watchForBoss(ServerLevel level, BlockPos centre, RiftSavedData data) {
+        if (data.state() != RiftSavedData.State.ACTIVE || !isArenaLoaded(level, centre)
+                || !level
+                    .getEntities(EntityTypesInit.DIAGON.get(),
+                            boss -> boss.getFightId() == data.fightId())
+                    .isEmpty()) {
+            return;
+        }
+        if (data.bossMissingFor(level.getGameTime()) >= BOSS_MISSING_TICKS) {
+            startFight(level, centre);
+        }
     }
 
-    private static void dropUnpaidLoot(ServerLevel level, BlockPos centre, RiftSavedData data) {
+    private static boolean isArenaLoaded(ServerLevel level, BlockPos centre) {
+        return level.isPositionEntityTicking(centre)
+                && ChunkPos.rangeClosed(new ChunkPos(centre), RiftArena.RADIUS / 16)
+                    .allMatch(chunk -> level.areEntitiesLoaded(chunk.toLong()));
+    }
+
+    /**
+     * The killing blow has landed. What is owed is written down now, so that leaving during the
+     * long death can't lose it, and everyone here has beaten him.
+     */
+    public static void onBossFalling(ServerLevel level, DiagonEntity boss) {
+        if (!isCurrentBoss(level, boss)) {
+            return;
+        }
+        RiftSavedData.get(level).setUnpaidLoot(rewardCount(level));
+        save(level);
+        for (ServerPlayer player : level.players()) {
+            if (!player.isSpectator()) {
+                OmnitrixTriggers.EVENT.trigger(player, OmnitrixTriggers.EVENT_DIAGON_DEFEATED);
+            }
+        }
+    }
+
+    /** The death has played out: the fight is won, and one DNA per player drops at the centre. */
+    public static void onBossDeath(ServerLevel level, DiagonEntity boss) {
+        if (!isCurrentBoss(level, boss)) {
+            return;
+        }
+        RiftSavedData data = RiftSavedData.get(level);
+        data.setUnpaidLoot(rewardCount(level));
+        data.setState(RiftSavedData.State.WON);
+        data.setWonAt(level.getGameTime());
+        save(level);
+        clearFightMobs(level, boss.getArenaCentre(), boss);
+        dropUnpaidLoot(level, Vec3.atBottomCenterOf(boss.getArenaCentre()), data);
+    }
+
+    private static boolean isCurrentBoss(ServerLevel level, DiagonEntity boss) {
+        RiftSavedData data = RiftSavedData.get(level);
+        return data.state() == RiftSavedData.State.ACTIVE && boss.getFightId() != 0
+                && boss.getFightId() == data.fightId()
+                && level.dimension().location().equals(data.arena());
+    }
+
+    /** One for each player here, the dead ones too, and never none. */
+    private static int rewardCount(ServerLevel level) {
+        return (int) Math.max(1,
+                level.players().stream().filter(player -> !player.isSpectator()).count());
+    }
+
+    private static void dropUnpaidLoot(ServerLevel level, Vec3 spot, RiftSavedData data) {
         int owed = data.unpaidLoot();
         if (owed <= 0) {
             return;
         }
-        Vec3 spot = Vec3.atBottomCenterOf(RiftArena.arrival(centre));
-        int stackSize = ItemInit.CELESTIALSAPIEN_DNA.get().getMaxStackSize();
-        while (owed > 0) {
-            int count = Math.min(owed, stackSize);
+        for (int i = 0; i < owed; i++) {
+            float angle = Mth.TWO_PI * i / owed;
             ItemEntity loot = new ItemEntity(level, spot.x, spot.y, spot.z,
-                    new ItemStack(ItemInit.CELESTIALSAPIEN_DNA.get(), count), 0.0, 0.0, 0.0);
+                    new ItemStack(ItemInit.CELESTIALSAPIEN_DNA.get()), Mth.cos(angle) * LOOT_SPREAD,
+                    LOOT_TOSS, Mth.sin(angle) * LOOT_SPREAD);
             loot.setUnlimitedLifetime();
+            loot.setInvulnerable(true);
+            loot.setDefaultPickUpDelay();
             level.addFreshEntity(loot);
-            owed -= count;
         }
-        lootPaid(level);
+        // the items have to be on their way to disk before the fight says they were paid
+        level.save(null, false, level.noSave);
+        data.setUnpaidLoot(0);
+        save(level);
     }
 
     /**

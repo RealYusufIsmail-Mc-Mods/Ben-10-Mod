@@ -929,7 +929,7 @@ class WikiBuilder:
     </section>
     <section class="content-section" id="field-guide"><h2 class="section-heading">The Field Guide</h2>
       <p>{escaped(field_guide)} is given when you first join. You can also craft it with a book and lime dye using the {guide_recipe_link}.</p>
-      <p>The book's chapters cover the crash site, controls, alien DNA, timeout and recharge, armour, bosses, the Null Void and Master Control.</p>
+      <p>The book's chapters cover the crash site, controls, alien DNA, timeout and recharge, armour, bosses, the Null Void, Master Control and Diagon's rift.</p>
     </section>
   </article>
   <aside class="side-panel casing"><h2>At a glance</h2><ul><li>First three forms: Heatblast, Four Arms and XLR8.</li><li>G opens the dial.</li><li>Scan listed creatures or blocks to unlock the other forms.</li><li>The Field Guide arrives on first join.</li></ul></aside>
@@ -1258,7 +1258,7 @@ class WikiBuilder:
   <p class="boss-stats"><strong>{escaped(health)}</strong>{f" · {row['damage']:g} attack damage" if row['damage'] is not None else ""}<br><strong>Drop:</strong> {escaped(self.boss_drop_text(row['drops']))}<br><strong>Find or summon:</strong> {escaped(how)}</p>
 </article>''')
         drone_row = next(row for row in self.boss_rows if row["slug"] == "vilgax_drone")
-        content = self.page_heading("Boss encounters", "Bosses", "Kraab hunts the watch, Vilgax answers a beacon, and Zs'Skayr waits in the Null Void.")
+        content = self.page_heading("Boss encounters", "Bosses", "Kraab hunts the watch, Vilgax answers a beacon, Zs'Skayr waits in the Null Void and Diagon waits in his rift.")
         content += self.image_panel("bosses.png", "Vilgax, Zs'Skayr, a Vilgax Drone and a Null Void Prisoner", "The composite illustration shows the Null Void encounter cast.")
         content += f'<section class="content-section"><div class="boss-grid">{"".join(cards)}</div></section>'
         content += f'''<section class="content-section casing casing-pad">
@@ -1271,6 +1271,7 @@ class WikiBuilder:
         content += self.render_techadon()
         content += self.render_sixsix()
         content += self.render_animos_mutants()
+        content += self.render_diagon()
         return self.page("Bosses", "Boss health, attacks, drops, and how to find or summon each encounter.", "bosses", content)
 
     def render_omnitrix_cow(self) -> str:
@@ -1357,6 +1358,33 @@ class WikiBuilder:
   <h2 class="section-heading">Mutant Bat</h2>
   <p class="article-copy">One of Animo's mutants: a big bat with leathery purple wings, glowing eyes and a tech implant. It flies, has {self.java_attribute(bat_source, "MAX_HEALTH"):g} health, and has two attacks with a wind-up. The <strong>swoop</strong> hovers for 0.5 seconds, then dives for {self.java_attribute(bat_source, "ATTACK_DAMAGE"):g} damage if you are in reach. The <strong>screech</strong> is a sonic attack: after a 0.7 second wind-up, every player within 6 blocks gets Slowness I for 3 seconds. Keep moving, and put distance between you and the bat when its jaw opens.</p>
   <p class="article-copy"><strong>Drops:</strong> {escaped(self.boss_drop_text(bat_drops))}. The Animo Mutagen is a rare drop of about 6 percent.<br><strong>Find it:</strong> in groups of {bat_spawn['minCount']} to {bat_spawn['maxCount']} in caves all over the overworld, and at night on the surface of dark forests and old-growth taigas. It stays out of the deep dark and mushroom fields. The Mutant Bat Spawn Egg is in the creative tab.</p>
+</section>'''
+
+    def render_diagon(self) -> str:
+        """The Diagon fight: stats from the entity sources, minion drops from their loot tables."""
+        entity_dir = COMMON / "main" / "java" / "io" / "github" / "realyusufismail" / "bentenmod" / "entity"
+
+        def health(class_name: str) -> str:
+            source = (entity_dir / f"{class_name}.java").read_text(encoding="utf-8")
+            return f"{self.java_attribute(source, 'MAX_HEALTH'):g}"
+
+        def drops(slug: str) -> str:
+            return escaped(self.boss_drop_text(self.loot_entries(self.entity_loot.get(slug, {}))))
+
+        dna = escaped(self.name("bentenmod:celestialsapien_dna"))
+        return f'''<section class="content-section casing casing-pad" id="diagon">
+  <h2 class="section-heading">Diagon and his rift</h2>
+  <p class="article-copy">The last fight of the original series, coming in 2.3.0. Craft a <a href="recipes.html#recipe-rift_key">Rift Key</a> from a Vilgax Core, an Ectonurite Shard, Infinitum and a Null Crystal, then use it to open a green portal to Diagon's rift. An exit gate on the arrival platform takes you home. Falling off puts you back on the platform, and dying in the rift does not cost you the key.</p>
+  <p class="article-copy">The fight starts when the first player arrives, and others can join it. If everyone leaves or dies, the next visit starts it over with a whole Diagon and all four shrines.</p>
+  <p class="article-copy"><strong>{health("DiagonEntity")} health.</strong> First he is a colossus rooted in the middle. He slams the ground in front of him, sends rings across the floor that you can jump or hide behind a wall from, calls down red lightning where you stand, raises tentacles and calls Lucubra. Four heart shrines heal him, so break them. At half health he becomes a serpent that glides, bites, blinks, rains acid (get under a roof) and calls Esoterica.</p>
+  <p class="article-copy">Ascalon stops him healing for a few seconds. Hold Ascalon with a shield raised to send his lightning back at him.</p>
+  <p class="article-copy"><strong>Reward:</strong> one {dna} for each player in the rift, dropped at the centre, where it stays until picked up. A second exit gate opens nearby. {dna} has no use yet.</p>
+  <h3 data-entity-id="bentenmod:diagon">Heart shrines and tentacles</h3>
+  <p class="article-copy">A heart shrine has {health("HeartShrineEntity")} health and never moves. A tentacle has {health("DiagonTentacleEntity")} health: it marks a strip, slams it and lies there long enough to be hit. Cutting one off staggers Diagon.</p>
+  <h3 data-entity-id="bentenmod:lucubra">Lucubra</h3>
+  <p class="article-copy">{health("LucubraEntity")} health. It climbs walls and leaps onto your head unless you wear a helmet. <strong>Drops:</strong> {drops("lucubra")}.</p>
+  <h3 data-entity-id="bentenmod:esoterica">Esoterica</h3>
+  <p class="article-copy">{health("EsotericaEntity")} health. A cultist who steps between dimensions to come back behind you. <strong>Drops:</strong> {drops("esoterica")}.</p>
 </section>'''
 
     def render_advancements(self) -> str:

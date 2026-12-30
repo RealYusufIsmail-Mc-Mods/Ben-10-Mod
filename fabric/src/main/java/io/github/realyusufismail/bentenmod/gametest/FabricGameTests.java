@@ -976,6 +976,28 @@ public class FabricGameTests implements FabricGameTest {
         return player;
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rift_fight", timeoutTicks = 2000)
+    public void riftFightSpawnsBossAndShrines(GameTestHelper helper) {
+        GameTestChecks.riftFightSpawnsBossAndShrines(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rift_watchdog", timeoutTicks = 2000)
+    public void riftWatchdogReplacesAMissingBoss(GameTestHelper helper) {
+        GameTestChecks.riftWatchdogReplacesAMissingBoss(helper, player(helper, "riftWatch"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rift_win", timeoutTicks = 2000)
+    public void riftWinPaysOnePerPlayer(GameTestHelper helper) {
+        GameTestChecks.riftWinPaysOnePerPlayer(helper, advancementPlayer(helper, "riftFirst"),
+                advancementPlayer(helper, "riftDead"), advancementPlayer(helper, "riftWatcher"),
+                player(helper, "riftLate"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rift_owed", timeoutTicks = 2000)
+    public void riftLootSurvivesStopsAndAbandonment(GameTestHelper helper) {
+        GameTestChecks.riftLootSurvivesStopsAndAbandonment(helper, player(helper, "riftOwed"));
+    }
+
     @GameTest(template = EMPTY_STRUCTURE)
     public void diagonMobsHaveAttributes(GameTestHelper helper) {
         GameTestChecks.diagonMobsHaveAttributes(helper);

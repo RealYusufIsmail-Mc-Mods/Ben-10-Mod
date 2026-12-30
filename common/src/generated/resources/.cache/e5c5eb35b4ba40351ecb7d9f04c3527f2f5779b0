@@ -1,4 +1,4 @@
-// 1.20.1	2026-12-30T02:34:01.999002	Advancements
+// 1.20.1	2026-12-30T05:59:18.561334	Advancements
 8a6723c7649f4b3986affbacfe34e49f5d2a75e9 data/bentenmod/advancements/ascalon.json
 d28a9405ede8fc800ff84c906250b7e3938541be data/bentenmod/advancements/black_diamond_armour.json
 b1d3fb9cd739c30bdffbf75581bbd7dac2572ee7 data/bentenmod/advancements/black_diamond_block.json
@@ -41,6 +41,7 @@ e33b892b517ad37255cccb1242634f4f26da6fea data/bentenmod/advancements/omnitrix_or
 7fa0db94e09d5b1b6585d16ed32be2ca0073e667 data/bentenmod/advancements/speed_ingot.json
 9d210c4631e2ddb2d4d7b71f01a848f09d5a233e data/bentenmod/advancements/story/all_aliens.json
 d3fcd0c96c156d95099a4913a7d9255971127507 data/bentenmod/advancements/story/cannonbolt_roll.json
+6de67afdcc065d84ee40030ac6107aa34f26c820 data/bentenmod/advancements/story/defeat_diagon.json
 1a3acdf52a2cb39846641b799b3ae91f390a0f51 data/bentenmod/advancements/story/defeat_kraab.json
 ec32113cebe37e87329cdcdf91e1c8c813f8280f data/bentenmod/advancements/story/defeat_vilgax.json
 b5028742d0013e81cf75ea0eb4ca4128d4c8f2f6 data/bentenmod/advancements/story/defeat_zs_skayr.json

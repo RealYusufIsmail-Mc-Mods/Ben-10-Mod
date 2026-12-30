@@ -1,0 +1,35 @@
+{
+  "parent": "bentenmod:story/enter_diagon_rift",
+  "criteria": {
+    "kill": {
+      "conditions": {
+        "event": "diagon_defeated"
+      },
+      "trigger": "bentenmod:event"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancements.bentenmod.story.defeat_diagon.description"
+    },
+    "frame": "challenge",
+    "hidden": false,
+    "icon": {
+      "item": "bentenmod:celestialsapien_dna"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancements.bentenmod.story.defeat_diagon.title"
+    }
+  },
+  "requirements": [
+    [
+      "kill"
+    ]
+  ],
+  "rewards": {
+    "experience": 250
+  },
+  "sends_telemetry_event": true
+}

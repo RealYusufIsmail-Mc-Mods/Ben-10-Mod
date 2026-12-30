@@ -6,16 +6,18 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [1.20.1-2.3.0] - Unreleased
 
 ### Added
-- The Diagon rift can be reached. The Rift Key opens a green portal there and home again; an exit gate waits on the
-  arrival platform, falling off puts you back on it, and dying there does not cost you your key.
-- Three mobs for the fight against Diagon: the Heart Shrine; the Lucubra, which climbs walls and leaps onto your head
-  unless you wear a helmet; and the Esoterica, cultists who step between dimensions to come back behind you. The two
-  soldiers have spawn eggs. None of them spawn naturally.
-- Diagon's tentacles. They burst out of the floor, mark a strip and slam it, then lie there long enough to be hit.
-  `/summon` brings one up on its own.
-- Diagon himself, with a spawn egg: the colossus slams, sends rings across the floor, calls down red lightning,
-  raises tentacles and Lucubra and heals from his heart shrines; the serpent bites, blinks, rains acid and calls
-  Esoterica. A raised shield and Ascalon send his lightning back at him.
+- Diagon, the last fight of the original series, in his own rift.
+  - A Rift Key opens a green portal to the rift, and an exit gate brings you home. Falling off puts you back on the
+    arrival platform, and dying there does not cost you the key.
+  - Diagon starts as a colossus healed by four heart shrines: he slams, sends rings across the floor, calls down red
+    lightning and raises tentacles. At half health he becomes a serpent that bites, blinks and rains acid. Hold Ascalon
+    with a shield raised to send his lightning back.
+  - He calls up the Lucubra, which climbs walls and leaps onto your head unless you wear a helmet, and the Esoterica,
+    cultists who step between dimensions to come back behind you.
+  - When he falls, one Celestialsapien DNA drops for each player in the rift and a second exit gate opens near the
+    middle. Nothing uses the DNA yet. If everyone leaves or dies first, the next visit starts the fight over.
+  - A "The Heart Stops" advancement, Field Guide pages, and spawn eggs for Diagon, the Lucubra and the Esoterica. A
+    Diagon from a spawn egg drops no DNA.
 
 ### Fixed
 - Aliens that fly can still fly, and potion effects still work, after travelling to or from the Null Void.

@@ -235,6 +235,10 @@ public final class DiagonAttacks {
             } else {
                 submergeTentacles(level);
             }
+            // a shrine that loaded after the change
+            if (boss.getPhase() == 2) {
+                stopHearts(level);
+            }
         }
         tickStrikes(level);
         if (boss.isTransitioning() || !boss.isAlive()) {
@@ -1018,10 +1022,7 @@ public final class DiagonAttacks {
             return;
         }
         Vec3 centre = centre();
-        List<HeartShrineEntity> shrines = level.getEntitiesOfClass(HeartShrineEntity.class,
-                new AABB(centre, centre).inflate(SHRINE_RANGE),
-                shrine -> shrine.isBeating() && shrine.getFightId() == boss.getFightId()
-                        && shrine.distanceToSqr(centre) <= SHRINE_RANGE * SHRINE_RANGE);
+        List<HeartShrineEntity> shrines = beatingShrines(level);
         if (shrines.isEmpty()) {
             return;
         }
@@ -1031,6 +1032,19 @@ public final class DiagonAttacks {
                 showLine(level, THREAD, shrine.position().add(0, 1.8, 0), centre.add(0, 8.0, 0));
             }
         }
+    }
+
+    private List<HeartShrineEntity> beatingShrines(ServerLevel level) {
+        Vec3 centre = centre();
+        return level.getEntitiesOfClass(HeartShrineEntity.class,
+                new AABB(centre, centre).inflate(SHRINE_RANGE),
+                shrine -> shrine.isBeating() && shrine.getFightId() == boss.getFightId()
+                        && shrine.distanceToSqr(centre) <= SHRINE_RANGE * SHRINE_RANGE);
+    }
+
+    /** The serpent can't draw on them, so nothing is left to hit for no reason. */
+    private void stopHearts(ServerLevel level) {
+        beatingShrines(level).forEach(HeartShrineEntity::kill);
     }
 
     // ------------------------------------------------------------------ the fight's turns
@@ -1071,8 +1085,13 @@ public final class DiagonAttacks {
             this.busy = false;
             this.pause = FIRST_PAUSE;
             submergeTentacles(level);
+            stopHearts(level);
             BossChatter.sayVariant(boss, NAME_COLOUR, "diagon.phase_two", 2);
         }
+    }
+
+    void farewell() {
+        BossChatter.sayLast(boss, NAME_COLOUR, "diagon.death", 2);
     }
 
     /** He has died or been taken out of the world: nothing of his keeps going. */

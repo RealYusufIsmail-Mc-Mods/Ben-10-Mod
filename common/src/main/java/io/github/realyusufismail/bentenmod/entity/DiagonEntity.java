@@ -23,6 +23,7 @@ import io.github.realyusufismail.bentenmod.entity.animation.EntityLoopController
 import io.github.realyusufismail.bentenmod.entity.part.MobParts;
 import io.github.realyusufismail.bentenmod.entity.part.PartBox;
 import io.github.realyusufismail.bentenmod.entity.part.PartedMob;
+import io.github.realyusufismail.bentenmod.rift.RiftFight;
 import io.github.realyusufismail.bentenmod.rift.RiftMob;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -621,6 +622,8 @@ public class DiagonEntity extends Monster implements GeoEntity, RiftMob, PartedM
             this.entityData.set(DATA_PHASE, 2);
             this.experienceOwed = this.lastHurtByPlayerTime > 0
                     && level().getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT);
+            this.attacks.farewell();
+            RiftFight.onBossFalling((ServerLevel) level(), this);
         }
     }
 
@@ -634,6 +637,7 @@ public class DiagonEntity extends Monster implements GeoEntity, RiftMob, PartedM
                 && !isRemoved()) {
             if (this.experienceOwed) {
                 ExperienceOrb.award(level, position(), getExperienceReward());
+                this.experienceOwed = false;
             }
             onDeathFinished();
         }
@@ -641,7 +645,9 @@ public class DiagonEntity extends Monster implements GeoEntity, RiftMob, PartedM
     }
 
     /** Runs once on the server, on the last tick of the death, just before he is removed. */
-    protected void onDeathFinished() {}
+    protected void onDeathFinished() {
+        RiftFight.onBossDeath((ServerLevel) level(), this);
+    }
 
     /** The falling body must not soak up swings meant for whoever is behind it. */
     @Override

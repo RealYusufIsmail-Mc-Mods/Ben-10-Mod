@@ -22,6 +22,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.FakePlayerFactory;
+import io.github.realyusufismail.bentenmod.entity.DiagonEntity;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.EntityTravelToDimensionEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.gametest.GameTestHolder;
@@ -1036,6 +1038,43 @@ public class ForgeGameTests {
             public void send(net.minecraft.network.protocol.Packet<?> packet) {}
         };
         return player;
+    }
+
+    @GameTest(template = "empty", batch = "rift_fight", timeoutTicks = 2000)
+    public static void riftFightSpawnsBossAndShrines(GameTestHelper helper) {
+        GameTestChecks.riftFightSpawnsBossAndShrines(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rift_watchdog", timeoutTicks = 2000)
+    public static void riftWatchdogReplacesAMissingBoss(GameTestHelper helper) {
+        GameTestChecks.riftWatchdogReplacesAMissingBoss(helper, player(helper, "riftWatch"));
+    }
+
+    @GameTest(template = "empty", batch = "rift_win", timeoutTicks = 2000)
+    public static void riftWinPaysOnePerPlayer(GameTestHelper helper) {
+        GameTestChecks.riftWinPaysOnePerPlayer(helper, advancementPlayer(helper, "riftFirst"),
+                advancementPlayer(helper, "riftDead"), advancementPlayer(helper, "riftWatcher"),
+                player(helper, "riftLate"));
+    }
+
+    @GameTest(template = "empty", batch = "rift_owed", timeoutTicks = 2000)
+    public static void riftLootSurvivesStopsAndAbandonment(GameTestHelper helper) {
+        GameTestChecks.riftLootSurvivesStopsAndAbandonment(helper, player(helper, "riftOwed"));
+    }
+
+    @GameTest(template = "empty", batch = "rift_no_boss", timeoutTicks = 2000)
+    public static void riftWithoutABossIsNotActive(GameTestHelper helper) {
+        GameTestChecks.riftWithoutABossIsNotActive(helper, () -> {
+            Consumer<EntityJoinLevelEvent> refuse = event -> {
+                if (event.getEntity() instanceof DiagonEntity
+                        && event.getLevel() == helper.getLevel()) {
+                    event.setCanceled(true);
+                }
+            };
+            MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false,
+                    EntityJoinLevelEvent.class, refuse);
+            return () -> MinecraftForge.EVENT_BUS.unregister(refuse);
+        });
     }
 
     @GameTest(template = "empty")

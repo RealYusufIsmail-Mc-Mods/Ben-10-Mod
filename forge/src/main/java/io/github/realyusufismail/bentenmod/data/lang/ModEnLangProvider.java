@@ -180,7 +180,7 @@ public class ModEnLangProvider extends LanguageProvider {
         add("message.bentenmod.rift_beacon_refused",
                 "The Vilgax Beacon's signal cannot leave the rift.");
         add("tooltip.bentenmod.ectonurite_shard", "A cold splinter of Zs'Skayr");
-        add("tooltip.bentenmod.celestialsapien_dna", "A universe's worth of stars in one vial");
+        add("tooltip.bentenmod.celestialsapien_dna", "For later. Nothing uses it yet.");
         add("biome.bentenmod.diagon_rift", "Diagon Rift");
         item(ItemInit.PLUMBER_BADGE, "Plumber Badge");
         item(ItemInit.PLUMBER_BLASTER, "Plumber Blaster");
@@ -317,6 +317,8 @@ public class ModEnLangProvider extends LanguageProvider {
         add("dialogue.bentenmod.diagon.phase_two.2", "You wished to see me. Now look.");
         add("dialogue.bentenmod.diagon.acid_rain.1", "Let the sky digest you.");
         add("dialogue.bentenmod.diagon.acid_rain.2", "Run for your little roofs.");
+        add("dialogue.bentenmod.diagon.death.1", "An ending. So that is what one feels like.");
+        add("dialogue.bentenmod.diagon.death.2", "Small thing. You have shut a very old mouth.");
         add("dialogue.bentenmod.diagon.desperate.1", "I cannot lose. I have not yet ended.");
         add("dialogue.bentenmod.diagon.desperate.2",
                 "This is nothing. Gods do not fall to specks.");
@@ -416,6 +418,15 @@ public class ModEnLangProvider extends LanguageProvider {
         add("guide.bentenmod.chapter.master_control.title", "Master Control");
         add("guide.bentenmod.chapter.master_control.body",
                 "Zs'Skayr drops Master Control. Equip the Omnitrix, then right-click the item. Master Control unlocks every alien and permanently removes transformation timeout and recharge.");
+        add("guide.bentenmod.chapter.rift.title", "Diagon's rift");
+        add("guide.bentenmod.chapter.rift.body",
+                "Craft a Rift Key from a Vilgax Core, an Ectonurite Shard, Infinitum and a Null Crystal in the Omnitrix Crafter, then use it to open a way to Diagon. A gate on the arrival platform leads home. If everyone leaves or dies, the next visit starts the fight over.");
+        add("guide.bentenmod.chapter.diagon.title", "Diagon");
+        add("guide.bentenmod.chapter.diagon.body",
+                "Four heart shrines heal the colossus, so break them. At half health he becomes a serpent that bites, blinks and rains acid: take cover under a tower. Hold Ascalon and raise a shield to send his lightning back. He drops DNA for each player.");
+        add("guide.bentenmod.chapter.diagon_minions.title", "Diagon's servants");
+        add("guide.bentenmod.chapter.diagon_minions.body",
+                "Lucubra climb walls and leap onto your head unless you wear a helmet. Esoterica step behind you to strike. Tentacles burst up, mark a strip and slam it: hit one while it lies there. Cutting one off staggers Diagon.");
         item(EntityTypesInit.CRAB_SPAWN_EGG, "Kraab Spawn Egg");
         item(EntityTypesInit.VILGAX_SPAWN_EGG, "Vilgax Spawn Egg");
         item(EntityTypesInit.VILGAX_DRONE_SPAWN_EGG, "Vilgax Drone Spawn Egg");
@@ -541,6 +552,7 @@ public class ModEnLangProvider extends LanguageProvider {
         advancement("story.defeat_zs_skayr", "Ghost of a Chance",
                 "Defeat Zs'Skayr in the Null Void.");
         advancement("story.enter_diagon_rift", "Into the Rift", "Enter Diagon's rift.");
+        advancement("story.defeat_diagon", "The Heart Stops", "Defeat Diagon in his rift.");
         advancement("story.master_control", "Master Control",
                 "Use Master Control on your Omnitrix.");
     }

@@ -2681,6 +2681,11 @@ public final class GameTestChecks {
         });
     }
 
+    private static String lastHurtBy(net.minecraft.world.entity.LivingEntity victim) {
+        var last = victim.getLastDamageSource();
+        return last == null ? "nothing" : last.getMsgId() + " of " + last.getEntity();
+    }
+
     public static void tentacleSlamHitsOnlyItsStrip(GameTestHelper helper) {
         DiagonTentacleEntity tentacle = testTentacle(helper);
         // +Z from (2, 2, 1): the strip runs to z = 9.5 and is one block to either side
@@ -2702,13 +2707,15 @@ public final class GameTestChecks {
         }).thenExecuteAfter(6, () -> {
             for (var hit : List.of(near, far)) {
                 helper.assertTrue(hit.getMaxHealth() - hit.getHealth() == 12.0F,
-                        "the strip took " + (hit.getMaxHealth() - hit.getHealth()));
+                        "the strip took " + (hit.getMaxHealth() - hit.getHealth()) + ", last from "
+                                + lastHurtBy(hit));
                 helper.assertTrue(hit.getDeltaMovement().y > 0.4, "no knock-up");
             }
             for (var missed : List.of(beyond, beside, behind, jumping, rift)) {
                 helper.assertTrue(missed.getHealth() == missed.getMaxHealth(),
                         "the slam hit " + missed.getType().toShortString() + " at "
-                                + missed.position().subtract(tentacle.position()));
+                                + missed.position().subtract(tentacle.position())
+                                + ", last hurt by " + lastHurtBy(missed));
             }
             var last = creative.getLastDamageSource();
             helper.assertTrue(last == null || last.getEntity() != tentacle,
@@ -3354,6 +3361,8 @@ public final class GameTestChecks {
         data.setReturnPoint(playerId, point);
         data.setUnpaidLoot(2);
         data.setKeyCarrier(playerId, true);
+        data.setArena(new ResourceLocation("the_nether"));
+        data.setWonAt(1234L);
         helper.assertTrue(data.isDirty(), "changing the rift data did not mark it dirty");
 
         RiftSavedData loaded = RiftSavedData.load(data.save(new CompoundTag()));
@@ -3362,6 +3371,9 @@ public final class GameTestChecks {
         helper.assertTrue(point.equals(loaded.returnPoint(playerId)), "the return point was lost");
         helper.assertTrue(loaded.unpaidLoot() == 2, "the unpaid loot was lost");
         helper.assertTrue(loaded.isKeyCarrier(playerId), "the key carrier was lost");
+        helper.assertTrue(loaded.arena().equals(new ResourceLocation("the_nether")),
+                "the arena's dimension was lost");
+        helper.assertTrue(loaded.wonAt() == 1234L, "the time of the win was lost");
 
         CompoundTag malformed = new CompoundTag();
         malformed.putString("fight_id", "three");
@@ -3385,7 +3397,8 @@ public final class GameTestChecks {
             RiftSavedData empty = RiftSavedData.load(tag);
             helper.assertTrue(
                     empty.fightId() == 0 && empty.state() == RiftSavedData.State.IDLE
-                            && empty.returnPoint(playerId) == null && empty.unpaidLoot() == 0,
+                            && empty.returnPoint(playerId) == null && empty.unpaidLoot() == 0
+                            && empty.arena().equals(RiftWorldgen.DIMENSION.location()),
                     "loading " + tag + " did not give an idle fight");
         }
         helper.succeed();
@@ -5968,12 +5981,13 @@ public final class GameTestChecks {
             "ruby_apple", "ruby_axe", "ruby_block", "ruby_ingot", "ruby_ore", "speed_block",
             "speed_ingot", "upgraded_imperium_pickaxe", "xlr8_armour"};
 
-    private static final String[] STORY_ADVANCEMENT_IDS = {"story/root", "story/get_omnitrix",
-            "story/first_transformation", "story/first_scan", "story/five_aliens",
-            "story/all_aliens", "story/haymaker", "story/thunder_clap", "story/cannonbolt_roll",
-            "story/fail_safe", "story/defeat_kraab", "story/summon_vilgax", "story/defeat_vilgax",
-            "story/enter_null_void", "story/null_void_glider", "story/return_home",
-            "story/defeat_zs_skayr", "story/master_control", "story/enter_diagon_rift"};
+    private static final String[] STORY_ADVANCEMENT_IDS =
+            {"story/root", "story/get_omnitrix", "story/first_transformation", "story/first_scan",
+                    "story/five_aliens", "story/all_aliens", "story/haymaker", "story/thunder_clap",
+                    "story/cannonbolt_roll", "story/fail_safe", "story/defeat_kraab",
+                    "story/summon_vilgax", "story/defeat_vilgax", "story/enter_null_void",
+                    "story/null_void_glider", "story/return_home", "story/defeat_zs_skayr",
+                    "story/master_control", "story/enter_diagon_rift", "story/defeat_diagon"};
 
     private static net.minecraft.advancements.Advancement advancement(GameTestHelper helper,
             String path) {
@@ -6383,7 +6397,7 @@ public final class GameTestChecks {
             data.setState(state);
             player.discard();
             outside.setBlockAndUpdate(feet.below(), Blocks.AIR.defaultBlockState());
-            riftPortals(arena, RiftArena.arrival(centre)).forEach(RiftPortalEntity::discard);
+            discardArenaEntities(arena, centre);
             clearArena(arena, centre);
         }
         helper.succeed();
@@ -6471,20 +6485,11 @@ public final class GameTestChecks {
                 .makeBoundingBox(Vec3.atBottomCenterOf(arrival));
             helper.assertFalse(gates.get(0).getBoundingBox().intersects(landing),
                     "players arrive inside the exit gate");
-
-            RiftFight.onBossDeath(level);
-            helper.assertTrue(data.state() == RiftSavedData.State.WON, "the fight was not won");
-            helper.assertFalse(data.isDirty(), "the win was not saved");
-            data.setUnpaidLoot(2);
-            RiftFight.lootPaid(level);
-            helper.assertTrue(data.unpaidLoot() == 0, "paid loot is still owed");
-            helper.assertFalse(data.isDirty(), "the payment was not saved");
         } finally {
             data.setFightId(fight);
             data.setState(state);
             data.setUnpaidLoot(unpaid);
-            dnaAt(level, arrival).forEach(ItemEntity::discard);
-            riftPortals(level, arrival).forEach(RiftPortalEntity::discard);
+            discardArenaEntities(level, centre);
             clearArena(level, centre);
         }
         helper.succeed();
@@ -6720,8 +6725,13 @@ public final class GameTestChecks {
         ServerLevel rift = overworld.getServer().getLevel(RiftWorldgen.DIMENSION);
         helper.assertTrue(rift != null, "the Diagon rift is not loaded");
         RiftSavedData data = RiftSavedData.get(overworld);
-        int fight = data.fightId();
         RiftSavedData.State state = data.state();
+        // clear of the ids of fights other tests left in the rift
+        int fight = data.fightId() + 100;
+        data.setFightId(fight);
+        // the boss is real here: the players must outlast him
+        player.setInvulnerable(true);
+        second.setInvulnerable(true);
         BlockPos arrival = RiftArena.arrival(RiftArena.CENTRE);
         Vec3 landing = Vec3.atBottomCenterOf(arrival);
         BlockPos marker = RiftArena.CENTRE.offset(10, -1, 0);
@@ -6769,6 +6779,12 @@ public final class GameTestChecks {
             var gates = riftPortals(rift, arrival);
             helper.assertTrue(gates.size() == 1 && gates.get(0).isExitGate(),
                     "expected one exit gate, found " + gates.size());
+            // shrines in chunks that aren't ticking yet can't be counted here, nor can leftovers
+            int bosses = rift
+                .getEntities(EntityTypesInit.DIAGON.get(),
+                        boss -> boss.getFightId() == data.fightId())
+                .size();
+            helper.assertTrue(bosses == 1, "the rift has " + bosses + " of Diagon");
             player.setPortalCooldown(0);
             player.moveTo(gates.get(0).position());
         });
@@ -6837,7 +6853,7 @@ public final class GameTestChecks {
             data.setKeyCarrier(second.getUUID(), false);
             data.setFightId(fight);
             data.setState(state);
-            riftPortals(rift, arrival).forEach(RiftPortalEntity::discard);
+            discardArenaEntities(rift, RiftArena.CENTRE);
             helper.succeed();
         });
     }
@@ -6985,7 +7001,7 @@ public final class GameTestChecks {
             data.setKeyCarrier(player.getUUID(), false);
             data.setFightId(fight);
             data.setState(state);
-            riftPortals(level, arrival).forEach(RiftPortalEntity::discard);
+            discardArenaEntities(level, centre);
             clearArena(level, centre);
         }
         helper.succeed();
@@ -7129,5 +7145,414 @@ public final class GameTestChecks {
         data.setState(state);
         riftPortals(rift, RiftArena.arrival(RiftArena.CENTRE)).forEach(RiftPortalEntity::discard);
         helper.succeed();
+    }
+
+    // ------------------------------------------------------------------ the fight in the rift
+    // (#122)
+
+    /** Runs {@code check} this many ticks after the step before it. */
+    private record FightStep(int after, Runnable check) {
+    }
+
+    /**
+     * Plays out a fight round {@code centre}, far from the other tests: {@code start} at once,
+     * while nothing there has loaded, then the steps in turn once the whole arena has. However it
+     * ends, the players and everything in the arena are taken away again.
+     */
+    private static void inFightArena(GameTestHelper helper, BlockPos centre,
+            List<ServerPlayer> players, Runnable start, Runnable everyTick, FightStep... steps) {
+        ServerLevel level = helper.getLevel();
+        RiftSavedData data = RiftSavedData.get(level);
+        RiftSavedData.State state = data.state();
+        int unpaid = data.unpaidLoot();
+        // clear of the ids of fights other tests left behind
+        data.setFightId(data.fightId() + 100);
+        Runnable cleanUp = () -> {
+            for (ServerPlayer player : players) {
+                data.setKeyCarrier(player.getUUID(), false);
+                removeFromLevel(level, player);
+            }
+            data.setState(state);
+            data.setUnpaidLoot(unpaid);
+            discardArenaEntities(level, centre);
+            clearArena(level, centre);
+        };
+        start.run();
+        ChunkPos middle = new ChunkPos(centre);
+        ChunkPos.rangeClosed(middle, 3).forEach(chunk -> level.getChunk(chunk.x, chunk.z));
+        boolean[] loaded = {false};
+        boolean[] done = {false};
+        int[] next = {0};
+        int[] waited = {0};
+        helper.onEachTick(() -> {
+            if (done[0]) {
+                return;
+            }
+            // wide enough for the whole arena to tick
+            level.getChunkSource().addRegionTicket(TicketType.PORTAL, middle, 5, centre);
+            loaded[0] = loaded[0] || ChunkPos.rangeClosed(middle, 2)
+                .allMatch(chunk -> level.areEntitiesLoaded(chunk.toLong()) && level
+                    .isPositionEntityTicking(chunk.getMiddleBlockPosition(centre.getY())));
+            if (!loaded[0]) {
+                return;
+            }
+            try {
+                everyTick.run();
+                if (waited[0]++ < steps[next[0]].after()) {
+                    return;
+                }
+                steps[next[0]].check().run();
+                waited[0] = 0;
+                if (++next[0] == steps.length) {
+                    done[0] = true;
+                    cleanUp.run();
+                    helper.succeed();
+                }
+            } catch (RuntimeException failure) {
+                done[0] = true;
+                cleanUp.run();
+                throw failure;
+            }
+        });
+    }
+
+    private static void removeFromLevel(ServerLevel level, ServerPlayer player) {
+        if (level.players().contains(player)) {
+            level.removePlayerImmediately(player,
+                    net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+        }
+    }
+
+    private static <T extends net.minecraft.world.entity.Entity> List<T> inArena(ServerLevel level,
+            BlockPos centre, Class<T> type) {
+        return level.getEntitiesOfClass(type, AABB.of(RiftArena.volume(centre)));
+    }
+
+    private static void discardArenaEntities(ServerLevel level, BlockPos centre) {
+        inArena(level, centre, net.minecraft.world.entity.Entity.class).stream()
+            .filter(entity -> !(entity instanceof net.minecraft.world.entity.player.Player))
+            .forEach(net.minecraft.world.entity.Entity::discard);
+    }
+
+    private static DiagonEntity onlyBoss(GameTestHelper helper, ServerLevel level,
+            BlockPos centre) {
+        List<DiagonEntity> bosses = inArena(level, centre, DiagonEntity.class);
+        helper.assertTrue(bosses.size() == 1, "there are " + bosses.size() + " of Diagon");
+        int fight = RiftSavedData.get(level).fightId();
+        helper.assertTrue(bosses.get(0).getFightId() == fight,
+                "Diagon is of fight " + bosses.get(0).getFightId() + ", not " + fight);
+        return bosses.get(0);
+    }
+
+    private static DiagonEntity assertFreshFight(GameTestHelper helper, ServerLevel level,
+            BlockPos centre) {
+        DiagonEntity boss = onlyBoss(helper, level, centre);
+        helper.assertTrue(boss.getHealth() == boss.getMaxHealth() && boss.getPhase() == 1,
+                "Diagon did not start whole: " + boss.getHealth());
+        helper.assertTrue(boss.getArenaCentre().equals(centre),
+                "Diagon is rooted at " + boss.getArenaCentre());
+        List<HeartShrineEntity> shrines = inArena(level, centre, HeartShrineEntity.class);
+        helper.assertTrue(shrines.size() == 4, "there are " + shrines.size() + " shrines");
+        for (BlockPos spot : RiftArena.shrineSpots(centre)) {
+            helper.assertTrue(
+                    shrines.stream()
+                        .anyMatch(shrine -> shrine.blockPosition().equals(spot)
+                                && shrine.isBeating() && shrine.getFightId() == boss.getFightId()),
+                    "no living shrine of this fight at " + spot);
+        }
+        return boss;
+    }
+
+    private static void assertDna(GameTestHelper helper, ServerLevel level, BlockPos around,
+            int expected, String what) {
+        var dna = dnaAt(level, around);
+        helper.assertTrue(dna.size() == expected,
+                what + ": " + dna.size() + " DNA, expected " + expected);
+        helper.assertTrue(
+                dna.stream()
+                    .allMatch(item -> item.getItem().getCount() == 1 && item.getAge() == -32768
+                            && item.fireImmune() && item.isInvulnerable()),
+                what + ": the DNA can despawn, burn or be destroyed");
+    }
+
+    private static CompoundTag saved(net.minecraft.world.entity.Entity entity) {
+        CompoundTag tag = new CompoundTag();
+        entity.saveWithoutId(tag);
+        return tag;
+    }
+
+    /** A copy of a saved Diagon, as his chunk loading again would bring back. */
+    private static DiagonEntity loadBoss(GameTestHelper helper, CompoundTag tag) {
+        ServerLevel level = helper.getLevel();
+        DiagonEntity boss = EntityTypesInit.DIAGON.get().create(level);
+        boss.load(tag);
+        helper.assertTrue(level.addFreshEntity(boss), "he could not be loaded back");
+        return boss;
+    }
+
+    public static void riftFightSpawnsBossAndShrines(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos centre = riftTestCentre(helper);
+        RiftSavedData data = RiftSavedData.get(level);
+        DiagonEntity[] boss = new DiagonEntity[1];
+        CompoundTag[] old = new CompoundTag[1];
+        inFightArena(helper, centre, List.of(), () -> RiftFight.startFight(level, centre), () -> {
+        }, new FightStep(2, () -> {
+            helper.assertTrue(data.state() == RiftSavedData.State.ACTIVE, "no active fight");
+            boss[0] = assertFreshFight(helper, level, centre);
+            helper.assertTrue(RiftFight.spawnFight(level, centre, data.fightId()),
+                    "no Diagon the second time");
+            helper.assertTrue(boss[0].isRemoved(), "the first Diagon stayed");
+            boss[0] = assertFreshFight(helper, level, centre);
+        }), new FightStep(3, () -> boss[0].setHealth(boss[0].getMaxHealth() / 2.0F)),
+                new FightStep(3, () -> {
+                    helper.assertTrue(boss[0].isTransitioning(), "he did not begin to change");
+                    helper.assertTrue(
+                            inArena(level, centre, HeartShrineEntity.class).stream()
+                                .noneMatch(HeartShrineEntity::isBeating),
+                            "a shrine outlived the colossus");
+                }), new FightStep(40, () -> {
+                    helper.assertTrue(inArena(level, centre, HeartShrineEntity.class).isEmpty(),
+                            "a dead shrine is still there");
+                    helper.assertTrue(inArena(level, centre, ItemEntity.class).isEmpty(),
+                            "a shrine dropped something");
+                    old[0] = saved(boss[0]);
+                    // what entering an empty rift does to an abandoned fight
+                    RiftFight.startFight(level, centre);
+                    helper.assertTrue(boss[0].isRemoved(), "the abandoned Diagon stayed");
+                }), new FightStep(2, () -> {
+                    assertFreshFight(helper, level, centre);
+                    boss[0] = loadBoss(helper, old[0]);
+                }), new FightStep(2, () -> {
+                    helper.assertTrue(boss[0].isRemoved(), "a Diagon of an old fight loaded");
+                    assertFreshFight(helper, level, centre);
+                }));
+    }
+
+    public static void riftWatchdogReplacesAMissingBoss(GameTestHelper helper,
+            ServerPlayer player) {
+        ServerLevel level = helper.getLevel();
+        BlockPos centre = riftTestCentre(helper);
+        RiftSavedData data = RiftSavedData.get(level);
+        int[] fight = new int[1];
+        DiagonEntity[] boss = new DiagonEntity[1];
+        inFightArena(helper, centre, List.of(player), () -> {
+            RiftFight.startFight(level, centre);
+            player.moveTo(Vec3.atBottomCenterOf(centre.east(5)));
+        }, () -> RiftFight.tick(player, level, centre), new FightStep(2, () -> {
+            fight[0] = data.fightId();
+            onlyBoss(helper, level, centre).discard();
+        }), new FightStep(RiftFight.BOSS_MISSING_TICKS - 20,
+                () -> helper.assertTrue(data.fightId() == fight[0], "the watch fired early")),
+                new FightStep(30, () -> {
+                    helper.assertTrue(data.fightId() == fight[0] + 1,
+                            "the missing Diagon was not replaced once");
+                    boss[0] = assertFreshFight(helper, level, centre);
+                }), new FightStep(2, () -> boss[0].kill()),
+                new FightStep(DiagonEntity.DEATH_TICKS - 10, () -> {
+                    helper.assertTrue(data.fightId() == fight[0] + 1,
+                            "a dying Diagon was replaced");
+                    helper.assertTrue(boss[0].isDeadOrDying() && !boss[0].isRemoved(),
+                            "he is not still dying");
+                    helper.assertTrue(data.state() == RiftSavedData.State.ACTIVE,
+                            "won before the death ended");
+                    assertDna(helper, level, centre, 0, "while he dies");
+                }), new FightStep(20, () -> {
+                    helper.assertTrue(data.state() == RiftSavedData.State.WON, "not won");
+                    assertDna(helper, level, centre, 1, "with nobody there");
+                }), new FightStep(RiftFight.BOSS_MISSING_TICKS + 20, () -> {
+                    helper.assertTrue(data.fightId() == fight[0] + 1, "a won fight started again");
+                    helper.assertTrue(inArena(level, centre, DiagonEntity.class).isEmpty(),
+                            "Diagon is back");
+                }));
+    }
+
+    public static void riftWinPaysOnePerPlayer(GameTestHelper helper, ServerPlayer first,
+            ServerPlayer dead, ServerPlayer watcher, ServerPlayer joiner) {
+        ServerLevel level = helper.getLevel();
+        BlockPos centre = riftTestCentre(helper);
+        BlockPos gateSpot = BlockPos.containing(RiftFight.centreGateSpot(centre));
+        RiftSavedData data = RiftSavedData.get(level);
+        DiagonEntity[] boss = new DiagonEntity[1];
+        List<net.minecraft.world.entity.Mob> minions = new ArrayList<>();
+        int[] fight = new int[1];
+        inFightArena(helper, centre, List.of(first, dead, watcher, joiner),
+                () -> RiftFight.startFight(level, centre), () -> {
+                    if (level.players().contains(first)) {
+                        RiftFight.tick(first, level, centre);
+                    }
+                }, new FightStep(2, () -> {
+                    // creative and spectator: he leaves them alone, and only one kind is paid
+                    first.setGameMode(GameType.CREATIVE);
+                    dead.setGameMode(GameType.CREATIVE);
+                    watcher.setGameMode(GameType.SPECTATOR);
+                    int x = -6;
+                    for (ServerPlayer player : List.of(first, dead, watcher)) {
+                        player.moveTo(Vec3.atBottomCenterOf(centre.offset(x, 0, -12)));
+                        level.addNewPlayer(player);
+                        x += 6;
+                    }
+                    dead.setHealth(0.0F);
+                    fight[0] = data.fightId();
+                    boss[0] = onlyBoss(helper, level, centre);
+                    for (var type : List.of(EntityTypesInit.LUCUBRA.get(),
+                            EntityTypesInit.DIAGON_TENTACLE.get())) {
+                        var minion = type.create(level);
+                        ((RiftMob) minion).setFightId(fight[0]);
+                        minion.moveTo(Vec3.atBottomCenterOf(centre.offset(10, 0, 10)));
+                        level.addFreshEntity(minion);
+                        minions.add(minion);
+                    }
+                }), new FightStep(3, () -> {
+                    helper.assertTrue(minions.stream().allMatch(mob -> mob.isAlive()),
+                            "the fight's minions are gone too soon");
+                    boss[0].kill();
+                    assertAdvancement(helper, first, "story/defeat_diagon");
+                    assertAdvancement(helper, dead, "story/defeat_diagon");
+                    helper.assertFalse(advancementDone(watcher, "story/defeat_diagon"),
+                            "a spectator was given the story step");
+                    helper.assertTrue(data.unpaidLoot() == 2,
+                            "owed " + data.unpaidLoot() + " while he dies");
+                    assertDna(helper, level, centre, 0, "while he dies");
+                }), new FightStep(DiagonEntity.DEATH_TICKS + 5, () -> {
+                    helper.assertTrue(
+                            data.state() == RiftSavedData.State.WON && boss[0].isRemoved(),
+                            "not won");
+                    assertDna(helper, level, centre, 2, "at the win");
+                    helper.assertTrue(data.unpaidLoot() == 0, "the loot is still owed");
+                    var dna = dnaAt(level, centre);
+                    helper.assertTrue(dna.get(0).distanceTo(dna.get(1)) > 0.5F,
+                            "the DNA landed in one heap");
+                    helper.assertTrue(minions.stream().allMatch(mob -> mob.isRemoved()),
+                            "a minion or a tentacle outlived him");
+                    helper.assertTrue(inArena(level, centre, HeartShrineEntity.class).isEmpty(),
+                            "a shrine outlived him");
+                    helper.assertTrue(riftPortals(level, gateSpot).isEmpty(),
+                            "the gate near the centre opened at once");
+                    RiftFight.onBossDeath(level, boss[0]);
+                    assertDna(helper, level, centre, 2, "after a second death");
+                }), new FightStep(RiftFight.CENTRE_GATE_DELAY_TICKS, () -> {
+                    var gates = riftPortals(level, gateSpot);
+                    helper.assertTrue(
+                            gates.size() == 1 && gates.get(0).isExitGate()
+                                    && gates.get(0).fightId() == fight[0],
+                            "expected one gate near the centre, found " + gates.size());
+                    helper.assertTrue(riftPortals(level, RiftArena.arrival(centre)).size() == 1,
+                            "the arrival platform lost its gate");
+
+                    helper.assertTrue(RiftFight.enter(joiner, level, centre), "could not enter");
+                    helper.assertTrue(
+                            data.fightId() == fight[0] && data.state() == RiftSavedData.State.WON,
+                            "the fight started again around the winners");
+                    List.of(first, dead, watcher).forEach(player -> removeFromLevel(level, player));
+                    helper.assertTrue(RiftFight.enter(joiner, level, centre), "could not enter");
+                    helper.assertTrue(
+                            data.fightId() == fight[0] + 1
+                                    && data.state() == RiftSavedData.State.ACTIVE,
+                            "an empty rift did not start a new fight");
+                }), new FightStep(2, () -> assertFreshFight(helper, level, centre)));
+    }
+
+    /** Every moment a server can stop at between the last blow and the loot. */
+    public static void riftLootSurvivesStopsAndAbandonment(GameTestHelper helper,
+            ServerPlayer player) {
+        ServerLevel level = helper.getLevel();
+        BlockPos centre = riftTestCentre(helper);
+        BlockPos arrival = RiftArena.arrival(centre);
+        RiftSavedData data = RiftSavedData.get(level);
+        DiagonEntity[] boss = new DiagonEntity[1];
+        CompoundTag[] dying = new CompoundTag[1];
+        int[] fight = new int[1];
+        inFightArena(helper, centre, List.of(player), () -> {
+            RiftFight.startFight(level, centre);
+            player.moveTo(Vec3.atBottomCenterOf(centre.east(5)));
+        }, () -> {
+        }, new FightStep(2, () -> {
+            DiagonEntity egg = EntityTypesInit.DIAGON.get().create(level);
+            egg.moveTo(Vec3.atBottomCenterOf(centre.north(12)));
+            level.addFreshEntity(egg);
+            boss[0] = egg;
+        }), new FightStep(2, () -> boss[0].kill()),
+                new FightStep(DiagonEntity.DEATH_TICKS + 5, () -> {
+                    helper.assertTrue(boss[0].isRemoved(), "the summoned one is still dying");
+                    assertDna(helper, level, centre, 0, "for a summoned Diagon");
+                    helper.assertTrue(
+                            data.state() == RiftSavedData.State.ACTIVE && data.unpaidLoot() == 0,
+                            "a summoned Diagon changed the fight");
+
+                    // stopped after the win was written and before the drop
+                    boss[0] = onlyBoss(helper, level, centre);
+                    CompoundTag alive = saved(boss[0]);
+                    boss[0].discard();
+                    data.setState(RiftSavedData.State.WON);
+                    data.setUnpaidLoot(2);
+                    data.setWonAt(level.getGameTime());
+                    RiftSavedData reloaded = RiftSavedData.load(data.save(new CompoundTag()));
+                    helper.assertTrue(reloaded.state() == RiftSavedData.State.WON
+                            && reloaded.unpaidLoot() == 2, "the debt is not saved");
+                    RiftFight.tick(player, level, centre);
+                    RiftFight.tick(player, level, centre);
+                    assertDna(helper, level, centre, 2, "owed after a stop");
+                    helper.assertTrue(data.unpaidLoot() == 0, "the loot is still owed");
+                    // and his chunk was older than the win: a won rift stays calm
+                    boss[0] = loadBoss(helper, alive);
+                }), new FightStep(2, () -> {
+                    helper.assertTrue(boss[0].isRemoved(), "he came back to a won rift");
+                    dnaAt(level, centre).forEach(ItemEntity::discard);
+                    RiftFight.startFight(level, centre);
+                }), new FightStep(2, () -> {
+                    // abandoned while he dies
+                    boss[0] = assertFreshFight(helper, level, centre);
+                    boss[0].kill();
+                    RiftFight.startFight(level, centre);
+                    assertDna(helper, level, arrival, 1, "for an abandoned death");
+                    helper.assertTrue(data.unpaidLoot() == 0, "the loot is still owed");
+                }), new FightStep(DiagonEntity.DEATH_TICKS + 5, () -> {
+                    assertDna(helper, level, arrival, 1, "later");
+                    assertDna(helper, level, centre, 0, "from the abandoned death");
+                    boss[0] = assertFreshFight(helper, level, centre);
+                    fight[0] = data.fightId();
+                    boss[0].kill();
+                }), new FightStep(10, () -> {
+                    // stopped while he dies: he finishes after loading again
+                    dying[0] = saved(boss[0]);
+                    boss[0].discard();
+                    boss[0] = loadBoss(helper, dying[0]);
+                }), new FightStep(DiagonEntity.DEATH_TICKS + 5, () -> {
+                    helper.assertTrue(
+                            data.state() == RiftSavedData.State.WON && data.fightId() == fight[0],
+                            "the loaded death did not win");
+                    assertDna(helper, level, centre, 1, "after loading mid-death");
+                    // and stopped after the loot, with his dying body still on disk
+                    boss[0] = loadBoss(helper, dying[0]);
+                }), new FightStep(DiagonEntity.DEATH_TICKS + 5, () -> {
+                    helper.assertTrue(boss[0].isRemoved(), "the old body stayed");
+                    assertDna(helper, level, centre, 1, "after the loot");
+                }));
+    }
+
+    /** Forge only: needs a way to refuse an entity joining the level. */
+    public static void riftWithoutABossIsNotActive(GameTestHelper helper,
+            java.util.function.Supplier<Runnable> refuseDiagon) {
+        ServerLevel level = helper.getLevel();
+        BlockPos centre = riftTestCentre(helper);
+        RiftSavedData data = RiftSavedData.get(level);
+        inFightArena(helper, centre, List.of(), () -> {
+            Runnable allow = refuseDiagon.get();
+            try {
+                RiftFight.startFight(level, centre);
+            } finally {
+                allow.run();
+            }
+        }, () -> {
+        }, new FightStep(2, () -> {
+            helper.assertTrue(data.state() == RiftSavedData.State.IDLE,
+                    "a fight with no Diagon is " + data.state());
+            helper.assertTrue(
+                    inArena(level, centre, DiagonEntity.class).isEmpty()
+                            && inArena(level, centre, HeartShrineEntity.class).isEmpty(),
+                    "something of the fight was left");
+            RiftFight.startFight(level, centre);
+        }), new FightStep(2, () -> assertFreshFight(helper, level, centre)));
     }
 }

@@ -33,7 +33,8 @@ public final class OmnitrixGuideScreen extends Screen {
     private static final List<String> CHAPTERS = List.of("getting_started", "finding_the_omnitrix",
             "equipping_the_dial", "aliens_and_dna", "more_aliens", "giants_and_monsters",
             "timeout_and_recharge", "ores_and_armour", "omnitrix_cow", "forever_knights",
-            "techadon", "animos_mutants", "sixsix", "bosses", "null_void", "master_control");
+            "techadon", "animos_mutants", "sixsix", "bosses", "null_void", "master_control", "rift",
+            "diagon", "diagon_minions");
 
     private int page;
 

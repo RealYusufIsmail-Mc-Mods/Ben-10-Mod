@@ -39,11 +39,12 @@ public interface RiftMob {
     }
 
     /**
-     * On its first server tick a mob left over from an earlier fight removes itself, without drops.
+     * On its first server tick a mob left over from an earlier fight, or from one that has been
+     * won, removes itself without drops.
      */
     static <T extends Entity & RiftMob> boolean removeIfStale(T mob) {
         if (mob.tickCount == 1 && mob.level() instanceof ServerLevel level
-                && RiftFight.isStale(level, mob.getFightId())) {
+                && RiftFight.isOver(level, mob.getFightId())) {
             mob.discard();
             return true;
         }
