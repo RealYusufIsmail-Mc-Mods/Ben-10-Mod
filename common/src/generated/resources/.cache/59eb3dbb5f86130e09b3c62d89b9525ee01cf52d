@@ -1,6 +1,7 @@
-// 1.20.1	2026-12-30T06:48:23.259798	Loot Tables
+// 1.20.1	2026-12-30T12:10:02.864791	Loot Tables
 e91e16bd84a70365fbdcf1d71834581484e7ed52 data/bentenmod/loot_tables/blocks/black_diamond_block.json
 0e100a9720eea013cb941a3a69a6ad70a43016cf data/bentenmod/loot_tables/blocks/black_diamond_ore.json
+57f6009389eaf854d3f4f6cf5d0cf3a323daa00e data/bentenmod/loot_tables/blocks/crystal_wall.json
 e9430687e0f356e135cd68e5e1eb4bed1f6831ba data/bentenmod/loot_tables/blocks/deepslate_black_diamond_ore.json
 d3e52fb4c42087f750e0cdf85c65c4bc9dca3089 data/bentenmod/loot_tables/blocks/deepslate_imperium_ore.json
 3c619f5e81fab6fdf3d87a3879ac128a7bc9b969 data/bentenmod/loot_tables/blocks/deepslate_legendary_ore.json

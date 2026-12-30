@@ -148,6 +148,12 @@ final class LastingPowers {
         return running == null ? null : running.power;
     }
 
+    /** How many ticks the running power has been stepped. */
+    static int age(ServerPlayer player) {
+        Running running = RUNNING.get(player.getUUID());
+        return running == null ? 0 : running.age;
+    }
+
     /** The overworld time an announced power ends at, or 0. */
     static long until(ServerPlayer player) {
         Running running = RUNNING.get(player.getUUID());

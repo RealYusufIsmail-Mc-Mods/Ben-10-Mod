@@ -51,6 +51,7 @@ public class ModEnLangProvider extends LanguageProvider {
         block(BlockInit.TAYDENITE_BLOCK, "Taydenite Block");
         block(BlockInit.PRISON_WALL, "Prison Wall");
         block(BlockInit.PLUMBER_HULL, "Plumber Hull");
+        block(BlockInit.CRYSTAL_WALL, "Crystal Wall");
         block(BlockInit.PRISON_VAULT, "Prison Vault");
         block(BlockInit.OmnitrixCrafter, "Omnitrix Crafter");
         block(BlockInit.OMNITRIX_POD, "Omnitrix Pod");
@@ -261,6 +262,16 @@ public class ModEnLangProvider extends LanguageProvider {
         add("power.bentenmod.climb_and_hide", "Climb and Hide");
         add("power.bentenmod.slip_past", "Slip Past");
         add("power.bentenmod.magnetic_pull", "Magnetic Pull");
+        add("power.bentenmod.crystal_wall", "Crystal Wall");
+        add("power.bentenmod.scent_track", "Scent Track");
+        add("power.bentenmod.scare", "Scare");
+        add("power.bentenmod.take_over", "Take Over");
+        add("power.bentenmod.recall_clones", "Recall");
+        add("message.bentenmod.crystal_wall_no_room", "There is no room for a wall there.");
+        add("message.bentenmod.scent_track", "Living things nearby: %s");
+        add("message.bentenmod.scent_track_none", "You smell nothing.");
+        add("message.bentenmod.take_over_refused", "There is no machine there to take over.");
+        add("message.bentenmod.take_over_furnace", "There is nothing in there to smelt.");
         add("message.bentenmod.leap_airborne", "You can only leap from the ground.");
         add("message.bentenmod.dive_grounded", "You can only dive in the air.");
         add("message.bentenmod.omnitrix_no_room",
@@ -399,13 +410,13 @@ public class ModEnLangProvider extends LanguageProvider {
                 "Search for a crash site and break its pod to get the watch. Or use the Omnitrix Crafter: make Legendary Casing from Legendary ingots and iron, and a Black Diamond Lens from glass and Black Diamond. Combine both with Omnitrix ingots for an Omnitrix Core, then craft the watch from the core, leather and iron nuggets.");
         add("guide.bentenmod.chapter.equipping_the_dial.title", "Equipping and the dial");
         add("guide.bentenmod.chapter.equipping_the_dial.body",
-                "Right-click the watch once to bind it permanently. Press G to open the dial, or right-click the air with both hands empty while you are human. It shows ten aliens at a time: Up and Down change section. Turn the wheel and select a form. Press H to revert to human, or V to use your alien's active power. Some aliens have a second power on B: Heatblast, Four Arms, Ripjaws, Way Big, Eye Guy, Wildvine, XLR8, Blitzwolfer, Stinkfly, Cannonbolt, Grey Matter, Snare-oh and Frankenstrike.");
+                "Right-click the watch once to bind it permanently. Press G to open the dial, or right-click the air with both hands empty while you are human. It shows ten aliens at a time: Up and Down change section. Turn the wheel and select a form. Press H to revert to human, or V to use your alien's active power. Every alien also has a second power on B.");
         add("guide.bentenmod.chapter.aliens_and_dna.title", "Aliens and DNA");
         add("guide.bentenmod.chapter.aliens_and_dna.body",
-                "Heatblast: Fireball and Flame Jet, starter. Four Arms: Ground Slam and Thunder Clap, starter. XLR8: Dash and Tornado Spin, starter. Diamondhead: Crystal Shard Volley, budding amethyst. Stinkfly: Slime Spit and Dive, bee. Wildmutt: Pounce, wolf. Ripjaws: Lunge Bite and Tail Sweep, guardian. Upgrade: EMP Pulse, iron golem. Ghostfreak: Phase, phantom. Grey Matter: Analyse and Climb and Hide, frog.");
+                "Heatblast: Fireball and Flame Jet, starter. Four Arms: Ground Slam and Thunder Clap, starter. XLR8: Dash and Tornado Spin, starter. Diamondhead: Crystal Shard Volley and Crystal Wall, budding amethyst. Stinkfly: Slime Spit and Dive, bee. Wildmutt: Pounce and Scent Track, wolf. Ripjaws: Lunge Bite and Tail Sweep, guardian. Upgrade: EMP Pulse and Take Over, iron golem. Ghostfreak: Phase and Scare, phantom. Grey Matter: Analyse and Climb and Hide, frog.");
         add("guide.bentenmod.chapter.more_aliens.title", "More aliens");
         add("guide.bentenmod.chapter.more_aliens.body",
-                "Cannonbolt: Cannon Roll and Shell Guard, turtle. Wildvine: Vine Grab and Seed Bombs, vines or flowering azalea. Ditto: Split, slime. Eye Guy: Eye Beam and Ice Beam, spider. Cannonbolt bowls mobs over, Wildvine pulls mobs or swings to blocks, Ditto's clones draw enemies off, and Eye Guy's beam sets targets alight. Press B again to open Cannonbolt's shell early.");
+                "Cannonbolt: Cannon Roll and Shell Guard, turtle. Wildvine: Vine Grab and Seed Bombs, vines or flowering azalea. Ditto: Split and Recall, slime. Eye Guy: Eye Beam and Ice Beam, spider. Cannonbolt bowls mobs over, Wildvine pulls mobs or swings to blocks, Ditto's clones draw enemies off until he recalls them to heal, and Eye Guy's beam sets targets alight. Press B again to open Cannonbolt's shell early.");
         add("guide.bentenmod.chapter.giants_and_monsters.title", "Giants and monsters");
         add("guide.bentenmod.chapter.giants_and_monsters.body",
                 "Way Big: Cosmic Ray and Stomp, warden. Blitzwolfer: Sonic Howl and Leap, fox. Snare-oh: Bandage Grab and Slip Past, husk. Frankenstrike: Lightning Strike and Magnetic Pull, zombie villager or lightning rod. Way Big needs open space to transform and recharges for two minutes.");

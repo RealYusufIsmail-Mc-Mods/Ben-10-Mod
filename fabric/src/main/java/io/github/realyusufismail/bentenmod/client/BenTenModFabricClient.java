@@ -15,6 +15,9 @@
  */
 package io.github.realyusufismail.bentenmod.client;
 
+import io.github.realyusufismail.bentenmod.core.init.BlockInit;
+import net.minecraft.client.renderer.RenderType;
+import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import io.github.realyusufismail.bentenmod.client.renderer.PlumberRenderer;
 import io.github.realyusufismail.bentenmod.client.screen.MissionScreen;
 import io.github.realyusufismail.bentenmod.client.renderer.KraabRenderer;
@@ -107,6 +110,9 @@ public class BenTenModFabricClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        // Forge reads the render type from the block model; Fabric has to be told
+        BlockRenderLayerMap.INSTANCE.putBlock(BlockInit.CRYSTAL_WALL.get(),
+                RenderType.translucent());
         AlienPanelHud.install(OPEN_OMNITRIX, USE_ALIEN_POWER, USE_ALIEN_SECONDARY_POWER);
         DiagonTentacleEntity
             .onSlamSeen(at -> ScreenShake.around(at, DiagonTentacleEntity.SHAKE_RANGE, 2.2F, 12));

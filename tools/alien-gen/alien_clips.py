@@ -487,6 +487,71 @@ def magnetic_pull(a):
                  shake=(("right_forearm", "left_forearm", "body"), 0.22, 0.6, 2.2, 13))
 
 
+def crystal_wall(a):
+    """The right fist goes up, comes down into the ground at 0.35 s, when the wall starts, and drags it up."""
+    k, crouch = a.k, a.base["pelvis@"][1]
+    cock = {"pelvis@": (0, crouch, 0.8 * k), "body": (-12, 22, 0), "head": (6, -20, 0), "right_arm": (-138, 0, -34),
+            "right_forearm": (-20, 0, 0), "left_arm": (-62, 16, -20), "left_forearm": (-40, 0, 0)}
+    hit = {"pelvis@": (0, crouch - 5.0 * k, -1.6 * k), "pelvis": (16, 0, 0), "body": (48, -12, 0), "head": (-42, 10, 0),
+           "right_arm": (-70, 8, 0), "right_forearm": (-4, 0, 0), "left_arm": (26, 0, -42), "left_forearm": (-34, 0, 0)}
+    strain = plus(hit, {"body": (43, -14, 0), "right_forearm": (-20, 0, 0)})
+    haul = {"pelvis@": (0, crouch - 0.6 * k, 0.6 * k), "body": (-12, 0, 0), "head": (2, 0, 0), **both_arms(-124, 14, -34)}
+    top = plus(haul, {"body": (-15, 0, 0), **both_arms(-136, 18, -24)})
+    steps = {"right": [(0.12, (0.6 * k, 0, 0), 0, 9), (0.3, (1.2 * k, 0, 2.6 * k), 0, 14), (0.95, (1.2 * k, 0, 2.6 * k), 0, 14)],
+             "left": [(0.12, (-0.8 * k, 0, 0), 0, -9), (0.3, (-1.4 * k, 0, -2.0 * k), 0, -12), (0.95, (-1.4 * k, 0, -2.0 * k), 0, -12)]}
+    return a.act(1.3, [(0, cock), (0.2, plus(cock, {"body": (-15, 26, 0), "right_arm": (-150, 0, -38)})), (0.35, hit),
+                       (0.52, strain), (0.74, haul), (0.95, top)], steps,
+                 shake=(("right_forearm", "body"), 0.36, 0.56, 2.4, 14))
+
+
+def scare(a):
+    """Hunched over with his claws in his own chest, then tears it open and looms forward."""
+    grip = {"pelvis@": (0, 0.6, 0), "body": (24, 0, 0), "head": (20, 0, 0), "right_arm": (-46, -30, 0), "left_arm": (-46, 30, 0),
+            "right_forearm": (-112, -36, 0), "left_forearm": (-112, 36, 0), "tail": (-18, 0, 0)}
+    tear = {"pelvis@": (0, 4.2, 0.6), "body": (-20, 0, 0), "head": (14, 0, 0), "right_arm": (-44, 0, 72), "left_arm": (-44, 0, -72),
+            "right_forearm": (-78, 0, 0), "left_forearm": (-78, 0, 0), "tail": (30, 0, 0)}
+    loom = {"pelvis@": (0, 3.4, -3.4), "pelvis": (12, 0, 0), "body": (14, 0, 0), "head": (-26, 0, 8), "right_arm": (-86, 52, 24),
+            "left_arm": (-86, -52, -24), "right_forearm": (-22, 0, 0), "left_forearm": (-22, 0, 0), "tail": (36, 0, 0)}
+    sway = plus(loom, {"head": (-22, 0, -10), "right_arm": (-78, 60, 24), "left_arm": (-96, -44, -24), "tail": (26, 14, 8)})
+    return a.act(1.4, [(0, grip), (0.22, plus(grip, {"body": (30, 0, 0), "head": (26, 0, 0)})), (0.38, tear), (0.54, loom),
+                       (0.8, sway), (1.02, loom)],
+                 shake=(("right_forearm", "left_forearm", "head"), 0.1, 1.0, 3.0, 13))
+
+
+def take_over(a):
+    """Winds the right arm back and throws it out; the arm runs on past its own length towards the machine."""
+    k, crouch = a.k, a.base["pelvis@"][1]
+    cock = {"pelvis@": (0, crouch - 0.4 * k, 0.8 * k), "body": (-4, 30, 0), "head": (2, -28, 0), "right_arm": (42, 0, 20),
+            "right_forearm": (-108, 0, 0), "left_arm": (-58, 18, 0), "left_forearm": (-70, 0, 0)}
+    throw = {"pelvis@": (0, crouch - 1.3 * k, -1.8 * k), "body": (13, -34, 0), "head": (-11, 32, 0), "right_arm": (-93, 36, 0),
+             "right_forearm": (-3, 0, 0), "left_arm": (30, 0, -26), "left_forearm": (-40, 0, 0)}
+    reach = plus(throw, {"body": (17, -38, 0), "head": (-14, 36, 0), "right_arm": (-90, 40, 0)})
+    steps = {"right": [(0.05, (0.6 * k, 0, 0), 0, 9), (0.24, (0.9 * k, 0, 2.6 * k), 0, 12), (0.86, (0.9 * k, 0, 2.6 * k), 0, 12)],
+             "left": [(0.05, (-0.6 * k, 0, 0), 0, -7), (0.24, (-0.9 * k, 0, -2.6 * k), 0, -8), (0.86, (-0.9 * k, 0, -2.6 * k), 0, -8)]}
+    c = a.act(1.25, [(0, cock), (0.1, cock), (0.24, throw), (0.48, reach), (0.82, throw)], steps,
+              shake=(("right_arm", "right_forearm"), 0.3, 0.8, 3.5, 9))
+    # only the upper arm is scaled: the forearm hangs from it and is drawn out with it
+    one = (1.0,) * 3
+    c.keys("right_arm", [(0, one), (0.13, one), (0.24, (0.85, 1.45, 0.85)), (0.46, (0.66, 2.3, 0.66)),
+                         (0.62, (0.72, 2.0, 0.72)), (0.76, (0.66, 2.25, 0.66)), (1.0, one), (1.25, one)], "scl")
+    return c
+
+
+def recall_clones(a):
+    """Throws both arms wide to reach for them, then yanks them in and folds round the catch."""
+    k, crouch = a.k, a.base["pelvis@"][1]
+    wide = {"pelvis@": (0, crouch + 0.3 * k, 0), "body": (-10, 0, 0), "head": (-8, 0, 0), **both_arms(-12, 100, -6)}
+    stretch = plus(wide, {"body": (-14, 0, 0), **both_arms(-20, 114, 0)})
+    pull = {"pelvis@": (0, crouch - 1.2 * k, 0), "body": (10, 0, 0), "head": (-2, 0, 0), **both_arms(-62, -4, -104, -48)}
+    give = plus(pull, {"pelvis@": (0, crouch - 1.8 * k, 0), "body": (15, 0, 0), "head": (4, 0, 0)})
+    up = {"pelvis@": (0, crouch, 0), "body": (-8, 0, 0), "head": (-12, 0, 0), **both_arms(6, 24, -52)}
+    c = a.act(1.1, [(0, wide), (0.16, stretch), (0.32, pull), (0.42, give), (0.6, pull), (0.82, up)],
+              shake=(("right_forearm", "left_forearm"), 0.34, 0.6, 3.5, 13))
+    one = (1.0,) * 3
+    c.keys("body", [(0, one), (0.3, one), (0.42, (1.18, 0.9, 1.18)), (0.56, (0.95, 1.06, 0.95)), (0.72, one), (1.1, one)], "scl")
+    return c
+
+
 def powers(a):
     n, k = a.name, a.k
     crouch = a.base.get("pelvis@", (0, 0, 0))[1]
@@ -494,7 +559,8 @@ def powers(a):
         return {"fire": level_shot(a, 0.6, 17, {"left_arm": (26, 0, -22), "left_forearm": (-72, 0, 0)}, 0.4),
                 "flame_jet": flame_jet(a)}
     if n == "diamondhead":  # the left hand steadies the forearm that shoots
-        return {"shoot": level_shot(a, 0.7, 23, {"left_arm": (-74, 56, 0), "left_forearm": (-34, 0, 0)}, 0.48, 2.6)}
+        return {"shoot": level_shot(a, 0.7, 23, {"left_arm": (-74, 56, 0), "left_forearm": (-34, 0, 0)}, 0.48, 2.6),
+                "crystal_wall": crystal_wall(a)}
     if n == "fourarms":
         return {"slam": slam(a), **fourarms(a)}
     if n == "xlr8":  # thrown flat, claws trailing
@@ -507,7 +573,8 @@ def powers(a):
                 "right_forearm": (-96, -30, 0), "left_forearm": (-96, 30, 0)}
         open_ = {"body": (-12, 0, 0), "head": (-12, 0, 0), "right_arm": (-12, 0, 84), "left_arm": (-12, 0, -84),
                  "right_forearm": (-8, 0, 0), "left_forearm": (-8, 0, 0)}
-        return {"pulse": a.act(0.8, [(0, shut), (0.14, open_), (0.5, open_)], shake=(("right_forearm", "left_forearm"), 0.16, 0.5, 4, 14))}
+        return {"pulse": a.act(0.8, [(0, shut), (0.14, open_), (0.5, open_)], shake=(("right_forearm", "left_forearm"), 0.16, 0.5, 4, 14)),
+                "take_over": take_over(a)}
     if n == "greymatter":  # leans in, hand to chin, looks it over
         think = {"pelvis@": (0, crouch, -0.3), "body": (17, 0, 0), "head": (-6, 16, 7), "right_arm": (-52, -16, 0),
                  "right_forearm": (-104, -14, 0), "left_arm": (-34, 22, 0), "left_forearm": (-78, 40, 0)}
@@ -523,7 +590,8 @@ def powers(a):
         lean_r = {"body": (4, 16, 20), "head": (0, -8, 12), "right_arm": (-20, 0, 86), "left_arm": (-20, 0, -50)}
         return {"split": a.act(0.7, [(0, {"body": (22, 0, 0), "right_arm": (-40, 0, -8), "left_arm": (-40, 0, 8)}), (0.12, lean_r),
                                      (0.24, flip(lean_r)), (0.4, {"body": (-8, 0, 0), "head": (-8, 0, 0), "right_arm": (0, 0, 96),
-                                                                 "left_arm": (0, 0, -96)})])}
+                                                                 "left_arm": (0, 0, -96)})]),
+                "recall_clones": recall_clones(a)}
     if n == "eyeguy":  # chest out, arms back: the beam leaves the chest eye
         push = {"body": (-7, 0, 0), "head": (6, 0, 0), "pelvis@": (0, crouch - 0.8 * k, -1.2 * k), "right_arm": (38, 0, 30),
                 "left_arm": (38, 0, -30), "right_forearm": (-66, 0, 0), "left_forearm": (-66, 0, 0)}
@@ -624,7 +692,7 @@ def ghostfreak(a):
             "right_forearm": (-84, -30, 0), "left_forearm": (-84, 30, 0), "tail": (-26, 0, 0)}
     return {"idle": drift(4.0, 0, 3, -10, -34), "walk": drift(1.6, 14, 4, 12, -26), "run": drift(1.0, 30, 3, 40, -18),
             "fly": drift(2.4, 26, 5, 34, -22), "transform": transform(a), "attack": up, "attack2": up2,
-            "phase": a.act(0.9, [(0, {}), (0.16, veil), (0.4, fold), (0.6, fold)])}
+            "phase": a.act(0.9, [(0, {}), (0.16, veil), (0.4, fold), (0.6, fold)]), "scare": scare(a)}
 
 
 def ripjaws(a):
@@ -750,6 +818,15 @@ def quadruped(a):
             if not b.endswith("@"):
                 j.fn(b, lambda u, v=v: tuple(0.6 * x for x in v))
         out["jump"] = j
+        # no eyes: nose to the ground, the gills working from side to side, then up once he has it
+        sniff = {"pelvis@": (0, -2.8, -1.0), "pelvis": (7, 0, 0), "head": (32, 0, 0), "tail": (16, 0, 0)}
+        left = plus(sniff, {"head": (30, 26, 13), "body": (0, 5, 0), "tail": (14, -16, 0)})
+        right = plus(sniff, {"head": (30, -26, -13), "body": (0, -5, 0), "tail": (14, 16, 0)})
+        found = {"pelvis@": (0, -0.2, 0.8), "pelvis": (-6, 0, 0), "head": (-32, 0, 0), "body": (-4, 0, 0), "tail": (28, 0, 0)}
+        c = act(1.9, [(0, {}), (0.12, {"pelvis@": (0, -0.4, 0.6), "head": (-10, 0, 0)}), (0.34, sniff), (0.55, left), (0.82, right),
+                      (1.06, plus(left, {"head": (30, 16, 8)})), (1.34, found), (1.62, plus(found, {"head": (-27, 7, 0)}))])
+        c.fn("head", lambda u: (3.5 * math.sin(2 * math.pi * 9 * u * 1.9) if 0.34 < u * 1.9 < 1.16 else 0.0, 0, 0))
+        out["scent_track"] = c
     c = act(1.0, [(0, {"pelvis@": (0, -4, 0), "head": (28, 0, 0), "tail": (-20, 0, 0)}), (0.16, {"pelvis@": (0, -4, 0), "head": (28, 0, 0)}),
                   (0.42, {"pelvis@": (0, 0.0, 0), "pelvis": (-3, 0, 0), "head": (-26, 0, 0), "tail": (18, 0, 0)}), (0.62, {"head": (-22, 0, 0)})])
     c.keys("root", [(0, (0.05,) * 3), (0.24, (1.1,) * 3), (0.38, (0.97,) * 3), (0.5, (1.0,) * 3), (1.0, (1.0,) * 3)], "scl")

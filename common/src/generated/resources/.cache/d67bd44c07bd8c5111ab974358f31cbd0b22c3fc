@@ -1,4 +1,4 @@
-// 1.20.1	2026-10-14T23:41:17.956145	Tags for minecraft:block mod id bentenmod
+// 1.20.1	2026-12-30T12:10:02.869803	Tags for minecraft:block mod id bentenmod
 2e1c3f34550472132aba04e1520a631a0ef61662 data/forge/tags/blocks/ores.json
 48a131ac33ee139b1a834ff80a60e020fb0485d8 data/forge/tags/blocks/ores/black_diamonds.json
 d08851005d3eddbd7250441c11e13a6ad5d8d1dc data/forge/tags/blocks/ores/fire.json
@@ -16,6 +16,6 @@ bec5927ac0dc74b18fe530efa3cb48efcc4b36be data/forge/tags/blocks/storage_blocks/i
 b50495b1c1cd08e4c5dbac072be63ae3b9adad0e data/forge/tags/blocks/storage_blocks/omnitrix.json
 fb48d7af9ee021759264832c387703ce73080b6a data/forge/tags/blocks/storage_blocks/speed.json
 5ed6bed68a686d408d1734afd0245d82958453e4 data/forge/tags/blocks/storage_blocks/taydenite.json
-7ca90f76460bb9006d15fc8bfc8b3b5bf44aa3d5 data/minecraft/tags/blocks/mineable/pickaxe.json
+d4ddb27076452c48513d3f2394120c16106aaa2e data/minecraft/tags/blocks/mineable/pickaxe.json
 0a2489b1d4950067db45862468d7542b2cf7ebb9 data/minecraft/tags/blocks/needs_diamond_tool.json
 e2c9373cb729847369261401a74daee744bb8b1a data/minecraft/tags/blocks/needs_iron_tool.json

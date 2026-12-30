@@ -139,6 +139,14 @@ public class VilgaxDroneEntity extends Monster implements GeoEntity {
         return this.attackKind != AttackKind.NONE;
     }
 
+    public boolean inStrikeReach(LivingEntity target) {
+        return distanceToSqr(target) <= strikeReachSqr(target);
+    }
+
+    private double strikeReachSqr(LivingEntity target) {
+        return getBbWidth() * 2.0F * getBbWidth() * 2.0F + target.getBbWidth();
+    }
+
     /** Starts a ramming strike at the target if the drone is free and off cooldown. */
     public boolean startStrike(LivingEntity target) {
         if (isAttacking() || this.strikeCooldown > 0 || target == null || !target.isAlive()) {
@@ -197,8 +205,7 @@ public class VilgaxDroneEntity extends Monster implements GeoEntity {
         }
         switch (this.attackKind) {
             case STRIKE -> {
-                double reach = getBbWidth() * 2.0F * getBbWidth() * 2.0F + target.getBbWidth();
-                if (distanceToSqr(target) <= reach * 1.44) {
+                if (distanceToSqr(target) <= strikeReachSqr(target) * 1.44) {
                     doHurtTarget(target);
                 }
             }

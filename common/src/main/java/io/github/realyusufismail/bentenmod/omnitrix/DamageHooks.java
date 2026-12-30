@@ -20,6 +20,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.Projectile;
 
 /** What the aliens' moves do to damage. Both loaders call these. */
 public final class DamageHooks {
@@ -27,8 +28,9 @@ public final class DamageHooks {
 
     /** Asked before a hit is dealt. False when it must not happen at all. */
     public static boolean allowsDamage(LivingEntity victim, DamageSource source) {
-        return !(victim instanceof ServerPlayer player) || BodyPowers.allowsDamage(player, source)
-                && AirPowers.allowsDamage(player, source);
+        return TakeOver.allowsDamage(victim, source) && (!(victim instanceof ServerPlayer player)
+                || BodyPowers.allowsDamage(player, source)
+                        && AirPowers.allowsDamage(player, source));
     }
 
     /** Whether a projectile flies on through this entity. Asked on both sides. */
@@ -43,6 +45,11 @@ public final class DamageHooks {
                 && !source.is(DamageTypes.THORNS)) {
             BodyPowers.onHitDealt(attacker);
         }
+        if (source.getDirectEntity() instanceof Projectile shot
+                && source.getEntity() instanceof ServerPlayer shooter && shooter != victim) {
+            BodyPowers.onShotHit(shooter, shot);
+        }
+        TakeOver.onHurt(victim, source);
         if (victim instanceof ServerPlayer player) {
             amount = BodyPowers.guard(player, source, amount);
         }

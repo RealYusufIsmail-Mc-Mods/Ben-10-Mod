@@ -15,6 +15,34 @@
  */
 package io.github.realyusufismail.bentenmod.gametest;
 
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.DoublePlantBlock;
+import net.minecraft.world.level.block.FarmBlock;
+import java.util.UUID;
+import java.util.Map;
+import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.chunk.storage.ChunkSerializer;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.AbstractFurnaceBlock;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
+import io.github.realyusufismail.bentenmod.entity.VilgaxDroneEntity;
+import io.github.realyusufismail.bentenmod.entity.DittoCloneEntity;
+import io.github.realyusufismail.bentenmod.core.blocks.CrystalWallBlock;
+import io.github.realyusufismail.bentenmod.core.init.BlockInit;
 import static io.github.realyusufismail.bentenmod.gametest.GameTestChecks.finish;
 import static io.github.realyusufismail.bentenmod.gametest.GameTestChecks.lookAtCentreOf;
 import static io.github.realyusufismail.bentenmod.gametest.GameTestChecks.overworldTime;
@@ -25,7 +53,6 @@ import static io.github.realyusufismail.bentenmod.gametest.GameTestChecks.turnIn
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import io.github.realyusufismail.bentenmod.BenTenMod;
 import io.github.realyusufismail.bentenmod.alien.Aliens;
 import io.github.realyusufismail.bentenmod.alien.power.AlienPower;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
@@ -671,28 +698,36 @@ public final class SecondPowerTestChecks {
     public static void everySecondPowerIsWired(GameTestHelper helper, ServerPlayer player) {
         JsonObject lang = english(helper);
         BlockPos feet = arena(helper, 4, 4, 8, 12);
-        var aliens = Aliens.DATA.all()
-            .entrySet()
-            .stream()
-            .filter(entry -> entry.getValue().secondaryPower().isPresent())
-            .map(java.util.Map.Entry::getKey)
-            .sorted()
-            .toList();
-        for (String alien : List.of("heatblast", "ripjaws", "waybig", "eyeguy", "wildvine", "xlr8",
-                "fourarms")) {
-            helper.assertTrue(aliens.contains(BenTenMod.getModIdAndName(alien)),
-                    alien + " has no second power");
-        }
-        List<ItemEntity> bait = new ArrayList<>();
+        helper.assertTrue(Aliens.DATA.all().size() >= 18,
+                "only " + Aliens.DATA.all().size() + " aliens loaded");
+        var aliens = Aliens.DATA.all().keySet().stream().sorted().toList();
+        List<Entity> bait = new ArrayList<>();
         for (ResourceLocation alien : aliens) {
-            AlienPower power = Aliens.DATA.get(alien).orElseThrow().secondaryPower().orElseThrow();
+            var second = Aliens.DATA.get(alien).orElseThrow().secondaryPower();
+            helper.assertTrue(second.isPresent(), alien + " has no second power");
+            AlienPower power = second.orElseThrow();
             String name = power.type().getPath();
             OmnitrixPowerService.forget(player);
             become(helper, player, feet, alien.getPath());
-            // the dive is only for the air, and the pull wants something to move
+            // the dive is only for the air, and some want something to work on
             player.setOnGround(!name.equals("dive"));
-            if (name.equals("magnetic_pull")) {
-                bait.add(drop(helper, feet.offset(0, 0, 3), Items.IRON_INGOT));
+            switch (name) {
+                case "magnetic_pull" -> bait
+                    .add(drop(helper, feet.offset(0, 0, 3), Items.IRON_INGOT));
+                case "scent_track", "scare" -> bait.add(husk(helper, feet.offset(0, 0, 2)));
+                case "take_over" -> {
+                    IronGolem golem = still(helper, EntityType.IRON_GOLEM, feet.offset(0, 0, 3));
+                    lookAtCentreOf(player, golem);
+                    bait.add(golem);
+                }
+                case "recall_clones" -> {
+                    DittoCloneEntity clone =
+                            still(helper, EntityTypesInit.DITTO_CLONE.get(), feet.offset(0, 0, 2));
+                    clone.setOwner(player.getUUID());
+                    bait.add(clone);
+                }
+                default -> {
+                }
             }
             useSecond(helper, player, name);
             helper.assertTrue(
@@ -703,20 +738,17 @@ public final class SecondPowerTestChecks {
                     name + " has no clip action");
             helper.assertTrue(lang.has("power.bentenmod." + name), name + " has no name");
             helper.assertTrue(OmnitrixService.revert(player), "could not revert");
+            bait.forEach(Entity::discard);
         }
         for (String message : List.of("flame_jet_wet", "stomp_airborne", "leap_airborne",
-                "dive_grounded")) {
+                "dive_grounded", "crystal_wall_no_room", "scent_track", "scent_track_none",
+                "take_over_refused", "take_over_furnace")) {
             helper.assertTrue(lang.has("message.bentenmod." + message), message + " has no text");
         }
+        helper.assertTrue(lang.has("block.bentenmod.crystal_wall"), "the wall has no name");
         helper.assertTrue(lang.has("hud.bentenmod.active"), "the HUD line has no text");
-        for (String alien : List.of("blitzwolfer", "stinkfly", "cannonbolt", "greymatter",
-                "snareoh", "frankenstrike")) {
-            helper.assertTrue(aliens.contains(BenTenMod.getModIdAndName(alien)),
-                    alien + " has no second power");
-        }
         OmnitrixPowerService.forget(player);
         seeds(helper, feet).forEach(Snowball::discard);
-        bait.forEach(Entity::discard);
         finish(helper);
     }
 
@@ -1038,6 +1070,8 @@ public final class SecondPowerTestChecks {
         ticks(player, 1);
         // neither thorns nor something shot earlier is a hit he deals now
         Arrow earlier = new Arrow(EntityType.ARROW, helper.getLevel());
+        // in the air since before he began to cling
+        earlier.tickCount = 100;
         helper.assertTrue(hunter.hurt(player.damageSources().thorns(player), 1.0F),
                 "thorns did not land");
         hunter.invulnerableTime = 0;
@@ -1307,6 +1341,773 @@ public final class SecondPowerTestChecks {
         arrow.setDeltaMovement(0, 0, -1);
         helper.getLevel().addFreshEntity(arrow);
         return arrow;
+    }
+
+    public static void crystalWallStandsAndCrumbles(GameTestHelper helper, ServerPlayer player) {
+        BlockPos feet = arena(helper, 5, 4, 8, 7);
+        become(helper, player, feet, "diamondhead");
+        ServerLevel level = helper.getLevel();
+        // the wall runs from x = 2 to x = -2, three blocks ahead
+        BlockPos drop = feet.offset(2, -1, 3);
+        helper.setBlock(drop, Blocks.AIR);
+        helper.setBlock(drop.below(), Blocks.STONE);
+        BlockPos water = feet.offset(1, 0, 3);
+        helper.setBlock(water, Blocks.WATER);
+        BlockPos step = feet.offset(0, 0, 3);
+        helper.setBlock(step, Blocks.DIRT);
+        helper.setBlock(step.above(), Blocks.GRASS);
+        BlockPos chest = feet.offset(-1, 0, 3);
+        helper.setBlock(chest, Blocks.CHEST);
+        Husk standing = husk(helper, feet.offset(-2, 0, 3));
+        Block crystal = BlockInit.CRYSTAL_WALL.get();
+
+        useSecond(helper, player, "Crystal Wall");
+        helper.assertTrue(countBlocks(helper, feet, crystal) == 0, "the wall rose with no wind-up");
+        ticks(player, 7);
+        List<BlockPos> placed = new ArrayList<>();
+        for (int y = 0; y < 3; y++) {
+            // down with the ground, up on the dirt and on the chest
+            placed.add(drop.above(y));
+            placed.add(step.above(y + 1));
+            placed.add(chest.above(y + 1));
+        }
+        placed.forEach(pos -> helper.assertBlockPresent(crystal, pos));
+        helper.assertTrue(countBlocks(helper, feet, crystal) == placed.size(),
+                "the wall has " + countBlocks(helper, feet, crystal) + " blocks");
+        helper.assertBlockPresent(Blocks.DIRT, step);
+        helper.assertBlockPresent(Blocks.CHEST, chest);
+        helper.assertBlockPresent(Blocks.WATER, water);
+        helper.assertTrue(unharmed(standing), "the wall hurt the mob it met");
+
+        BlockPos sample = helper.absolutePos(step.above());
+        BlockState state = level.getBlockState(sample);
+        helper.assertTrue(state.getPistonPushReaction() == PushReaction.BLOCK, "pistons move it");
+        helper.assertTrue(state.getDestroySpeed(level, sample) == 5.0F, "wrong hardness");
+        helper.assertTrue(crystal.getExplosionResistance() == 6.0F, "wrong blast resistance");
+        helper.assertTrue(crystal.asItem() == Items.AIR, "it has an item");
+        ItemStack silk = new ItemStack(Items.DIAMOND_PICKAXE);
+        silk.enchant(Enchantments.SILK_TOUCH, 1);
+        helper.assertTrue(Block.getDrops(state, level, sample, null, player, silk).isEmpty(),
+                "silk touch kept it");
+        long saved = ChunkSerializer.write(level, level.getChunkAt(sample))
+            .getList("block_ticks", Tag.TAG_COMPOUND)
+            .stream()
+            .map(CompoundTag.class::cast)
+            .filter(tick -> tick.getString("i").equals("bentenmod:crystal_wall"))
+            .filter(tick -> tick.getInt("x") == sample.getX() && tick.getInt("y") == sample.getY()
+                    && tick.getInt("z") == sample.getZ())
+            .count();
+        helper.assertTrue(saved == 1, "the chunk does not save the wall's tick");
+
+        // a random tick leaves one that still has its tick, and takes one that has lost it
+        BlockPos lost = helper.absolutePos(drop);
+        level.getBlockState(lost).randomTick(level, lost, level.random);
+        helper.assertBlockPresent(crystal, drop);
+        level.getBlockTicks().clearArea(new BoundingBox(lost));
+        level.getBlockState(lost).randomTick(level, lost, level.random);
+        helper.assertBlockPresent(Blocks.AIR, drop);
+
+        helper.startSequence().thenIdle(CrystalWallBlock.LIFETIME_TICKS - 10).thenExecute(() -> {
+            helper.assertBlockPresent(crystal, step.above());
+        }).thenIdle(20).thenExecute(() -> {
+            helper.assertTrue(countBlocks(helper, feet, crystal) == 0, "the wall did not crumble");
+            helper.assertTrue(level
+                .getEntitiesOfClass(ItemEntity.class, new AABB(sample).inflate(5),
+                        item -> item.getItem().is(Items.AIR))
+                .isEmpty(), "crumbling dropped something");
+            helper.setBlock(water, Blocks.AIR);
+            OmnitrixService.revert(player);
+            OmnitrixPowerService.forget(player);
+            finish(helper);
+        }).thenSucceed();
+    }
+
+    private static int countBlocks(GameTestHelper helper, BlockPos feet, Block block) {
+        int count = 0;
+        for (BlockPos pos : BlockPos.betweenClosed(feet.offset(-5, -2, -4), feet.offset(5, 6, 8))) {
+            if (helper.getBlockState(pos).is(block)) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    public static void crystalWallSparesSoil(GameTestHelper helper, ServerPlayer player) {
+        BlockPos feet = arena(helper, 4, 4, 6, 7);
+        become(helper, player, feet, "diamondhead");
+        Block crystal = BlockInit.CRYSTAL_WALL.get();
+        helper.setBlock(feet.offset(-2, -1, 3),
+                Blocks.FARMLAND.defaultBlockState().setValue(FarmBlock.MOISTURE, 7));
+        helper.setBlock(feet.offset(-1, -1, 3), Blocks.DIRT_PATH);
+        helper.setBlock(feet.offset(3, -2, 3), Blocks.STONE);
+        helper.setBlock(feet.offset(3, -1, 3), Blocks.SAND);
+        helper.setBlock(feet.offset(3, 0, 3), Blocks.CACTUS);
+        helper.setBlock(feet.offset(0, 0, 3), Blocks.SNOW);
+        useSecond(helper, player, "Crystal Wall");
+        helper.startSequence()
+            .thenIdle(1)
+            .thenExecuteFor(10, () -> ticks(player, 1))
+            .thenExecute(() -> {
+                helper.assertBlockPresent(crystal, feet.offset(0, 0, 3));
+                helper.assertBlockPresent(crystal, feet.offset(1, 0, 3));
+                for (int x : new int[] {-2, -1, 2}) {
+                    helper.assertBlockNotPresent(crystal, feet.offset(x, 0, 3));
+                }
+                helper.assertBlockPresent(Blocks.FARMLAND, feet.offset(-2, -1, 3));
+                helper.assertBlockPresent(Blocks.DIRT_PATH, feet.offset(-1, -1, 3));
+                helper.assertBlockPresent(Blocks.CACTUS, feet.offset(3, 0, 3));
+                OmnitrixService.revert(player);
+                OmnitrixPowerService.forget(player);
+                finish(helper);
+            })
+            .thenSucceed();
+    }
+
+    public static void takeOverDropsAnOldGrudge(GameTestHelper helper) {
+        BlockPos feet = arena(helper, 7, 6, 10, 6);
+        ServerLevel level = helper.getLevel();
+        ServerPlayer player = survivor(helper, "grudgeTaker", new ArrayList<>());
+        become(helper, player, feet, "upgrade");
+        level.addNewPlayer(player);
+        // tall grass across his look, which must not keep him from the golem
+        helper.setBlock(feet.offset(0, -1, 1), Blocks.DIRT);
+        BlockState grass = Blocks.TALL_GRASS.defaultBlockState();
+        helper.setBlock(feet.offset(0, 0, 1),
+                grass.setValue(DoublePlantBlock.HALF, DoubleBlockHalf.LOWER));
+        helper.setBlock(feet.offset(0, 1, 1),
+                grass.setValue(DoublePlantBlock.HALF, DoubleBlockHalf.UPPER));
+        // and a husk shut where neither of them can see it
+        wall(helper, feet.offset(-7, 0, -6), feet.offset(-5, 3, -4));
+        helper.setBlock(feet.offset(-6, 0, -5), Blocks.AIR);
+        helper.setBlock(feet.offset(-6, 1, -5), Blocks.AIR);
+        Husk shut = husk(helper, feet.offset(-6, 0, -5));
+        IronGolem golem = GameTestChecks.spawn(helper, EntityType.IRON_GOLEM, feet.offset(0, 0, 6));
+        helper.startSequence()
+            // a mob hit on the tick it appears does not remember it
+            .thenIdle(5)
+            .thenExecute(() -> golem.hurt(player.damageSources().playerAttack(player), 1.0F))
+            .thenWaitUntil(() -> helper.assertTrue(golem.getTarget() == player,
+                    "the golem never turned on him"))
+            .thenExecute(() -> {
+                lookAtCentreOf(player, golem);
+                BlockHitResult seen = level.clip(
+                        new ClipContext(player.getEyePosition(), golem.getBoundingBox().getCenter(),
+                                ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
+                helper.assertTrue(level.getBlockState(seen.getBlockPos()).is(Blocks.TALL_GRASS),
+                        "the grass is not in the way");
+                useSecond(helper, player, "Take Over");
+            })
+            // looked at before the power's tick, which would hide what the golem chose itself
+            .thenExecuteFor(40, () -> {
+                helper.assertTrue(golem.getTarget() != player, "the taken golem went back to him");
+                helper.assertTrue(golem.getTarget() != shut, "it went for a husk nobody can see");
+                ticks(player, 1);
+            })
+            .thenExecute(
+                    () -> helper.assertTrue(OmnitrixService.revert(player), "could not revert"))
+            .thenExecuteFor(40,
+                    () -> helper.assertTrue(golem.getTarget() != player,
+                            "the freed golem turned on him"))
+            .thenExecute(() -> finish(helper))
+            .thenSucceed();
+    }
+
+    public static void scareKeepsNoGrudge(GameTestHelper helper) {
+        BlockPos feet = arena(helper, 10, 10, 10, 5);
+        ServerLevel level = helper.getLevel();
+        ServerPlayer player = survivor(helper, "oldFoe", new ArrayList<>());
+        become(helper, player, feet, "ghostfreak");
+        level.addNewPlayer(player);
+        Husk husk = GameTestChecks.spawn(helper, EntityType.HUSK, feet.offset(0, 0, 6));
+        Cow free = GameTestChecks.spawn(helper, EntityType.COW, feet.offset(3, 0, 0));
+        Cow tied = GameTestChecks.spawn(helper, EntityType.COW, feet.offset(-3, 0, 0));
+        tied.setLeashedTo(
+                GameTestChecks.spawn(helper, EntityType.ARMOR_STAND, feet.offset(-3, 0, -1)),
+                false);
+        Wolf sitting = GameTestChecks.spawn(helper, EntityType.WOLF, feet.offset(0, 0, -3));
+        sitting.setTame(true);
+        sitting.setOwnerUUID(UUID.randomUUID());
+        sitting.setOrderedToSit(true);
+        sitting.setInSittingPose(true);
+        helper.startSequence()
+            .thenIdle(5)
+            .thenExecute(() -> husk.hurt(player.damageSources().playerAttack(player), 1.0F))
+            .thenWaitUntil(() -> helper.assertTrue(husk.getTarget() == player && free.onGround()
+                    && tied.onGround() && sitting.onGround(), "they are not ready to be scared"))
+            .thenExecute(() -> {
+                List.of(free, tied, sitting).forEach(mob -> mob.getNavigation().stop());
+                useSecond(helper, player, "Scare");
+                // only the power runs between these, so any path is one it gave
+                for (int i = 0; i < 30; i++) {
+                    ticks(player, 1);
+                    helper.assertTrue(tied.getNavigation().isDone(),
+                            "the leashed cow was sent off");
+                    helper.assertTrue(sitting.getNavigation().isDone(),
+                            "the sitting wolf was moved");
+                }
+                helper.assertFalse(free.getNavigation().isDone(), "the loose cow stayed");
+            })
+            .thenExecuteFor(40, () -> {
+                helper.assertTrue(husk.getTarget() != player, "the husk he hit took him up again");
+                ticks(player, 1);
+            })
+            .thenExecute(() -> finish(helper))
+            .thenSucceed();
+    }
+
+    public static void powersTakeBackOnlyTheirOwn(GameTestHelper helper) {
+        BlockPos feet = arena(helper, 6, 4, 8, 5);
+        ServerLevel level = helper.getLevel();
+        ServerPlayer first = survivor(helper, "firstFright", new ArrayList<>());
+        ServerPlayer second = survivor(helper, "secondFright", new ArrayList<>());
+        ServerPlayer victim = survivor(helper, "frightened", new ArrayList<>());
+        become(helper, first, feet, "ghostfreak");
+        become(helper, second, feet.offset(2, 0, 0), "ghostfreak");
+        standAt(helper, victim, feet.offset(0, 0, 3));
+        List.of(first, second, victim).forEach(level::addNewPlayer);
+        victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 600, 0));
+        var server = level.getServer();
+        boolean pvp = server.isPvpAllowed();
+        // the test server has it off, and a scare only takes players he may harm
+        server.setPvpAllowed(true);
+        useSecond(helper, first, "Scare");
+        useSecond(helper, second, "Scare");
+        server.setPvpAllowed(pvp);
+
+        helper.assertTrue(OmnitrixService.revert(first), "could not revert");
+        helper.assertTrue(victim.hasEffect(MobEffects.DARKNESS), "the other scare's went too");
+        helper.assertTrue(OmnitrixService.revert(second), "could not revert");
+        helper.assertFalse(victim.hasEffect(MobEffects.DARKNESS), "the darkness stayed");
+        MobEffectInstance slow = victim.getEffect(MobEffects.MOVEMENT_SLOWDOWN);
+        helper.assertTrue(slow != null && slow.getAmplifier() == 0 && slow.getDuration() > 500
+                && !slow.isAmbient(), "his earlier slowness is now " + slow);
+
+        OmnitrixPowerService.forget(first);
+        become(helper, first, feet, "wildmutt");
+        Husk marked = husk(helper, feet.offset(3, 0, 3));
+        marked.addEffect(new MobEffectInstance(MobEffects.GLOWING, 100));
+        useSecond(helper, first, "Scent Track");
+        helper.assertTrue(marked.getEffect(MobEffects.GLOWING).getDuration() > 100,
+                "it was not marked");
+        helper.assertTrue(OmnitrixService.revert(first), "could not revert");
+        MobEffectInstance glow = marked.getEffect(MobEffects.GLOWING);
+        helper.assertTrue(
+                glow != null && !glow.isAmbient() && glow.isVisible() && glow.getDuration() <= 100,
+                "its earlier glow is now " + glow);
+        finish(helper);
+    }
+
+    public static void crystalWallNeedsRoom(GameTestHelper helper, ServerPlayer player) {
+        BlockPos feet = arena(helper, 4, 4, 6, 7);
+        become(helper, player, feet, "diamondhead");
+        Block crystal = BlockInit.CRYSTAL_WALL.get();
+        useSecond(helper, player, "Crystal Wall");
+        helper.assertTrue(OmnitrixService.revert(player), "could not revert");
+        ticks(player, 10);
+        helper.assertTrue(countBlocks(helper, feet, crystal) == 0,
+                "the wall rose after he reverted");
+
+        OmnitrixPowerService.forget(player);
+        become(helper, player, feet, "diamondhead");
+        wall(helper, feet.offset(-2, -1, 3), feet.offset(2, 4, 3));
+        helper.assertFalse(OmnitrixService.useSecondaryPower(player), "raised a wall in stone");
+        assertNoCooldown(helper, player, "a wall with no room");
+        BlockPos.betweenClosed(feet.offset(-2, 0, 3), feet.offset(2, 4, 3))
+            .forEach(pos -> helper.setBlock(pos, Blocks.AIR));
+
+        player.getAbilities().mayBuild = false;
+        helper.assertFalse(OmnitrixService.useSecondaryPower(player),
+                "raised a wall without leave to build");
+        player.getAbilities().mayBuild = true;
+        OmnitrixService.revert(player);
+        OmnitrixPowerService.forget(player);
+        finish(helper);
+    }
+
+    public static void scentTrackShowsWhatIsNear(GameTestHelper helper) {
+        BlockPos feet = arena(helper, 4, 4, 37, 6);
+        List<Packet<?>> sent = new ArrayList<>();
+        ServerPlayer player = survivor(helper, "scentPlayer", sent);
+        become(helper, player, feet, "wildmutt");
+        helper.assertFalse(OmnitrixService.useSecondaryPower(player), "smelt nothing");
+        assertNoCooldown(helper, player, "a track with nothing there");
+
+        wall(helper, feet.offset(-4, 0, 6), feet.offset(4, 4, 6));
+        Husk near = husk(helper, feet.offset(0, 0, 3));
+        Husk walled = husk(helper, feet.offset(0, 0, 9));
+        Husk far = husk(helper, feet.offset(0, 0, 30));
+        Husk beyond = husk(helper, feet.offset(0, 0, 36));
+        Husk marked = husk(helper, feet.offset(2, 0, 3));
+        marked.addEffect(new MobEffectInstance(MobEffects.GLOWING, 600));
+        Wolf wolf = pet(helper, player, feet.offset(-2, 0, 3));
+        sent.clear();
+        useSecond(helper, player, "Scent Track");
+        for (Husk husk : List.of(near, walled, far)) {
+            var glow = husk.getEffect(MobEffects.GLOWING);
+            helper.assertTrue(glow != null && glow.getDuration() == 160, "a mob does not glow");
+        }
+        helper.assertFalse(beyond.hasEffect(MobEffects.GLOWING), "smelt past 32 blocks");
+        helper.assertFalse(wolf.hasEffect(MobEffects.GLOWING), "his own pet glows");
+        helper.assertTrue(
+                sent.stream().anyMatch(packet -> says(packet, "message.bentenmod.scent_track", 4)),
+                "the count was not 4");
+
+        helper.assertTrue(OmnitrixService.revert(player), "could not revert");
+        helper.assertFalse(near.hasEffect(MobEffects.GLOWING), "the glow survived reverting");
+        helper.assertTrue(marked.getEffect(MobEffects.GLOWING).getDuration() == 600,
+                "reverting took another glow off");
+        OmnitrixPowerService.forget(player);
+        finish(helper);
+    }
+
+    private static boolean says(Packet<?> packet, String key, Object argument) {
+        return packet instanceof ClientboundSystemChatPacket chat && chat.overlay()
+                && chat.content().getContents() instanceof TranslatableContents text
+                && text.getKey().equals(key) && text.getArgs()[0].equals(argument);
+    }
+
+    public static void scareSendsMobsRunning(GameTestHelper helper, ServerPlayer player) {
+        BlockPos feet = arena(helper, 16, 16, 16, 5);
+        // mobs pick where to flee up to 7 blocks above or below, and over a thin floor nearly every
+        // pick is mid air; with ground under it, as on land, they set off in good time
+        for (BlockPos pos : BlockPos.betweenClosed(feet.offset(-16, -8, -16),
+                feet.offset(16, -2, 16))) {
+            helper.setBlock(pos, Blocks.STONE);
+        }
+        become(helper, player, feet, "ghostfreak");
+        helper.assertFalse(OmnitrixService.useSecondaryPower(player), "scared nobody");
+        assertNoCooldown(helper, player, "a scare with nobody there");
+
+        Husk husk = helper.spawn(EntityType.HUSK, feet.offset(0, 0, 3));
+        Cow cow = helper.spawn(EntityType.COW, feet.offset(3, 0, 0));
+        Villager villager = helper.spawn(EntityType.VILLAGER, feet.offset(-3, 0, 0));
+        Creeper creeper = helper.spawn(EntityType.CREEPER, feet.offset(0, 0, -3));
+        Husk distant = husk(helper, feet.offset(0, 0, 11));
+        wall(helper, feet.offset(4, 0, 4), feet.offset(4, 3, 6));
+        wall(helper, feet.offset(5, 0, 4), feet.offset(6, 3, 4));
+        Husk hidden = husk(helper, feet.offset(5, 0, 5));
+        CrabEntity boss = still(helper, EntityTypesInit.CRAB_ENTITY.get(), feet.offset(-5, 0, 5));
+        Wolf wolf = pet(helper, player, feet.offset(-2, 0, -2));
+        List<LivingEntity> scared = List.of(husk, cow, villager, creeper);
+        List<Double> before =
+                scared.stream().map(mob -> mob.position().distanceTo(player.position())).toList();
+        List<Mob> calm = List.of(distant, hidden, boss, wolf);
+        calm.forEach(mob -> mob.setTarget(player));
+        husk.setTarget(player);
+        creeper.setTarget(player);
+        creeper.setSwellDir(1);
+
+        useSecond(helper, player, "Scare");
+        helper.assertTrue(husk.getTarget() == null, "the husk kept its target");
+        helper.assertTrue(creeper.getSwellDir() < 0, "the creeper is still primed");
+        calm.forEach(mob -> helper.assertTrue(mob.getTarget() == player,
+                mob.getType().toShortString() + " should not have been scared"));
+        helper.startSequence()
+            .thenIdle(1)
+            .thenExecuteFor(60, () -> ticks(player, 1))
+            .thenExecute(() -> {
+                for (int i = 0; i < scared.size(); i++) {
+                    LivingEntity mob = scared.get(i);
+                    double now = mob.position().distanceTo(player.position());
+                    helper.assertTrue(now > before.get(i) + 2, mob.getType().toShortString()
+                            + " only got from " + before.get(i) + " to " + now);
+                }
+                helper.assertTrue(husk.getTarget() == null, "the husk took him up again");
+                helper.assertTrue(creeper.isAlive() && creeper.getSwellDir() < 0,
+                        "the creeper swelled");
+                helper.assertTrue(
+                        player.getHealth() == player.getMaxHealth()
+                                && scared.stream().allMatch(SecondPowerTestChecks::unharmed),
+                        "the scare did damage");
+
+                helper.assertTrue(OmnitrixService.revert(player), "could not revert");
+                helper.assertFalse(OmnitrixPowerService.isSecondPowerRunning(player),
+                        "Scare survived reverting");
+                husk.setTarget(player);
+                ticks(player, 5);
+                helper.assertTrue(husk.getTarget() == player, "still scared after reverting");
+                OmnitrixPowerService.forget(player);
+                // these think for themselves, and would go after other tests' players
+                scared.forEach(Entity::discard);
+                finish(helper);
+            })
+            .thenSucceed();
+    }
+
+    public static void scareDarkensOtherPlayers(GameTestHelper helper) {
+        BlockPos feet = arena(helper, 4, 4, 6, 5);
+        ServerLevel level = helper.getLevel();
+        ServerPlayer player = survivor(helper, "scarer", new ArrayList<>());
+        ServerPlayer other = survivor(helper, "scared", new ArrayList<>());
+        become(helper, player, feet, "ghostfreak");
+        standAt(helper, other, feet.offset(0, 0, 3));
+        level.addNewPlayer(player);
+        level.addNewPlayer(other);
+        var server = level.getServer();
+        boolean pvp = server.isPvpAllowed();
+        server.setPvpAllowed(false);
+        helper.assertFalse(OmnitrixService.useSecondaryPower(player),
+                "scared a player he may not harm");
+        assertNoCooldown(helper, player, "a scare with only a friend there");
+        server.setPvpAllowed(true);
+        useSecond(helper, player, "Scare");
+        server.setPvpAllowed(pvp);
+        for (var effect : List.of(MobEffects.DARKNESS, MobEffects.MOVEMENT_SLOWDOWN)) {
+            var given = other.getEffect(effect);
+            helper.assertTrue(given != null && given.getDuration() == 60,
+                    "the other player has no " + effect.getDescriptionId());
+        }
+        helper.assertFalse(player.hasEffect(MobEffects.DARKNESS), "he scared himself");
+        helper.assertTrue(other.getHealth() == other.getMaxHealth(), "the scare did damage");
+        OmnitrixService.revert(player);
+        helper.assertTrue(
+                !other.hasEffect(MobEffects.DARKNESS)
+                        && !other.hasEffect(MobEffects.MOVEMENT_SLOWDOWN),
+                "leaving the form did not end the scare on the other player");
+        OmnitrixPowerService.forget(player);
+        level.removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
+        level.removePlayerImmediately(other, Entity.RemovalReason.DISCARDED);
+        finish(helper);
+    }
+
+    public static void takeOverTurnsADrone(GameTestHelper helper) {
+        BlockPos feet = arena(helper, 8, 6, 12, 7);
+        ServerLevel level = helper.getLevel();
+        ServerPlayer player = survivor(helper, "droneTaker", new ArrayList<>());
+        become(helper, player, feet, "upgrade");
+        level.addNewPlayer(player);
+        VilgaxDroneEntity drone =
+                helper.spawn(EntityTypesInit.VILGAX_DRONE_ENTITY.get(), feet.offset(0, 1, 3));
+        VilgaxDroneEntity spare =
+                still(helper, EntityTypesInit.VILGAX_DRONE_ENTITY.get(), feet.offset(6, 1, -4));
+        Husk zombie = husk(helper, feet.offset(0, 0, 8));
+        Husk picked = husk(helper, feet.offset(-7, 0, 10));
+        lookAtCentreOf(player, drone);
+        useSecond(helper, player, "Take Over");
+        helper.assertTrue(OmnitrixService.snapshot(player).secondPowerUntil() > 0,
+                "the client is not told");
+        helper.assertTrue(OmnitrixPowerService.protects(player, drone), "his powers still hit it");
+        helper.assertTrue(drone.getTarget() == spare || drone.getTarget() == zombie,
+                "it did not pick the nearest hostile");
+        spare.discard();
+        player.setHealth(player.getMaxHealth());
+        player.invulnerableTime = 0;
+        helper.assertFalse(drone.doHurtTarget(player), "the drone can still hurt him");
+        helper.startSequence().thenIdle(1).thenExecuteFor(100, () -> {
+            ticks(player, 1);
+            helper.assertTrue(drone.getTarget() == zombie, "it turned from the zombie");
+        }).thenExecute(() -> {
+            helper.assertFalse(unharmed(zombie), "the drone never hit the zombie");
+            helper.assertTrue(player.getHealth() == player.getMaxHealth(), "it hurt him");
+
+            picked.hurt(player.damageSources().playerAttack(player), 1.0F);
+            ticks(player, 1);
+            helper.assertTrue(drone.getTarget() == picked, "it ignores what he hits");
+            picked.discard();
+            zombie.discard();
+            ticks(player, 10);
+            helper.assertTrue(drone.getTarget() == null, "it kept a target with nothing there");
+
+            helper.assertTrue(OmnitrixService.revert(player), "could not revert");
+            assertFree(helper, player, drone);
+            player.invulnerableTime = 0;
+            helper.assertTrue(drone.doHurtTarget(player), "it is still harmless to him");
+
+            OmnitrixPowerService.forget(player);
+            become(helper, player, feet, "upgrade");
+            drone.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(feet.offset(0, 1, 3))));
+            lookAtCentreOf(player, drone);
+            useSecond(helper, player, "Take Over");
+            ticks(player, 399);
+            helper.assertTrue(OmnitrixPowerService.isSecondPowerRunning(player), "ended early");
+            ticks(player, 1);
+            assertFree(helper, player, drone);
+            drone.discard();
+            OmnitrixPowerService.forget(player);
+            level.removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
+            finish(helper);
+        }).thenSucceed();
+    }
+
+    private static void assertFree(GameTestHelper helper, ServerPlayer player, Mob machine) {
+        helper.assertFalse(OmnitrixPowerService.isSecondPowerRunning(player), "still running");
+        helper.assertFalse(OmnitrixPowerService.protects(player, machine), "still his");
+        helper.assertTrue(machine.getTarget() == null, "it kept the target he gave it");
+    }
+
+    public static void takeOverTurnsAGolem(GameTestHelper helper) {
+        BlockPos feet = arena(helper, 7, 6, 10, 6);
+        ServerLevel level = helper.getLevel();
+        ServerPlayer player = survivor(helper, "golemTaker", new ArrayList<>());
+        become(helper, player, feet, "upgrade");
+        level.addNewPlayer(player);
+        IronGolem golem = helper.spawn(EntityType.IRON_GOLEM, feet.offset(0, 0, 3));
+        golem.setPlayerCreated(true);
+        Cow cow = still(helper, EntityType.COW, feet.offset(0, 0, 7));
+        IronGolem second = still(helper, EntityType.IRON_GOLEM, feet.offset(5, 0, -3));
+        Wolf wolf = pet(helper, player, feet.offset(-5, 0, 0));
+        anger(golem, player);
+        lookAtCentreOf(player, golem);
+        useSecond(helper, player, "Take Over");
+        helper.assertTrue(golem.getPersistentAngerTarget() == null && golem.getTarget() == null,
+                "it is still angry with him");
+        helper.assertFalse(golem.doHurtTarget(player), "the golem can still hurt him");
+        helper.assertFalse(golem.doHurtTarget(wolf), "the golem can hurt his pet");
+        cow.hurt(player.damageSources().playerAttack(player), 1.0F);
+        cow.invulnerableTime = 0;
+        float struck = cow.getHealth();
+        helper.startSequence()
+            .thenIdle(1)
+            .thenExecuteFor(80, () -> ticks(player, 1))
+            .thenExecute(() -> {
+                helper.assertTrue(cow.getHealth() < struck, "it never turned on what he picked");
+                helper.assertTrue(player.getHealth() == player.getMaxHealth(), "it hurt him");
+
+                // past the cooldown, with the power still running
+                ticks(player, 300);
+                lookAtCentreOf(player, second);
+                useSecond(helper, player, "Take Over");
+                helper.assertFalse(OmnitrixPowerService.protects(player, golem),
+                        "the first was not freed");
+                helper.assertTrue(golem.getTarget() == null, "the first kept its target");
+                helper.assertTrue(OmnitrixPowerService.protects(player, second),
+                        "the second is not his");
+
+                anger(second, player);
+                OmnitrixPowerService.forget(player);
+                assertFree(helper, player, second);
+                helper.assertTrue(
+                        second.getPersistentAngerTarget() == null
+                                && second.getRemainingPersistentAngerTime() == 0,
+                        "its anger outlasted the power");
+                List.of(golem, second).forEach(Entity::discard);
+                OmnitrixService.revert(player);
+                level.removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
+                finish(helper);
+            })
+            .thenSucceed();
+    }
+
+    private static void anger(IronGolem golem, ServerPlayer player) {
+        golem.setPersistentAngerTarget(player.getUUID());
+        golem.setRemainingPersistentAngerTime(400);
+        golem.setTarget(player);
+    }
+
+    public static void takeOverRefusesOtherThings(GameTestHelper helper, ServerPlayer player) {
+        BlockPos feet = arena(helper, 4, 4, 8, 5);
+        become(helper, player, feet, "upgrade");
+        helper.assertFalse(OmnitrixService.useSecondaryPower(player), "took over thin air");
+        for (EntityType<? extends Mob> type : List.of(EntityTypesInit.TECHADON.get(),
+                EntityTypesInit.VILGAX_ENTITY.get(), EntityType.COW)) {
+            Mob mob = still(helper, type, feet.offset(0, 0, 4));
+            lookAtCentreOf(player, mob);
+            helper.assertFalse(OmnitrixService.useSecondaryPower(player),
+                    "took over a " + type.toShortString());
+            assertNoCooldown(helper, player, "a refused " + type.toShortString());
+            mob.discard();
+        }
+        IronGolem far = still(helper, EntityType.IRON_GOLEM, feet.offset(0, 0, 4));
+        wall(helper, feet.offset(-1, 0, 2), feet.offset(1, 4, 2));
+        lookAtCentreOf(player, far);
+        helper.assertFalse(OmnitrixService.useSecondaryPower(player), "took over through a wall");
+        assertNoCooldown(helper, player, "a golem behind a wall");
+        OmnitrixService.revert(player);
+        OmnitrixPowerService.forget(player);
+        finish(helper);
+    }
+
+    public static void takeOverFinishesAFurnace(GameTestHelper helper, ServerPlayer player) {
+        BlockPos feet = arena(helper, 4, 4, 6, 5);
+        become(helper, player, feet, "upgrade");
+        BlockPos spot = feet.offset(0, 1, 3);
+        player.lookAt(EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(helper.absolutePos(spot)));
+
+        AbstractFurnaceBlockEntity furnace = furnace(helper, spot, Blocks.FURNACE, Items.RAW_IRON);
+        useSecond(helper, player, "Take Over");
+        assertStacks(helper, furnace, Items.RAW_IRON, 4, Items.IRON_INGOT, 1);
+        var saved = furnace.saveWithoutMetadata();
+        helper.assertTrue(saved.getCompound("RecipesUsed").getAllKeys().size() == 1,
+                "no experience is owed");
+        helper.assertTrue(saved.getShort("BurnTime") == 0, "the furnace was left burning");
+        helper.assertFalse(helper.getBlockState(spot).getValue(AbstractFurnaceBlock.LIT),
+                "the furnace looks lit");
+
+        OmnitrixPowerService.forget(player);
+        furnace.setItem(2, new ItemStack(Items.IRON_INGOT, 64));
+        assertRefused(helper, player, furnace, "with the output full");
+        assertStacks(helper, furnace, Items.RAW_IRON, 4, Items.IRON_INGOT, 64);
+        furnace = furnace(helper, spot, Blocks.FURNACE, Items.STICK);
+        assertRefused(helper, player, furnace, "with nothing to smelt");
+        furnace = furnace(helper, spot, Blocks.FURNACE, Items.AIR);
+        assertRefused(helper, player, furnace, "empty");
+        furnace = furnace(helper, spot, Blocks.SMOKER, Items.RAW_IRON);
+        assertRefused(helper, player, furnace, "smoking iron");
+
+        for (var machine : List.of(Map.of(Blocks.SMOKER, Items.BEEF),
+                Map.of(Blocks.BLAST_FURNACE, Items.RAW_IRON))) {
+            var entry = machine.entrySet().iterator().next();
+            furnace = furnace(helper, spot, entry.getKey(), entry.getValue());
+            OmnitrixPowerService.forget(player);
+            useSecond(helper, player, "Take Over");
+            helper.assertTrue(
+                    furnace.getItem(2).getCount() == 1 && furnace.getItem(0).getCount() == 4,
+                    "nothing came out of it");
+        }
+
+        // a furnace already burning keeps its fire and its fuel
+        furnace = furnace(helper, spot, Blocks.FURNACE, Items.RAW_IRON);
+        furnace.setItem(1, new ItemStack(Items.COAL, 3));
+        BlockPos at = helper.absolutePos(spot);
+        AbstractFurnaceBlockEntity.serverTick(helper.getLevel(), at,
+                helper.getLevel().getBlockState(at), furnace);
+        int burning = furnace.saveWithoutMetadata().getShort("BurnTime");
+        OmnitrixPowerService.forget(player);
+        useSecond(helper, player, "Take Over");
+        assertStacks(helper, furnace, Items.RAW_IRON, 4, Items.IRON_INGOT, 1);
+        helper.assertTrue(furnace.getItem(1).getCount() == 2, "it used more fuel");
+        helper.assertTrue(furnace.saveWithoutMetadata().getShort("BurnTime") == burning,
+                "its fire changed");
+
+        furnace = furnace(helper, spot, Blocks.FURNACE, Items.RAW_IRON);
+        var locked = furnace.saveWithoutMetadata();
+        locked.putString("Lock", "key");
+        furnace.load(locked);
+        assertRefused(helper, player, furnace, "when locked");
+        assertStacks(helper, furnace, Items.RAW_IRON, 5, Items.AIR, 0);
+
+        helper.setBlock(spot, Blocks.AIR);
+        OmnitrixService.revert(player);
+        OmnitrixPowerService.forget(player);
+        finish(helper);
+    }
+
+    /** A new furnace with five of {@code input} and no fuel. */
+    private static AbstractFurnaceBlockEntity furnace(GameTestHelper helper, BlockPos spot,
+            Block block, Item input) {
+        helper.setBlock(spot, Blocks.AIR);
+        helper.setBlock(spot, block);
+        var furnace = (AbstractFurnaceBlockEntity) helper.getBlockEntity(spot);
+        furnace.setItem(0, input == Items.AIR ? ItemStack.EMPTY : new ItemStack(input, 5));
+        return furnace;
+    }
+
+    private static void assertRefused(GameTestHelper helper, ServerPlayer player,
+            AbstractFurnaceBlockEntity furnace, String when) {
+        OmnitrixPowerService.forget(player);
+        int input = furnace.getItem(0).getCount();
+        int output = furnace.getItem(2).getCount();
+        helper.assertFalse(OmnitrixService.useSecondaryPower(player), "finished a furnace " + when);
+        assertNoCooldown(helper, player, "a furnace " + when);
+        helper.assertTrue(
+                furnace.getItem(0).getCount() == input && furnace.getItem(2).getCount() == output,
+                "a furnace changed " + when);
+    }
+
+    private static void assertStacks(GameTestHelper helper, AbstractFurnaceBlockEntity furnace,
+            Item input, int inputs, Item output, int outputs) {
+        ItemStack in = furnace.getItem(0);
+        ItemStack out = furnace.getItem(2);
+        helper.assertTrue(
+                in.is(input) && in.getCount() == inputs
+                        && (outputs == 0 ? out.isEmpty()
+                                : out.is(output) && out.getCount() == outputs),
+                "the furnace holds " + in + " and " + out);
+    }
+
+    public static void recallTakesTheClonesBack(GameTestHelper helper, ServerPlayer player) {
+        BlockPos feet = arena(helper, 5, 5, 8, 5);
+        become(helper, player, feet, "ditto");
+        helper.assertFalse(OmnitrixService.useSecondaryPower(player), "recalled nobody");
+        assertNoCooldown(helper, player, "a recall with no clones");
+
+        helper.assertTrue(OmnitrixService.usePower(player), "Split failed");
+        ServerLevel level = helper.getLevel();
+        var clones =
+                level.getEntitiesOfClass(DittoCloneEntity.class, player.getBoundingBox().inflate(8),
+                        clone -> player.getUUID().equals(clone.getOwnerUUID()));
+        helper.assertTrue(clones.size() == 2, "Split made " + clones.size());
+        clones.get(0).setHealth(clones.get(0).getMaxHealth() / 2);
+        DittoCloneEntity other =
+                still(helper, EntityTypesInit.DITTO_CLONE.get(), feet.offset(3, 0, 3));
+        other.setOwner(UUID.randomUUID());
+        DittoCloneEntity distant =
+                still(helper, EntityTypesInit.DITTO_CLONE.get(), feet.offset(0, 70, 0));
+        distant.setOwner(player.getUUID());
+        player.setHealth(2.0F);
+        // recall has a cooldown of its own, not the split's
+        OmnitrixPowerService.cancelOngoing(player);
+        helper.assertTrue(OmnitrixService.useSecondaryPower(player), "Recall was refused");
+        helper.assertTrue(Math.abs(player.getHealth() - 6.5F) < 0.01F,
+                "he has " + player.getHealth() + " health, not 6.5");
+        helper.assertTrue(clones.stream().allMatch(Entity::isRemoved), "a clone stayed out");
+        helper.assertTrue(other.isAlive(), "took another's clone");
+        helper.assertTrue(distant.isAlive(), "recalled from past 64 blocks");
+        helper.assertTrue(
+                OmnitrixPowerService.secondaryCooldownUntil(player) > overworldTime(player),
+                "no cooldown");
+        helper.assertFalse(OmnitrixService.useSecondaryPower(player), "ignored its cooldown");
+
+        OmnitrixPowerService.forget(player);
+        player.setHealth(player.getMaxHealth());
+        DittoCloneEntity whole =
+                still(helper, EntityTypesInit.DITTO_CLONE.get(), feet.offset(0, 0, 3));
+        whole.setOwner(player.getUUID());
+        useSecond(helper, player, "Recall");
+        helper.assertTrue(player.getHealth() == player.getMaxHealth(), "healed past his maximum");
+        OmnitrixService.revert(player);
+        OmnitrixPowerService.forget(player);
+        List.of(other, distant).forEach(Entity::discard);
+        finish(helper);
+    }
+
+    public static void aShotWhileHiddenGivesHimAway(GameTestHelper helper, ServerPlayer player) {
+        BlockPos feet = arena(helper, 3, 3, 14, 5);
+        become(helper, player, feet, "greymatter");
+        Husk target = husk(helper, feet.offset(0, 0, 12));
+        ServerLevel level = helper.getLevel();
+        looseArrow(helper, player, feet);
+        helper.startSequence().thenIdle(3).thenExecute(() -> {
+            helper.assertTrue(unharmed(target), "the arrow landed too soon to prove anything");
+            useSecond(helper, player, "Climb and Hide");
+        }).thenExecuteFor(20, () -> ticks(player, 1)).thenExecute(() -> {
+            helper.assertFalse(unharmed(target), "the first arrow missed");
+            helper.assertTrue(OmnitrixPowerService.isSecondPowerRunning(player),
+                    "an arrow already flying ended Climb and Hide");
+            target.setHealth(target.getMaxHealth());
+            target.invulnerableTime = 0;
+            looseArrow(helper, player, feet);
+        }).thenExecuteFor(20, () -> ticks(player, 1)).thenExecute(() -> {
+            helper.assertFalse(unharmed(target), "the second arrow missed");
+            helper.assertFalse(OmnitrixPowerService.isSecondPowerRunning(player),
+                    "an arrow of his did not end Climb and Hide");
+
+            OmnitrixPowerService.forget(player);
+            become(helper, player, feet, "snareoh");
+            target.invulnerableTime = 0;
+            useSecond(helper, player, "Slip Past");
+            Snowball ball = new Snowball(level, player);
+            Vec3 at = target.position().add(0, 1, -2);
+            ball.setPos(at.x, at.y, at.z);
+            ball.shoot(0, 0, 1, 1.0F, 0);
+            level.addFreshEntity(ball);
+        }).thenExecuteFor(10, () -> ticks(player, 1)).thenExecute(() -> {
+            helper.assertFalse(OmnitrixPowerService.isSecondPowerRunning(player),
+                    "a snowball of his did not end Slip Past");
+            OmnitrixService.revert(player);
+            OmnitrixPowerService.forget(player);
+            finish(helper);
+        }).thenSucceed();
+    }
+
+    /** An arrow of the player's, flying level towards +Z from in front of him. */
+    private static void looseArrow(GameTestHelper helper, ServerPlayer player, BlockPos feet) {
+        Arrow arrow = new Arrow(helper.getLevel(), player);
+        Vec3 from = Vec3.atBottomCenterOf(helper.absolutePos(feet)).add(0, 1, 1);
+        arrow.setPos(from.x, from.y, from.z);
+        arrow.setNoGravity(true);
+        arrow.shoot(0, 0, 1, 1.0F, 0);
+        helper.getLevel().addFreshEntity(arrow);
     }
 
     /** Read from the jar: a dedicated server does not load a mod's translations on both loaders. */

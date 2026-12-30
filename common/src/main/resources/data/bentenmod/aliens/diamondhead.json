@@ -4,6 +4,7 @@
   "unlocked_by_default": false,
   "duration_ticks": 6000,
   "power": { "type": "bentenmod:crystal_shard_volley", "cooldown_ticks": 8 },
+  "secondary_power": { "type": "bentenmod:crystal_wall", "cooldown_ticks": 240 },
   "dna_sources": {
     "blocks": ["minecraft:budding_amethyst"]
   },

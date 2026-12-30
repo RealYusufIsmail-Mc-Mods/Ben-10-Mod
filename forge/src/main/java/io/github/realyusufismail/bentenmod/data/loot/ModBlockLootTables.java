@@ -94,6 +94,7 @@ public class ModBlockLootTables extends BlockLootSubProvider {
         dropSelf(BlockInit.PRISON_WALL.get());
         dropSelf(BlockInit.PLUMBER_HULL.get());
         dropSelf(BlockInit.PRISON_VAULT.get());
+        add(BlockInit.CRYSTAL_WALL.get(), noDrop());
         dropSelf(BlockInit.FIRE_ORE.get());
         dropSelf(BlockInit.OmnitrixCrafter.get());
         add(BlockInit.OMNITRIX_POD.get(), createSingleItemTable(ItemInit.OMNITRIX_WATCH.get()));

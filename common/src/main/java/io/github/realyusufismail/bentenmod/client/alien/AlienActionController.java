@@ -50,6 +50,10 @@ final class AlienActionController extends PlayerClockController {
     /** Clips held for as long as a power lasts, which the server can end early. */
     private static final Set<String> LASTING = Set.of("leap", "dive", "shell_guard", "slip_past");
     private static final List<String> LEG_BONES = List.of("_leg", "_shin", "_foot", "_hand");
+    /**
+     * Long clips of an alien that walks on its arms too, so moving has to take those back as well.
+     */
+    private static final Set<String> ON_ALL_FOURS = Set.of("scent_track");
 
     /** What is playing: which clip, when it began, and what to call it to tell two uses apart. */
     private record Playing(String clip, double startedAt, double length, long use) {
@@ -198,7 +202,9 @@ final class AlienActionController extends PlayerClockController {
                 read(points[5], 0)};
 
         float out = smooth((this.playing.length() - this.age) / BLEND_OUT_TICKS);
-        if (isLeg(name) && !WHOLE_BODY.contains(this.playing.clip())) {
+        boolean walksOnIt =
+                isLeg(name) || ON_ALL_FOURS.contains(this.playing.clip()) && name.endsWith("arm");
+        if (walksOnIt && !WHOLE_BODY.contains(this.playing.clip())) {
             out *= this.movement.stillness();
         }
         float in = smooth(this.age / BLEND_IN_TICKS);
