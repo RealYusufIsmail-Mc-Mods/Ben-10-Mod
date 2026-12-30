@@ -23,6 +23,7 @@ Read this first when you start, resume, or come back from a context compaction. 
 - An arrow or throwable he launches while Slip Past or Climb and Hide runs now ends it when it hits.
 - Clips: `crystal_wall`, `scent_track`, `scare`, `take_over`, `recall_clones`. Ghostfreak's model has no tentacles, so Scare is pose only.
 - `./gradlew build` and both GameTest suites pass (Forge 318, Fabric 307).
+- Scare's flight: each search draws 10 spots, paths to the furthest (two tries at most) and keeps a path that is still taking the mob away, looking again every 10 ticks. It replaced one random spot every 20 ticks, which left mobs shuffling (CI: 2 of 48 Forge runs). 1000 timed flights: 21 under +2 blocks before, 0 after. `scareSendsMobsRunning` still draws random spots, so a rare failure can't be ruled out.
 - Review and CI fixes, same day: target goals are switched off (`MobTargets`) while a mob is taken over or scared, since `setTarget(null)` doesn't clear what a running goal remembers; power effects are given and taken back through `LentEffect`; a taken drone strikes as soon as it is in reach. Fabric CI failures were the drone never getting its first hit in time (its player, left in the level, then failed three other tests) and `diagonGivesUpWithNobodyNear` letting its arena's chunks stop ticking. GameTest players and `GameTestChecks.spawn` mobs are now removed when a test ends, failed or not.
 - Nothing has been seen in a client: clips, the wall's see-through texture on either loader, particles, sounds.
 

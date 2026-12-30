@@ -33,9 +33,13 @@ import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Shulker;
+import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.stream.Stream;
+import java.util.Objects;
+import java.util.Comparator;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -50,8 +54,11 @@ final class SenseMoves {
     static final int SCARE_PLAYER_TICKS = 60;
     private static final double FLEE_SPEED = 1.3;
     /** How often a fleeing mob picks somewhere new to run to. */
-    private static final int REPATH_EVERY = 20;
     private static final int SEARCH_GAP = 10;
+    /** Spots drawn for one search, and how many of them may be pathed to. */
+    private static final int PICKS = 10;
+    private static final int PATH_TRIES = 2;
+    private static final double CLEARLY_FURTHER = 4;
 
     private SenseMoves() {}
 
@@ -188,25 +195,67 @@ final class SenseMoves {
         private void flee(ServerPlayer player, PathfinderMob mob, int age) {
             Flight flight = fleeing.get(mob);
             boolean arrived = flight.path == null || flight.path.isDone();
-            int waited = age - flight.searched;
             // a penned mob never finds a way, so searches are spaced out for it too
-            if (waited >= REPATH_EVERY || arrived && waited >= SEARCH_GAP) {
-                // picking a spot is cheap and often comes up empty, finding the way there is not
-                Vec3 away = DefaultRandomPos.getPosAway(mob, 16, 7, player.position());
-                if (away != null) {
-                    Path found = mob.getNavigation().createPath(away.x, away.y, away.z, 0);
-                    // a mob in the air is turned down at once, which is no search to wait after
-                    if (found != null || mob.onGround()) {
-                        flight.searched = age;
-                    }
-                    if (found != null) {
-                        flight.path = found;
-                    }
+            // searches are at least SEARCH_GAP apart, for a penned mob that never finds a way too
+            boolean search = arrived && age - flight.searched >= SEARCH_GAP;
+            if (!arrived && age - flight.checked >= SEARCH_GAP) {
+                search = !gaining(player, mob, flight);
+                flight.checked = age;
+                flight.from = mob.position();
+            }
+            if (search) {
+                Path found = waysOut(player, mob).stream()
+                    .map(spot -> mob.getNavigation().createPath(spot.x, spot.y, spot.z, 0))
+                    .filter(Objects::nonNull)
+                    .findFirst()
+                    .orElse(null);
+                // a mob in the air is turned down at once, which is no search to wait after
+                if (found != null || mob.onGround()) {
+                    flight.searched = age;
+                    flight.checked = age;
+                    flight.from = mob.position();
+                }
+                if (found != null) {
+                    flight.path = found;
                 }
             }
             if (flight.path != null && !flight.path.isDone()) {
                 mob.getNavigation().moveTo(flight.path, FLEE_SPEED);
             }
+        }
+
+        /**
+         * Whether the way it is on is still taking it off. Another pick would mean a turn, so one
+         * that works is kept.
+         */
+        private static boolean gaining(ServerPlayer player, Mob mob, Flight flight) {
+            Node end = flight.path.getEndNode();
+            Vec3 from = player.position();
+            // barely moved since the last look: it is caught on something
+            return end != null && mob.position().distanceToSqr(flight.from) > 0.25
+                    && Vec3.atBottomCenterOf(end.asBlockPos())
+                        .distanceTo(from) >= mob.position().distanceTo(from) + CLEARLY_FURTHER;
+        }
+
+        /**
+         * The spots worth running for, the furthest from him first. One pick is as likely to be a
+         * step to the side as a way out, so several are drawn and only the best are pathed to.
+         */
+        private static List<Vec3> waysOut(ServerPlayer player, PathfinderMob mob) {
+            Vec3 from = player.position();
+            List<Vec3> picks = Stream.generate(() -> DefaultRandomPos.getPosAway(mob, 16, 7, from))
+                .limit(PICKS)
+                .filter(Objects::nonNull)
+                .toList();
+            double enough = mob.position().distanceTo(from) + CLEARLY_FURTHER;
+            List<Vec3> further = picks.stream()
+                .filter(spot -> spot.distanceTo(from) >= enough)
+                .sorted(Comparator.comparingDouble((Vec3 spot) -> spot.distanceToSqr(from))
+                    .reversed())
+                .limit(PATH_TRIES)
+                .toList();
+            // cornered: take what there is
+            return further.isEmpty() ? picks.stream().limit(1).toList() : further;
         }
 
         @Override
@@ -225,5 +274,8 @@ final class SenseMoves {
         @Nullable
         private Path path;
         private int searched = -SEARCH_GAP;
+        /** When the way was last looked at, and where the mob stood then. */
+        private int checked;
+        private Vec3 from = Vec3.ZERO;
     }
 }
