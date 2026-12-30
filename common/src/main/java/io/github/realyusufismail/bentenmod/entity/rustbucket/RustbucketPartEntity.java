@@ -92,7 +92,15 @@ public final class RustbucketPartEntity extends Entity {
 
     @Override
     public boolean isPickable() {
-        return vehicle() != null;
+        RustbucketEntity vehicle = vehicle();
+        return vehicle != null && !vehicle.carriesLocalPlayer();
+    }
+
+    /** So that riders are no more in each other's way with it than with the vehicle. */
+    @Override
+    public Entity getRootVehicle() {
+        RustbucketEntity vehicle = vehicle();
+        return vehicle == null ? this : vehicle.getRootVehicle();
     }
 
     @Override

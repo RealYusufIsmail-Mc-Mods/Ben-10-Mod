@@ -15,6 +15,8 @@
  */
 package io.github.realyusufismail.bentenmod;
 
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import io.github.realyusufismail.bentenmod.entity.rustbucket.RustbucketEntity;
 import io.github.realyusufismail.bentenmod.ability.AbilityTicker;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
 import io.github.realyusufismail.bentenmod.data.CodecJsonReloadListener;
@@ -110,6 +112,10 @@ public class BenTenModFabric implements ModInitializer {
             io.github.realyusufismail.bentenmod.worldgen.NullVoidRescue.forget(handler.player);
             OmnitrixService.forgetTransient(handler.player);
         });
+        // players are all saved before they are logged out, so riders get out first
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> server.getPlayerList()
+            .getPlayers()
+            .forEach(RustbucketEntity::leaveBeforeSaving));
         EntityTrackingEvents.START_TRACKING.register((entity, player) -> {
             if (entity instanceof net.minecraft.server.level.ServerPlayer target) {
                 OmnitrixNetwork.sendToPlayer(player, OmnitrixService.trackingSnapshot(target));

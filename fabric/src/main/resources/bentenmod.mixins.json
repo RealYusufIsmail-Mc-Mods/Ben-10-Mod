@@ -7,6 +7,7 @@
     "LivingEntityHurtMixin",
     "MobAccessor",
     "PlayerHurtMixin",
+    "PlayerListMixin",
     "ProjectilePassMixin",
     "PlayerEyeHeightMixin",
     "GiantPacketReachMixin",
