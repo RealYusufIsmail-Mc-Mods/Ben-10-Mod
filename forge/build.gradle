@@ -54,6 +54,8 @@ jar {
 
 tasks.register('publishCurseForge', TaskPublishCurseForge) {
     group = 'publishing'
+    // The upload token must not be written to the configuration cache.
+    notCompatibleWithConfigurationCache('holds the CurseForge token')
     dependsOn('reobfJar')
     disableVersionDetection()
     apiToken = project.findProperty('curseforge.token') ?: System.getenv('CURSEFORGE_TOKEN') ?: ''
@@ -67,11 +69,4 @@ tasks.register('publishCurseForge', TaskPublishCurseForge) {
     mainFile.addGameVersion(minecraft_version)
     mainFile.addGameVersion('Client', 'Server')
     mainFile.addRequirement('geckolib')
-}
-
-// A failed test leaves its mobs and blocks in the saved world, which then fails the next run too.
-tasks.named('runGameTestServer') {
-    doFirst {
-        project.delete(project.layout.buildDirectory.dir('gametest/world'))
-    }
 }

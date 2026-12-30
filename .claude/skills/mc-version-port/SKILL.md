@@ -22,7 +22,7 @@ Check which JDK the target needs (1.20.1: 17; 1.20.5+: 21; 26.x: 25) and which G
 Versions live in `gradle.properties`; plugin versions in the root `build.gradle`; loader metadata in `forge/src/main/resources/META-INF/mods.toml` and `fabric/src/main/resources/fabric.mod.json` (both templated from `gradle.properties`). Start from the matching MultiLoader-Template branch for build-script changes. Then:
 
 ```bash
-export JAVA_HOME="$(/usr/libexec/java_home -v 21)" GRADLE_USER_HOME="$PWD/.gradle/user-home"
+export JAVA_HOME="$(/usr/libexec/java_home -v 25)" GRADLE_USER_HOME="$PWD/.gradle/user-home"
 ./gradlew :common:compileJava 2>&1 | grep -A3 "error:"   # vanilla API changes first
 ./gradlew build 2>&1 | grep -A3 "error:"                 # then each loader
 ```

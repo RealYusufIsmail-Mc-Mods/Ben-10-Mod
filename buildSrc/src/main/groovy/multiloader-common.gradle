@@ -42,7 +42,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly 'org.jetbrains:annotations:24.1.0'
+    compileOnly 'org.jetbrains:annotations:26.1.0'
 }
 
 // Declare capabilities on the outgoing configurations.
@@ -56,15 +56,18 @@ dependencies {
     }
 }
 
+// A local, so the closures below don't capture the project (the configuration cache rejects that).
+def licenseSuffix = "_${mod_name}"
+
 sourcesJar {
     from(rootProject.file('LICENSE.txt')) {
-        rename { "${it}_${mod_name}" }
+        rename { it + licenseSuffix }
     }
 }
 
 jar {
     from(rootProject.file('LICENSE.txt')) {
-        rename { "${it}_${mod_name}" }
+        rename { it + licenseSuffix }
     }
 
     manifest {
@@ -96,7 +99,7 @@ processResources {
             "forge_version": forge_version,
             "forge_loader_version_range": forge_loader_version_range,
             'credits'                      : credits,
-            'geckolib_version'             : geckolib_version,
+            'geckolib_min_version'         : geckolib_min_version,
             'java_version'                 : java_version
     ]
 

@@ -33,8 +33,8 @@ lang strings in forge/.../ModEnLangProvider then :forge:runData.
 Acceptance:
 - [ ] <item>
 - [ ] GameTest in common/.../GameTestChecks + wrappers in ForgeGameTests and FabricGameTests
-Verify (JDK 21, one Gradle run at a time):
-  export JAVA_HOME="$(/usr/libexec/java_home -v 21)" GRADLE_USER_HOME="<shared gradle home>"
+Verify (JDK 25, one Gradle run at a time):
+  export JAVA_HOME="$(/usr/libexec/java_home -v 25)" GRADLE_USER_HOME="<shared gradle home>"
   ./gradlew :forge:runData && ./gradlew build && ./gradlew :forge:runGameTestServer && ./gradlew :fabric:runGameTestServer
 Return: STATUS (completed|blocked|needs-input), summary, files changed, each command with its result
 (including "All N required tests passed"), risks, next action.
