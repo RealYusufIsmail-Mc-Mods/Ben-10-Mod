@@ -1184,17 +1184,23 @@ public final class RustbucketTestChecks {
         BlockPos feet = arena(helper);
         RustbucketEntity vehicle = park(helper, feet);
         ServerPlayer owner = seatedOwner(helper, vehicle, feet);
-        Arrow arrow = new Arrow(helper.getLevel(), owner);
+        Arrow ahead = new Arrow(helper.getLevel(), owner);
+        // back from the front seat he shoots into two boxes he is outside
+        Arrow back = new Arrow(helper.getLevel(), owner);
         helper.runAtTickTime(2, () -> {
-            arrow.setPos(owner.getX(), owner.getEyeY(), owner.getZ());
-            arrow.shoot(0.0, 0.0, 1.0, 1.0F, 0.0F);
-            helper.getLevel().addFreshEntity(arrow);
+            ahead.setPos(owner.getX(), owner.getEyeY(), owner.getZ());
+            ahead.shoot(0.0, 0.0, 1.0, 1.0F, 0.0F);
+            helper.getLevel().addFreshEntity(ahead);
+            back.setPos(owner.getX(), owner.getEyeY(), owner.getZ());
+            back.shoot(0.0, 0.0, -1.0, 2.0F, 0.0F);
+            helper.getLevel().addFreshEntity(back);
         });
-        helper.runAtTickTime(7, () -> {
-            helper.assertTrue(
-                    arrow.getZ() > vehicle.getZ() + RustbucketBoxes.SPACING
-                            + RustbucketBoxes.WIDTH / 2,
-                    "his own vehicle stopped the arrow at " + (arrow.getZ() - vehicle.getZ()));
+        helper.runAtTickTime(8, () -> {
+            double reach = RustbucketBoxes.SPACING + RustbucketBoxes.WIDTH / 2;
+            helper.assertTrue(ahead.getZ() > vehicle.getZ() + reach,
+                    "his own vehicle stopped the arrow at " + (ahead.getZ() - vehicle.getZ()));
+            helper.assertTrue(back.getZ() < vehicle.getZ() - reach,
+                    "his own vehicle stopped the arrow at " + (back.getZ() - vehicle.getZ()));
             assertHealth(helper, vehicle, RustbucketEntity.MAX_HEALTH);
             done(helper, feet);
         });
@@ -1224,30 +1230,34 @@ public final class RustbucketTestChecks {
         BlockPos feet = arena(helper);
         RustbucketEntity vehicle = park(helper, feet);
         ServerPlayer owner = seatedOwner(helper, vehicle, feet);
-        garage(helper, feet, Blocks.STONE);
-        // and the floor between the front seats is taken up too
-        helper.setBlock(feet.offset(0, 0, 2), Blocks.STONE);
-        owner.stopRiding();
-        assertOnItsFloor(helper, vehicle, owner);
-        garage(helper, feet, Blocks.AIR);
-        assertWalksOut(helper, owner);
-        done(helper, feet);
+        helper.runAtTickTime(3, () -> {
+            garage(helper, feet, Blocks.STONE);
+            // and the floor between the front seats is taken up too
+            helper.setBlock(feet.offset(0, 0, 2), Blocks.STONE);
+            owner.stopRiding();
+            assertOnItsFloor(helper, vehicle, owner);
+            garage(helper, feet, Blocks.AIR);
+            assertWalksOut(helper, owner);
+            done(helper, feet);
+        });
     }
 
     public static void rustbucketExitsToTheRoofOverNothing(GameTestHelper helper) {
         BlockPos feet = arena(helper);
         RustbucketEntity vehicle = park(helper, feet);
         ServerPlayer owner = seatedOwner(helper, vehicle, feet);
-        for (var hazard : List.of(Blocks.AIR, Blocks.LAVA)) {
-            floor(helper, feet, -8, 8, hazard);
-            // only what it stands on is left
-            fill(helper, feet.offset(-1, -1, -3), feet.offset(1, -1, 3), Blocks.STONE);
-            Vec3 out = getOut(helper, vehicle, owner);
-            floor(helper, feet, -8, 8, Blocks.STONE);
-            helper.assertTrue(Math.abs(out.y - RustbucketBoxes.HEIGHT) < 0.01,
-                    "over " + hazard + " he got out at " + out);
-        }
-        done(helper, feet);
+        helper.runAtTickTime(3, () -> {
+            for (var hazard : List.of(Blocks.AIR, Blocks.LAVA)) {
+                floor(helper, feet, -8, 8, hazard);
+                // only what it stands on is left
+                fill(helper, feet.offset(-1, -1, -3), feet.offset(1, -1, 3), Blocks.STONE);
+                Vec3 out = getOut(helper, vehicle, owner);
+                floor(helper, feet, -8, 8, Blocks.STONE);
+                helper.assertTrue(Math.abs(out.y - RustbucketBoxes.HEIGHT) < 0.01,
+                        "over " + hazard + " he got out at " + out);
+            }
+            done(helper, feet);
+        });
     }
 
     public static void rustbucketPacesRedirectedBlows(GameTestHelper helper) {
