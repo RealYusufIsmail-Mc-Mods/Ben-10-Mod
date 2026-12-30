@@ -100,6 +100,11 @@ public class FabricGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void sixsixOutrunsASprintingPlayer(GameTestHelper helper) {
+        GameTestChecks.sixsixOutrunsASprintingPlayer(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void sixsixLootAlwaysDropsBlade(GameTestHelper helper) {
         GameTestChecks.sixsixLootAlwaysDropsBlade(helper);
     }
