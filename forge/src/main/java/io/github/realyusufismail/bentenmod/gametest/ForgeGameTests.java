@@ -1849,4 +1849,74 @@ public class ForgeGameTests {
     public static void rustbucketSharesStorage(GameTestHelper helper) {
         RustbucketTestChecks.rustbucketSharesStorage(helper);
     }
+
+    @GameTest(template = "empty", batch = "rv_seats_every_form")
+    public static void rustbucketSeatsEveryForm(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketSeatsEveryForm(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_ejects_a_giant")
+    public static void rustbucketEjectsAGiant(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketEjectsAGiant(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_keeps_rider_through_timeout")
+    public static void rustbucketKeepsRiderThroughTimeout(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketKeepsRiderThroughTimeout(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_exits_to_the_free_side")
+    public static void rustbucketExitsToTheFreeSide(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketExitsToTheFreeSide(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_shields_riders")
+    public static void rustbucketShieldsRiders(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketShieldsRiders(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_owner_takes_the_wheel")
+    public static void rustbucketOwnerTakesTheWheel(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketOwnerTakesTheWheel(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_stays_when_rider_leaves")
+    public static void rustbucketStaysWhenRiderLeaves(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketStaysWhenRiderLeaves(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_carries_no_mobs")
+    public static void rustbucketCarriesNoMobs(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketCarriesNoMobs(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_wont_pack_a_rider")
+    public static void rustbucketWontPackARider(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketWontPackARider(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_outlives_its_rider")
+    public static void rustbucketOutlivesItsRider(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketOutlivesItsRider(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_blast_over_riders")
+    public static void rustbucketBlastOverRidersCountsOnce(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketBlastOverRidersCountsOnce(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_wreck_shields_nobody")
+    public static void rustbucketWreckShieldsNobody(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketWreckShieldsNobody(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_ends_and_refuses_powers")
+    public static void rustbucketEndsAndRefusesPowers(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketEndsAndRefusesPowers(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_guest_cannot_open_storage")
+    public static void rustbucketGuestCannotOpenStorage(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketGuestCannotOpenStorage(helper);
+    }
 }
