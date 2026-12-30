@@ -1574,15 +1574,18 @@ public final class RustbucketTestChecks {
         List<Packet<?>> sent = new ArrayList<>();
         RustbucketEntity vehicle = park(helper, feet.offset(0, 0, -8));
         ServerPlayer driver = driverOf(helper, vehicle, "rvDriver", feet, sent);
-        for (int tick = 0; tick < 45; tick++) {
+        double fastest = 0.0;
+        for (int tick = 0; tick < 40; tick++) {
+            if (tick == 28) {
+                keys(driver, 1, true);
+            }
             float steer = tick >= 20 && tick < 24 ? 1 : tick >= 24 && tick < 28 ? -1 : 0;
             Vec3 claimed = clientTick(vehicle, driver, 1, steer);
             helper.assertTrue(vehicle.position().equals(claimed),
                     "tick " + tick + " left it " + vehicle.position().subtract(claimed) + " off");
-            helper.assertTrue(
-                    vehicle.onGround() && vehicle.verticalCollisionBelow
-                            || vehicle.velocity().lengthSqr() == 0.0,
+            helper.assertTrue(vehicle.onGround() && vehicle.verticalCollisionBelow,
                     "off the ground at tick " + tick);
+            fastest = Math.max(fastest, vehicle.velocity().horizontalDistance());
             byte carried = (byte) Mth.floor(vehicle.getYRot() * 256.0F / 360.0F);
             helper.assertTrue(
                     RustbucketBoxes.heading(carried * 360 / 256.0F)
@@ -1593,6 +1596,7 @@ public final class RustbucketTestChecks {
                 Math.abs(vehicle.getY() - helper.absolutePos(feet).getY() - 1) < 1.0E-6
                         && vehicle.getZ() > helper.absolutePos(feet).getZ() + 6,
                 "it didn't get up the step: " + vehicle.position());
+        helper.assertTrue(fastest > 0.75, "the thrusters only took it to " + fastest);
         assertNotCorrected(helper, sent);
 
         // stopped with only nose and tail on anything, long enough for a flying kick
@@ -1600,8 +1604,13 @@ public final class RustbucketTestChecks {
         vehicle.setYRot(0);
         fill(helper, feet.offset(-10, 0, 7), feet.offset(10, 0, 9), Blocks.AIR);
         floor(helper, feet, 7, 9, Blocks.AIR);
+        // a packet that goes nowhere brings it to rest
+        claim(vehicle, driver, vehicle.position(), 0);
+        Vec3 bridging = vehicle.position();
         for (int tick = 0; tick < 100; tick++) {
             clientTick(vehicle, driver, 0, 0);
+            helper.assertTrue(vehicle.position().equals(bridging),
+                    "it came off the bridge: " + vehicle.position().subtract(bridging));
             helper.assertTrue(vehicle.verticalCollisionBelow,
                     "the server thinks a bridging vehicle flies");
         }
@@ -1749,8 +1758,18 @@ public final class RustbucketTestChecks {
             cows.add(cow);
         }
         double open = cows.get(0).getX();
+        ServerPlayer bystander =
+                rider(helper, "rvBystander", feet.offset(-1, 0, 4), new ArrayList<>());
+        boolean shoved = false;
         for (int tick = 0; tick < 50; tick++) {
             clientTick(vehicle, driver, 1, 0);
+            // his own client moves him, so the server only gives him speed, and nothing holds him
+            if (!shoved && bystander.hurtMarked && bystander.getDeltaMovement().x < -0.05) {
+                shoved = true;
+                helper.assertTrue(bystander.getHealth() == bystander.getMaxHealth(),
+                        "the bystander was hurt");
+                assertWalksOut(helper, bystander);
+            }
             for (Cow cow : cows) {
                 helper.assertTrue(cow.getHealth() == cow.getMaxHealth(), "a cow was hurt");
                 helper.assertTrue(!helper.getLevel()
@@ -1761,6 +1780,7 @@ public final class RustbucketTestChecks {
         }
         helper.assertTrue(vehicle.getZ() > helper.absolutePos(feet).getZ() + 8,
                 "the cows stopped it");
+        helper.assertTrue(shoved, "a player in the way wasn't shoved");
         helper.assertTrue(cows.get(0).getX() < open - 0.5, "the cow in the open wasn't shoved");
         for (Cow cow : cows) {
             helper.assertTrue(vehicle.boxes().stream().noneMatch(cow.getBoundingBox()::intersects),
@@ -1903,7 +1923,7 @@ public final class RustbucketTestChecks {
         vehicle.tick();
         Vec3 from = vehicle.position();
         float yRot = vehicle.getYRot();
-        vehicle.drive(throttle, steer, false);
+        vehicle.drive(throttle, steer, driver.isSprinting());
         Vec3 to = vehicle.position();
         var packet = new ServerboundMoveVehiclePacket(vehicle);
         vehicle.setPos(from);
