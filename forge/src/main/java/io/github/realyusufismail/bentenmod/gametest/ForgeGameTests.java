@@ -2039,4 +2039,74 @@ public class ForgeGameTests {
     public static void rustbucketEmptiesBeforeTheServerStops(GameTestHelper helper) {
         RustbucketTestChecks.rustbucketEmptiesBeforeTheServerStops(helper);
     }
+
+    @GameTest(template = "empty", batch = "rv_following_heading")
+    public static void rustbucketKeepsItsHeadingWhenFollowing(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketKeepsItsHeadingWhenFollowing(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_slow_server")
+    public static void rustbucketKeepsUpWithASlowServer(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketKeepsUpWithASlowServer(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_takes_the_wheel")
+    public static void rustbucketTakesTheWheelWhereItIs(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketTakesTheWheelWhereItIs(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_falls_without_a_kick")
+    public static void rustbucketFallsWithoutAKick(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketFallsWithoutAKick(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_hovering")
+    public static void rustbucketStillFloatsWhenHovering(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketStillFloatsWhenHovering(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_on_a_vehicle")
+    public static void rustbucketStandsOnAVehicle(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketStandsOnAVehicle(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_driven_ground")
+    public static void rustbucketReturnsToDrivenGround(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketReturnsToDrivenGround(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_unloaded_ground", timeoutTicks = 4000)
+    public static void rustbucketReturnsToUnloadedGround(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketReturnsToUnloadedGround(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_through_blocks")
+    public static void rustbucketRefusesClaimsThroughBlocks(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketRefusesClaimsThroughBlocks(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_climb_air")
+    public static void rustbucketCannotClimbAir(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketCannotClimbAir(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_left_in_mid_air")
+    public static void rustbucketFallsWhenLeftInMidAir(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketFallsWhenLeftInMidAir(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_against_a_ledge")
+    public static void rustbucketLandsAgainstALedge(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketLandsAgainstALedge(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_seats_turn")
+    public static void rustbucketSeatsTurnSmoothly(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketSeatsTurnSmoothly(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_pvp_off")
+    public static void rustbucketSparesPlayersWithPvpOff(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketSparesPlayersWithPvpOff(helper);
+    }
 }

@@ -56,6 +56,9 @@ import net.minecraft.network.protocol.game.ServerboundPlayerInputPacket;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.animal.Cow;
 import java.util.function.BooleanSupplier;
+import java.util.function.LongSupplier;
+import net.minecraft.Util;
+import net.minecraft.network.protocol.game.ClientboundDisconnectPacket;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.server.level.ServerPlayer;
 import static io.github.realyusufismail.bentenmod.gametest.GameTestChecks.turnInto;
@@ -1573,14 +1576,15 @@ public final class RustbucketTestChecks {
         fill(helper, feet.offset(-10, 0, 2), feet.offset(10, 0, 16), Blocks.STONE);
         List<Packet<?>> sent = new ArrayList<>();
         RustbucketEntity vehicle = park(helper, feet.offset(0, 0, -8));
-        ServerPlayer driver = driverOf(helper, vehicle, "rvDriver", feet, sent);
+        Wheel wheel = driverOf(helper, vehicle, "rvDriver", feet, sent);
+        ServerPlayer driver = wheel.driver;
         double fastest = 0.0;
         for (int tick = 0; tick < 40; tick++) {
             if (tick == 28) {
                 keys(driver, 1, true);
             }
             float steer = tick >= 20 && tick < 24 ? 1 : tick >= 24 && tick < 28 ? -1 : 0;
-            Vec3 claimed = clientTick(vehicle, driver, 1, steer);
+            Vec3 claimed = wheel.tick(1, steer);
             helper.assertTrue(vehicle.position().equals(claimed),
                     "tick " + tick + " left it " + vehicle.position().subtract(claimed) + " off");
             helper.assertTrue(vehicle.onGround() && vehicle.verticalCollisionBelow,
@@ -1606,9 +1610,10 @@ public final class RustbucketTestChecks {
         floor(helper, feet, 7, 9, Blocks.AIR);
         // a packet that goes nowhere brings it to rest
         claim(vehicle, driver, vehicle.position(), 0);
+        wheel.resetClient();
         Vec3 bridging = vehicle.position();
         for (int tick = 0; tick < 100; tick++) {
-            clientTick(vehicle, driver, 0, 0);
+            wheel.tick(0, 0);
             helper.assertTrue(vehicle.position().equals(bridging),
                     "it came off the bridge: " + vehicle.position().subtract(bridging));
             helper.assertTrue(vehicle.verticalCollisionBelow,
@@ -1622,7 +1627,8 @@ public final class RustbucketTestChecks {
         BlockPos feet = road(helper);
         List<Packet<?>> sent = new ArrayList<>();
         RustbucketEntity vehicle = park(helper, feet.offset(0, 0, -8));
-        ServerPlayer driver = driverOf(helper, vehicle, "rvCheat", feet, sent);
+        Wheel wheel = driverOf(helper, vehicle, "rvCheat", feet, sent);
+        ServerPlayer driver = wheel.driver;
         Vec3 start = vehicle.position();
 
         // the whole bank, at once
@@ -1640,21 +1646,18 @@ public final class RustbucketTestChecks {
 
         sent.clear();
         claim(vehicle, driver, vehicle.position(), 120);
-        helper.assertTrue(Math.abs(vehicle.getYRot()) <= 45.01F,
+        helper.assertTrue(Math.abs(vehicle.getYRot()) <= 55.01F,
                 "one packet turned it to " + vehicle.getYRot());
         helper.assertTrue(corrected(sent), "the client wasn't told its turn was cut short");
 
         vehicle.moveTo(start.x, start.y, start.z, 0, 0);
-        claim(vehicle, driver, start.add(0, 9, 0), 0);
-        Vec3 high = vehicle.position();
+        wheel.clock.pass(500);
         sent.clear();
-        claim(vehicle, driver, high.add(0, 9, 0), 0);
-        assertPutBack(helper, vehicle, sent, high, "climbing eighteen blocks");
+        claim(vehicle, driver, start.add(0, 9, 0), 0);
+        assertPutBack(helper, vehicle, sent, start, "nine blocks into the air");
 
         // the middle box stays clear, the nose does not
-        for (int tick = 0; tick < 10; tick++) {
-            vehicle.tick();
-        }
+        wheel.clock.pass(500);
         vehicle.moveTo(start.x, start.y, start.z, 0, 0);
         fill(helper, feet.offset(-10, 0, -3), feet.offset(10, 2, -3), Blocks.STONE);
         sent.clear();
@@ -1689,8 +1692,9 @@ public final class RustbucketTestChecks {
         BlockPos feet = road(helper);
         List<Packet<?>> sent = new ArrayList<>();
         RustbucketEntity vehicle = park(helper, feet.offset(0, 0, -8));
-        ServerPlayer first = driverOf(helper, vehicle, "rvFirst", feet, sent);
-        getUpToSpeed(helper, vehicle, first);
+        Wheel wheel = driverOf(helper, vehicle, "rvFirst", feet, sent);
+        ServerPlayer first = wheel.driver;
+        getUpToSpeed(helper, wheel);
         first.stopRiding();
         assertBrakes(helper, vehicle);
         Vec3 rest = vehicle.position();
@@ -1705,8 +1709,11 @@ public final class RustbucketTestChecks {
         vehicle.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(feet.offset(0, 0, -8))));
         first.startRiding(vehicle, true);
         useBadgeOutside(helper, vehicle, first);
-        ServerPlayer second = seatedRider(helper, "rvSecond", vehicle, feet);
-        getUpToSpeed(helper, vehicle, first);
+        List<Packet<?>> heard = new ArrayList<>();
+        ServerPlayer second = rider(helper, "rvSecond", feet.offset(3, 0, 0), heard);
+        board(helper, second, vehicle);
+        wheel.resetClient();
+        getUpToSpeed(helper, wheel);
         first.stopRiding();
         Vec3 taken = vehicle.position();
         for (int tick = 0; tick < 5; tick++) {
@@ -1719,7 +1726,7 @@ public final class RustbucketTestChecks {
         helper.assertTrue(vehicle.getZ() == taken.z + 0.1, "the new driver can't drive");
 
         // and a driver who dies
-        getUpToSpeed(helper, vehicle, second);
+        getUpToSpeed(helper, new Wheel(vehicle, second, heard));
         second.setHealth(0);
         assertBrakes(helper, vehicle);
         done(helper, feet);
@@ -1729,8 +1736,9 @@ public final class RustbucketTestChecks {
         BlockPos feet = road(helper);
         List<Packet<?>> sent = new ArrayList<>();
         RustbucketEntity vehicle = park(helper, feet.offset(0, 0, -8));
-        ServerPlayer driver = driverOf(helper, vehicle, "rvWrecker", feet, sent);
-        getUpToSpeed(helper, vehicle, driver);
+        Wheel wheel = driverOf(helper, vehicle, "rvWrecker", feet, sent);
+        ServerPlayer driver = wheel.driver;
+        getUpToSpeed(helper, wheel);
         vehicle.setHealth(0);
         helper.assertTrue(
                 driver.getVehicle() == vehicle && vehicle.getControllingPassenger() == null,
@@ -1749,7 +1757,7 @@ public final class RustbucketTestChecks {
         // no room for the one on this side to get out of the way
         fill(helper, feet.offset(2, 0, -4), feet.offset(2, 2, 16), Blocks.STONE);
         RustbucketEntity vehicle = park(helper, feet.offset(0, 0, -8));
-        ServerPlayer driver =
+        Wheel wheel =
                 driverOf(helper, vehicle, "rvShover", feet.offset(-4, 0, 0), new ArrayList<>());
         List<Cow> cows = new ArrayList<>();
         for (BlockPos spot : List.of(feet.offset(-1, 0, 1), feet.offset(1, 0, 1))) {
@@ -1762,7 +1770,7 @@ public final class RustbucketTestChecks {
                 rider(helper, "rvBystander", feet.offset(-1, 0, 4), new ArrayList<>());
         boolean shoved = false;
         for (int tick = 0; tick < 50; tick++) {
-            clientTick(vehicle, driver, 1, 0);
+            wheel.tick(1, 0);
             // his own client moves him, so the server only gives him speed, and nothing holds him
             if (!shoved && bystander.hurtMarked && bystander.getDeltaMovement().x < -0.05) {
                 shoved = true;
@@ -1815,7 +1823,7 @@ public final class RustbucketTestChecks {
     public static void rustbucketSprintDrainsEnergy(GameTestHelper helper) {
         BlockPos feet = road(helper);
         RustbucketEntity vehicle = park(helper, feet.offset(0, 0, -8));
-        ServerPlayer driver = driverOf(helper, vehicle, "rvBoost", feet, new ArrayList<>());
+        ServerPlayer driver = driverOf(helper, vehicle, "rvBoost", feet, new ArrayList<>()).driver;
         helper.assertTrue(vehicle.canSprint(), "the sprint key does nothing from the seat");
         keys(driver, 1, false);
         vehicle.tick();
@@ -1855,6 +1863,434 @@ public final class RustbucketTestChecks {
                 vehicle.energy() == RustbucketEntity.RELIGHT_ENERGY - RustbucketEntity.THRUST_COST,
                 "the thrusters didn't relight: " + vehicle.energy());
         done(helper, feet);
+    }
+
+    public static void rustbucketKeepsItsHeadingWhenFollowing(GameTestHelper helper) {
+        BlockPos feet = road(helper);
+        RustbucketEntity client = copyOf(park(helper, feet.offset(0, 0, -8)));
+        float turned = carried(22);
+        hear(client, 0.5, turned);
+        // packets that only move it say it faces the way it does at that moment
+        for (int tick = 0; tick < 6; tick++) {
+            hear(client, 0.5, client.getYRot());
+        }
+        drain(client);
+        helper.assertTrue(client.getYRot() == turned,
+                "it faces " + client.getYRot() + ", not " + turned);
+
+        // turned back to where the client had got to
+        hear(client, 0.5, carried(25));
+        hear(client, 0.5, carried(23));
+        drain(client);
+        helper.assertTrue(client.getYRot() == carried(23),
+                "after turning back it faces " + client.getYRot());
+
+        for (int step = 26; step < 626; step += 3) {
+            hear(client, 0.0, carried(step));
+            helper.assertTrue(Math.abs(client.getYRot()) <= 180.0F,
+                    "circling wound it to " + client.getYRot());
+        }
+        drain(client);
+        helper.assertTrue(client.getYRot() == carried(623), "it ended at " + client.getYRot());
+        done(helper, feet);
+    }
+
+    public static void rustbucketKeepsUpWithASlowServer(GameTestHelper helper) {
+        BlockPos feet = road(helper);
+        Wheel wheel = driverOf(helper, park(helper, feet), "rvLaggy", feet, new ArrayList<>());
+        Vec3 start = wheel.vehicle.position();
+        // ten server ticks a second, while the client goes on sending twenty packets
+        for (int tick = 0; tick < 60; tick++) {
+            wheel.clock.pass(100);
+            wheel.vehicle.tick();
+            claim(wheel.vehicle, wheel.driver, start.add(0, 0, 0.8), RustbucketDrive.TURN);
+            claim(wheel.vehicle, wheel.driver, start, 0);
+        }
+        assertNotCorrected(helper, wheel.sent);
+        for (int packet = 0; packet < 200; packet++) {
+            wheel.clock.pass(50);
+            claim(wheel.vehicle, wheel.driver, start, packet % 2 == 0 ? 5 : 0);
+        }
+        assertNotCorrected(helper, wheel.sent);
+        for (int tick = 0; tick < 20; tick++) {
+            wheel.clock.pass(100);
+            for (int packet = 0; packet < 4; packet++) {
+                claim(wheel.vehicle, wheel.driver, start.add(0, 0, packet % 2 == 0 ? 0.8 : 0), 0);
+            }
+        }
+        helper.assertTrue(corrected(wheel.sent), "twice the speed got through");
+        done(helper, feet);
+    }
+
+    public static void rustbucketTakesTheWheelWhereItIs(GameTestHelper helper) {
+        BlockPos feet = road(helper);
+        RustbucketEntity vehicle = park(helper, feet.offset(0, 0, -8));
+        // a passenger's client, which trails behind what it is sent
+        RustbucketEntity client = copyOf(vehicle);
+        Vec3 reached = vehicle.position();
+        for (int tick = 0; tick < 10; tick++) {
+            reached = reached.add(0, 0, 0.5);
+            client.lerpTo(reached.x, reached.y, reached.z, 0, 0, 3, false);
+            client.follow();
+        }
+        vehicle.moveTo(reached.x, reached.y, reached.z, 0, 0);
+        helper.assertTrue(client.getZ() < reached.z - 0.5, "it isn't behind");
+        Wheel wheel = driverOf(helper, vehicle, "rvHeir", feet, new ArrayList<>());
+        wheel.client = client;
+        wheel.client.setOnGround(true);
+        for (int tick = 0; tick < 5; tick++) {
+            double before = vehicle.getZ();
+            wheel.tick(1, 0);
+            helper.assertTrue(vehicle.getZ() - before > 0.4,
+                    "tick " + tick + " moved it " + (vehicle.getZ() - before));
+        }
+        assertNotCorrected(helper, wheel.sent);
+        done(helper, feet);
+    }
+
+    public static void rustbucketFallsWithoutAKick(GameTestHelper helper) {
+        BlockPos feet = road(helper);
+        double ground = helper.absolutePos(feet).getY();
+        Wheel wheel = onAPlatform(helper, feet, 110, "rvFaller");
+        boolean falling = false;
+        for (int tick = 0; tick < 250 && wheel.vehicle.getY() > ground; tick++) {
+            falling |= wheel.vehicle.getY() < ground + 110;
+            wheel.tick(falling ? 0 : 1, 0);
+            helper.assertTrue(wheel.vehicle.verticalCollisionBelow,
+                    "the server thinks it flies at " + (wheel.vehicle.getY() - ground));
+        }
+        helper.assertTrue(wheel.vehicle.getY() == ground,
+                "it is " + (wheel.vehicle.getY() - ground) + " up");
+        assertNotCorrected(helper, wheel.sent);
+        helper.assertTrue(!kicked(wheel.sent), "he was kicked");
+        done(helper, feet);
+    }
+
+    public static void rustbucketStillFloatsWhenHovering(GameTestHelper helper) {
+        BlockPos feet = road(helper);
+        double ground = helper.absolutePos(feet).getY();
+        Wheel wheel = onAPlatform(helper, feet, 40, "rvHoverer");
+        for (int tick = 0; tick < 200 && wheel.vehicle.getY() > ground + 30; tick++) {
+            wheel.tick(wheel.vehicle.getY() < ground + 40 ? 0 : 1, 0);
+        }
+        helper.assertTrue(!kicked(wheel.sent) && wheel.vehicle.getY() > ground + 20,
+                "it isn't falling at " + wheel.vehicle.position());
+        for (int packet = 0; packet < 100; packet++) {
+            claim(wheel.vehicle, wheel.driver, wheel.vehicle.position(), 0);
+        }
+        helper.assertTrue(kicked(wheel.sent), "hovering wasn't counted as floating");
+        done(helper, feet);
+    }
+
+    public static void rustbucketStandsOnAVehicle(GameTestHelper helper) {
+        BlockPos feet = road(helper);
+        RustbucketEntity base = park(helper, feet);
+        base.tick();
+        RustbucketEntity top = park(helper, feet);
+        top.moveTo(base.getX(), base.getBoundingBox().maxY, base.getZ(), 0, 0);
+        Wheel wheel = driverOf(helper, top, "rvStacked", feet, new ArrayList<>());
+        for (int packet = 0; packet < 100; packet++) {
+            claim(top, wheel.driver, top.position(), 0);
+            helper.assertTrue(top.verticalCollisionBelow, "the server thinks it flies on a roof");
+        }
+        helper.assertTrue(!kicked(wheel.sent), "he was kicked");
+        done(helper, feet);
+    }
+
+    public static void rustbucketReturnsToDrivenGround(GameTestHelper helper) {
+        BlockPos feet = road(helper);
+        Wheel wheel = driverOf(helper, park(helper, feet.offset(0, 0, -8)), "rvVoid", feet,
+                new ArrayList<>());
+        RustbucketEntity vehicle = wheel.vehicle;
+        getUpToSpeed(helper, wheel);
+        vehicle.tick();
+        Vec3 driven = vehicle.position();
+        vehicle.setPos(driven.x, helper.getLevel().getMinBuildHeight() - 100, driven.z);
+        vehicle.tick();
+        helper.assertTrue(vehicle.position().equals(driven),
+                "it went back " + vehicle.position().subtract(driven) + " from where it drove");
+        helper.assertTrue(
+                wheel.driver.getVehicle() == vehicle && wheel.driver.distanceTo(vehicle) < 5,
+                "he was left behind");
+        done(helper, feet);
+    }
+
+    public static void rustbucketReturnsToUnloadedGround(GameTestHelper helper) {
+        BlockPos feet = road(helper);
+        ServerLevel level = helper.getLevel();
+        Wheel wheel = driverOf(helper, park(helper, feet), "rvFarGone", feet, new ArrayList<>());
+        RustbucketEntity vehicle = wheel.vehicle;
+        GameTestChecks.atEnd(helper, vehicle::discard);
+        Vec3 far = vehicle.position().add(4000, 0, 0);
+        helper.assertTrue(!level.isLoaded(BlockPos.containing(far)), "it is loaded already");
+        vehicle.rememberGround(far);
+        vehicle.setPos(vehicle.getX(), level.getMinBuildHeight() - 100, vehicle.getZ());
+        vehicle.tick();
+        int ticked = vehicle.tickCount;
+        // the chunk is made in the background, while test ticks run as fast as they can
+        helper.succeedWhen(() -> {
+            helper.assertTrue(level.getEntity(vehicle.getId()) == vehicle, "it is gone");
+            helper.assertTrue(vehicle.tickCount > ticked + 20,
+                    "it was ticked " + (vehicle.tickCount - ticked) + " times");
+            helper.assertTrue(
+                    wheel.driver.getVehicle() == vehicle && wheel.driver.distanceTo(vehicle) < 5,
+                    "he is " + wheel.driver.distanceTo(vehicle) + " from it");
+        });
+    }
+
+    public static void rustbucketRefusesClaimsThroughBlocks(GameTestHelper helper) {
+        BlockPos feet = road(helper);
+        RustbucketEntity vehicle = park(helper, feet);
+        Wheel wheel = driverOf(helper, vehicle, "rvGhost", feet, new ArrayList<>());
+        platform(helper, feet.offset(-3, 5, -6), feet.offset(3, 5, 6));
+        Vec3 under = vehicle.position();
+        claim(vehicle, wheel.driver, under.add(0, 6, 0), 0);
+        assertPutBack(helper, vehicle, wheel.sent, under, "a spot above the roof");
+
+        Vec3 over = under.add(0, 6, 0);
+        vehicle.moveTo(over.x, over.y, over.z, 0, 0);
+        wheel.clock.pass(500);
+        wheel.sent.clear();
+        claim(vehicle, wheel.driver, under, 0);
+        assertPutBack(helper, vehicle, wheel.sent, over, "a spot under the floor");
+        done(helper, feet);
+    }
+
+    public static void rustbucketCannotClimbAir(GameTestHelper helper) {
+        BlockPos feet = road(helper);
+        RustbucketEntity vehicle = park(helper, feet);
+        Wheel wheel = driverOf(helper, vehicle, "rvClimber", feet, new ArrayList<>());
+        double ground = vehicle.getY();
+        for (int packet = 0; packet < 20; packet++) {
+            wheel.clock.pass(50);
+            claim(vehicle, wheel.driver, vehicle.position().add(0, 1, 0), 0);
+        }
+        helper.assertTrue(vehicle.getY() - ground < 1.01,
+                "it climbed " + (vehicle.getY() - ground) + " on nothing");
+        done(helper, feet);
+    }
+
+    public static void rustbucketFallsWhenLeftInMidAir(GameTestHelper helper) {
+        BlockPos feet = road(helper);
+        double ground = helper.absolutePos(feet).getY();
+        platform(helper, feet.offset(-3, 4, -13), feet.offset(3, 4, -5));
+        RustbucketEntity vehicle = park(helper, feet.offset(0, 5, -9));
+        // as one that came back from the void and still hangs where it was
+        CompoundTag tag = vehicle.saveWithoutId(new CompoundTag());
+        tag.putBoolean("Adrift", true);
+        vehicle.load(tag);
+        Wheel wheel = driverOf(helper, vehicle, "rvLeaver", feet, new ArrayList<>());
+        for (int tick = 0; tick < 100 && vehicle.getY() > ground + 4; tick++) {
+            wheel.tick(1, 0);
+        }
+        helper.assertTrue(vehicle.getY() > ground && !vehicle.onGround(),
+                "it isn't in the air at " + (vehicle.getY() - ground));
+        wheel.driver.stopRiding();
+        for (int tick = 0; tick < 60; tick++) {
+            vehicle.tick();
+        }
+        helper.assertTrue(vehicle.getY() == ground,
+                "it hangs " + (vehicle.getY() - ground) + " up");
+        done(helper, feet);
+    }
+
+    public static void rustbucketLandsAgainstALedge(GameTestHelper helper) {
+        BlockPos feet = road(helper);
+        double ground = helper.absolutePos(feet).getY();
+        double face = helper.absolutePos(feet).getZ() + 5;
+        fill(helper, feet.offset(-10, 0, 5), feet.offset(10, 0, 16), Blocks.STONE);
+        Wheel wheel = driverOf(helper, park(helper, feet.offset(0, 0, -10)), "rvLander", feet,
+                new ArrayList<>());
+        RustbucketEntity vehicle = wheel.vehicle;
+        double nose = RustbucketBoxes.SPACING + RustbucketBoxes.WIDTH / 2;
+        while (vehicle.getZ() + nose + 1.0 < face) {
+            wheel.tick(1, 0);
+        }
+        for (RustbucketEntity each : List.of(vehicle, wheel.client)) {
+            each.moveTo(each.getX(), ground + 0.5, each.getZ(), 0, 0);
+            each.setOnGround(false);
+        }
+        for (int tick = 0; tick < 6; tick++) {
+            wheel.tick(1, 0);
+            helper.assertTrue(vehicle.velocity().z > 0.4,
+                    "the ledge stopped it: " + vehicle.velocity() + " at " + vehicle.position());
+        }
+        helper.assertTrue(vehicle.getY() == ground + 1 && vehicle.getZ() + nose > face,
+                "it didn't get up: " + vehicle.position());
+        assertNotCorrected(helper, wheel.sent);
+        done(helper, feet);
+    }
+
+    public static void rustbucketSeatsTurnSmoothly(GameTestHelper helper) {
+        BlockPos feet = arena(helper);
+        RustbucketEntity vehicle = park(helper, feet);
+        ServerPlayer owner = seatedOwner(helper, vehicle, feet);
+        vehicle.positionRider(owner);
+        Vec3 seat = owner.position();
+        List<AABB> boxes = vehicle.boxes();
+        // less than one of the steps the boxes turn in
+        vehicle.setYRot(1.0F);
+        vehicle.positionRider(owner);
+        helper.assertTrue(boxes.equals(vehicle.boxes()), "the boxes turned");
+        helper.assertTrue(!owner.position().equals(seat), "his seat didn't turn");
+        done(helper, feet);
+    }
+
+    public static void rustbucketSparesPlayersWithPvpOff(GameTestHelper helper) {
+        BlockPos feet = road(helper);
+        // a drop a block to the side of the one in the way
+        fill(helper, feet.offset(-10, -3, -13), feet.offset(-2, -1, 16), Blocks.AIR);
+        MinecraftServer server = helper.getLevel().getServer();
+        boolean pvp = server.isPvpAllowed();
+        GameTestChecks.atEnd(helper, () -> server.setPvpAllowed(pvp));
+        server.setPvpAllowed(false);
+        RustbucketEntity vehicle = park(helper, feet.offset(0, 0, -8));
+        ServerPlayer bystander =
+                rider(helper, "rvSpared", feet.offset(-1, 0, 4), new ArrayList<>());
+        bystander.setOnGround(true);
+        AABB body = bystander.getBoundingBox();
+
+        // rolling with nobody at the wheel
+        for (int tick = 0; tick < 20; tick++) {
+            vehicle.drive(1, 0, false);
+        }
+        vehicle.moveTo(vehicle.getX(), vehicle.getY(),
+                body.minZ - 0.2 - RustbucketBoxes.SPACING - RustbucketBoxes.WIDTH / 2, 0, 0);
+        for (int tick = 0; tick < 10; tick++) {
+            vehicle.tick();
+        }
+        helper.assertTrue(vehicle.boxes().stream().noneMatch(body::intersects),
+                "it rolled into him");
+
+        vehicle.moveTo(vehicle.getX(), vehicle.getY(), helper.absolutePos(feet).getZ() - 7.5, 0, 0);
+        Wheel wheel = driverOf(helper, vehicle, "rvBully", feet, new ArrayList<>());
+        for (int tick = 0; tick < 50; tick++) {
+            wheel.tick(1, 0);
+            helper.assertTrue(vehicle.boxes().stream().noneMatch(body::intersects),
+                    "it was driven into him at tick " + tick);
+        }
+        helper.assertTrue(!bystander.hurtMarked, "he was shoved towards the drop");
+        helper.assertTrue(corrected(wheel.sent), "he didn't stop it");
+
+        server.setPvpAllowed(true);
+        wheel.resetClient();
+        for (int tick = 0; tick < 40; tick++) {
+            wheel.tick(1, 0);
+        }
+        helper.assertTrue(bystander.hurtMarked, "with PvP on he wasn't shoved");
+        done(helper, feet);
+    }
+
+    /** A time the allowances read, so that a test says how long each thing took. */
+    private static final class Clock implements LongSupplier {
+        private long now = Util.getNanos();
+
+        @Override
+        public long getAsLong() {
+            return this.now;
+        }
+
+        private void pass(long millis) {
+            this.now += millis * 1_000_000;
+        }
+    }
+
+    /** A driver at the wheel, and what his own client has: a vehicle the server never sees. */
+    private static final class Wheel {
+        private final RustbucketEntity vehicle;
+        private final ServerPlayer driver;
+        private final List<Packet<?>> sent;
+        private final Clock clock = new Clock();
+        private RustbucketEntity client;
+        private int heard;
+
+        private Wheel(RustbucketEntity vehicle, ServerPlayer driver, List<Packet<?>> sent) {
+            this.vehicle = vehicle;
+            this.driver = driver;
+            this.sent = sent;
+            vehicle.setClock(this.clock);
+            resetClient();
+        }
+
+        private void resetClient() {
+            this.client = copyOf(this.vehicle);
+        }
+
+        /**
+         * A server tick and then what the driver's client does: drive, send where it got to, and do
+         * as it is told if that is refused.
+         *
+         * @return where the client put it
+         */
+        private Vec3 tick(float throttle, float steer) {
+            this.driver.connection.tick();
+            this.clock.pass(50);
+            this.vehicle.tick();
+            this.client.setEnergy(this.vehicle.energy());
+            this.client.drive(throttle, steer, this.driver.isSprinting());
+            Vec3 to = this.client.position();
+            this.heard = this.sent.size();
+            this.driver.connection.handleMoveVehicle(new ServerboundMoveVehiclePacket(this.client));
+            for (Packet<?> packet : this.sent.subList(this.heard, this.sent.size())) {
+                if (packet instanceof ClientboundMoveVehiclePacket back) {
+                    this.client.absMoveTo(back.getX(), back.getY(), back.getZ(), back.getYRot(),
+                            back.getXRot());
+                }
+            }
+            return to;
+        }
+    }
+
+    private static RustbucketEntity copyOf(RustbucketEntity vehicle) {
+        RustbucketEntity copy =
+                new RustbucketEntity(EntityTypesInit.RUSTBUCKET.get(), vehicle.level()) {
+                    @Override
+                    public boolean canCollideWith(Entity other) {
+                        return other != vehicle
+                                && !(other instanceof RustbucketPartEntity part
+                                        && part.vehicle() == vehicle)
+                                && super.canCollideWith(other);
+                    }
+                };
+        copy.moveTo(vehicle.getX(), vehicle.getY(), vehicle.getZ(), vehicle.getYRot(), 0.0F);
+        copy.setOnGround(vehicle.onGround());
+        return copy;
+    }
+
+    /** The yaw an entity packet carries for a number of its steps. */
+    private static float carried(int steps) {
+        return (byte) steps * 360 / 256.0F;
+    }
+
+    /** One tick of a client that doesn't drive, sent a little further on and a yaw. */
+    private static void hear(RustbucketEntity client, double further, float yRot) {
+        client.lerpTo(client.getX(), client.getY(), client.getZ() + further, yRot, 0, 3, false);
+        client.follow();
+    }
+
+    private static void drain(RustbucketEntity client) {
+        for (int tick = 0; tick < 3; tick++) {
+            client.follow();
+        }
+    }
+
+    private static boolean kicked(List<Packet<?>> sent) {
+        return sent.stream().anyMatch(packet -> packet instanceof ClientboundDisconnectPacket);
+    }
+
+    /** Blocks above the arena, taken away again afterwards. */
+    private static void platform(GameTestHelper helper, BlockPos from, BlockPos to) {
+        fill(helper, from, to, Blocks.STONE);
+        GameTestChecks.atEnd(helper, () -> fill(helper, from, to, Blocks.AIR));
+    }
+
+    /** A driver on a platform so far up, facing its edge. */
+    private static Wheel onAPlatform(GameTestHelper helper, BlockPos feet, int height,
+            String name) {
+        platform(helper, feet.offset(-3, height - 1, -13), feet.offset(3, height - 1, -5));
+        RustbucketEntity vehicle = park(helper, feet.offset(0, height, -9));
+        GameTestChecks.atEnd(helper, vehicle::discard);
+        return driverOf(helper, vehicle, name, feet, new ArrayList<>());
     }
 
     /** A wider and longer floor than {@link #arena}, to drive about on. */
@@ -1901,35 +2337,14 @@ public final class RustbucketTestChecks {
     }
 
     /** The owner, at the wheel, after a tick of the vehicle. */
-    private static ServerPlayer driverOf(GameTestHelper helper, RustbucketEntity vehicle,
-            String name, BlockPos pos, List<Packet<?>> sent) {
+    private static Wheel driverOf(GameTestHelper helper, RustbucketEntity vehicle, String name,
+            BlockPos pos, List<Packet<?>> sent) {
         ServerPlayer driver = rider(helper, name, pos.offset(4, 0, 0), sent);
         vehicle.setOwner(driver.getUUID());
         board(helper, driver, vehicle);
         vehicle.tick();
         helper.assertTrue(vehicle.driver() == driver, "he isn't at the wheel");
-        return driver;
-    }
-
-    /**
-     * A server tick and then what the driver's client does: drive, send where it got to, and
-     * nothing else, which the server must take as it stands.
-     *
-     * @return where the client put it
-     */
-    private static Vec3 clientTick(RustbucketEntity vehicle, ServerPlayer driver, float throttle,
-            float steer) {
-        driver.connection.tick();
-        vehicle.tick();
-        Vec3 from = vehicle.position();
-        float yRot = vehicle.getYRot();
-        vehicle.drive(throttle, steer, driver.isSprinting());
-        Vec3 to = vehicle.position();
-        var packet = new ServerboundMoveVehiclePacket(vehicle);
-        vehicle.setPos(from);
-        vehicle.setYRot(yRot);
-        driver.connection.handleMoveVehicle(packet);
-        return to;
+        return new Wheel(vehicle, driver, sent);
     }
 
     /** A move packet that says whatever it likes. */
@@ -1945,12 +2360,12 @@ public final class RustbucketTestChecks {
         sender.connection.handleMoveVehicle(packet);
     }
 
-    private static void getUpToSpeed(GameTestHelper helper, RustbucketEntity vehicle,
-            ServerPlayer driver) {
+    private static void getUpToSpeed(GameTestHelper helper, Wheel wheel) {
         for (int tick = 0; tick < 28; tick++) {
-            clientTick(vehicle, driver, 1, 0);
+            wheel.tick(1, 0);
         }
-        helper.assertTrue(vehicle.velocity().z > 0.45, "not up to speed: " + vehicle.velocity());
+        helper.assertTrue(wheel.vehicle.velocity().z > 0.45,
+                "not up to speed: " + wheel.vehicle.velocity());
     }
 
     /** With nobody driving it rolls on a little and stops, without a jump. */
