@@ -16,6 +16,7 @@
 package io.github.realyusufismail.bentenmod.omnitrix;
 
 import io.github.realyusufismail.bentenmod.client.alien.AlienFlightEffects;
+import io.github.realyusufismail.bentenmod.client.alien.SecondPowerClientEffects;
 import io.github.realyusufismail.bentenmod.client.alien.ScreenShake;
 import io.github.realyusufismail.bentenmod.client.alien.GiantFormClient;
 import io.github.realyusufismail.bentenmod.client.omnitrix.AlienPanelHud;
@@ -33,6 +34,7 @@ public final class OmnitrixHud {
 
     public static void tick(Minecraft client) {
         AlienFlightEffects.tick(client);
+        SecondPowerClientEffects.tick(client);
         ScreenShake.tick(client);
         GiantFormClient.tick(client);
         if (client.player == null || client.level == null) {

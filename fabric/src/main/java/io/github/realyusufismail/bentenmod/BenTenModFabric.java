@@ -25,6 +25,7 @@ import io.github.realyusufismail.bentenmod.entity.TechadonSpawns;
 import io.github.realyusufismail.bentenmod.entity.OmnitrixCowSpawns;
 import io.github.realyusufismail.bentenmod.mission.MissionService;
 import io.github.realyusufismail.bentenmod.omnitrix.BountyHunt;
+import io.github.realyusufismail.bentenmod.omnitrix.DamageHooks;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixService;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixInteractions;
 import io.github.realyusufismail.bentenmod.worldgen.ModOrePlacements;
@@ -124,6 +125,8 @@ public class BenTenModFabric implements ModInitializer {
             return true;
         });
         ServerLivingEntityEvents.AFTER_DEATH.register(MissionService::onDeath);
+        ServerLivingEntityEvents.ALLOW_DAMAGE
+            .register((entity, source, amount) -> DamageHooks.allowsDamage(entity, source));
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
             OmnitrixNetwork.sendToPlayer(newPlayer, OmnitrixService.onRespawn(newPlayer, alive));
             OmnitrixNetwork.syncTrackers(newPlayer);

@@ -382,10 +382,12 @@ public final class BenTenModForgeClient {
         event.registerEntityRenderer(EntityTypesInit.RIFT_PORTAL.get(), RiftPortalRenderer::new);
     }
 
+    // getPlayerSkin, which replaces getSkin, is missing from the older Forge the mod accepts
+    @SuppressWarnings("removal")
     @SubscribeEvent
     public static void onAddPlayerLayers(EntityRenderersEvent.AddLayers event) {
         for (String skin : event.getSkins()) {
-            PlayerRenderer renderer = event.getPlayerSkin(skin);
+            PlayerRenderer renderer = event.getSkin(skin);
             if (renderer != null) {
                 renderer.addLayer(new OmnitrixWristLayer(renderer));
             }

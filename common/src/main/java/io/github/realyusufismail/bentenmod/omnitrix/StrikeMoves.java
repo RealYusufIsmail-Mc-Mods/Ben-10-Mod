@@ -260,8 +260,8 @@ final class StrikeMoves {
         return Math.hypot(a.x - b.x, a.z - b.z);
     }
 
-    private static void sound(ServerPlayer player, net.minecraft.sounds.SoundEvent sound,
-            float volume, float pitch) {
+    static void sound(ServerPlayer player, net.minecraft.sounds.SoundEvent sound, float volume,
+            float pitch) {
         player.serverLevel()
             .playSound(null, player.getX(), player.getY(), player.getZ(), sound,
                     SoundSource.PLAYERS, volume, pitch);

@@ -15,6 +15,7 @@
  */
 package io.github.realyusufismail.bentenmod.client.alien;
 
+import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixPowerService;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -44,7 +45,10 @@ final class AlienActionController extends PlayerClockController {
     /** Mining swings every few ticks; a punch gets this long before the next one replaces it. */
     private static final double SHORTEST_PUNCH = 5.0;
     /** Clips that throw the whole body and so keep the legs even in the air. */
-    private static final Set<String> WHOLE_BODY = Set.of("pounce", "dash", "stomp");
+    private static final Set<String> WHOLE_BODY = Set.of("pounce", "dash", "stomp", "leap",
+            "leap_land", "dive", "shell_guard", "climb_and_hide");
+    /** Clips held for as long as a power lasts, which the server can end early. */
+    private static final Set<String> LASTING = Set.of("leap", "dive", "shell_guard", "slip_past");
     private static final List<String> LEG_BONES = List.of("_leg", "_shin", "_foot", "_hand");
 
     /** What is playing: which clip, when it began, and what to call it to tell two uses apart. */
@@ -122,15 +126,29 @@ final class AlienActionController extends PlayerClockController {
         FourArmsActions.Use use = FourArmsActions.latest(player.getId());
         if (use != null && use.id() != this.lastUse) {
             this.lastUse = use.id();
-            if (use.isFresh(player.level().getGameTime())) {
+            if (use.action() == OmnitrixPowerService.ACTION_STOP) {
+                // however late it is seen: the clip it ends may still be playing here
+                stop(tick);
+            } else if (use.isFresh(player.level().getGameTime())) {
                 start(alien, use.clip(), tick, use.id());
                 return;
             }
         }
-        if (swung && (this.playing == null
+        // a punch breaks up Snare-oh's sway, which the same hit is about to end anyway
+        if (swung && (this.playing == null || this.playing.clip().equals("slip_past")
                 || this.playing.use() < 0 && tick - this.playing.startedAt() >= SHORTEST_PUNCH)) {
             this.otherHand = !this.otherHand && AlienFlight.hasAnimation(alien, "attack2");
             start(alien, this.otherHand ? "attack2" : "attack", tick, -1);
+        }
+    }
+
+    /** Fades a lasting clip out from where it is. */
+    private void stop(double tick) {
+        if (this.playing != null && LASTING.contains(this.playing.clip())) {
+            double length = Math.min(this.playing.length(),
+                    tick - this.playing.startedAt() + BLEND_OUT_TICKS);
+            this.playing = new Playing(this.playing.clip(), this.playing.startedAt(), length,
+                    this.playing.use());
         }
     }
 

@@ -98,7 +98,7 @@ public final class OmnitrixNetwork {
         ServerPlayNetworking.send(player, PORTAL_TRAVEL_EFFECT, PacketByteBufs.empty());
     }
 
-    private static void encode(OmnitrixSnapshot state, FriendlyByteBuf buffer) {
+    public static void encode(OmnitrixSnapshot state, FriendlyByteBuf buffer) {
         buffer.writeUUID(state.playerId());
         buffer.writeBoolean(state.currentAlien() != null);
         if (state.currentAlien() != null) {
@@ -119,6 +119,7 @@ public final class OmnitrixNetwork {
         buffer.writeVarInt(state.unlockedAlienIds().size());
         state.unlockedAlienIds().forEach(buffer::writeResourceLocation);
         state.hud().write(buffer);
+        buffer.writeLong(state.secondPowerUntil());
     }
 
     public static OmnitrixSnapshot decode(FriendlyByteBuf buffer) {
@@ -144,6 +145,7 @@ public final class OmnitrixNetwork {
         AlienHud hud = AlienHud.read(buffer);
         return new OmnitrixSnapshot(playerId, alien, expiresAt, equipped, unlocked, width, height,
                 timeoutDisabled, rechargeUntil, powerCooldownUntil, transitionId, transitionKind,
-                secondaryCooldownUntil, powerCooldownTicks, secondaryCooldownTicks, hud);
+                secondaryCooldownUntil, powerCooldownTicks, secondaryCooldownTicks, hud,
+                buffer.readLong());
     }
 }

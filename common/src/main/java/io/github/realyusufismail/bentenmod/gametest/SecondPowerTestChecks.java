@@ -31,11 +31,26 @@ import io.github.realyusufismail.bentenmod.alien.power.AlienPower;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
 import io.github.realyusufismail.bentenmod.core.init.TagsInit;
 import io.github.realyusufismail.bentenmod.entity.CrabEntity;
+import io.github.realyusufismail.bentenmod.omnitrix.BodyPowers;
+import io.github.realyusufismail.bentenmod.omnitrix.DamageHooks;
+import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixSnapshot;
+import io.github.realyusufismail.bentenmod.omnitrix.WallClimbing;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixInteractions;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixPowerService;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixService;
 import io.github.realyusufismail.bentenmod.omnitrix.PowerTargets;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.GameType;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -65,7 +80,9 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 
 /**
@@ -81,7 +98,9 @@ public final class SecondPowerTestChecks {
     private static BlockPos arena(GameTestHelper helper, int side, int back, int front,
             int height) {
         BlockPos feet = new BlockPos(1, ARENA_Y + 1, 1);
-        tickArena(helper, feet, side, back, front);
+        GameTestChecks.awaitTicking(helper, helper.getLevel(),
+                helper.absolutePos(feet.offset(-side, 0, -back)),
+                helper.absolutePos(feet.offset(side, 0, front)));
         for (int x = -side; x <= side; x++) {
             for (int z = -back; z <= front; z++) {
                 helper.setBlock(feet.offset(x, -1, z), Blocks.STONE);
@@ -90,31 +109,6 @@ public final class SecondPowerTestChecks {
         GameTestChecks.clearSpace(helper, feet.offset(-side, 0, -back),
                 feet.offset(side, height - 1, front));
         return feet;
-    }
-
-    /**
-     * Mobs away from the structure's own chunk must tick, or a second hit is refused. This waits
-     * for the whole arena to, the way {@code spawn} waits for a mob to be added.
-     */
-    private static void tickArena(GameTestHelper helper, BlockPos feet, int side, int back,
-            int front) {
-        ServerLevel level = helper.getLevel();
-        BlockPos centre = helper.absolutePos(feet);
-        level.getChunkSource().addRegionTicket(TicketType.PORTAL, new ChunkPos(centre), 4, centre);
-        ChunkPos from = new ChunkPos(helper.absolutePos(feet.offset(-side, 0, -back)));
-        ChunkPos to = new ChunkPos(helper.absolutePos(feet.offset(side, 0, front)));
-        List<BlockPos> chunks = ChunkPos.rangeClosed(from, to)
-            .map(chunk -> chunk.getMiddleBlockPosition(centre.getY()))
-            .toList();
-        long giveUp = System.nanoTime() + 5_000_000_000L;
-        while (!chunks.stream().allMatch(level::isPositionEntityTicking)
-                && System.nanoTime() < giveUp) {
-            if (!level.getChunkSource().pollTask()) {
-                Thread.onSpinWait();
-            }
-        }
-        helper.assertTrue(chunks.stream().allMatch(level::isPositionEntityTicking),
-                "the arena never started to tick");
     }
 
     private static void become(GameTestHelper helper, ServerPlayer player, BlockPos feet,
@@ -689,11 +683,17 @@ public final class SecondPowerTestChecks {
             helper.assertTrue(aliens.contains(BenTenMod.getModIdAndName(alien)),
                     alien + " has no second power");
         }
+        List<ItemEntity> bait = new ArrayList<>();
         for (ResourceLocation alien : aliens) {
             AlienPower power = Aliens.DATA.get(alien).orElseThrow().secondaryPower().orElseThrow();
             String name = power.type().getPath();
             OmnitrixPowerService.forget(player);
             become(helper, player, feet, alien.getPath());
+            // the dive is only for the air, and the pull wants something to move
+            player.setOnGround(!name.equals("dive"));
+            if (name.equals("magnetic_pull")) {
+                bait.add(drop(helper, feet.offset(0, 0, 3), Items.IRON_INGOT));
+            }
             useSecond(helper, player, name);
             helper.assertTrue(
                     OmnitrixPowerService.secondaryCooldownUntil(player)
@@ -704,12 +704,609 @@ public final class SecondPowerTestChecks {
             helper.assertTrue(lang.has("power.bentenmod." + name), name + " has no name");
             helper.assertTrue(OmnitrixService.revert(player), "could not revert");
         }
-        for (String message : List.of("flame_jet_wet", "stomp_airborne")) {
+        for (String message : List.of("flame_jet_wet", "stomp_airborne", "leap_airborne",
+                "dive_grounded")) {
             helper.assertTrue(lang.has("message.bentenmod." + message), message + " has no text");
+        }
+        helper.assertTrue(lang.has("hud.bentenmod.active"), "the HUD line has no text");
+        for (String alien : List.of("blitzwolfer", "stinkfly", "cannonbolt", "greymatter",
+                "snareoh", "frankenstrike")) {
+            helper.assertTrue(aliens.contains(BenTenMod.getModIdAndName(alien)),
+                    alien + " has no second power");
         }
         OmnitrixPowerService.forget(player);
         seeds(helper, feet).forEach(Snowball::discard);
+        bait.forEach(Entity::discard);
         finish(helper);
+    }
+
+    public static void leapLandsOnce(GameTestHelper helper, ServerPlayer player) {
+        BlockPos feet = arena(helper, 6, 5, 13, 8);
+        become(helper, player, feet, "blitzwolfer");
+        player.setOnGround(false);
+        helper.assertFalse(OmnitrixService.useSecondaryPower(player), "leapt from the air");
+        assertNoCooldown(helper, player, "a refused leap");
+        player.setOnGround(true);
+        Husk behind = husk(helper, feet.offset(0, 0, -2));
+        Husk near = husk(helper, feet.offset(0, 0, 8));
+        Husk far = husk(helper, feet.offset(0, 0, 12));
+        Wolf wolf = pet(helper, player, feet.offset(-2, 0, 6));
+        useSecond(helper, player, "Leap");
+        ticks(player, 4);
+        Vec3 leaving = player.getDeltaMovement();
+        helper.assertTrue(leaving.z > 1.5 && leaving.y > 0.5, "Leap threw him " + leaving);
+
+        // the server's own jump is off the ground before the client has moved at all
+        player.setOnGround(false);
+        ticks(player, 8);
+        player.setOnGround(true);
+        ticks(player, 8);
+        helper.assertTrue(OmnitrixPowerService.isSecondPowerRunning(player) && unharmed(behind),
+                "Leap landed where it took off");
+
+        player.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(feet.offset(0, 2, 3))));
+        ticks(player, 1);
+        helper.assertTrue(unharmed(near), "Leap hit in the air");
+        helper.assertFalse(DamageHooks.allowsDamage(player, player.damageSources().fall()),
+                "a fall hurts in mid-leap");
+        player.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(feet.offset(0, 0, 6))));
+        ticks(player, 1);
+        float lost = near.getMaxHealth() - near.getHealth();
+        helper.assertTrue(lost > 7.0F && lost <= 8.0F, "the landing did " + lost + " damage");
+        helper.assertTrue(near.getDeltaMovement().z > 0, "the landing pushed nothing");
+        helper.assertTrue(unharmed(behind) && unharmed(far), "the landing reached too far");
+        helper.assertTrue(unharmed(wolf), "the landing hit a tamed pet");
+        helper.assertFalse(OmnitrixPowerService.isSecondPowerRunning(player),
+                "Leap went on after landing");
+        helper.assertTrue(DamageHooks.allowsDamage(player, player.damageSources().fall()),
+                "falls stay harmless after the landing");
+        near.invulnerableTime = 0;
+        float after = near.getHealth();
+        ticks(player, 5);
+        helper.assertTrue(near.getHealth() == after, "the landing hit twice");
+        OmnitrixService.revert(player);
+        OmnitrixPowerService.forget(player);
+        finish(helper);
+    }
+
+    public static void leapEndsCleanly(GameTestHelper helper, ServerPlayer player) {
+        BlockPos feet = arena(helper, 4, 4, 6, 8);
+        become(helper, player, feet, "blitzwolfer");
+        Vec3 ground = player.position();
+        Husk near = husk(helper, feet.offset(0, 0, 2));
+        // a jump that goes nowhere slams where he is, once a slow client has had time to report it
+        useSecond(helper, player, "Leap");
+        ticks(player, 32);
+        helper.assertTrue(OmnitrixPowerService.isSecondPowerRunning(player) && unharmed(near),
+                "a blocked leap gave up too soon");
+        ticks(player, 33);
+        helper.assertFalse(OmnitrixPowerService.isSecondPowerRunning(player),
+                "a blocked leap never landed");
+        helper.assertFalse(unharmed(near), "a blocked leap did not hit");
+        near.setHealth(near.getMaxHealth());
+        near.invulnerableTime = 0;
+
+        OmnitrixPowerService.forget(player);
+        useSecond(helper, player, "Leap");
+        ticks(player, 5);
+        player.moveTo(ground.add(0, 5, 0));
+        ticks(player, 70);
+        helper.assertFalse(OmnitrixPowerService.isSecondPowerRunning(player),
+                "Leap never gave up on landing");
+        helper.assertFalse(DamageHooks.allowsDamage(player, player.damageSources().fall()),
+                "a fall hurts when the leap runs out in the air");
+        player.moveTo(ground);
+        ticks(player, 1);
+        helper.assertTrue(DamageHooks.allowsDamage(player, player.damageSources().fall()),
+                "falls stay harmless once he is down");
+        helper.assertTrue(unharmed(near), "a leap that never landed hit");
+
+        OmnitrixPowerService.forget(player);
+        useSecond(helper, player, "Leap");
+        ticks(player, 5);
+        player.moveTo(ground.add(0, 5, 0));
+        ticks(player, 201);
+        helper.assertTrue(DamageHooks.allowsDamage(player, player.damageSources().fall()),
+                "a leap protects from falls for ever");
+        player.moveTo(ground);
+
+        OmnitrixPowerService.forget(player);
+        useSecond(helper, player, "Leap");
+        ticks(player, 5);
+        helper.setBlock(feet, Blocks.WATER);
+        ticks(player, 1);
+        helper.assertFalse(OmnitrixPowerService.isSecondPowerRunning(player),
+                "Leap went on in water");
+        helper.assertTrue(unharmed(near), "landing in water hit");
+        helper.setBlock(feet, Blocks.AIR);
+
+        OmnitrixPowerService.forget(player);
+        player.setOnGround(true);
+        useSecond(helper, player, "Leap");
+        ticks(player, 5);
+        helper.assertTrue(OmnitrixService.revert(player), "could not revert");
+        helper.assertFalse(OmnitrixPowerService.isSecondPowerRunning(player),
+                "Leap survived reverting");
+        helper.assertTrue(DamageHooks.allowsDamage(player, player.damageSources().fall()),
+                "the leap's fall protection survived reverting");
+        ticks(player, 40);
+        helper.assertTrue(unharmed(near), "a reverted leap still hit");
+        OmnitrixPowerService.forget(player);
+        finish(helper);
+    }
+
+    public static void diveBurstsOnWhatItMeets(GameTestHelper helper, ServerPlayer player) {
+        BlockPos feet = arena(helper, 5, 4, 14, 8);
+        BlockPos up = feet.offset(0, 3, 0);
+        become(helper, player, up, "stinkfly");
+        helper.assertFalse(OmnitrixService.useSecondaryPower(player), "dived from the ground");
+        assertNoCooldown(helper, player, "a refused dive");
+        player.setOnGround(false);
+        helper.setBlock(up, Blocks.WATER);
+        helper.assertFalse(OmnitrixService.useSecondaryPower(player), "dived from water");
+        helper.setBlock(up, Blocks.AIR);
+        assertNoCooldown(helper, player, "a dive from water");
+
+        Husk met = husk(helper, up.offset(0, 0, 6));
+        IronGolem golem = still(helper, EntityType.IRON_GOLEM, up.offset(2, 0, 6));
+        Husk far = husk(helper, up.offset(0, 0, 12));
+        Wolf wolf = pet(helper, player, up.offset(-1, 0, 6));
+        player.getAbilities().mayfly = true;
+        useSecond(helper, player, "Dive");
+        fly(player);
+        helper.assertFalse(OmnitrixPowerService.isSecondPowerRunning(player),
+                "Dive flew on through what it met");
+        float lost = met.getMaxHealth() - met.getHealth();
+        helper.assertTrue(lost > 11.0F && lost <= 12.0F, "the dive did " + lost + " damage");
+        helper.assertTrue(met.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "the dive slowed nothing");
+        helper.assertTrue(golem.getHealth() < golem.getMaxHealth(), "the burst missed the golem");
+        helper.assertFalse(golem.hasEffect(MobEffects.MOVEMENT_SLOWDOWN),
+                "the dive slowed an unshakable mob");
+        helper.assertTrue(unharmed(far), "the burst reached too far");
+        helper.assertTrue(unharmed(wolf), "the dive hit a tamed pet");
+        helper.assertTrue(player.getAbilities().flying, "he did not come out hovering");
+        helper.assertTrue(player.getDeltaMovement().horizontalDistanceSqr() == 0,
+                "he did not stop");
+        met.invulnerableTime = 0;
+        float after = met.getHealth();
+        ticks(player, 5);
+        helper.assertTrue(met.getHealth() == after, "the burst hit twice");
+        player.getAbilities().flying = false;
+        OmnitrixService.revert(player);
+        OmnitrixPowerService.forget(player);
+        finish(helper);
+    }
+
+    public static void diveStopsAtWallsAndRunsOut(GameTestHelper helper, ServerPlayer player) {
+        BlockPos feet = arena(helper, 5, 4, 10, 8);
+        BlockPos up = feet.offset(0, 3, 0);
+        become(helper, player, up, "stinkfly");
+        wall(helper, up.offset(-2, -1, 6), up.offset(2, 2, 6));
+        player.setOnGround(false);
+        useSecond(helper, player, "Dive");
+        fly(player);
+        helper.assertFalse(OmnitrixPowerService.isSecondPowerRunning(player),
+                "Dive did not end at a wall");
+        double wallAt = helper.absolutePos(up.offset(0, 0, 6)).getZ();
+        helper.assertTrue(player.getBoundingBox().maxZ <= wallAt, "he ended up in the wall");
+        helper.assertTrue(player.getZ() > wallAt - 3, "Dive ended far short of the wall");
+
+        BlockPos.betweenClosed(up.offset(-2, -1, 6), up.offset(2, 2, 6))
+            .forEach(pos -> helper.setBlock(pos, Blocks.AIR));
+        OmnitrixPowerService.forget(player);
+        standAt(helper, player, up);
+        player.setOnGround(false);
+        // upwards, clear of anything an earlier test left up here
+        player.setXRot(-40);
+        useSecond(helper, player, "Dive");
+        int flown = fly(player);
+        helper.assertTrue(flown == 25, "Dive lasted " + flown + " ticks, not 25");
+
+        OmnitrixPowerService.forget(player);
+        standAt(helper, player, up);
+        player.setOnGround(false);
+        useSecond(helper, player, "Dive");
+        helper.assertTrue(OmnitrixService.revert(player), "could not revert");
+        helper.assertFalse(OmnitrixPowerService.isSecondPowerRunning(player),
+                "Dive survived reverting");
+        OmnitrixPowerService.forget(player);
+        finish(helper);
+    }
+
+    public static void shellGuardTakesLittleAndThrowsBack(GameTestHelper helper) {
+        BlockPos feet = arena(helper, 4, 4, 6, 6);
+        ServerPlayer player = survivor(helper, "shellPlayer", new ArrayList<>());
+        become(helper, player, feet, "cannonbolt");
+        Husk attacker = husk(helper, feet.offset(0, 0, 2));
+        Wolf wolf = pet(helper, player, feet.offset(1, 0, 1));
+        DamageSource melee = player.damageSources().mobAttack(attacker);
+        float open = loss(helper, player, melee, 10.0F);
+        float magic = loss(helper, player, player.damageSources().magic(), 10.0F);
+        attacker.setDeltaMovement(Vec3.ZERO);
+
+        useSecond(helper, player, "Shell Guard");
+        float shut = loss(helper, player, melee, 10.0F);
+        helper.assertTrue(Math.abs(shut - open * 0.2F) < 0.01F,
+                "the shell let " + shut + " of " + open + " through");
+        Vec3 thrown = attacker.getDeltaMovement();
+        helper.assertTrue(thrown.z > 1.0 && thrown.y > 0.3, "the attacker moved " + thrown);
+        attacker.setDeltaMovement(Vec3.ZERO);
+        helper.assertFalse(player.hurt(melee, 10.0F), "a second hit landed at once");
+        helper.assertTrue(attacker.getDeltaMovement().equals(Vec3.ZERO), "thrown back twice");
+        helper.assertTrue(unharmed(attacker), "the shell hurt the attacker");
+        float bypass = loss(helper, player, player.damageSources().magic(), 10.0F);
+        helper.assertTrue(Math.abs(bypass - magic) < 0.01F, "the shell stopped magic");
+        loss(helper, player, player.damageSources().mobAttack(wolf), 4.0F);
+        helper.assertTrue(wolf.getDeltaMovement().horizontalDistanceSqr() < 1.0e-4,
+                "the shell threw a tamed pet");
+
+        var speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
+        helper.assertTrue(
+                speed.getModifier(BodyPowers.SHELL_SPEED_ID) != null && speed.getValue() == 0,
+                "he can still walk");
+        helper.assertFalse(player.getAttributes().save().toString().contains("Shell guard"),
+                "the shell's modifier would be saved");
+        helper.assertTrue(OmnitrixService.revert(player), "could not revert");
+        helper.assertTrue(speed.getModifier(BodyPowers.SHELL_SPEED_ID) == null,
+                "the modifier survived reverting");
+        helper.assertFalse(OmnitrixPowerService.isSecondPowerRunning(player),
+                "the shell survived reverting");
+        OmnitrixPowerService.forget(player);
+        finish(helper);
+    }
+
+    public static void shellGuardOpensAndRolls(GameTestHelper helper) {
+        BlockPos feet = arena(helper, 4, 4, 6, 6);
+        List<Packet<?>> sent = new ArrayList<>();
+        ServerPlayer player = survivor(helper, "shellOpener", sent);
+        become(helper, player, feet, "cannonbolt");
+        var speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
+        useSecond(helper, player, "Shell Guard");
+        long cooldown = OmnitrixPowerService.secondaryCooldownUntil(player);
+        // a key still held asks again every two ticks
+        helper.startSequence().thenIdle(2).thenExecute(() -> {
+            OmnitrixService.useSecondaryPower(player);
+        }).thenIdle(2).thenExecute(() -> {
+            OmnitrixService.useSecondaryPower(player);
+            helper.assertTrue(OmnitrixPowerService.isSecondPowerRunning(player),
+                    "a held key opened the shell");
+        }).thenIdle(10).thenExecute(() -> {
+            sent.clear();
+            helper.assertFalse(OmnitrixService.useSecondaryPower(player),
+                    "opening the shell counted as a use");
+            helper.assertFalse(OmnitrixPowerService.isSecondPowerRunning(player),
+                    "a second press did not open the shell");
+            helper.assertTrue(OmnitrixPowerService.secondaryCooldownUntil(player) == cooldown,
+                    "opening the shell changed the cooldown");
+            helper.assertTrue(speed.getModifier(BodyPowers.SHELL_SPEED_ID) == null,
+                    "the modifier survived opening");
+        }).thenIdle(2).thenExecute(() -> {
+            OmnitrixService.useSecondaryPower(player);
+        }).thenIdle(2).thenExecute(() -> {
+            OmnitrixService.useSecondaryPower(player);
+        }).thenIdle(2).thenExecute(() -> {
+            OmnitrixService.useSecondaryPower(player);
+            helper.assertFalse(
+                    sent.stream().anyMatch(packet -> packet instanceof ClientboundSystemChatPacket),
+                    "the press that opened the shell said something");
+        }).thenIdle(10).thenExecute(() -> {
+            OmnitrixService.useSecondaryPower(player);
+            helper.assertTrue(
+                    sent.stream().anyMatch(packet -> packet instanceof ClientboundSystemChatPacket),
+                    "the next press did not say when it is ready");
+
+            OmnitrixPowerService.forget(player);
+            useSecond(helper, player, "Shell Guard");
+            helper.assertTrue(OmnitrixService.usePower(player), "could not roll from the shell");
+            helper.assertTrue(OmnitrixPowerService.isRolling(player), "Cannon Roll did not roll");
+            helper.assertFalse(OmnitrixPowerService.isSecondPowerRunning(player),
+                    "rolled with the shell still shut");
+            helper.assertTrue(speed.getModifier(BodyPowers.SHELL_SPEED_ID) == null,
+                    "the modifier survived the roll");
+            OmnitrixService.revert(player);
+            OmnitrixPowerService.forget(player);
+            finish(helper);
+        });
+    }
+
+    public static void climbAndHideLosesMobs(GameTestHelper helper, ServerPlayer player) {
+        BlockPos feet = arena(helper, 4, 4, 6, 6);
+        become(helper, player, feet, "greymatter");
+        Husk hunter = husk(helper, feet.offset(0, 0, 3));
+        useSecond(helper, player, "Climb and Hide");
+        helper.assertFalse(player.hasEffect(MobEffects.INVISIBILITY), "hidden without sneaking");
+        hunter.setTarget(player);
+        player.setShiftKeyDown(true);
+        ticks(player, 1);
+        helper.assertTrue(player.hasEffect(MobEffects.INVISIBILITY), "sneaking did not hide him");
+        helper.assertTrue(hunter.getTarget() == null, "the mob kept its target");
+        player.setShiftKeyDown(false);
+        ticks(player, 1);
+        helper.assertFalse(player.hasEffect(MobEffects.INVISIBILITY), "stayed hidden standing up");
+
+        player.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 600));
+        player.setShiftKeyDown(true);
+        ticks(player, 1);
+        player.setShiftKeyDown(false);
+        ticks(player, 1);
+        var potion = player.getEffect(MobEffects.INVISIBILITY);
+        helper.assertTrue(potion != null && potion.getDuration() == 600, "his potion was cut");
+        player.removeEffect(MobEffects.INVISIBILITY);
+
+        climbs(helper, player, feet);
+        player.setShiftKeyDown(true);
+        ticks(player, 1);
+        // neither thorns nor something shot earlier is a hit he deals now
+        Arrow earlier = new Arrow(EntityType.ARROW, helper.getLevel());
+        helper.assertTrue(hunter.hurt(player.damageSources().thorns(player), 1.0F),
+                "thorns did not land");
+        hunter.invulnerableTime = 0;
+        helper.assertTrue(hunter.hurt(player.damageSources().arrow(earlier, player), 1.0F),
+                "the arrow's hit did not land");
+        helper.assertTrue(OmnitrixPowerService.isSecondPowerRunning(player),
+                "thorns or an arrow ended Climb and Hide");
+        hunter.invulnerableTime = 0;
+        helper.assertTrue(hunter.hurt(player.damageSources().playerAttack(player), 2.0F),
+                "the hit did not land");
+        helper.assertFalse(OmnitrixPowerService.isSecondPowerRunning(player),
+                "a hit did not end Climb and Hide");
+        helper.assertFalse(player.hasEffect(MobEffects.INVISIBILITY), "he stayed hidden");
+
+        OmnitrixPowerService.forget(player);
+        useSecond(helper, player, "Climb and Hide");
+        helper.assertFalse(DamageHooks.allowsDamage(player, player.damageSources().fall()),
+                "a fall hurts while clinging");
+        ticks(player, 1);
+        helper.assertTrue(OmnitrixService.revert(player), "could not revert");
+        helper.assertFalse(OmnitrixPowerService.isSecondPowerRunning(player),
+                "Climb and Hide survived reverting");
+        helper.assertFalse(player.hasEffect(MobEffects.INVISIBILITY), "hidden after reverting");
+        player.setShiftKeyDown(false);
+        OmnitrixPowerService.forget(player);
+        finish(helper);
+    }
+
+    /** The movement the client makes, against a wall put in front of the player. */
+    private static void climbs(GameTestHelper helper, ServerPlayer player, BlockPos feet) {
+        player.setShiftKeyDown(false);
+        player.setDeltaMovement(Vec3.ZERO);
+        // what the world border gives: stopped, with no block there
+        player.horizontalCollision = true;
+        helper.assertFalse(WallClimbing.climb(player), "climbed with no block in the way");
+        player.horizontalCollision = false;
+        wall(helper, feet.offset(0, 0, 1), feet.offset(0, 4, 1));
+        Vec3 before = player.position();
+        BlockPos face = helper.absolutePos(feet.offset(0, 0, 1));
+        player.setPos(before.x, before.y + 2, face.getZ() - player.getBbWidth() / 2);
+        player.horizontalCollision = true;
+        helper.assertTrue(WallClimbing.climb(player) && player.getDeltaMovement().y > 0,
+                "walking into a wall did not climb it");
+        player.horizontalCollision = false;
+        player.setOnGround(false);
+        player.setShiftKeyDown(true);
+        player.setDeltaMovement(0, -0.5, 0);
+        helper.assertTrue(WallClimbing.climb(player) && player.getDeltaMovement().y == 0,
+                "sneaking did not hold on to the wall");
+        player.setShiftKeyDown(false);
+        player.setPos(before);
+        player.setOnGround(true);
+        player.setDeltaMovement(Vec3.ZERO);
+    }
+
+    public static void slipPastLetsHitsThrough(GameTestHelper helper) {
+        BlockPos feet = arena(helper, 4, 4, 10, 6);
+        ServerPlayer player = survivor(helper, "slipPlayer", new ArrayList<>());
+        become(helper, player, feet, "snareoh");
+        ServerLevel level = helper.getLevel();
+        level.addNewPlayer(player);
+        // a husk is the zombie that doesn't burn up here and set him alight
+        Husk zombie = husk(helper, feet.offset(0, 0, 1));
+        helper.assertTrue(zombie.doHurtTarget(player), "the zombie cannot hurt him anyway");
+        player.invulnerableTime = 0;
+        player.hurtTime = 0;
+        player.setHealth(player.getMaxHealth());
+        player.setDeltaMovement(Vec3.ZERO);
+
+        useSecond(helper, player, "Slip Past");
+        helper.assertFalse(zombie.doHurtTarget(player), "a zombie's blow landed");
+        helper.assertTrue(
+                player.getHealth() == player.getMaxHealth() && player.hurtTime == 0
+                        && player.getDeltaMovement().equals(Vec3.ZERO),
+                "the blow still moved or hurt him");
+        zombie.discard();
+        loss(helper, player, player.damageSources().explosion(null, null), 4.0F);
+        loss(helper, player, player.damageSources().magic(), 4.0F);
+        helper.assertTrue(OmnitrixPowerService.isSecondPowerRunning(player),
+                "being hurt ended Slip Past");
+        player.setHealth(player.getMaxHealth());
+        player.invulnerableTime = 0;
+        Arrow through = shootAt(helper, player, feet);
+        List<Arrow> fast = new ArrayList<>();
+        helper.startSequence().thenIdle(10).thenExecute(() -> {
+            helper.assertTrue(player.getHealth() == player.getMaxHealth(), "an arrow hurt him");
+            helper.assertTrue(through.isAlive() && through.getZ() < player.getZ() - 1,
+                    "the arrow did not fly on");
+            through.discard();
+            // one block thick, right behind him
+            wall(helper, feet.offset(-1, 0, -1), feet.offset(1, 3, -1));
+            fast.add(fastArrow(helper, feet, -0.1, 0));
+            fast.add(fastArrow(helper, feet, 0.1, 2));
+        }).thenIdle(5).thenExecute(() -> {
+            double face = helper.absolutePos(feet).getZ();
+            for (Arrow arrow : fast) {
+                helper.assertTrue(Math.abs(arrow.getZ() - face) < 0.25,
+                        "a fast arrow ended " + (arrow.getZ() - face) + " from the wall's face");
+                arrow.discard();
+            }
+            helper.assertTrue(player.getHealth() == player.getMaxHealth(), "a fast arrow hurt him");
+            BlockPos.betweenClosed(feet.offset(-1, 0, -1), feet.offset(1, 3, -1))
+                .forEach(pos -> helper.setBlock(pos, Blocks.AIR));
+
+            Husk husk = husk(helper, feet.offset(0, 0, 2));
+            helper.assertTrue(husk.hurt(player.damageSources().playerAttack(player), 2.0F),
+                    "the hit did not land");
+            helper.assertFalse(OmnitrixPowerService.isSecondPowerRunning(player),
+                    "a hit of his own did not end Slip Past");
+
+            OmnitrixPowerService.forget(player);
+            useSecond(helper, player, "Slip Past");
+            lookAtCentreOf(player, husk);
+            helper.assertTrue(OmnitrixService.usePower(player), "Bandage Grab caught nothing");
+            helper.assertFalse(OmnitrixPowerService.isSecondPowerRunning(player),
+                    "Bandage Grab did not end Slip Past");
+
+            OmnitrixPowerService.forget(player);
+            useSecond(helper, player, "Slip Past");
+            helper.assertTrue(OmnitrixService.revert(player), "could not revert");
+            helper.assertFalse(OmnitrixPowerService.isSecondPowerRunning(player),
+                    "Slip Past survived reverting");
+            husk.discard();
+            player.invulnerableTime = 0;
+            player.setYRot(0);
+            player.setXRot(0);
+            shootAt(helper, player, feet);
+        }).thenIdle(10).thenExecute(() -> {
+            helper.assertTrue(player.getHealth() < player.getMaxHealth(),
+                    "arrows still miss him afterwards");
+            OmnitrixPowerService.forget(player);
+            level.removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
+            finish(helper);
+        });
+    }
+
+    /** An arrow from four blocks in front, flying at the player's chest. */
+    private static Arrow shootAt(GameTestHelper helper, ServerPlayer player, BlockPos feet) {
+        ServerLevel level = helper.getLevel();
+        BlockPos from = helper.absolutePos(feet.offset(0, 0, 4));
+        Arrow arrow = new Arrow(level, from.getX() + 0.5, from.getY() + 1.0, from.getZ() + 0.5);
+        arrow.shoot(0, 0.02, -1, 1.5F, 0);
+        level.addFreshEntity(arrow);
+        return arrow;
+    }
+
+    /** Four blocks a tick from just in front of him: more than he and the wall behind are deep. */
+    private static Arrow fastArrow(GameTestHelper helper, BlockPos feet, double aside, int pierce) {
+        Vec3 at = Vec3.atBottomCenterOf(helper.absolutePos(feet)).add(aside, 1.0, 1.5);
+        Arrow arrow = new Arrow(helper.getLevel(), at.x, at.y, at.z);
+        arrow.setPierceLevel((byte) pierce);
+        arrow.shoot(0, 0, -1, 4.0F, 0);
+        helper.getLevel().addFreshEntity(arrow);
+        return arrow;
+    }
+
+    public static void magneticPullBringsMetal(GameTestHelper helper, ServerPlayer player) {
+        BlockPos feet = arena(helper, 8, 4, 14, 6);
+        become(helper, player, feet, "frankenstrike");
+        helper.assertFalse(OmnitrixService.useSecondaryPower(player), "pulled with nothing there");
+        assertNoCooldown(helper, player, "a pull with nothing to move");
+
+        ServerLevel level = helper.getLevel();
+        Husk plain = husk(helper, feet.offset(-4, 0, 4));
+        Husk armoured = husk(helper, feet.offset(0, 0, 8));
+        armoured.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+        IronGolem golem = still(helper, EntityType.IRON_GOLEM, feet.offset(4, 0, 6));
+        Wolf wolf = pet(helper, player, feet.offset(-2, 0, 6));
+        wolf.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+        CrabEntity crab = still(helper, EntityTypesInit.CRAB_ENTITY.get(), feet.offset(7, 0, 4));
+        crab.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
+        Husk beyond = husk(helper, feet.offset(0, 0, 14));
+        beyond.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+        ItemEntity bread = drop(helper, feet.offset(2, 0, 3), Items.BREAD);
+        ExperienceOrb orb = new ExperienceOrb(level, 0, 0, 0, 5);
+        orb.setPos(Vec3.atCenterOf(helper.absolutePos(feet.offset(-1, 0, 3))));
+        orb.setDeltaMovement(Vec3.ZERO);
+        level.addFreshEntity(orb);
+        Arrow theirs = arrow(helper, feet.offset(1, 3, 5));
+        Arrow own = arrow(helper, feet.offset(-1, 3, 5));
+        own.setOwner(player);
+
+        useSecond(helper, player, "Magnetic Pull");
+        helper.assertTrue(armoured.getDeltaMovement().z < -0.3, "the armoured mob stayed put");
+        helper.assertTrue(golem.getDeltaMovement().z < -0.3, "the iron golem stayed put");
+        helper.assertTrue(bread.getDeltaMovement().z < -0.1, "the dropped item stayed put");
+        helper.assertTrue(orb.getDeltaMovement().z < -0.1, "the experience stayed put");
+        Vec3 dropped = theirs.getDeltaMovement();
+        helper.assertTrue(dropped.z == 0 && dropped.y < 0, "the arrow flies on: " + dropped);
+        helper.assertTrue(own.getDeltaMovement().z < -0.5, "his own arrow was stopped");
+        helper.assertTrue(plain.getDeltaMovement().equals(Vec3.ZERO), "pulled a mob with no metal");
+        helper.assertTrue(wolf.getDeltaMovement().equals(Vec3.ZERO), "pulled a tamed pet");
+        helper.assertTrue(crab.getDeltaMovement().equals(Vec3.ZERO), "pulled an unshakable mob");
+        helper.assertTrue(beyond.getDeltaMovement().equals(Vec3.ZERO), "pulled past 12 blocks");
+        helper.assertTrue(unharmed(armoured) && unharmed(golem), "the pull did damage");
+        List.of(bread, orb, theirs, own).forEach(Entity::discard);
+        OmnitrixService.revert(player);
+        OmnitrixPowerService.forget(player);
+        finish(helper);
+    }
+
+    /**
+     * @param roundTrip the loader's own snapshot packet, written to a buffer and read back
+     */
+    public static void runningPowerReachesTheClient(GameTestHelper helper, ServerPlayer player,
+            UnaryOperator<OmnitrixSnapshot> roundTrip) {
+        BlockPos feet = arena(helper, 3, 3, 4, 5);
+        become(helper, player, feet, "cannonbolt");
+        helper.assertTrue(OmnitrixService.snapshot(player).secondPowerUntil() == 0,
+                "a power runs before the key");
+        useSecond(helper, player, "Shell Guard");
+        long until = overworldTime(player) + 60;
+        OmnitrixSnapshot full = OmnitrixService.snapshot(player);
+        OmnitrixSnapshot seen = OmnitrixService.trackingSnapshot(player);
+        helper.assertTrue(full.secondPowerUntil() == until && seen.secondPowerUntil() == until,
+                "the client is not told when the shell opens");
+        helper.assertTrue(roundTrip.apply(full).equals(full), "the packet lost part of it");
+        helper.assertTrue(roundTrip.apply(seen).equals(seen), "the tracking packet lost it");
+        ticks(player, 60);
+        helper.assertTrue(OmnitrixService.snapshot(player).secondPowerUntil() == 0,
+                "the client still thinks the shell is shut");
+        OmnitrixService.revert(player);
+        OmnitrixPowerService.forget(player);
+        finish(helper);
+    }
+
+    /** A real survival player: the fake ones cannot be hurt. */
+    private static ServerPlayer survivor(GameTestHelper helper, String name, List<Packet<?>> sent) {
+        ServerPlayer player = GameTestChecks.tickablePlayer(helper, name, sent);
+        player.setGameMode(GameType.SURVIVAL);
+        GameTestChecks.skipSpawnProtection(player);
+        return player;
+    }
+
+    /** Health taken by one hit on a player at full health. */
+    private static float loss(GameTestHelper helper, ServerPlayer player, DamageSource source,
+            float amount) {
+        player.invulnerableTime = 0;
+        player.setHealth(player.getMaxHealth());
+        helper.assertTrue(player.hurt(source, amount), source.getMsgId() + " did not land");
+        return player.getMaxHealth() - player.getHealth();
+    }
+
+    /** Moves the player as its client would while the dive lasts, returning how many ticks. */
+    private static int fly(ServerPlayer player) {
+        int ticks = 0;
+        while (ticks < 40 && OmnitrixPowerService.isSecondPowerRunning(player)) {
+            ticks(player, 1);
+            player.move(MoverType.SELF, player.getDeltaMovement());
+            ticks++;
+        }
+        return ticks;
+    }
+
+    private static ItemEntity drop(GameTestHelper helper, BlockPos pos, Item item) {
+        Vec3 at = Vec3.atBottomCenterOf(helper.absolutePos(pos));
+        ItemEntity entity =
+                new ItemEntity(helper.getLevel(), at.x, at.y, at.z, new ItemStack(item), 0, 0, 0);
+        helper.getLevel().addFreshEntity(entity);
+        return entity;
+    }
+
+    /** An arrow in flight towards -Z, hanging where it is until the next tick. */
+    private static Arrow arrow(GameTestHelper helper, BlockPos pos) {
+        Vec3 at = Vec3.atCenterOf(helper.absolutePos(pos));
+        Arrow arrow = new Arrow(helper.getLevel(), at.x, at.y, at.z);
+        arrow.setDeltaMovement(0, 0, -1);
+        helper.getLevel().addFreshEntity(arrow);
+        return arrow;
     }
 
     /** Read from the jar: a dedicated server does not load a mod's translations on both loaders. */

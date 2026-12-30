@@ -4,6 +4,7 @@
   "unlocked_by_default": false,
   "duration_ticks": 6000,
   "power": { "type": "bentenmod:cannon_roll", "cooldown_ticks": 60 },
+  "secondary_power": { "type": "bentenmod:shell_guard", "cooldown_ticks": 160 },
   "dna_sources": {
     "entities": ["minecraft:turtle"]
   },

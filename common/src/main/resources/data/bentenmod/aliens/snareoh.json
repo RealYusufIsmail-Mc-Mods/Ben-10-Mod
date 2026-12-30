@@ -7,6 +7,7 @@
     "type": "bentenmod:bandage_grab",
     "cooldown_ticks": 60
   },
+  "secondary_power": { "type": "bentenmod:slip_past", "cooldown_ticks": 200 },
   "dna_sources": {
     "entities": [
       "minecraft:husk"

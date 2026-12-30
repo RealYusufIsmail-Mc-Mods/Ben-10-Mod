@@ -16,7 +16,7 @@
 package io.github.realyusufismail.bentenmod.mixin;
 
 import io.github.realyusufismail.bentenmod.mission.MissionService;
-import io.github.realyusufismail.bentenmod.omnitrix.FourArmsMoves;
+import io.github.realyusufismail.bentenmod.omnitrix.DamageHooks;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
@@ -25,14 +25,14 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 /**
  * Fabric has no event that can change the damage amount, so this stands in for Forge's
- * LivingHurtEvent and feeds the Four Arms combo and guard. Players override {@code actuallyHurt}
- * without calling super, so {@link PlayerHurtMixin} covers them.
+ * LivingHurtEvent and feeds {@link DamageHooks}. Players override {@code actuallyHurt} without
+ * calling super, so {@link PlayerHurtMixin} covers them.
  */
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityHurtMixin {
     @ModifyVariable(method = "actuallyHurt", at = @At("HEAD"), argsOnly = true)
-    private float bentenmod$fourArmsHurt(float amount, DamageSource source) {
+    private float bentenmod$onHurt(float amount, DamageSource source) {
         MissionService.onHurt((LivingEntity) (Object) this, source);
-        return FourArmsMoves.onHurt((LivingEntity) (Object) this, source, amount);
+        return DamageHooks.onHurt((LivingEntity) (Object) this, source, amount);
     }
 }

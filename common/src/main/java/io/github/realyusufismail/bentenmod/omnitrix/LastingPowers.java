@@ -16,6 +16,8 @@
 package io.github.realyusufismail.bentenmod.omnitrix;
 
 import io.github.realyusufismail.bentenmod.alien.power.PowerType;
+import io.github.realyusufismail.bentenmod.platform.Services;
+import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -38,6 +40,11 @@ final class LastingPowers {
          * @param release false when there is nothing left to act on: death, logout or another level
          */
         default void end(ServerPlayer player, boolean release) {}
+
+        /** Whether clients are told it is running, and until when. */
+        default boolean announced() {
+            return false;
+        }
     }
 
     private static final class Running {
@@ -46,6 +53,7 @@ final class LastingPowers {
         private final int ticks;
         private final ServerPlayer player;
         private final ServerLevel level;
+        private final long until;
         private int age;
 
         private Running(PowerType type, LastingPower power, int ticks, ServerPlayer player) {
@@ -54,6 +62,7 @@ final class LastingPowers {
             this.ticks = ticks;
             this.player = player;
             this.level = player.serverLevel();
+            this.until = level.getServer().overworld().getGameTime() + ticks;
         }
     }
 
@@ -64,9 +73,12 @@ final class LastingPowers {
     /** Takes the first step at once; the power has ended after {@code ticks} ticks. */
     static void start(ServerPlayer player, PowerType type, int ticks, LastingPower power) {
         stop(player, true);
-        RUNNING.put(player.getUUID(), new Running(type, power, ticks, player));
+        Running running = new Running(type, power, ticks, player);
+        RUNNING.put(player.getUUID(), running);
         if (!power.step(player, 0)) {
             stop(player, true);
+        } else if (power.announced() && RUNNING.get(player.getUUID()) == running) {
+            Services.PLATFORM.syncOmnitrixState(player);
         }
     }
 
@@ -109,13 +121,36 @@ final class LastingPowers {
 
     static void stop(ServerPlayer player, boolean release) {
         Running running = RUNNING.remove(player.getUUID());
-        if (running != null) {
-            running.power.end(player, release && player == running.player && player.isAlive()
-                    && player.serverLevel() == running.level);
+        if (running == null) {
+            return;
+        }
+        boolean here = release && player == running.player && player.isAlive()
+                && player.serverLevel() == running.level;
+        running.power.end(player, here);
+        // a power that ran its time out is over on the client too
+        if (here && running.power.announced() && running.age < running.ticks) {
+            Services.PLATFORM.syncOmnitrixState(player);
         }
     }
 
     static boolean isRunning(ServerPlayer player) {
         return RUNNING.containsKey(player.getUUID());
+    }
+
+    static boolean isRunning(ServerPlayer player, PowerType type) {
+        Running running = RUNNING.get(player.getUUID());
+        return running != null && running.type == type;
+    }
+
+    @Nullable
+    static LastingPower running(ServerPlayer player) {
+        Running running = RUNNING.get(player.getUUID());
+        return running == null ? null : running.power;
+    }
+
+    /** The overworld time an announced power ends at, or 0. */
+    static long until(ServerPlayer player) {
+        Running running = RUNNING.get(player.getUUID());
+        return running != null && running.power.announced() ? running.until : 0;
     }
 }

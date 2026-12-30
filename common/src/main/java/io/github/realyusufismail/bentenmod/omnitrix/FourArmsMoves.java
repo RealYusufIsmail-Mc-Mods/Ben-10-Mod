@@ -48,7 +48,7 @@ import java.util.UUID;
 
 /**
  * Server-side Four Arms moveset: the four-hit combo, the guard stance and the thunder clap. Both
- * loaders call {@link #onHurt} from their damage hook, so the maths lives here once.
+ * loaders reach {@link #onHurt} through {@link DamageHooks}, so the maths lives here once.
  */
 public final class FourArmsMoves {
     public static final ResourceLocation ALIEN_ID = BenTenMod.getModIdAndName("fourarms");

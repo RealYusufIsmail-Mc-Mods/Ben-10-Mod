@@ -351,7 +351,9 @@ public class MutantFrogEntity extends Monster implements GeoEntity {
         if (distanceToSqr(target) > reach * reach) {
             return;
         }
-        target.hurt(damageSources().mobAttack(this), TONGUE_DAMAGE);
+        if (!target.hurt(damageSources().mobAttack(this), TONGUE_DAMAGE)) {
+            return;
+        }
         Vec3 pull = position().subtract(target.position()).multiply(1.0, 0.0, 1.0);
         if (pull.lengthSqr() > 1.0E-6) {
             pull = pull.normalize().scale(0.9).add(0.0, 0.25, 0.0);
