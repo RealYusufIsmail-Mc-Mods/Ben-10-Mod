@@ -97,6 +97,9 @@ public class ItemInit {
                             "tooltip.bentenmod.celestialsapien_dna", false));
     public static final RegistryObject<Item> PLUMBER_BADGE =
             ITEMS.register("plumber_badge", () -> new PlumberBadgeItem(new Item.Properties()));
+    /** Plumber records, asked for by a mission. Found in prison vaults and outpost chests. */
+    public static final RegistryObject<Item> PLUMBER_DATA_CORE = ITEMS.register("plumber_data_core",
+            () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
     public static final RegistryObject<Item> PLUMBER_BLASTER = ITEMS.register("plumber_blaster",
             () -> new PlumberBlasterItem(new Item.Properties().durability(250)));
     public static final RegistryObject<Item> NULL_VOID_GLIDER = ITEMS.register("null_void_glider",

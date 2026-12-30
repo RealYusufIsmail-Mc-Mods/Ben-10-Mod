@@ -57,6 +57,11 @@ entities, which Fabric doesn't have.
 5. If the two loaders register it differently, add a check to `GameTestChecks` and to both test classes.
 6. Run the verification ladder in `CLAUDE.md`.
 
+## Data read at run time
+
+Aliens, armour sets ([data-aliens-and-abilities.md](data-aliens-and-abilities.md)) and Plumber missions
+([data-missions.md](data-missions.md)) are JSON under `common`, read by the listeners in `BenTenMod.reloadListeners`.
+
 ## Known gaps
 
 - NeoForge: the Forge jar has not been started on NeoForge 1.20.1 yet. GeckoLib publishes a separate NeoForge 1.20.1 build (4.4.9), so NeoForge players may need that one.

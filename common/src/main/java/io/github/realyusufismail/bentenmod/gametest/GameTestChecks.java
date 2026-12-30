@@ -1206,7 +1206,7 @@ public final class GameTestChecks {
     /**
      * A fresh ServerPlayer ignores damage for its first 3 seconds; that timer is found by value.
      */
-    private static void skipSpawnProtection(ServerPlayer player) {
+    static void skipSpawnProtection(ServerPlayer player) {
         try {
             for (var field : ServerPlayer.class.getDeclaredFields()) {
                 if (field.getType() == int.class
@@ -4604,7 +4604,7 @@ public final class GameTestChecks {
         helper.succeed();
     }
 
-    private static void becomeFourArms(GameTestHelper helper, ServerPlayer player) {
+    static void becomeFourArms(GameTestHelper helper, ServerPlayer player) {
         equipWithWatch(player);
         helper.assertTrue(OmnitrixService.transform(player, BenTenMod.getModIdAndName("fourarms")),
                 "Four Arms transformation failed");
@@ -4860,7 +4860,7 @@ public final class GameTestChecks {
             new java.util.WeakHashMap<>();
 
     /** Like {@code helper.spawn}, but remembers the entity so {@link #finish} can remove it. */
-    private static <T extends net.minecraft.world.entity.Entity> T spawn(GameTestHelper helper,
+    static <T extends net.minecraft.world.entity.Entity> T spawn(GameTestHelper helper,
             EntityType<T> type, BlockPos pos) {
         // outside the template a chunk may still be loading, and its mobs can't be hit until it has
         ServerLevel level = helper.getLevel();
@@ -4884,7 +4884,7 @@ public final class GameTestChecks {
      * template bounds, and the framework only clears entities inside it, so leftovers would push
      * around other tests' mobs.
      */
-    private static void finish(GameTestHelper helper) {
+    static void finish(GameTestHelper helper) {
         var spawned = SPAWNED.remove(helper);
         if (spawned != null) {
             spawned.forEach(net.minecraft.world.entity.Entity::discard);
@@ -4897,7 +4897,7 @@ public final class GameTestChecks {
         floor(helper, -3, -3, 8, 12);
     }
 
-    private static void floor(GameTestHelper helper, int minX, int minZ, int maxX, int maxZ) {
+    static void floor(GameTestHelper helper, int minX, int minZ, int maxX, int maxZ) {
         for (int x = minX; x <= maxX; x++) {
             for (int z = minZ; z <= maxZ; z++) {
                 helper.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
@@ -4912,13 +4912,13 @@ public final class GameTestChecks {
      * tests left behind. Keep the footprint to what the test uses, since neighbouring tests run at
      * the same time. Build walls and other fixtures after calling this.
      */
-    private static void prepareArena(GameTestHelper helper, int minX, int minZ, int maxX, int maxZ,
+    static void prepareArena(GameTestHelper helper, int minX, int minZ, int maxX, int maxZ,
             int height) {
         floor(helper, minX, minZ, maxX, maxZ);
         clearSpace(helper, new BlockPos(minX, 2, minZ), new BlockPos(maxX, 1 + height, maxZ));
     }
 
-    private static void clearSpace(GameTestHelper helper, BlockPos from, BlockPos to) {
+    static void clearSpace(GameTestHelper helper, BlockPos from, BlockPos to) {
         clearSpace(helper.getLevel(), helper.absolutePos(from), helper.absolutePos(to));
     }
 
@@ -4926,7 +4926,7 @@ public final class GameTestChecks {
      * Empties a box, first turning any falling block or fluid above it or in its walls to stone:
      * natural terrain would otherwise drop or flow into it afterwards.
      */
-    private static void clearSpace(ServerLevel level, BlockPos from, BlockPos to) {
+    static void clearSpace(ServerLevel level, BlockPos from, BlockPos to) {
         BoundingBox space = BoundingBox.fromCorners(from, to);
         for (BlockPos pos : BlockPos.betweenClosed(space.minX() - 1, space.minY(), space.minZ() - 1,
                 space.maxX() + 1, space.maxY() + 1, space.maxZ() + 1)) {
@@ -6076,13 +6076,13 @@ public final class GameTestChecks {
             "ruby_apple", "ruby_axe", "ruby_block", "ruby_ingot", "ruby_ore", "speed_block",
             "speed_ingot", "upgraded_imperium_pickaxe", "xlr8_armour"};
 
-    private static final String[] STORY_ADVANCEMENT_IDS =
-            {"story/root", "story/get_omnitrix", "story/first_transformation", "story/first_scan",
-                    "story/five_aliens", "story/all_aliens", "story/haymaker", "story/thunder_clap",
-                    "story/cannonbolt_roll", "story/fail_safe", "story/defeat_kraab",
-                    "story/summon_vilgax", "story/defeat_vilgax", "story/enter_null_void",
-                    "story/null_void_glider", "story/return_home", "story/defeat_zs_skayr",
-                    "story/master_control", "story/enter_diagon_rift", "story/defeat_diagon"};
+    private static final String[] STORY_ADVANCEMENT_IDS = {"story/root", "story/get_omnitrix",
+            "story/first_transformation", "story/first_scan", "story/five_aliens",
+            "story/all_aliens", "story/haymaker", "story/thunder_clap", "story/cannonbolt_roll",
+            "story/fail_safe", "story/defeat_kraab", "story/summon_vilgax", "story/defeat_vilgax",
+            "story/enter_null_void", "story/null_void_glider", "story/return_home",
+            "story/defeat_zs_skayr", "story/master_control", "story/enter_diagon_rift",
+            "story/defeat_diagon", "story/first_mission", "story/all_missions"};
 
     private static net.minecraft.advancements.Advancement advancement(GameTestHelper helper,
             String path) {
@@ -6092,7 +6092,7 @@ public final class GameTestChecks {
             .getAdvancement(BenTenMod.getModIdAndName(path));
     }
 
-    private static boolean advancementDone(ServerPlayer player, String path) {
+    static boolean advancementDone(ServerPlayer player, String path) {
         var advancement = player.getServer()
             .getAdvancements()
             .getAdvancement(BenTenMod.getModIdAndName(path));
@@ -6100,7 +6100,7 @@ public final class GameTestChecks {
                 && player.getAdvancements().getOrStartProgress(advancement).isDone();
     }
 
-    private static void assertAdvancement(GameTestHelper helper, ServerPlayer player, String path) {
+    static void assertAdvancement(GameTestHelper helper, ServerPlayer player, String path) {
         helper.assertTrue(advancement(helper, path) != null, path + " advancement is missing");
         helper.assertTrue(advancementDone(player, path), path + " was not granted");
     }

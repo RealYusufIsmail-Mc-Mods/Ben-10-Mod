@@ -157,6 +157,12 @@ public class StoryAdvancements implements ForgeAdvancementProvider.AdvancementGe
         add("defeat_diagon", rift, new ItemStack(ItemInit.CELESTIALSAPIEN_DNA.get()),
                 FrameType.CHALLENGE, 250, false, "kill",
                 OmnitrixTriggers.EVENT.of(OmnitrixTriggers.EVENT_DIAGON_DEFEATED));
+        Advancement firstMission = add("first_mission", enter,
+                new ItemStack(ItemInit.PLUMBER_BADGE.get()), FrameType.GOAL, 50, false, "mission",
+                OmnitrixTriggers.EVENT.of(OmnitrixTriggers.EVENT_MISSION_COMPLETE));
+        add("all_missions", firstMission, new ItemStack(ItemInit.PLUMBER_DATA_CORE.get()),
+                FrameType.CHALLENGE, 150, false, "missions",
+                OmnitrixTriggers.EVENT.of(OmnitrixTriggers.EVENT_ALL_MISSIONS));
         add("master_control", zsSkayr, new ItemStack(ItemInit.MASTER_CONTROL.get()),
                 FrameType.CHALLENGE, 150, false, "use",
                 OmnitrixTriggers.EVENT.of(OmnitrixTriggers.EVENT_MASTER_CONTROL));

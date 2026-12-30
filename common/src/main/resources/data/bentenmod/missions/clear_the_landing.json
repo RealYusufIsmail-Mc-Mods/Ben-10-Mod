@@ -1,0 +1,27 @@
+{
+  "title": "mission.bentenmod.clear_the_landing.title",
+  "description": "mission.bentenmod.clear_the_landing.description",
+  "icon": "bentenmod:plumber_badge",
+  "order": 1,
+  "objectives": [
+    {
+      "type": "kill",
+      "entity": "#bentenmod:null_void_fauna",
+      "count": 4,
+      "label": "mission.bentenmod.clear_the_landing.objective"
+    }
+  ],
+  "rewards": {
+    "items": [
+      {
+        "item": "bentenmod:plumber_helmet",
+        "count": 1
+      },
+      {
+        "item": "bentenmod:taydenite",
+        "count": 2
+      }
+    ],
+    "experience": 40
+  }
+}

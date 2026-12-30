@@ -1924,10 +1924,129 @@ def diagon_colossus():
     return m
 
 
+# ------------------------------------------------------------------ the Plumber officer (#123)
+def plumber():
+    m = Model("plumber", 256, 256)
+    suit = skin("2f333c", "23262d", "3d424d", 0.5, 1301)
+    suit_d = flat("1b1d23", 0.06)
+    plate = metal("b9bfc9", 0.7, 1302)
+    plate_d = metal("7d8491", 0.7, 1303)
+    green = flat("2fd05a", 0.05)
+    lit = glow("2fd05a", "b8ffc8")
+    leather = flat("3a2a1c", 0.08)
+    face = skin("c98e68", "a86f4c", "e0ab84", 0.6, 1304)
+    hair = skin("6e625a", "4a413b", "97897d", 0.9, 1305)
+    gun = metal("3c404a", 0.8, 1306)
+    for b, piv, par in (("pelvis", (0, 14, 0), "root"), ("body", (0, 14.6, 0), "pelvis"), ("head", (0, 25.2, 0), "body"),
+                        ("right_arm", (5.6, 23.2, 0), "body"), ("left_arm", (-5.6, 23.2, 0), "body"),
+                        ("right_forearm", (5.9, 17.6, 0), "right_arm"),
+                        ("left_forearm", (-5.9, 17.6, 0), "left_arm"),
+                        ("right_leg", (2.2, 14, 0), "pelvis"), ("left_leg", (-2.2, 14, 0), "pelvis"),
+                        ("right_shin", (2.2, 7.6, 0), "right_leg"), ("left_shin", (-2.2, 7.6, 0), "left_leg"),
+                        ("right_foot", (2.2, 2.4, 0), "right_shin"), ("left_foot", (-2.2, 2.4, 0), "left_shin")):
+        m.bone(b, piv, par)
+
+    # legs: tapered suit thighs, knee plates, greaves over heavy boots
+    m.sym("right_leg", "left_leg", (0.4, 10.6, -2.0), (3.8, 3.8, 4.0), suit)
+    m.sym("right_leg", "left_leg", (0.6, 7.4, -1.8), (3.4, 3.6, 3.6), suit)
+    m.sym("right_leg", "left_leg", (3.9, 8.8, -0.9), (0.45, 4.6, 1.8), green, ao=False)  # side stripe
+    m.sym("right_shin", "left_shin", (0.7, 2.6, -1.7), (3.2, 5.2, 3.4), suit)
+    m.sym("right_shin", "left_shin", (0.9, 6.6, -2.5), (2.8, 2.0, 1.0), plate)  # knee guard
+    m.sym("right_shin", "left_shin", (1.2, 8.4, -2.3), (2.2, 0.6, 0.7), plate_d)
+    m.sym("right_shin", "left_shin", (0.5, 2.4, -2.1), (3.6, 3.4, 4.1), plate_d)  # greave
+    m.sym("right_shin", "left_shin", (1.0, 5.6, -1.95), (2.6, 0.8, 0.5), plate)
+    m.sym("right_foot", "left_foot", (0.4, 0.0, -2.4), (3.8, 2.8, 4.6), suit_d)
+    m.sym("right_foot", "left_foot", (0.6, 0.0, -3.5), (3.4, 1.7, 1.3), gun)  # toe cap
+    m.sym("right_foot", "left_foot", (0.3, 2.3, -2.5), (4.0, 0.35, 4.8), flat("1d8a3c", 0.05), ao=False)
+
+    # hips: belt, buckle, pouches, and a holstered blaster on the right thigh
+    m.box("pelvis", (-3.9, 13.0, -2.1), (7.8, 1.8, 4.2), suit)
+    m.box("pelvis", (-4.15, 14.0, -2.35), (8.3, 1.4, 4.7), suit_d)
+    buckle = m.box("pelvis", (-1.2, 13.9, -2.75), (2.4, 1.6, 0.45), plate)
+    m.decal(on(buckle, "north", stripe("2fd05a", 0.9, 1.5, 0.8)))
+    for x in (-3.9, 2.3):
+        m.box("pelvis", (x, 12.7, -2.8), (1.6, 1.8, 0.7), leather)
+    m.box("pelvis", (-2.6, 12.8, 2.1), (5.2, 1.7, 0.8), leather)
+    m.box("right_leg", (4.25, 9.4, -1.3), (0.9, 3.8, 2.6), leather)  # holster
+    m.box("right_leg", (4.4, 13.0, -1.0), (1.0, 1.4, 1.3), gun)
+    m.box("right_leg", (4.55, 12.6, -1.9), (0.7, 1.0, 1.1), lit, ao=False)
+
+    # torso: a narrow waist under a broad armoured chest
+    m.box("body", (-3.5, 14.6, -1.9), (7.0, 3.6, 3.8), suit)
+    for y in (15.6, 17.0):
+        m.box("body", (-2.6, y, -2.15), (5.2, 0.9, 0.4), suit_d)  # ribbed midriff
+    m.box("body", (-4.2, 18.0, -2.3), (8.4, 2.6, 4.6), suit)
+    m.box("body", (-4.7, 20.4, -2.5), (9.4, 4.0, 5.0), suit)
+    m.box("body", (-4.3, 20.0, -3.0), (8.6, 3.6, 0.7), plate)  # breastplate
+    m.box("body", (-3.6, 18.9, -2.8), (7.2, 1.2, 0.6), plate_d)
+    m.box("body", (-3.8, 23.5, -2.9), (7.6, 0.9, 0.6), plate_d)
+    for x in (-3.5, 2.85):
+        m.box("body", (x, 18.9, -3.15), (0.65, 5.2, 0.3), green, ao=False)  # chest stripes
+    badge = m.box("body", (-1.5, 20.4, -3.55), (3.0, 3.0, 0.55), suit_d)
+    m.decal(on(badge, "north", omnitrix_symbol(ring="c9ced8", face="17191e")))
+    m.box("body", (-4.0, 19.4, 2.3), (8.0, 4.6, 0.8), plate_d)  # back plate
+    m.box("body", (-1.2, 20.0, 2.95), (2.4, 3.2, 0.7), suit_d)
+    m.box("body", (-0.4, 20.6, 3.45), (0.8, 2.0, 0.35), lit, ao=False)
+    m.box("body", (-3.0, 24.3, -2.2), (6.0, 1.1, 4.4), plate_d)  # collar
+    m.box("body", (-2.2, 24.9, -1.8), (4.4, 0.7, 3.6), suit_d)
+
+    # head: an open helmet round a friendly, weathered face
+    m.box("head", (-1.7, 25.0, -1.6), (3.4, 1.4, 3.2), face)  # neck
+    m.box("head", (-3.1, 25.9, -3.0), (6.2, 6.2, 6.0), face)
+    for x, inner in ((0.7, 0.7), (-2.2, -1.45)):
+        m.box("head", (x, 29.1, -3.12), (1.5, 0.85, 0.14), flat("f4f4f0", 0.02), ao=False)
+        m.box("head", (inner, 29.1, -3.18), (0.75, 0.85, 0.1), flat("2c4a66", 0.02), ao=False)
+        m.box("head", (x - 0.15, 30.15, -3.22), (1.8, 0.45, 0.25), hair, ao=False)  # brow
+    m.box("head", (-0.5, 27.9, -3.55), (1.0, 1.3, 0.6), face)  # nose
+    m.box("head", (-1.35, 26.95, -3.14), (2.7, 0.45, 0.16), flat("7a3d36", 0.03), ao=False)  # mouth
+    for x in (-1.75, 1.3):
+        m.box("head", (x, 27.25, -3.13), (0.45, 0.45, 0.14), flat("7a3d36", 0.03), ao=False)  # a slight smile
+    m.box("head", (-2.3, 25.85, -3.16), (4.6, 0.9, 0.2), hair, ao=False)  # stubble on the chin
+    # helmet shell: crown in two steps, cheek guards, back, raised visor band
+    m.box("head", (-3.6, 31.0, -3.2), (7.2, 1.7, 6.8), suit)
+    m.box("head", (-2.9, 32.6, -2.6), (5.8, 0.8, 5.4), suit)
+    m.box("head", (-3.55, 26.4, 0.2), (0.55, 4.8, 3.3), suit)
+    m.box("head", (3.0, 26.4, 0.2), (0.55, 4.8, 3.3), suit)
+    m.box("head", (-3.2, 25.9, 2.9), (6.4, 5.2, 0.8), suit)
+    m.box("head", (-3.55, 29.4, -2.4), (0.55, 1.8, 2.6), suit)
+    m.box("head", (3.0, 29.4, -2.4), (0.55, 1.8, 2.6), suit)
+    m.box("head", (-3.4, 30.7, -3.55), (6.8, 1.0, 0.45), plate_d)  # brim
+    m.box("head", (-2.7, 31.7, -3.4), (5.4, 0.8, 0.3), flat("1f4a30", 0.05), ao=False)  # visor, lifted
+    m.box("head", (-0.55, 33.1, -2.8), (1.1, 0.5, 5.8), green, ao=False)  # crest stripe
+    m.box("head", (-0.55, 31.0, 3.5), (1.1, 2.3, 0.35), green, ao=False)
+    m.box("head", (-2.6, 31.95, -3.55), (5.2, 0.25, 0.2), lit, ao=False)
+    for x in (-3.2, 2.4):
+        m.box("head", (x, 30.3, -3.1), (0.8, 0.75, 0.2), hair, ao=False)  # hair under the brim
+    for x in (-4.15, 3.5):
+        m.box("head", (x, 27.6, 0.4), (0.65, 2.0, 1.8), plate_d)  # ear pieces
+    m.box("head", (3.95, 28.2, 0.9), (0.35, 0.8, 0.8), lit, ao=False)
+
+    for c in m.bones["head"].cubes:  # a little larger than life, so the face reads from a distance
+        pivot = m.bones["head"].pivot
+        c.lo, c.size = pivot + (c.lo - pivot) * 1.1, c.size * 1.1
+        c.hi = c.lo + c.size
+
+    # arms: rounded pauldrons, suit upper arm, armoured forearm and glove
+    for b, fb, sgn in (("right_arm", "right_forearm", 1), ("left_arm", "left_forearm", -1)):
+        def x(lo, w):
+            return lo if sgn > 0 else -lo - w
+        m.box(b, (x(4.4, 3.6), 22.0, -2.3), (3.6, 2.6, 4.6), plate)
+        m.box(b, (x(4.7, 2.8), 24.4, -1.8), (2.8, 0.7, 3.6), plate)
+        m.box(b, (x(4.9, 3.4), 21.2, -2.0), (3.4, 0.9, 4.0), plate_d)
+        m.box(b, (x(7.95, 0.3), 22.6, -1.2), (0.3, 1.0, 2.4), green, ao=False)
+        m.box(b, (x(4.6, 2.8), 17.2, -1.5), (2.8, 4.2, 3.0), suit)
+        m.box(fb, (x(4.55, 2.9), 15.4, -1.55), (2.9, 2.6, 3.1), suit)
+        m.box(fb, (x(4.35, 3.3), 12.6, -1.8), (3.3, 3.2, 3.6), plate_d)  # vambrace
+        m.box(fb, (x(4.25, 3.5), 14.6, -1.95), (3.5, 0.6, 3.9), green, ao=False)
+        m.box(fb, (x(4.55, 2.9), 10.6, -1.5), (2.9, 2.1, 3.0), suit_d)  # glove
+        m.box(fb, (x(4.0, 0.7), 11.3, -1.6), (0.7, 1.2, 1.1), suit_d)  # thumb
+    return m
+
+
 CREATURES = {"vilgax": vilgax, "vilgax_drone": vilgax_drone, "zs_skayr": zs_skayr,
              "null_void_prisoner": null_void_prisoner, "null_guardian": null_guardian,
              "lepidopterran": lepidopterran, "prison_warden": prison_warden,
-             "omnitrix_cow": omnitrix_cow, "forever_knight": forever_knight, "techadon": techadon,
+             "omnitrix_cow": omnitrix_cow, "forever_knight": forever_knight, "plumber": plumber, "techadon": techadon,
              "mutant_frog": mutant_frog, "mutant_bat": mutant_bat,
              "sixsix": sixsix, "sixsix_missile": sixsix_missile,
              "crystal_shard": crystal_shard, "heart_shrine": heart_shrine, "lucubra": lucubra,

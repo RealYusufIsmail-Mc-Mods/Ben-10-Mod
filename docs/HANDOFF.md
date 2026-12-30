@@ -14,6 +14,14 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 ## Done (newest first)
 
+### 2026-12-30: Plumber NPC and missions (#123), branch `t3/123-missions`, uncommitted
+
+- Branched from `t3/122-fight`. `PlumberEntity` (one per wrecked outpost, adopted once for old outposts), 8 JSON missions (`data/bentenmod/missions`, [data-missions.md](data-missions.md)), vanilla-menu mission screen (no new packets), per-player progress in `MissionSavedData`, `plumber_data_core`, two story advancements, guide page, wiki page.
+- An old outpost gets no Plumber if its chest is gone or its floor mostly removed. A killed Plumber is not replaced.
+- No DNA reward: the only DNA item is the Diagon boss drop.
+- Verified: `build`, Forge 270 and Fabric 259 GameTests, `test_motion.py`. Fabric's test server loads no custom dimensions, so `missionVisitDimension` is Forge only.
+- Nothing has been seen in a client: screen, renderer, animations. Previews were rendered with `tools/alien-gen`.
+
 ### 2026-12-30: the whole Diagon fight (#122), last part on branch `t3/122-fight`, uncommitted
 
 - Parts, in order: rift, key and travel (#183); Heart Shrine, Lucubra and Esoterica (#184); hit box parts and the tentacle (#185); Diagon's body, shapes and damage rules (#186); his attacks (`t3/122-attacks`); and this part: spawning, resets, death, reward, story step, guide, wiki and docs.

@@ -1,4 +1,4 @@
-// 1.20.1	2026-12-30T03:20:19.080493	Loot Tables
+// 1.20.1	2026-12-30T06:48:23.259798	Loot Tables
 e91e16bd84a70365fbdcf1d71834581484e7ed52 data/bentenmod/loot_tables/blocks/black_diamond_block.json
 0e100a9720eea013cb941a3a69a6ad70a43016cf data/bentenmod/loot_tables/blocks/black_diamond_ore.json
 e9430687e0f356e135cd68e5e1eb4bed1f6831ba data/bentenmod/loot_tables/blocks/deepslate_black_diamond_ore.json
@@ -32,9 +32,9 @@ b998e1736d32e9879e7f93a34eb35ea3b99306b9 data/bentenmod/loot_tables/blocks/speed
 bd9715c7719a1e967e403f94d7e57dd2bc12a537 data/bentenmod/loot_tables/blocks/taydenite_block.json
 a0a817ae7bdcc23b5f642426857ed3226f513d71 data/bentenmod/loot_tables/blocks/taydenite_ore.json
 9fb1b600e87b0fea918603a062382ee4c1c5d585 data/bentenmod/loot_tables/chests/null_void_fortress.json
-c504073feb054abb624dba263873d73046546931 data/bentenmod/loot_tables/chests/plumber_outpost.json
+2e84e800366302b335ebff57bbc3e0c1f9583b11 data/bentenmod/loot_tables/chests/plumber_outpost.json
 de3369d3eeedf1ca2590236ece35d07f096cf164 data/bentenmod/loot_tables/chests/prison_cell.json
-c04a5f3e3c087635b98bc728ba35ff2713309d71 data/bentenmod/loot_tables/chests/prison_vault.json
+6fe3c7cfb26449fc04296f1f0b4d250f3ac4ca7b data/bentenmod/loot_tables/chests/prison_vault.json
 3be966a6f82b5e5f3b642f5d1a9e7812f4df2107 data/bentenmod/loot_tables/entities/crab.json
 1a98c85eff6ac37bd86b7a905aab8e8b824b3b5a data/bentenmod/loot_tables/entities/esoterica.json
 51dc7465fa87c0363e3fc8bc1cf43d056c91c99e data/bentenmod/loot_tables/entities/forever_knight.json

@@ -1,0 +1,31 @@
+{
+  "title": "mission.bentenmod.diagon.title",
+  "description": "mission.bentenmod.diagon.description",
+  "icon": "bentenmod:rift_key",
+  "order": 8,
+  "requires": [
+    "bentenmod:war_machines",
+    "bentenmod:ghost_in_the_fortress"
+  ],
+  "objectives": [
+    {
+      "type": "visit",
+      "dimension": "bentenmod:diagon_rift",
+      "label": "mission.bentenmod.diagon.objective.1"
+    },
+    {
+      "type": "kill",
+      "entity": "bentenmod:diagon",
+      "label": "mission.bentenmod.diagon.objective.2"
+    }
+  ],
+  "rewards": {
+    "items": [
+      {
+        "item": "bentenmod:taydenite",
+        "count": 32
+      }
+    ],
+    "experience": 1000
+  }
+}

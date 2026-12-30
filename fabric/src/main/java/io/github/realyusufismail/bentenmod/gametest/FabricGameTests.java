@@ -1299,6 +1299,107 @@ public class FabricGameTests implements FabricGameTest {
         GameTestChecks.heartShrineStaysPutAndDies(helper);
     }
 
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void missionsShipped(GameTestHelper helper) {
+        MissionTestChecks.missionsShipped(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void missionsBrokenFileIsSkipped(GameTestHelper helper) {
+        MissionTestChecks.missionsBrokenFileIsSkipped(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void missionKill(GameTestHelper helper) {
+        MissionTestChecks.missionKill(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void missionBanish(GameTestHelper helper) {
+        MissionTestChecks.missionBanish(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void missionCollect(GameTestHelper helper) {
+        MissionTestChecks.missionCollect(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void missionPrisonBlock(GameTestHelper helper) {
+        MissionTestChecks.missionPrisonBlock(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void missionTransformKill(GameTestHelper helper) {
+        MissionTestChecks.missionTransformKill(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "mission_visit")
+    public void missionVisit(GameTestHelper helper) {
+        MissionTestChecks.missionVisit(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void missionRewardsOnlyOnce(GameTestHelper helper) {
+        MissionTestChecks.missionRewardsOnlyOnce(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void missionFullInventoryDrops(GameTestHelper helper) {
+        MissionTestChecks.missionFullInventoryDrops(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void missionLimitOfThree(GameTestHelper helper) {
+        MissionTestChecks.missionLimitOfThree(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void missionRequirementsAndCooldown(GameTestHelper helper) {
+        MissionTestChecks.missionRequirementsAndCooldown(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void missionSaveAndLoad(GameTestHelper helper) {
+        MissionTestChecks.missionSaveAndLoad(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void missionAwayFromPlumber(GameTestHelper helper) {
+        MissionTestChecks.missionAwayFromPlumber(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void missionSharedAndFakeKills(GameTestHelper helper) {
+        MissionTestChecks.missionSharedAndFakeKills(helper,
+                player(helper, "missionSharedAndFakeKills"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void plumberKeepsOutOfTrouble(GameTestHelper helper) {
+        MissionTestChecks.plumberKeepsOutOfTrouble(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "plumber_post", timeoutTicks = 300)
+    public void plumberStaysNearPost(GameTestHelper helper) {
+        MissionTestChecks.plumberStaysNearPost(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "plumber_outpost", timeoutTicks = 200)
+    public void plumberOutpostHasOnePlumber(GameTestHelper helper) {
+        MissionTestChecks.plumberOutpostHasOnePlumber(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void plumberIgnoresOtherChests(GameTestHelper helper) {
+        MissionTestChecks.plumberIgnoresOtherChests(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void plumberDataCoreLoot(GameTestHelper helper) {
+        MissionTestChecks.plumberDataCoreLoot(helper);
+    }
+
     private static ServerPlayer player(GameTestHelper helper, String name) {
         return FakePlayer.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), name));
     }

@@ -15,6 +15,8 @@
  */
 package io.github.realyusufismail.bentenmod.client;
 
+import io.github.realyusufismail.bentenmod.client.renderer.PlumberRenderer;
+import io.github.realyusufismail.bentenmod.client.screen.MissionScreen;
 import io.github.realyusufismail.bentenmod.client.renderer.KraabRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.VilgaxDroneRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.VilgaxRenderer;
@@ -213,7 +215,9 @@ public class BenTenModFabricClient implements ClientModInitializer {
         });
         MenuScreens.register(MenuTypeInit.OmnitrixCrafterMenuType.get(),
                 OmnitrixCrafterScreen::new);
+        MenuScreens.register(MenuTypeInit.MISSIONS.get(), MissionScreen::new);
         EntityRendererRegistry.register(EntityTypesInit.CRAB_ENTITY.get(), KraabRenderer::new);
+        EntityRendererRegistry.register(EntityTypesInit.PLUMBER.get(), PlumberRenderer::new);
         EntityRendererRegistry.register(EntityTypesInit.CRAB_BOLT_ENTITY.get(), NoopRenderer::new);
         EntityRendererRegistry.register(EntityTypesInit.VILGAX_ENTITY.get(), VilgaxRenderer::new);
         EntityRendererRegistry.register(EntityTypesInit.VILGAX_DRONE_ENTITY.get(),

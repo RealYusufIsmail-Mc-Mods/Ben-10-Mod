@@ -15,7 +15,12 @@
  */
 package io.github.realyusufismail.bentenmod.core.item;
 
+import io.github.realyusufismail.bentenmod.mission.MissionMenu;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -26,6 +31,18 @@ import java.util.List;
 public class PlumberBadgeItem extends Item {
     public PlumberBadgeItem(Properties properties) {
         super(properties);
+    }
+
+    /** Opens the mission screen to read, from anywhere. */
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player,
+            InteractionHand hand) {
+        if (!level.isClientSide) {
+            player.openMenu(new SimpleMenuProvider(
+                    (id, inventory, ignored) -> new MissionMenu(id, inventory),
+                    Component.translatable("screen.bentenmod.missions")));
+        }
+        return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide);
     }
 
     @Override

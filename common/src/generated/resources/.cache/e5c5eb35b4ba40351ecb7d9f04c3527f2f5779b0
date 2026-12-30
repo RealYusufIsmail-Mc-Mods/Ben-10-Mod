@@ -1,4 +1,4 @@
-// 1.20.1	2026-12-30T05:59:18.561334	Advancements
+// 1.20.1	2026-12-30T06:48:23.261807	Advancements
 8a6723c7649f4b3986affbacfe34e49f5d2a75e9 data/bentenmod/advancements/ascalon.json
 d28a9405ede8fc800ff84c906250b7e3938541be data/bentenmod/advancements/black_diamond_armour.json
 b1d3fb9cd739c30bdffbf75581bbd7dac2572ee7 data/bentenmod/advancements/black_diamond_block.json
@@ -40,6 +40,7 @@ e33b892b517ad37255cccb1242634f4f26da6fea data/bentenmod/advancements/omnitrix_or
 47d028784426dfc6c668cd40483da974db0b9e02 data/bentenmod/advancements/speed_block.json
 7fa0db94e09d5b1b6585d16ed32be2ca0073e667 data/bentenmod/advancements/speed_ingot.json
 9d210c4631e2ddb2d4d7b71f01a848f09d5a233e data/bentenmod/advancements/story/all_aliens.json
+8d6e10c38fc8f2136fb42d57f49fe5f5a507bd6e data/bentenmod/advancements/story/all_missions.json
 d3fcd0c96c156d95099a4913a7d9255971127507 data/bentenmod/advancements/story/cannonbolt_roll.json
 6de67afdcc065d84ee40030ac6107aa34f26c820 data/bentenmod/advancements/story/defeat_diagon.json
 1a3acdf52a2cb39846641b799b3ae91f390a0f51 data/bentenmod/advancements/story/defeat_kraab.json
@@ -48,6 +49,7 @@ b5028742d0013e81cf75ea0eb4ca4128d4c8f2f6 data/bentenmod/advancements/story/defea
 f8a9454cddfe9db13700482d3aaf8c6e8d53dc0c data/bentenmod/advancements/story/enter_diagon_rift.json
 8a0f93e1e7c49e1bacfcf2c30f818a6251704d35 data/bentenmod/advancements/story/enter_null_void.json
 28c973aa01b65147fa26bb7475beb73603438d1e data/bentenmod/advancements/story/fail_safe.json
+ae62ca28162018db6659c6ebf92b492f44e91331 data/bentenmod/advancements/story/first_mission.json
 af860d2115911ae3f5f3f28718da4f44a5f6d7fa data/bentenmod/advancements/story/first_scan.json
 96233640577dcbcf60650e9f25e94045b42052be data/bentenmod/advancements/story/first_transformation.json
 dcb435fbbcd7b2f3c294967940baa5bcd6c97d4a data/bentenmod/advancements/story/five_aliens.json

@@ -23,6 +23,7 @@ import io.github.realyusufismail.bentenmod.entity.MutantBatSpawns;
 import io.github.realyusufismail.bentenmod.entity.MutantFrogSpawns;
 import io.github.realyusufismail.bentenmod.entity.TechadonSpawns;
 import io.github.realyusufismail.bentenmod.entity.OmnitrixCowSpawns;
+import io.github.realyusufismail.bentenmod.mission.MissionService;
 import io.github.realyusufismail.bentenmod.omnitrix.BountyHunt;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixService;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixInteractions;
@@ -96,6 +97,7 @@ public class BenTenModFabric implements ModInitializer {
                 OmnitrixService.tickHunterSpawn(player);
                 BountyHunt.tick(player);
                 AbilityTicker.tick(player);
+                MissionService.tick(player);
                 if (changed) {
                     OmnitrixNetwork.syncTrackers(player);
                 }
@@ -121,6 +123,7 @@ public class BenTenModFabric implements ModInitializer {
             }
             return true;
         });
+        ServerLivingEntityEvents.AFTER_DEATH.register(MissionService::onDeath);
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
             OmnitrixNetwork.sendToPlayer(newPlayer, OmnitrixService.onRespawn(newPlayer, alive));
             OmnitrixNetwork.syncTrackers(newPlayer);

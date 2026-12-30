@@ -34,6 +34,7 @@ import static io.github.realyusufismail.bentenmod.core.init.EntityTypesInit.LUCU
 import static io.github.realyusufismail.bentenmod.core.init.EntityTypesInit.MUTANT_BAT_SPAWN_EGG;
 import static io.github.realyusufismail.bentenmod.core.init.EntityTypesInit.MUTANT_FROG_SPAWN_EGG;
 import static io.github.realyusufismail.bentenmod.core.init.EntityTypesInit.OMNITRIX_COW_SPAWN_EGG;
+import static io.github.realyusufismail.bentenmod.core.init.EntityTypesInit.PLUMBER_SPAWN_EGG;
 import static io.github.realyusufismail.bentenmod.core.init.EntityTypesInit.SIXSIX_SPAWN_EGG;
 import static io.github.realyusufismail.bentenmod.core.init.EntityTypesInit.TECHADON_SPAWN_EGG;
 import static io.github.realyusufismail.bentenmod.core.init.EntityTypesInit.VILGAX_DRONE_SPAWN_EGG;
@@ -104,6 +105,10 @@ public class ModItemModelProvider extends ItemModelProvider {
             item(CELESTIALSAPIEN_DNA.get().toString());
         else if (itemAsAsString.equals(PLUMBER_BADGE.get().toString()))
             item(PLUMBER_BADGE.get().toString());
+        else if (itemAsAsString.equals(PLUMBER_DATA_CORE.get().toString()))
+            item(PLUMBER_DATA_CORE.get().toString());
+        else if (itemAsAsString.equals(PLUMBER_SPAWN_EGG.get().toString()))
+            spawnEgg(PLUMBER_SPAWN_EGG.get().toString());
         else if (itemAsAsString.equals(PLUMBER_BLASTER.get().toString()))
             tool(PLUMBER_BLASTER.get().toString());
         else if (itemAsAsString.equals(NULL_VOID_GLIDER.get().toString()))

@@ -1,0 +1,30 @@
+{
+  "title": "mission.bentenmod.lost_records.title",
+  "description": "mission.bentenmod.lost_records.description",
+  "icon": "bentenmod:plumber_data_core",
+  "order": 3,
+  "requires": [
+    "bentenmod:clear_the_landing"
+  ],
+  "objectives": [
+    {
+      "type": "collect",
+      "item": "bentenmod:plumber_data_core",
+      "count": 1,
+      "label": "mission.bentenmod.lost_records.objective"
+    }
+  ],
+  "rewards": {
+    "items": [
+      {
+        "item": "bentenmod:plumber_chestplate",
+        "count": 1
+      },
+      {
+        "item": "bentenmod:taydenite",
+        "count": 4
+      }
+    ],
+    "experience": 80
+  }
+}
