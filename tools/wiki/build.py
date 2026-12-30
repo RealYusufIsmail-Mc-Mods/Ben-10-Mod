@@ -29,6 +29,9 @@ ADVANCEMENT_DIR = GENERATED_RESOURCES / "data" / "bentenmod" / "advancements"
 WIKI_SOURCE = ROOT / "wiki"
 OUTPUT = ROOT / "build" / "wiki"
 
+# registered, but not yet obtainable in a release (#124)
+UNRELEASED_ITEMS = {"rustbucket"}
+
 CURSEFORGE_URL = "https://www.curseforge.com/minecraft/mc-mods/ben-ten-mod"
 GITHUB_URL = "https://github.com/RealYusufIsmail/Ben-10-Mod"
 RELEASES_URL = f"{GITHUB_URL}/releases"
@@ -148,7 +151,7 @@ class WikiBuilder:
         self.progression = (ROOT / "docs" / "design" / "progression.md").read_text(encoding="utf-8")
         self.roadmap = (ROOT / "docs" / "design" / "roadmap.md").read_text(encoding="utf-8")
         self.changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-        self.item_ids = sorted(key.removeprefix("item.bentenmod.") for key in self.lang if key.startswith("item.bentenmod."))
+        self.item_ids = sorted(key.removeprefix("item.bentenmod.") for key in self.lang if key.startswith("item.bentenmod.") and key.removeprefix("item.bentenmod.") not in UNRELEASED_ITEMS)
         self.block_ids = sorted(key.removeprefix("block.bentenmod.") for key in self.lang if key.startswith("block.bentenmod."))
         self.recipe_outputs = defaultdict(list)
         self.loot_sources = defaultdict(list)
