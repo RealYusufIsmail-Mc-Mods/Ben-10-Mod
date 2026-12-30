@@ -16,7 +16,7 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 ### 2026-12-30: Rustbucket, build 3b of 6, water, lava, falls and edges (#124), branch `t3/124-terrain` (on top of `t3/124-driving`), pushed, no PR
 
-- Verified: `spotlessApply compileJava` and `build`; Forge GameTests 403 of 403 twice, Fabric 392 of 392 twice. Sixteen guards switched off in three Forge rounds, each with its test failing, then restored. Nothing seen in a client.
+- Verified: `spotlessApply compileJava` and `build`; Forge GameTests 403 of 403 twice, Fabric 392 of 392 twice. Fourteen guards switched off in three Forge rounds, each failing a test, then restored. Nothing seen in a client.
 - Water and lava (`RustbucketLiquid`): one surface for all three boxes, draft 0.8, rise 0.1 a tick, crawl at a quarter of cruise, climbs banks up to 1.2 above the surface. Falling water never lifts it. Lava costs 4 a second; riders of a working vehicle don't burn.
 - Falls (`RustbucketFall`): counted by the server from what it accepted, lands within a step of the ground, (drop - 8) x 3.75. Liquid under it breaks the fall.
 - Edges (`RustbucketEdges`): holds at chunks the client lacks (`getChunkSource().hasChunk`; `ClientLevel.hasChunk` is always true) and at the world border.
