@@ -118,12 +118,14 @@ final class SenseMoves {
             return false;
         }
         for (ServerPlayer other : others) {
-            other.addEffect(new MobEffectInstance(MobEffects.DARKNESS, SCARE_PLAYER_TICKS), player);
+            // ambient marks them as the scare's own, to be taken off with it
             other.addEffect(
-                    new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, SCARE_PLAYER_TICKS, 1),
+                    new MobEffectInstance(MobEffects.DARKNESS, SCARE_PLAYER_TICKS, 0, true, true),
                     player);
+            other.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, SCARE_PLAYER_TICKS,
+                    1, true, true), player);
         }
-        LastingPowers.start(player, PowerTypes.SCARE, SCARE_TICKS, new Scare(mobs));
+        LastingPowers.start(player, PowerTypes.SCARE, SCARE_TICKS, new Scare(mobs, others));
         level.sendParticles(ParticleTypes.SOUL, player.getX(),
                 player.getY() + player.getBbHeight() / 2, player.getZ(), 30, 0.6, 0.7, 0.6, 0.08);
         StrikeMoves.sound(player, SoundEvents.ENDERMAN_SCREAM, 1.2F, 0.5F);
@@ -146,8 +148,11 @@ final class SenseMoves {
         /** Each scared mob and the path it was last given. */
         private final Map<Mob, Path> fleeing = new LinkedHashMap<>();
 
-        private Scare(List<Mob> mobs) {
+        private final List<ServerPlayer> players;
+
+        private Scare(List<Mob> mobs, List<ServerPlayer> players) {
             mobs.forEach(mob -> fleeing.put(mob, null));
+            this.players = players;
         }
 
         @Override
@@ -196,6 +201,15 @@ final class SenseMoves {
                     mob.getNavigation().stop();
                 }
             });
+            for (ServerPlayer other : players) {
+                for (var effect : List.of(MobEffects.DARKNESS, MobEffects.MOVEMENT_SLOWDOWN)) {
+                    MobEffectInstance given = other.getEffect(effect);
+                    if (given != null && given.isAmbient()
+                            && given.getDuration() <= SCARE_PLAYER_TICKS) {
+                        other.removeEffect(effect);
+                    }
+                }
+            }
         }
     }
 }

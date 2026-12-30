@@ -1582,6 +1582,10 @@ public final class SecondPowerTestChecks {
         helper.assertFalse(player.hasEffect(MobEffects.DARKNESS), "he scared himself");
         helper.assertTrue(other.getHealth() == other.getMaxHealth(), "the scare did damage");
         OmnitrixService.revert(player);
+        helper.assertTrue(
+                !other.hasEffect(MobEffects.DARKNESS)
+                        && !other.hasEffect(MobEffects.MOVEMENT_SLOWDOWN),
+                "leaving the form did not end the scare on the other player");
         OmnitrixPowerService.forget(player);
         level.removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
         level.removePlayerImmediately(other, Entity.RemovalReason.DISCARDED);
