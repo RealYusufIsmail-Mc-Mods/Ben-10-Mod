@@ -259,7 +259,8 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
         this.adrift &= !hasGroundBelow();
         Vec3 motion = getDeltaMovement();
         double fall = isNoGravity() || this.adrift ? 0.0 : (motion.y - GRAVITY) * DRAG;
-        move(MoverType.SELF, new Vec3(brake(motion.x), fall, brake(motion.z)));
+        setDeltaMovement(brake(motion.x), fall, brake(motion.z));
+        move(MoverType.SELF, getDeltaMovement());
         if (onGround() && hasGroundBelow()) {
             this.lastGround = position();
             resetFallDistance();
