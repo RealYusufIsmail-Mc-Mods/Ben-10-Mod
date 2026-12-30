@@ -30,6 +30,13 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   - Snare-oh: Slip Past, which lets blows and arrows go through him.
   - Frankenstrike: Magnetic Pull, which drags in dropped items, mobs wearing metal and machines, and knocks arrows
     out of the air.
+- Second powers for the last five aliens, so every alien now has two.
+  - Diamondhead: Crystal Wall, a wall of crystal in front of him that crumbles after 10 seconds.
+  - Wildmutt: Scent Track, which makes every living thing within 32 blocks glow, even behind walls.
+  - Ghostfreak: Scare, which sends mobs running and leaves other players slowed and in the dark.
+  - Upgrade: Take Over, which turns a Vilgax drone or an iron golem to his side for 20 seconds, or finishes an item in
+    a furnace at once.
+  - Ditto: Recall, which brings his clones back and heals him for each.
 - Diagon, the last fight of the original series, in his own rift.
   - A Rift Key opens a green portal to the rift, and an exit gate brings you home. Falling off puts you back on the
     arrival platform, and dying there does not cost you the key.

@@ -6,13 +6,23 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 - **Branches:** every 2.2.0 PR is merged into `1.20.1`. The release itself is `release/2.2.0` (#170).
 - **Release in progress: 2.3.0 "Diagon"**, next row.
-- **2.3.0 "Diagon":** Diagon (#122) and Plumber missions (#123) are built but not seen in a client. Left, in order: second powers (#164; builds A and B of three are built), Rustbucket (#124), alien polish (#128). It has to ship before 3.0.0 (Alien Force, from February 2027), because Alien X needs Diagon's DNA.
+- **2.3.0 "Diagon":** Diagon (#122) and Plumber missions (#123) are built but not seen in a client. Second powers (#164) are built, also not seen in a client. Left, in order: Rustbucket (#124), alien polish (#128). It has to ship before 3.0.0 (Alien Force, from February 2027), because Alien X needs Diagon's DNA.
 - **Routing (2026-12-08):** Opus plans and reviews; Sonnet writes the code; Haiku scouts and checks diffs; Gemini gives optional reviews. See skill `build-loop`. Exception: the user asked for Opus to do the #133 animation work itself.
 - **Latest release:** 2.2.0 "The Original Series" (2026-12-27; the user gave the go for CurseForge). `publishCurseForge` reads `CURSEFORGE_TOKEN` from `~/.zshenv` (run through `zsh -c`); uploads need the `Client`/`Server` game versions.
 - **Client check:** nothing in 2.2.0 has had an in-game pass, and neither have the 2.1.0 round-3 fixes. NeoForge: the Forge jar runs on a NeoForge 47.1.106 server (2026-12-27: loads, all 15 mobs spawn, Null Void, loot, clean stop). The NeoForge client is untested.
 - **GitHub:** `1.20.1` is the default branch since 2026-12-27, so `Closes #N` works again. `main` is old and only has two Dependabot bumps of its own. Open issues sit in milestones 2.2.0 and 2.3.0.
 
 ## Done (newest first)
+
+### 2026-12-30: second powers, build C of three (#164), branch `t3/164-rest`
+
+- Crystal Wall (Diamondhead), Scent Track (Wildmutt), Scare (Ghostfreak), Take Over (Upgrade) and Recall (Ditto). Every alien now has two powers; a GameTest checks it.
+- `omnitrix/CrystalWall`, `SenseMoves` and `TakeOver`. The `crystal_wall` block has no item; it removes itself by scheduled tick, with a random tick as the fallback if that tick is lost.
+- A taken-over mob is only held in the running `LastingPower` (never on the entity or on disk), and `TakeOver` steers it through its target and navigation. It can't hurt its owner through `DamageHooks.allowsDamage` and counts as protected from his powers. A taken drone still counts towards Vilgax's drone cap and is removed with him.
+- What may be taken is the entity type tag `bentenmod:controllable_machines` (Vilgax drone, iron golem). The golem is taken despite its knockback resistance; only the `unshakable` tag blocks it.
+- An arrow or throwable he launches while Slip Past or Climb and Hide runs now ends it when it hits.
+- Clips: `crystal_wall`, `scent_track`, `scare`, `take_over`, `recall_clones`. Ghostfreak's model has no tentacles, so Scare is pose only.
+- Nothing has been seen in a client: clips, the wall's see-through texture on either loader, particles, sounds.
 
 ### 2026-12-30: second powers, build B of three (#164), branch `t3/164-moves`
 
@@ -468,7 +478,7 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 ## Next
 
-1. 2.3.0: second powers (#164), Rustbucket (#124, with an Opus plan first), alien polish (#128).
+1. 2.3.0: Rustbucket (#124, with an Opus plan first), alien polish (#128).
 2. In-game check on both loaders of everything in 2.3.0 so far (rift, Diagon, missions), and of the open 2.2.0 checklists (#121, #131-#134, #138, #140, #141, #163).
 3. Wiki: boss previews (Vilgax, drone, Zs'Skayr, prisoner) as clips from `creatures.py`/`export_creatures.py`, same approach as `animate.py` (left out of #127).
 4. For the user: whether to ship a 2.2.1 for the tool bug in 2.2.0 (swords deal 1 damage, the mod's pickaxes can't break stone; fixed in `1.20.1` by #180).

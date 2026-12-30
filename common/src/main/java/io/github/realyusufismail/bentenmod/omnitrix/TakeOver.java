@@ -211,9 +211,12 @@ public final class TakeOver {
             if (!mob.isAlive() || mob.isRemoved() || mob.level() != player.level()) {
                 return false;
             }
-            // a golem that he, or anything, has angered would otherwise turn on him
+            // a golem that he, or anything, has angered would otherwise turn on him; the target is
+            // left, as it is set just below
             if (mob instanceof NeutralMob neutral) {
-                neutral.stopBeingAngry();
+                neutral.setPersistentAngerTarget(null);
+                neutral.setRemainingPersistentAngerTime(0);
+                neutral.setLastHurtByMob(null);
             }
             LivingEntity target = target(player);
             if (mob.getTarget() != target) {

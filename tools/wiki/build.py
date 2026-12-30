@@ -902,7 +902,7 @@ class WikiBuilder:
         controls_to_show = [
             ("key.bentenmod.omnitrix", "Open the dial"),
             ("key.bentenmod.use_alien_power", "Use the selected alien power"),
-            ("key.bentenmod.use_alien_secondary_power", "Use the second power, for aliens that have one"),
+            ("key.bentenmod.use_alien_secondary_power", "Use the alien's second power"),
             ("key.bentenmod.revert_to_human", "Revert to human"),
             ("key.bentenmod.toggle_alien_panel", "Cycle the alien panel: expanded, collapsed, hidden"),
         ]
@@ -954,7 +954,7 @@ class WikiBuilder:
         content += f"""<div class="article-layout">
   <article class="article-copy">
     <section><h2 class="section-heading">Dial and transformation</h2>
-      <p>With the Omnitrix equipped, press G, or right-click the air with empty hands while human. Turn the dial and select an unlocked alien. It shows ten aliens at a time, the original ten first; Up, Down or the tabs change section. Press H to revert to human, or V to activate the selected form's power. Heatblast, Four Arms, Ripjaws, Way Big, Eye Guy, Wildvine, XLR8, Blitzwolfer, Stinkfly, Cannonbolt, Grey Matter, Snare-oh and Frankenstrike have a second power on B. A panel in the top-right corner lists your alien's passives, powers and keys; it expands for a few seconds after you transform, then collapses, and J cycles it.</p>
+      <p>With the Omnitrix equipped, press G, or right-click the air with empty hands while human. Turn the dial and select an unlocked alien. It shows ten aliens at a time, the original ten first; Up, Down or the tabs change section. Press H to revert to human, or V to activate the selected form's power. Every alien also has a second power on B. A panel in the top-right corner lists your alien's passives, powers and keys; it expands for a few seconds after you transform, then collapses, and J cycles it.</p>
       <p>{escaped(timeout_text)} The countdown appears near the hotbar. The Field Guide says it warns with beeps during the final ten seconds.</p>
     </section>
     <section class="content-section"><h2 class="section-heading">Timeout and recharge</h2>
@@ -1105,7 +1105,7 @@ class WikiBuilder:
         count = number_word(total).capitalize()
         intro = (f"{number_word(starters).capitalize()} forms are ready at the start. Scan the listed DNA sources to unlock the other "
                  f"{number_word(total - starters)}. Open an alien to watch it turn, idle, walk and use its special move.")
-        content = self.page_heading("Alien index", f"{count} forms. {count} powers.", intro)
+        content = self.page_heading("Alien index", f"{count} forms. Two powers each.", intro)
         content += f'<section class="content-section"><div class="alien-grid">{cards}</div></section>'
         content += self.image_panel("aliens.png", f"All {number_word(total)} Ben 10 Mod aliens arranged in a grid", f"The current release includes {number_word(total)} alien definitions.")
         return self.page("Aliens", f"All {number_word(total)} aliens, their animated 3D previews and DNA unlock sources.", "aliens", content)

@@ -99,15 +99,21 @@ passive abilities. The optional `cooldown_ticks` field is measured in server tic
 | `bentenmod:leap` | 80 | only from the ground: a long leap where he looks (about 12 blocks on flat ground), then 8 damage and a push within 3 blocks of the landing; no fall damage until he is down again; a jump that goes nowhere lands where he is; water or 60 ticks in the air end it without a hit |
 | `bentenmod:dive` | 100 | only in the air: up to 25 ticks where he looks; the first mob or block ends it with 12 damage and Slowness within 2.5 blocks; he comes out hovering |
 | `bentenmod:shell_guard` | 160 | up to 3 s shut in the shell: cannot walk or jump, takes 80% less damage (not of damage that gets past armour or invulnerability) and throws melee attackers back; the key again opens it early, and Cannon Roll rolls out of it |
-| `bentenmod:climb_and_hide` | 240 | 10 s: climbs walls he walks into, holds on while sneaking, no fall damage; sneaking also hides him and mobs lose track; a hit he deals ends it |
-| `bentenmod:slip_past` | 200 | 3 s: melee and projectiles pass through him, arrows fly on; explosions, magic, fire, falls and the void still hurt (the blast of SixSix's missile counts as a projectile, so it misses him too); a hit he deals by hand or power, or Bandage Grab, ends it |
+| `bentenmod:climb_and_hide` | 240 | 10 s: climbs walls he walks into, holds on while sneaking, no fall damage; sneaking also hides him and mobs lose track; a hit he deals ends it, as does an arrow or thrown thing he launches during it |
+| `bentenmod:slip_past` | 200 | 3 s: melee and projectiles pass through him, arrows fly on; explosions, magic, fire, falls and the void still hurt (the blast of SixSix's missile counts as a projectile, so it misses him too); a hit he deals by hand or power, a hit from something he shoots or throws during it, or Bandage Grab, ends it |
 | `bentenmod:magnetic_pull` | 120 | 12 blocks, in sight: pulls dropped items, experience, mobs wearing or holding the item tag `bentenmod:magnetic`, iron golems and the `bentenmod:war_machines` tag; arrows in flight drop; no damage; no cooldown if there is nothing to move |
+| `bentenmod:crystal_wall` | 240 | a wall 5 wide and 3 high, 3 blocks ahead and square to the nearest compass direction, 7 ticks after the key; each column starts at the floor within 2 blocks of his feet; fills only air and plants, never fluids or where something stands; needs permission to build; the `bentenmod:crystal_wall` blocks drop nothing and crumble after 200 ticks; no cooldown if not one block fits |
+| `bentenmod:scent_track` | 200 | every living thing within 32 blocks, walls or not, glows for 8 s and a message says how many; his own pets don't count; the glow goes if he leaves the form; no cooldown if there is nothing |
+| `bentenmod:scare` | 160 | mobs within 8 blocks that he can see forget their target and run for 5 s, primed creepers calm down; other players he may harm get 3 s of Darkness and Slowness; no damage; mobs that don't path on foot (slimes, shulkers, flying mobs) only lose their target; no cooldown if nobody is there |
+| `bentenmod:take_over` | 300 | what he looks at within 8 blocks. A mob in the entity type tag `bentenmod:controllable_machines` fights for him for 20 s: what he last hit, else what last hit him, else the nearest hostile within 16, and follows him otherwise; it can't hurt him; using it on another frees the first. A furnace, smoker or blast furnace finishes one item at once, with or without fuel. Anything else is refused without cooldown |
+| `bentenmod:recall_clones` | 100 | every clone of his within 64 blocks jumps back and gives up to 3 health, in proportion to what the clone had; no cooldown with no clones |
 
 `power` is used with V and `secondary_power` with B; either field takes any type. Bosses and fixed things (the
 entity type tag `bentenmod:unshakable`, or knockback resistance 1 or more) take the damage of the powers from
 `flame_jet` on, but are not moved, stunned or frozen by them, and Vine Grab and Bandage Grab can't pull them.
 Magnetic Pull is the one exception: it moves iron golems and war machines whatever their knockback resistance,
-unless they are tagged `bentenmod:unshakable`.
+unless they are tagged `bentenmod:unshakable`. Take Over does the same for what is in `controllable_machines`, and
+Scare leaves unshakable mobs alone.
 
 `dna_sources` is optional. A player holding the Omnitrix can scan a listed living entity or block
 while not transformed. The server persists and syncs the unlock; repeated scans do not add a second

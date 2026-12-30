@@ -70,7 +70,8 @@ POWER_CLIPS = {"fireball": "fire", "crystal_shard_volley": "shoot", "slime_spit"
                "flame_jet": "flame_jet", "tail_sweep": "tail_sweep", "stomp": "stomp", "ice_beam": "ice_beam",
                "seed_bombs": "seed_bombs", "tornado_spin": "tornado_spin", "leap": "leap", "dive": "dive",
                "shell_guard": "shell_guard", "climb_and_hide": "climb_and_hide", "slip_past": "slip_past",
-               "magnetic_pull": "magnetic_pull"}
+               "magnetic_pull": "magnetic_pull", "crystal_wall": "crystal_wall", "scent_track": "scent_track", "scare": "scare",
+               "take_over": "take_over", "recall_clones": "recall_clones"}
 
 
 def power_clip_missing(name, anims):
