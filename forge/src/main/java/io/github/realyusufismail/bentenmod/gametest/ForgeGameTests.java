@@ -234,6 +234,11 @@ public class ForgeGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void toolsHaveVanillaStats(GameTestHelper helper) {
+        GameTestChecks.toolsHaveVanillaStats(helper, player(helper, "toolsHaveVanillaStats"));
+    }
+
+    @GameTest(template = "empty")
     public static void plumberBlasterRecipeLoads(GameTestHelper helper) {
         GameTestChecks.plumberBlasterRecipeLoads(helper);
     }

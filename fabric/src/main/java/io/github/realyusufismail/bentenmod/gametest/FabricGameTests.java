@@ -234,6 +234,11 @@ public class FabricGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void toolsHaveVanillaStats(GameTestHelper helper) {
+        GameTestChecks.toolsHaveVanillaStats(helper, player(helper, "toolsHaveVanillaStats"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void plumberBlasterRecipeLoads(GameTestHelper helper) {
         GameTestChecks.plumberBlasterRecipeLoads(helper);
     }
