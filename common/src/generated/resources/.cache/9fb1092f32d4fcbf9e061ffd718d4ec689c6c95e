@@ -1,4 +1,4 @@
-// 1.20.1	2026-10-14T23:41:17.951323	Recipes
+// 1.20.1	2026-12-30T02:19:04.329609	Recipes
 6967b407270a3a15512b6ab7c026a5d97d1996b0 data/bentenmod/advancements/recipes/building_blocks/black_diamond_block.json
 7fc4cf132030a0da06d788cd846b19b19d072dc1 data/bentenmod/advancements/recipes/building_blocks/fire_block.json
 e1074eacb8a9dbad0e7ca4dc2778def74f4841c8 data/bentenmod/advancements/recipes/building_blocks/imperium_block.json
@@ -89,6 +89,7 @@ f5daf1883cdaeb0ad94ffe410c28df3490dfe601 data/bentenmod/advancements/recipes/mis
 030f1e13597f2dd5bd8ff5f423745d722ddb1525 data/bentenmod/advancements/recipes/misc/omnitrix_ore_blasting_smelt.json
 4400245d0a495b28d7f55f72edbb7074acc9080b data/bentenmod/advancements/recipes/misc/omnitrix_ore_smelt.json
 539acbb5701d560debdb848f782ad2c54fc79a52 data/bentenmod/advancements/recipes/misc/omnitrix_watch.json
+81813fc3119dad534ef4f833030431bef9c63e32 data/bentenmod/advancements/recipes/misc/rift_key.json
 7b4d339a213385fde77b7751836260ed1ab061f9 data/bentenmod/advancements/recipes/misc/ruby.json
 ded12f210cd416b92d0e5b49907793182287fb1f data/bentenmod/advancements/recipes/misc/ruby_ore_blasting_smelt.json
 92cc14ee3430bcecd5d130c3563921768a393f6e data/bentenmod/advancements/recipes/misc/ruby_ore_smelt.json
@@ -210,6 +211,7 @@ d063ac699af6b8646f09c6678423f7ae291a943e data/bentenmod/recipes/null_void_projec
 cd969ac1019a53aa9d85a08ae07240bfa2aeccf0 data/bentenmod/recipes/plumber_chestplate.json
 eab2623c1a361c507ea41a0cff596b2ad5a8bd4a data/bentenmod/recipes/plumber_helmet.json
 1c3df7e731b846b78204d6900a0da089286340a7 data/bentenmod/recipes/plumber_leggings.json
+7d98af2172ede82de374ea9979d65e75ef48a9f4 data/bentenmod/recipes/rift_key.json
 e703367a786efa5828cff09c750285b3fb4bce41 data/bentenmod/recipes/ruby.json
 4a5d72fee59dc50e8a611195f5ec1b7bfc5a9a2d data/bentenmod/recipes/ruby_apple.json
 0ace4acfcde07acdba9c40d28f96a3fe3be8d9eb data/bentenmod/recipes/ruby_block.json

@@ -167,6 +167,13 @@ public class ModEnLangProvider extends LanguageProvider {
         item(ItemInit.NULL_GUARDIAN_MEMBRANE, "Null Guardian Membrane");
         item(ItemInit.PRISONER_CUFFS, "Prisoner Cuffs");
         item(ItemInit.CELL_KEY, "Cell Key");
+        item(ItemInit.RIFT_KEY, "Rift Key");
+        item(ItemInit.ECTONURITE_SHARD, "Ectonurite Shard");
+        item(ItemInit.CELESTIALSAPIEN_DNA, "Celestialsapien DNA");
+        add("tooltip.bentenmod.rift_key", "Opens the way to Diagon's rift");
+        add("tooltip.bentenmod.ectonurite_shard", "A cold splinter of Zs'Skayr");
+        add("tooltip.bentenmod.celestialsapien_dna", "A universe's worth of stars in one vial");
+        add("biome.bentenmod.diagon_rift", "Diagon Rift");
         item(ItemInit.PLUMBER_BADGE, "Plumber Badge");
         item(ItemInit.PLUMBER_BLASTER, "Plumber Blaster");
         item(ItemInit.NULL_VOID_GLIDER, "Null Void Glider");

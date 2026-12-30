@@ -74,6 +74,16 @@ import io.github.realyusufismail.bentenmod.worldgen.ModOrePlacements;
 import io.github.realyusufismail.bentenmod.worldgen.OmnitrixCrashSiteWorldgen;
 import io.github.realyusufismail.bentenmod.worldgen.NullVoidRescue;
 import io.github.realyusufismail.bentenmod.worldgen.NullVoidWorldgen;
+import io.github.realyusufismail.bentenmod.core.blocks.bententable.OmnitrixCrafterContainer;
+import io.github.realyusufismail.bentenmod.rift.RiftArena;
+import io.github.realyusufismail.bentenmod.rift.RiftSavedData;
+import io.github.realyusufismail.bentenmod.worldgen.RiftWorldgen;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.FlatLevelSource;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -1415,6 +1425,248 @@ public final class GameTestChecks {
     public static void nullVoidDimensionExists(GameTestHelper helper) {
         ServerLevel level = helper.getLevel().getServer().getLevel(NullVoidWorldgen.DIMENSION);
         helper.assertTrue(level != null, "Null Void dimension did not load on the server");
+        helper.succeed();
+    }
+
+    public static void riftKeyRecipeResolves(GameTestHelper helper) {
+        var menu = new AbstractContainerMenu(null, -1) {
+            @Override
+            public ItemStack quickMoveStack(Player player, int slot) {
+                return ItemStack.EMPTY;
+            }
+
+            @Override
+            public boolean stillValid(Player player) {
+                return false;
+            }
+        };
+        var grid = new OmnitrixCrafterContainer(menu, 3, 3);
+        grid.setItem(0, new ItemStack(ItemInit.VILGAX_CORE.get()));
+        grid.setItem(1, new ItemStack(ItemInit.ECTONURITE_SHARD.get()));
+        grid.setItem(3, new ItemStack(ItemInit.NULL_CRYSTAL.get()));
+        grid.setItem(4, new ItemStack(ItemInit.INFINITUM.get()));
+        var recipe = helper.getLevel()
+            .getRecipeManager()
+            .getRecipeFor(RecipeTypeInit.OMNITRIX_CRAFTER_TYPE.get(), grid, helper.getLevel());
+        helper.assertTrue(recipe.isPresent(),
+                "the Omnitrix Crafter does not resolve the Rift Key recipe");
+        helper.assertTrue(recipe.orElseThrow()
+            .getResultItem(helper.getLevel().registryAccess())
+            .is(ItemInit.RIFT_KEY.get()), "the Rift Key recipe has the wrong result");
+        ItemStack masterControl = new ItemStack(ItemInit.MASTER_CONTROL.get());
+        helper.assertTrue(
+                recipe.orElseThrow()
+                    .getIngredients()
+                    .stream()
+                    .noneMatch(ingredient -> ingredient.test(masterControl)),
+                "the Rift Key recipe must not use Master Control");
+        helper.succeed();
+    }
+
+    public static void zsSkayrLootDropsMasterControlAndShard(GameTestHelper helper) {
+        var skayr = helper.spawn(EntityTypesInit.ZS_SKAYR_ENTITY.get(), new BlockPos(1, 2, 1));
+        LootTable table = entityLootTable(helper, "entities/zs_skayr");
+        helper.assertTrue(table != null, "Missing entity loot table: entities/zs_skayr");
+        LootParams params = new LootParams.Builder(helper.getLevel())
+            .withParameter(LootContextParams.THIS_ENTITY, skayr)
+            .withParameter(LootContextParams.ORIGIN, skayr.position())
+            .withParameter(LootContextParams.DAMAGE_SOURCE, skayr.damageSources().generic())
+            .create(LootContextParamSets.ENTITY);
+        for (long seed = 0; seed < 200; seed++) {
+            var drops = table.getRandomItems(params, seed);
+            for (Item item : java.util.List.of(ItemInit.MASTER_CONTROL.get(),
+                    ItemInit.ECTONURITE_SHARD.get())) {
+                int count = drops.stream()
+                    .filter(stack -> stack.is(item))
+                    .mapToInt(ItemStack::getCount)
+                    .sum();
+                helper.assertTrue(count == 1,
+                        "Zs'Skayr dropped " + count + " of " + item + " (seed " + seed + ")");
+            }
+            helper.assertTrue(drops.size() == 2,
+                    "Zs'Skayr dropped " + drops + " (seed " + seed + ")");
+        }
+        skayr.discard();
+        helper.succeed();
+    }
+
+    public static void riftSavedDataSurvivesSaveAndLoad(GameTestHelper helper) {
+        UUID playerId = UUID.randomUUID();
+        var point = new OmnitrixSavedData.ReturnPoint(new ResourceLocation("the_nether"), 1.5, 70.0,
+                -3.5, 90.0F, 10.0F);
+        RiftSavedData data = new RiftSavedData();
+        data.setFightId(4);
+        data.setState(RiftSavedData.State.WON);
+        data.setReturnPoint(playerId, point);
+        data.setUnpaidLoot(2);
+        helper.assertTrue(data.isDirty(), "changing the rift data did not mark it dirty");
+
+        RiftSavedData loaded = RiftSavedData.load(data.save(new CompoundTag()));
+        helper.assertTrue(loaded.fightId() == 4, "the fight id was lost");
+        helper.assertTrue(loaded.state() == RiftSavedData.State.WON, "the state was lost");
+        helper.assertTrue(point.equals(loaded.returnPoint(playerId)), "the return point was lost");
+        helper.assertTrue(loaded.unpaidLoot() == 2, "the unpaid loot was lost");
+
+        CompoundTag malformed = new CompoundTag();
+        malformed.putString("fight_id", "three");
+        malformed.putString("state", "LOST");
+        malformed.putString("unpaid_loot", "some");
+        ListTag returns = new ListTag();
+        returns.add(new CompoundTag());
+        CompoundTag noPosition = new CompoundTag();
+        noPosition.putUUID("player", playerId);
+        noPosition.putString("dimension", "minecraft:overworld");
+        returns.add(noPosition);
+        CompoundTag badDimension = point.save();
+        badDimension.putUUID("player", playerId);
+        badDimension.putString("dimension", "Not A Dimension");
+        returns.add(badDimension);
+        malformed.put("returns", returns);
+        CompoundTag wrongType = new CompoundTag();
+        wrongType.putString("returns", "none");
+
+        for (CompoundTag tag : java.util.List.of(new CompoundTag(), malformed, wrongType)) {
+            RiftSavedData empty = RiftSavedData.load(tag);
+            helper.assertTrue(
+                    empty.fightId() == 0 && empty.state() == RiftSavedData.State.IDLE
+                            && empty.returnPoint(playerId) == null && empty.unpaidLoot() == 0,
+                    "loading " + tag + " did not give an idle fight");
+        }
+        helper.succeed();
+    }
+
+    public static void riftArenaBuildsAndRestores(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        // far to one side and high up, so the platform neither overlaps nor shades another test
+        BlockPos centre = helper.absolutePos(BlockPos.ZERO).offset(-600, 0, -600).atY(240);
+        BoundingBox volume = RiftArena.volume(centre);
+        ItemEntity dropped = null;
+        try {
+            // generating this world's chunks costs far more than the arena, so time it apart
+            long start = System.nanoTime();
+            for (int x = volume.minX(); x <= volume.maxX() + 15; x += 16) {
+                for (int z = volume.minZ(); z <= volume.maxZ() + 15; z += 16) {
+                    level.getChunk(new BlockPos(Math.min(x, volume.maxX()), centre.getY(),
+                            Math.min(z, volume.maxZ())));
+                }
+            }
+            long chunks = System.nanoTime() - start;
+            start = System.nanoTime();
+            int built = RiftArena.build(level, centre);
+            long firstBuild = System.nanoTime() - start;
+            start = System.nanoTime();
+            int rebuilt = RiftArena.build(level, centre);
+            long unchangedRebuild = System.nanoTime() - start;
+            BenTenMod.LOGGER.info(
+                    "Rift arena: chunks {} ms, first build {} ms ({} blocks), unchanged rebuild {} ms",
+                    chunks / 1_000_000, firstBuild / 1_000_000, built,
+                    unchangedRebuild / 1_000_000);
+            helper.assertTrue(built > 0, "building the arena set no blocks");
+            helper.assertTrue(rebuilt == 0, "an unchanged arena had " + rebuilt + " blocks reset");
+
+            int clear = RiftArena.CLEAR_RADIUS;
+            for (int x = -clear; x <= clear; x++) {
+                for (int z = -clear; z <= clear; z++) {
+                    if (x * x + z * z > clear * clear + clear) {
+                        continue;
+                    }
+                    assertStandable(helper, centre.offset(x, 0, z), "the centre");
+                    assertOpenAbove(helper, centre.offset(x, 0, z), volume, "the centre");
+                }
+            }
+            var shrines = RiftArena.shrineSpots(centre);
+            helper.assertTrue(shrines.size() == 4, "there are not four shrine spots");
+            for (BlockPos shrine : shrines) {
+                helper.assertTrue(shrine.distSqr(centre) == 26 * 26,
+                        "a shrine spot is not at radius 26: " + shrine);
+                assertStandable(helper, shrine, "a shrine spot");
+                assertOpenAbove(helper, shrine, volume, "a shrine spot");
+            }
+            assertStandable(helper, RiftArena.arrival(centre), "the arrival spot");
+            for (BlockPos shelter : RiftArena.shelterSpots(centre)) {
+                assertStandable(helper, shelter, "a tower");
+                helper.assertTrue(
+                        java.util.stream.IntStream.rangeClosed(2, 12)
+                            .anyMatch(up -> !level.getBlockState(shelter.above(up)).isAir()),
+                        "a tower gives no cover at " + shelter);
+            }
+
+            dropped = new ItemEntity(level, centre.getX() + 2.5, centre.getY(), centre.getZ() + 2.5,
+                    new ItemStack(Items.DIAMOND));
+            level.addFreshEntity(dropped);
+            java.util.Map<BlockPos, BlockState> changes =
+                    java.util.Map.of(centre.offset(0, -1, -26), Blocks.AIR.defaultBlockState(),
+                            centre.offset(20, 0, 20), Blocks.AIR.defaultBlockState(), centre,
+                            Blocks.STONE.defaultBlockState(), centre.offset(0, 12, 0),
+                            Blocks.OBSIDIAN.defaultBlockState(), RiftArena.arrival(centre).below(),
+                            Blocks.WATER.defaultBlockState());
+            java.util.Map<BlockPos, BlockState> before = new java.util.HashMap<>();
+            changes.forEach((pos, state) -> {
+                before.put(pos, level.getBlockState(pos));
+                level.setBlock(pos, state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            });
+            int restored = RiftArena.build(level, centre);
+            helper.assertTrue(restored == changes.size(),
+                    "rebuilding reset " + restored + " blocks, expected " + changes.size());
+            before.forEach((pos, state) -> helper.assertTrue(level.getBlockState(pos) == state,
+                    "rebuilding did not restore " + pos));
+            helper.assertFalse(dropped.isRemoved(), "rebuilding removed a dropped item");
+        } finally {
+            if (dropped != null) {
+                dropped.discard();
+            }
+            for (BlockPos pos : BlockPos.betweenClosed(volume.minX(), volume.minY(), volume.minZ(),
+                    volume.maxX(), volume.maxY(), volume.maxZ())) {
+                if (!level.getBlockState(pos).isAir()) {
+                    level.setBlock(pos, Blocks.AIR.defaultBlockState(),
+                            Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                }
+            }
+        }
+        helper.succeed();
+    }
+
+    private static void assertStandable(GameTestHelper helper, BlockPos feet, String what) {
+        ServerLevel level = helper.getLevel();
+        helper.assertTrue(
+                level.getBlockState(feet.below()).isFaceSturdy(level, feet.below(), Direction.UP),
+                what + " has no floor at " + feet);
+        helper.assertTrue(
+                level.getBlockState(feet).isAir() && level.getBlockState(feet.above()).isAir(),
+                what + " is blocked at " + feet);
+    }
+
+    private static void assertOpenAbove(GameTestHelper helper, BlockPos feet, BoundingBox volume,
+            String what) {
+        for (int y = feet.getY(); y <= volume.maxY(); y++) {
+            helper.assertTrue(helper.getLevel().getBlockState(feet.atY(y)).isAir(),
+                    what + " has a block above it at " + feet.atY(y));
+        }
+    }
+
+    public static void diagonRiftDataLoaded(GameTestHelper helper) {
+        RegistryAccess registries = helper.getLevel().registryAccess();
+        ResourceLocation id = BenTenMod.getModIdAndName("diagon_rift");
+        var type = registries.registryOrThrow(Registries.DIMENSION_TYPE).get(id);
+        helper.assertTrue(type != null, "Diagon rift dimension type is missing");
+        helper.assertTrue(
+                type.fixedTime().orElse(-1) == 6000 && !type.hasSkyLight() && !type.hasCeiling()
+                        && !type.bedWorks() && !type.respawnAnchorWorks() && !type.natural(),
+                "Diagon rift dimension type has the wrong settings");
+        var biome = registries.registryOrThrow(Registries.BIOME).get(id);
+        helper.assertTrue(biome != null, "Diagon rift biome is missing");
+        for (var category : net.minecraft.world.entity.MobCategory.values()) {
+            helper.assertTrue(biome.getMobSettings().getMobs(category).isEmpty(),
+                    "something spawns in the Diagon rift: " + category);
+        }
+        helper.succeed();
+    }
+
+    public static void diagonRiftDimensionExists(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel().getServer().getLevel(RiftWorldgen.DIMENSION);
+        helper.assertTrue(level != null, "Diagon rift dimension did not load on the server");
+        helper.assertTrue(level.getChunkSource().getGenerator() instanceof FlatLevelSource,
+                "Diagon rift is not a flat world");
         helper.succeed();
     }
 

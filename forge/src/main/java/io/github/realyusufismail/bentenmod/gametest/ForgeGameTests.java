@@ -84,6 +84,36 @@ public class ForgeGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void riftKeyRecipeResolves(GameTestHelper helper) {
+        GameTestChecks.riftKeyRecipeResolves(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void zsSkayrLootDropsMasterControlAndShard(GameTestHelper helper) {
+        GameTestChecks.zsSkayrLootDropsMasterControlAndShard(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void riftSavedDataSurvivesSaveAndLoad(GameTestHelper helper) {
+        GameTestChecks.riftSavedDataSurvivesSaveAndLoad(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rift_arena")
+    public static void riftArenaBuildsAndRestores(GameTestHelper helper) {
+        GameTestChecks.riftArenaBuildsAndRestores(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void diagonRiftDataLoaded(GameTestHelper helper) {
+        GameTestChecks.diagonRiftDataLoaded(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void diagonRiftDimensionExists(GameTestHelper helper) {
+        GameTestChecks.diagonRiftDimensionExists(helper);
+    }
+
+    @GameTest(template = "empty")
     public static void creativeTabListsEveryItemOnce(GameTestHelper helper) {
         GameTestChecks.creativeTabListsEveryItemOnce(helper);
     }

@@ -63,6 +63,31 @@ public class FabricGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void riftKeyRecipeResolves(GameTestHelper helper) {
+        GameTestChecks.riftKeyRecipeResolves(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void zsSkayrLootDropsMasterControlAndShard(GameTestHelper helper) {
+        GameTestChecks.zsSkayrLootDropsMasterControlAndShard(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void riftSavedDataSurvivesSaveAndLoad(GameTestHelper helper) {
+        GameTestChecks.riftSavedDataSurvivesSaveAndLoad(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rift_arena")
+    public void riftArenaBuildsAndRestores(GameTestHelper helper) {
+        GameTestChecks.riftArenaBuildsAndRestores(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void diagonRiftDataLoaded(GameTestHelper helper) {
+        GameTestChecks.diagonRiftDataLoaded(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void creativeTabListsEveryItemOnce(GameTestHelper helper) {
         GameTestChecks.creativeTabListsEveryItemOnce(helper);
     }

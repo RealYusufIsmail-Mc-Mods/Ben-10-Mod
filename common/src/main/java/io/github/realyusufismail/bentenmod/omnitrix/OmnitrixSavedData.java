@@ -42,6 +42,29 @@ public final class OmnitrixSavedData extends SavedData {
 
     public record ReturnPoint(ResourceLocation dimension, double x, double y, double z, float yaw,
             float pitch) {
+        public CompoundTag save() {
+            CompoundTag tag = new CompoundTag();
+            tag.putString("dimension", dimension.toString());
+            tag.putDouble("x", x);
+            tag.putDouble("y", y);
+            tag.putDouble("z", z);
+            tag.putFloat("yaw", yaw);
+            tag.putFloat("pitch", pitch);
+            return tag;
+        }
+
+        /** Returns null when the tag does not name a dimension and a position. */
+        public static ReturnPoint load(CompoundTag tag) {
+            ResourceLocation dimension = ResourceLocation.tryParse(tag.getString("dimension"));
+            if (dimension == null || dimension.getPath().isEmpty()
+                    || !tag.contains("x", Tag.TAG_ANY_NUMERIC)
+                    || !tag.contains("y", Tag.TAG_ANY_NUMERIC)
+                    || !tag.contains("z", Tag.TAG_ANY_NUMERIC)) {
+                return null;
+            }
+            return new ReturnPoint(dimension, tag.getDouble("x"), tag.getDouble("y"),
+                    tag.getDouble("z"), tag.getFloat("yaw"), tag.getFloat("pitch"));
+        }
     }
 
     public static OmnitrixSavedData get(ServerLevel level) {
@@ -154,14 +177,7 @@ public final class OmnitrixSavedData extends SavedData {
             playerTag.putBoolean("kraab_hunter_spawned", state.hunterSpawned);
             playerTag.putLong("sixsix_hunt_at", state.bountyHuntAt);
             if (state.returnPoint != null) {
-                CompoundTag returnTag = new CompoundTag();
-                returnTag.putString("dimension", state.returnPoint.dimension().toString());
-                returnTag.putDouble("x", state.returnPoint.x());
-                returnTag.putDouble("y", state.returnPoint.y());
-                returnTag.putDouble("z", state.returnPoint.z());
-                returnTag.putFloat("yaw", state.returnPoint.yaw());
-                returnTag.putFloat("pitch", state.returnPoint.pitch());
-                playerTag.put("projector_return", returnTag);
+                playerTag.put("projector_return", state.returnPoint.save());
             }
             ListTag unlocked = new ListTag();
             state.unlockedAlienIds.forEach(id -> unlocked.add(StringTag.valueOf(id.toString())));
@@ -207,14 +223,7 @@ public final class OmnitrixSavedData extends SavedData {
             state.bountyHuntAt =
                     playerTag.contains("sixsix_hunt_at") ? playerTag.getLong("sixsix_hunt_at") : -1;
             if (playerTag.contains("projector_return", Tag.TAG_COMPOUND)) {
-                CompoundTag returnTag = playerTag.getCompound("projector_return");
-                ResourceLocation dimension =
-                        ResourceLocation.tryParse(returnTag.getString("dimension"));
-                if (dimension != null) {
-                    state.returnPoint = new ReturnPoint(dimension, returnTag.getDouble("x"),
-                            returnTag.getDouble("y"), returnTag.getDouble("z"),
-                            returnTag.getFloat("yaw"), returnTag.getFloat("pitch"));
-                }
+                state.returnPoint = ReturnPoint.load(playerTag.getCompound("projector_return"));
             }
             data.players.put(playerTag.getUUID("player"), state);
         }

@@ -10,6 +10,16 @@
         }
       ],
       "rolls": 1.0
+    },
+    {
+      "bonus_rolls": 0.0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "bentenmod:ectonurite_shard"
+        }
+      ],
+      "rolls": 1.0
     }
   ],
   "random_sequence": "bentenmod:entities/zs_skayr"
