@@ -115,6 +115,11 @@ public class ForgeGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void sixsixOutrunsASprintingPlayer(GameTestHelper helper) {
+        GameTestChecks.sixsixOutrunsASprintingPlayer(helper);
+    }
+
+    @GameTest(template = "empty")
     public static void sixsixLootAlwaysDropsBlade(GameTestHelper helper) {
         GameTestChecks.sixsixLootAlwaysDropsBlade(helper);
     }

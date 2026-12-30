@@ -908,34 +908,49 @@ public final class GameTestChecks {
     /** Blocks per tick of a sprinting player, whom SixSix has to be able to catch. */
     private static final double SPRINT_SPEED = 0.28;
 
-    /**
-     * With his own brain on: he takes off, keeps above the target and picks an attack himself. His
-     * turns and attacks are random, so he gets 240 ticks.
-     */
+    /** With his own brain on: he takes off, keeps above the target and picks an attack himself. */
     public static void sixsixCirclesThenAttacks(GameTestHelper helper) {
         var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
         var hunter = mobAndDummy(helper, EntityTypesInit.SIXSIX.get(), 5, dummyBox);
         var dummy = dummyBox[0];
         var start = hunter.position();
-        double[] travelled = {0.0, 0.0, 0.0};
+        double[] travelled = {0.0, 0.0};
         hunter.setNoAi(false);
         hunter.setTarget(dummy);
         helper.onEachTick(() -> {
             travelled[0] = Math.max(travelled[0], hunter.position().distanceTo(start));
             travelled[1] = Math.max(travelled[1], hunter.getY() - dummy.getY());
-            if (!hunter.isAttacking()) {
-                travelled[2] =
-                        Math.max(travelled[2], hunter.getDeltaMovement().horizontalDistance());
-            }
-            if (hunter.isAttacking() && travelled[0] > 2.0 && travelled[1] > 1.5
-                    && travelled[2] > SPRINT_SPEED) {
+            if (hunter.isAttacking() && travelled[0] > 2.0 && travelled[1] > 1.5) {
                 finish(helper); // before a missile can reach a neighbouring test
             }
         });
-        helper.runAfterDelay(235,
-                () -> helper
-                    .fail("SixSix never flew and attacked: moved " + travelled[0] + " blocks, "
-                            + travelled[1] + " above the target, top speed " + travelled[2]));
+        helper.runAfterDelay(235, () -> helper.fail("SixSix never flew and attacked: moved "
+                + travelled[0] + " blocks, " + travelled[1] + " above the target"));
+    }
+
+    /**
+     * Chasing a far target in the open sky, he outruns a sprinting player. Circling a near target
+     * is no measure of speed: how fast he gets there depends on his random turns.
+     */
+    public static void sixsixOutrunsASprintingPlayer(GameTestHelper helper) {
+        // the test area can lie deep underground, where a chase would start inside stone
+        int sky = 250 - helper.absolutePos(BlockPos.ZERO).getY();
+        var hunter = spawn(helper, EntityTypesInit.SIXSIX.get(), new BlockPos(1, sky, 1));
+        var mark = spawn(helper, EntityType.IRON_GOLEM, new BlockPos(1, sky, 21));
+        mark.setNoAi(true);
+        mark.setNoGravity(true);
+        hunter.setTarget(mark);
+        double[] fastest = {0.0};
+        helper.onEachTick(() -> {
+            if (!hunter.isAttacking()) {
+                fastest[0] = Math.max(fastest[0], hunter.getDeltaMovement().horizontalDistance());
+            }
+            if (fastest[0] > SPRINT_SPEED) {
+                finish(helper);
+            }
+        });
+        helper.runAfterDelay(75, () -> helper
+            .fail("SixSix can't catch a sprinting player, top speed " + fastest[0]));
     }
 
     public static void sixsixLootAlwaysDropsBlade(GameTestHelper helper) {
