@@ -132,10 +132,19 @@ final class RustbucketLiquid {
         return base <= this.surface - DRAFT + SLACK;
     }
 
-    /** The highest ledge it gets up from {@code base}: from afloat, one a block above the water. */
+    /** Whether it is at its draft here, with nowhere to float to. */
+    boolean restsAt(double base) {
+        return submerges(base) && Math.abs(this.surface - DRAFT - base) <= SLACK;
+    }
+
+    /**
+     * The highest ledge it gets up from {@code base}: from afloat, one a block above the water. From
+     * further under it climbs no more than from afloat.
+     */
     double climb(double base) {
         return this.surface - base >= DRAFT - SLACK
-                ? Math.max(RustbucketDrive.STEP_HEIGHT, this.surface + BANK - base)
+                ? Math.max(RustbucketDrive.STEP_HEIGHT,
+                        Math.min(this.surface + BANK - base, DRAFT + BANK))
                 : RustbucketDrive.STEP_HEIGHT;
     }
 

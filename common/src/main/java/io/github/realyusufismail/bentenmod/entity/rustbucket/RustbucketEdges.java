@@ -15,25 +15,18 @@
  */
 package io.github.realyusufismail.bentenmod.entity.rustbucket;
 
-import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.shapes.Shapes;
-import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * Where a {@link RustbucketEntity} stops short of anything solid: at chunks that aren't here, at
- * the world border, and at end portals, which would take its riders out from their seats.
+ * Where a {@link RustbucketEntity} stops short of anything solid: at chunks that aren't here and at
+ * the world border.
  */
 final class RustbucketEdges {
-    /** A rider's box may poke this far past the vehicle's, or under its own floor. */
-    private static final double PORTAL_MARGIN = 0.1;
     private static final double SLACK = 1.0E-3;
 
     private RustbucketEdges() {}
@@ -74,26 +67,5 @@ final class RustbucketEdges {
                 || box.maxX > Math.ceil(border.getMaxX()) + SLACK
                 || box.minZ < Math.floor(border.getMinZ()) - SLACK
                 || box.maxZ > Math.ceil(border.getMaxZ()) + SLACK;
-    }
-
-    /** What the end portals in and next to an area are solid as, to the vehicle alone. */
-    static List<VoxelShape> portals(Level level, AABB area) {
-        List<VoxelShape> shapes = new ArrayList<>();
-        AABB reach = area.inflate(PORTAL_MARGIN);
-        for (BlockPos pos : BlockPos.betweenClosed(Mth.floor(reach.minX), Mth.floor(reach.minY) - 1,
-                Mth.floor(reach.minZ), Mth.floor(reach.maxX), Mth.floor(reach.maxY),
-                Mth.floor(reach.maxZ))) {
-            if (isLoaded(level, pos.getX(), pos.getZ())
-                    && level.getBlockState(pos).is(Blocks.END_PORTAL)) {
-                shapes.add(Shapes.box(pos.getX() - PORTAL_MARGIN, pos.getY(),
-                        pos.getZ() - PORTAL_MARGIN, pos.getX() + 1 + PORTAL_MARGIN,
-                        pos.getY() + 1 + PORTAL_MARGIN, pos.getZ() + 1 + PORTAL_MARGIN));
-            }
-        }
-        return shapes;
-    }
-
-    static boolean touchesPortal(Level level, AABB box) {
-        return portals(level, box).stream().anyMatch(shape -> shape.bounds().intersects(box));
     }
 }
