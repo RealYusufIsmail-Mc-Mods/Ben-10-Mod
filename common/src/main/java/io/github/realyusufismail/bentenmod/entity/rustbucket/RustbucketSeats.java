@@ -37,6 +37,8 @@ public final class RustbucketSeats {
     private static final double FRONT_ROW = RustbucketBoxes.SPACING;
     private static final double BACK_ROW = 0.0;
     private static final double STEP = 0.1;
+    /** A collision check counts a spot that only touches the roof as inside the vehicle. */
+    private static final double ROOF_GAP = 0.001;
 
     private RustbucketSeats() {}
 
@@ -86,7 +88,16 @@ public final class RustbucketSeats {
     }
 
     public static Vec3 roof(Vec3 vehicle, float yRot, int seat) {
-        return at(vehicle, yRot, row(seat), side(seat)).add(0, RustbucketBoxes.HEIGHT, 0);
+        return at(vehicle, yRot, row(seat), side(seat)).add(0, RustbucketBoxes.HEIGHT + ROOF_GAP,
+                0);
+    }
+
+    /** Spots on the vehicle's own floor, inside its boxes, his row first. */
+    public static List<Vec3> inside(Vec3 vehicle, float yRot, int seat) {
+        return List.of(at(vehicle, yRot, row(seat), 0),
+                RustbucketBoxes.centre(vehicle, yRot, RustbucketBoxes.MIDDLE),
+                RustbucketBoxes.centre(vehicle, yRot, RustbucketBoxes.FRONT),
+                RustbucketBoxes.centre(vehicle, yRot, RustbucketBoxes.REAR));
     }
 
     private static Vec3 outside(Vec3 from, Vec3 direction, float width, float height,

@@ -18,7 +18,9 @@ package io.github.realyusufismail.bentenmod.entity.rustbucket;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
 import io.github.realyusufismail.bentenmod.core.init.ItemInit;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixPowerService;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -87,6 +89,8 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
     /** The most seats taken by riders who may not drive, so that someone who may has one. */
     private static final int MOST_PASSENGERS = RustbucketSeats.COUNT - 1;
     private static final double MAX_EXIT_DROP = 3.0;
+    /** As long as a player is safe from a second blow no stronger than the last. */
+    private static final int BLOW_PAUSE = 10;
 
     private static final EntityDataAccessor<Float> HEALTH =
             SynchedEntityData.defineId(RustbucketEntity.class, EntityDataSerializers.FLOAT);
@@ -124,6 +128,14 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
     private DamageSource lastSource;
     private long lastHurtTick;
     private float lastAmount;
+
+    /** By attacker, what last landed here in place of on a rider. */
+    private final Map<UUID, Blow> riderBlows = new HashMap<>();
+    /** By rider, his fire ticks after his own last tick. */
+    private final Map<UUID, Integer> riderFire = new HashMap<>();
+
+    private record Blow(DamageSource source, long tick, float amount) {
+    }
 
     public RustbucketEntity(EntityType<? extends RustbucketEntity> type, Level level) {
         super(type, level);
@@ -405,10 +417,25 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
             return "message.bentenmod.rustbucket_too_big";
         }
         List<Entity> others = getPassengers().stream().filter(rider -> rider != player).toList();
-        boolean full = others.size() >= RustbucketSeats.COUNT || !mayUse(player) && others.stream()
+        boolean noSeat = others.size() >= RustbucketSeats.COUNT
+                && !(isOwnerOrBypasses(player) && lastGuest(player) != null);
+        boolean onlyDriversSeat = !mayUse(player) && others.stream()
             .filter(rider -> rider instanceof Player other && !mayUse(other))
             .count() >= MOST_PASSENGERS;
-        return full ? "message.bentenmod.rustbucket_full" : null;
+        return noSeat || onlyDriversSeat ? "message.bentenmod.rustbucket_full" : null;
+    }
+
+    /** The latest aboard, other than the newcomer, who is neither the owner nor an operator. */
+    @Nullable
+    private Player lastGuest(Entity newcomer) {
+        List<Entity> riders = getPassengers();
+        for (int i = riders.size() - 1; i >= 0; i--) {
+            if (riders.get(i) != newcomer && riders.get(i) instanceof Player rider
+                    && !isOwnerOrBypasses(rider)) {
+                return rider;
+            }
+        }
+        return null;
     }
 
     @Override
@@ -427,6 +454,12 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
             passenger.removeVehicle();
             return;
         }
+        // only an owner or operator gets this far with every seat taken
+        Player guest = getPassengers().size() > RustbucketSeats.COUNT ? lastGuest(passenger) : null;
+        if (guest != null) {
+            guest.stopRiding();
+        }
+        this.riderFire.put(passenger.getUUID(), passenger.getRemainingFireTicks());
         if (passenger instanceof ServerPlayer player) {
             OmnitrixPowerService.cancelOngoing(player);
         }
@@ -437,6 +470,7 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
     protected void removePassenger(Entity passenger) {
         super.removePassenger(passenger);
         if (!level().isClientSide) {
+            this.riderFire.remove(passenger.getUUID());
             updateWheel();
         }
     }
@@ -449,11 +483,15 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
         Vec3 seat = RustbucketSeats.position(position(), getYRot(), seatOf(passenger),
                 passenger.getEyeHeight());
         callback.accept(passenger, seat.x, seat.y, seat.z);
+        if (!level().isClientSide) {
+            this.riderFire.put(passenger.getUUID(), passenger.getRemainingFireTicks());
+        }
     }
 
     /**
-     * The first side with something safe to stand on, then the roof. Failing both, a clear spot
-     * over a drop is still better than the inside of a block.
+     * The first side with something safe to stand on, then the roof. Failing both, the vehicle's
+     * own floor: its boxes don't hold whoever starts inside them, so he can walk out. A spot beside
+     * it over a drop is for when blocks fill that floor too.
      */
     @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
@@ -470,7 +508,16 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
             }
         }
         Vec3 roof = RustbucketSeats.roof(position(), getYRot(), seat);
-        return drop == null || isClear(passenger, roof) ? roof : drop;
+        if (isClear(passenger, roof)) {
+            return roof;
+        }
+        List<Vec3> inside = RustbucketSeats.inside(position(), getYRot(), seat);
+        for (Vec3 spot : inside) {
+            if (isFreeOfBlocks(passenger, spot)) {
+                return spot;
+            }
+        }
+        return drop != null ? drop : inside.get(0);
     }
 
     /**
@@ -505,6 +552,12 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
         return level().noCollision(passenger, box) && !holds(box, FluidTags.LAVA);
     }
 
+    private boolean isFreeOfBlocks(LivingEntity passenger, Vec3 feet) {
+        AABB box = boxAt(passenger, feet);
+        return !level().getBlockCollisions(passenger, box).iterator().hasNext()
+                && !holds(box, FluidTags.LAVA);
+    }
+
     private boolean holds(AABB area, TagKey<Fluid> fluid) {
         return level().getBlockStates(area).anyMatch(state -> state.getFluidState().is(fluid));
     }
@@ -515,19 +568,55 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
 
     /**
      * A blow aimed at a rider from outside lands on the vehicle instead, under its own rules. A
-     * wreck shields nobody.
+     * wreck shields nobody, but whatever wrecks it in this tick still lands on it alone.
      *
      * @return true when the rider is not to be hurt by it
      */
     public static boolean shields(LivingEntity victim, DamageSource source, float amount) {
-        if (victim.level().isClientSide || !(victim instanceof Player rider)
-                || !(rider.getVehicle() instanceof RustbucketEntity vehicle) || vehicle.isWreck()
+        if (victim.level().isClientSide || !(victim instanceof Player rider) || !rider.isAlive()
+                || !(rider.getVehicle() instanceof RustbucketEntity vehicle)
+                || vehicle.isWreck() && !vehicle.isThisTicksBlow(source)
                 || rider.getAbilities().invulnerable || rider.isInvulnerableTo(source)
                 || !vehicle.isFromOutside(rider, source)) {
             return false;
         }
-        vehicle.hurt(source, amount);
+        vehicle.takeForRider(source, amount);
+        vehicle.putOutNewFire(rider);
         return true;
+    }
+
+    private boolean isThisTicksBlow(DamageSource source) {
+        return source == this.lastSource && level().getGameTime() == this.lastHurtTick;
+    }
+
+    /**
+     * What touches a rider every tick, as a slime does, counts on the invulnerability a hit gives
+     * him, which a shielded rider never gets. A shot already counts once.
+     */
+    private void takeForRider(DamageSource source, float amount) {
+        Entity attacker = source.getDirectEntity();
+        if (attacker == null || attacker instanceof Projectile) {
+            hurt(source, amount);
+            return;
+        }
+        long now = level().getGameTime();
+        this.riderBlows.values().removeIf(blow -> now - blow.tick() >= BLOW_PAUSE);
+        Blow last = this.riderBlows.get(attacker.getUUID());
+        // one blast that reaches several riders is left to hurt, which counts it once
+        if (last == null || last.source() == source && last.tick() == now) {
+            if (hurt(source, amount)) {
+                this.riderBlows.put(attacker.getUUID(), new Blow(source, now, amount));
+            }
+        } else if (amount > last.amount() && hurt(source, amount - last.amount())) {
+            this.riderBlows.put(attacker.getUUID(), new Blow(last.source(), last.tick(), amount));
+        }
+    }
+
+    /** Lightning and Fire Aspect light their target before the hit that is then turned away. */
+    private void putOutNewFire(Player rider) {
+        int now = rider.getRemainingFireTicks();
+        rider.setRemainingFireTicks(
+                Math.min(now, this.riderFire.getOrDefault(rider.getUUID(), now)));
     }
 
     /** Blows, shots and blasts. Not what is already inside him, nor what another rider does. */
@@ -547,6 +636,11 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
         if (player.getVehicle() instanceof RustbucketEntity) {
             player.stopRiding();
         }
+    }
+
+    /** A stopping server saves every player before it logs any out, so all riders get out. */
+    public static void leaveAllBeforeSaving(List<ServerPlayer> players) {
+        players.forEach(RustbucketEntity::leaveBeforeSaving);
     }
 
     /** A lone rider's vehicle would otherwise be saved, and removed, along with him. */
@@ -725,6 +819,11 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
         this.entityData.set(SHARED, !isShared());
         tell(player, isShared() ? "message.bentenmod.rustbucket_shared"
                 : "message.bentenmod.rustbucket_private");
+        for (Entity rider : List.copyOf(getPassengers())) {
+            if (rider instanceof Player other && !mayUse(other)) {
+                other.stopRiding();
+            }
+        }
     }
 
     private void repair(Player player, ItemStack ingot) {

@@ -161,9 +161,8 @@ public class BenTenModForge {
         }
     }
 
-    /** Players are all saved before they are logged out, so riders get out first. */
     private void onServerStopping(ServerStoppingEvent event) {
-        event.getServer().getPlayerList().getPlayers().forEach(RustbucketEntity::leaveBeforeSaving);
+        RustbucketEntity.leaveAllBeforeSaving(event.getServer().getPlayerList().getPlayers());
     }
 
     private void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {

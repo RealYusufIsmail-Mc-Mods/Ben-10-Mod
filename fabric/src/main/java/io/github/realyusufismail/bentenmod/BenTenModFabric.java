@@ -43,6 +43,7 @@ import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
@@ -112,10 +113,8 @@ public class BenTenModFabric implements ModInitializer {
             io.github.realyusufismail.bentenmod.worldgen.NullVoidRescue.forget(handler.player);
             OmnitrixService.forgetTransient(handler.player);
         });
-        // players are all saved before they are logged out, so riders get out first
-        ServerLifecycleEvents.SERVER_STOPPING.register(server -> server.getPlayerList()
-            .getPlayers()
-            .forEach(RustbucketEntity::leaveBeforeSaving));
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> RustbucketEntity
+            .leaveAllBeforeSaving(server.getPlayerList().getPlayers()));
         EntityTrackingEvents.START_TRACKING.register((entity, player) -> {
             if (entity instanceof net.minecraft.server.level.ServerPlayer target) {
                 OmnitrixNetwork.sendToPlayer(player, OmnitrixService.trackingSnapshot(target));
@@ -131,8 +130,8 @@ public class BenTenModFabric implements ModInitializer {
             return true;
         });
         ServerLivingEntityEvents.AFTER_DEATH.register(MissionService::onDeath);
-        ServerLivingEntityEvents.ALLOW_DAMAGE
-            .register((entity, source, amount) -> DamageHooks.allowsDamage(entity, source));
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source,
+                amount) -> entity instanceof Player || DamageHooks.allowsDamage(entity, source));
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
             OmnitrixNetwork.sendToPlayer(newPlayer, OmnitrixService.onRespawn(newPlayer, alive));
             OmnitrixNetwork.syncTrackers(newPlayer);
