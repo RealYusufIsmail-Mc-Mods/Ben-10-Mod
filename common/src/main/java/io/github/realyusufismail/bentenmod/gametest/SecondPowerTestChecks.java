@@ -1551,6 +1551,8 @@ public final class SecondPowerTestChecks {
                 ticks(player, 5);
                 helper.assertTrue(husk.getTarget() == player, "still scared after reverting");
                 OmnitrixPowerService.forget(player);
+                // these think for themselves, and would go after other tests' players
+                scared.forEach(Entity::discard);
                 finish(helper);
             })
             .thenSucceed();
