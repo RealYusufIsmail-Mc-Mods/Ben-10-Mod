@@ -52,6 +52,9 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.Item;
 import io.github.realyusufismail.bentenmod.core.item.ModSpawnEggItem;
 import io.github.realyusufismail.bentenmod.entity.part.HitboxPartEntity;
+import io.github.realyusufismail.bentenmod.entity.rustbucket.RustbucketBoxes;
+import io.github.realyusufismail.bentenmod.entity.rustbucket.RustbucketEntity;
+import io.github.realyusufismail.bentenmod.entity.rustbucket.RustbucketPartEntity;
 import io.github.realyusufismail.bentenmod.platform.registry.RegistrationProvider;
 import io.github.realyusufismail.bentenmod.platform.registry.RegistryObject;
 
@@ -239,6 +242,26 @@ public class EntityTypesInit {
                         .clientTrackingRange(6)
                         .updateInterval(2)
                         .build(BenTenMod.MOD_ID + ":esoteric_bolt"));
+    public static final RegistryObject<EntityType<RustbucketEntity>> RUSTBUCKET =
+            ENTITY_TYPES.register("rustbucket",
+                    () -> EntityType.Builder
+                        .<RustbucketEntity>of(RustbucketEntity::new, MobCategory.MISC)
+                        .sized(RustbucketBoxes.WIDTH, RustbucketBoxes.HEIGHT)
+                        .fireImmune()
+                        .clientTrackingRange(10)
+                        .updateInterval(1)
+                        .build(BenTenMod.MOD_ID + ":rustbucket"));
+    public static final RegistryObject<EntityType<RustbucketPartEntity>> RUSTBUCKET_PART =
+            ENTITY_TYPES.register("rustbucket_part",
+                    () -> EntityType.Builder
+                        .<RustbucketPartEntity>of(RustbucketPartEntity::new, MobCategory.MISC)
+                        .sized(RustbucketBoxes.WIDTH, RustbucketBoxes.HEIGHT)
+                        .noSave()
+                        .noSummon()
+                        .fireImmune()
+                        .clientTrackingRange(10)
+                        .updateInterval(20)
+                        .build(BenTenMod.MOD_ID + ":rustbucket_part"));
     private static final Item.Properties spawn_egg_props = new Item.Properties();
 
     // register spawn eggs

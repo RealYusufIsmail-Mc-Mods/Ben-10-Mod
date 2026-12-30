@@ -889,7 +889,8 @@ public final class GameTestChecks {
                 "an item is listed twice in the creative tab order");
         var unsorted = ItemInit.ITEMS.getEntries()
             .stream()
-            .filter(item -> !sorted.contains(item.get().asItem()))
+            .filter(item -> !sorted.contains(item.get().asItem())
+                    && !BenTenModItemGroup.hiddenItems().contains(item.get()))
             .map(item -> item.getId().getPath())
             .toList();
         helper.assertTrue(unsorted.isEmpty(),
@@ -6823,7 +6824,7 @@ public final class GameTestChecks {
      * Runs when the test ends, passed or failed. A failed test never reaches its own clean up, and
      * what it leaves behind fails the tests after it.
      */
-    private static void atEnd(GameTestHelper helper, Runnable cleanUp) {
+    static void atEnd(GameTestHelper helper, Runnable cleanUp) {
         testInfo(helper).addListener(new GameTestListener() {
             @Override
             public void testStructureLoaded(GameTestInfo info) {}

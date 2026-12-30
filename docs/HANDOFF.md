@@ -6,13 +6,26 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 - **Branches:** every 2.2.0 PR is merged into `1.20.1`. The release itself is `release/2.2.0` (#170).
 - **Release in progress: 2.3.0 "Diagon"**, next row.
-- **2.3.0 "Diagon":** Diagon (#122) and Plumber missions (#123) are built but not seen in a client. Second powers (#164) are built, also not seen in a client. Left, in order: Rustbucket (#124), alien polish (#128). It has to ship before 3.0.0 (Alien Force, from February 2027), because Alien X needs Diagon's DNA.
+- **2.3.0 "Diagon":** Diagon (#122) and Plumber missions (#123) are built but not seen in a client. Second powers (#164) are built, also not seen in a client. Left, in order: Rustbucket (#124: build 1 of 6 done, build 2, riding, is next), alien polish (#128). It has to ship before 3.0.0 (Alien Force, from February 2027), because Alien X needs Diagon's DNA.
 - **Routing (2026-12-08):** Opus plans and reviews; Sonnet writes the code; Haiku scouts and checks diffs; Gemini gives optional reviews. See skill `build-loop`. Exception: the user asked for Opus to do the #133 animation work itself.
 - **Latest release:** 2.2.0 "The Original Series" (2026-12-27; the user gave the go for CurseForge). `publishCurseForge` reads `CURSEFORGE_TOKEN` from `~/.zshenv` (run through `zsh -c`); uploads need the `Client`/`Server` game versions.
 - **Client check:** nothing in 2.2.0 has had an in-game pass, and neither have the 2.1.0 round-3 fixes. NeoForge: the Forge jar runs on a NeoForge 47.1.106 server (2026-12-27: loads, all 15 mobs spawn, Null Void, loot, clean stop). The NeoForge client is untested.
 - **GitHub:** `1.20.1` is the default branch since 2026-12-27, so `Closes #N` works again. `main` is old and only has two Dependabot bumps of its own. Open issues sit in milestones 2.2.0 and 2.3.0.
 
 ## Done (newest first)
+
+### 2026-12-30: Rustbucket, build 1 of 6, the parked vehicle (#124), branch `t3/124-parked`
+
+- `entity/rustbucket/`: `RustbucketEntity` (plain `Entity`), `RustbucketPartEntity` (front and rear) and `RustbucketBoxes` (the three boxes, no level access). `core/item/RustbucketItem` parks it.
+- Health 200, wreck until repaired to 50 (iron ingot, 20 each), 54-slot storage, energy and missile pod saved and synced for build 5, owner and Plumber Badge sharing, packing by sneak-hit with an empty hand, return from the void.
+- Operators (permission level 2) may do whatever the owner may; creative mode alone does not count. A summoned vehicle has no owner, so only they can use it.
+- Out of reach until build 6: no recipe, hidden from the creative tab (`BenTenModItemGroup.hiddenItems`) and from the wiki (`UNRELEASED_ITEMS` in `tools/wiki/build.py`). Both are to be removed then. No CHANGELOG entry yet.
+- Back from the void with no ground under it, it hangs in place until it has ground again (`adrift`).
+- Review fixes: only the vehicle's own `velocity` field moves it (build 2 drives through that, not `deltaMovement`), the boxes use the packet's yaw, a piercing arrow counts once, the last ground is kept per dimension, and creative mode or Weakness no longer changes who can use or pack it.
+- For build 3: the entity type is fire immune, so lava damage has to be applied by the vehicle itself. `move` collides all three boxes, without stepping.
+- For build 2: parts must stop being pickable for a rider of their vehicle, and `hasExactlyOnePlayerPassenger` isn't overridden yet (`/ride` is the only way on).
+- Tests: `gametest/RustbucketTestChecks` (21, each in its own batch). Invisible in game (`NoopRenderer` until build 4) and nothing has been seen in a client.
+- Next: build 2, riding.
 
 ### 2026-12-30: second powers, build C of three (#164), branch `t3/164-rest`
 

@@ -172,6 +172,8 @@ public class ModItemModelProvider extends ItemModelProvider {
             tool(SIXSIX_WRIST_BLADE.get().toString());
         else if (itemAsAsString.equals(FOREVER_KNIGHT_SWORD.get().toString()))
             tool(FOREVER_KNIGHT_SWORD.get().toString());
+        else if (itemAsAsString.equals(RUSTBUCKET.get().toString()))
+            item(RUSTBUCKET.get().toString());
         else if (itemAsAsString.equals(RAW_LEGENDARY.get().toString()))
             item(RAW_LEGENDARY.get().toString());
         else if (itemAsAsString.equals(RAW_IMPERIUM.get().toString()))

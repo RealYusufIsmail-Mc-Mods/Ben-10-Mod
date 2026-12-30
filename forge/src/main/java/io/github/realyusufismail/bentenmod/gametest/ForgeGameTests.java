@@ -1744,4 +1744,109 @@ public class ForgeGameTests {
     public static void powersTakeBackOnlyTheirOwn(GameTestHelper helper) {
         SecondPowerTestChecks.powersTakeBackOnlyTheirOwn(helper);
     }
+
+    @GameTest(template = "empty", batch = "rv_needs_room_to_be_placed")
+    public static void rustbucketNeedsRoomToBePlaced(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketNeedsRoomToBePlaced(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_parts_follow_and_forward")
+    public static void rustbucketPartsFollowAndForward(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketPartsFollowAndForward(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_blast_counts_once")
+    public static void rustbucketBlastCountsOnce(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketBlastCountsOnce(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_becomes_a_wreck")
+    public static void rustbucketBecomesAWreck(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketBecomesAWreck(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_saves_everything")
+    public static void rustbucketSavesEverything(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketSavesEverything(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_owner_rules")
+    public static void rustbucketOwnerRules(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketOwnerRules(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_packs_only_when_empty")
+    public static void rustbucketPacksOnlyWhenEmpty(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketPacksOnlyWhenEmpty(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_packs_once")
+    public static void rustbucketPacksOnce(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketPacksOnce(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_ignores_hoppers")
+    public static void rustbucketIgnoresHoppers(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketIgnoresHoppers(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_returns_from_the_void")
+    public static void rustbucketReturnsFromTheVoid(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketReturnsFromTheVoid(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_rests_across_a_gap")
+    public static void rustbucketRestsAcrossAGap(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketRestsAcrossAGap(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_leaves_no_parts")
+    public static void rustbucketLeavesNoParts(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketLeavesNoParts(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_ignores_fishing_rods")
+    public static void rustbucketIgnoresFishingRods(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketIgnoresFishingRods(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_ignores_blasts")
+    public static void rustbucketIgnoresBlasts(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketIgnoresBlasts(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_ignores_water")
+    public static void rustbucketIgnoresWater(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketIgnoresWater(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_boxes_match_the_client")
+    public static void rustbucketBoxesMatchTheClient(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketBoxesMatchTheClient(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_pierced_counts_once")
+    public static void rustbucketPiercedCountsOnce(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketPiercedCountsOnce(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_forgets_another_dimension")
+    public static void rustbucketForgetsAnotherDimension(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketForgetsAnotherDimension(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_only_operators_bypass")
+    public static void rustbucketOnlyOperatorsBypass(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketOnlyOperatorsBypass(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_packs_when_weak")
+    public static void rustbucketPacksWhenWeak(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketPacksWhenWeak(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_shares_storage")
+    public static void rustbucketSharesStorage(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketSharesStorage(helper);
+    }
 }

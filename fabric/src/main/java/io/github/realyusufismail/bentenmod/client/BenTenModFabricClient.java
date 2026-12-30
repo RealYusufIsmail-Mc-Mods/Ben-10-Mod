@@ -261,6 +261,8 @@ public class BenTenModFabricClient implements ClientModInitializer {
         EntityRendererRegistry.register(EntityTypesInit.DIAGON_TENTACLE.get(),
                 DiagonTentacleRenderer::new);
         EntityRendererRegistry.register(EntityTypesInit.HITBOX_PART.get(), NoopRenderer::new);
+        EntityRendererRegistry.register(EntityTypesInit.RUSTBUCKET.get(), NoopRenderer::new);
+        EntityRendererRegistry.register(EntityTypesInit.RUSTBUCKET_PART.get(), NoopRenderer::new);
         EntityRendererRegistry.register(EntityTypesInit.HEART_SHRINE.get(),
                 HeartShrineRenderer::new);
         EntityRendererRegistry.register(EntityTypesInit.LUCUBRA.get(), LucubraRenderer::new);

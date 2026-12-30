@@ -119,6 +119,7 @@ public class ModEnLangProvider extends LanguageProvider {
         item(ItemInit.FOREVER_KNIGHT_SWORD, "Forever Knight Sword");
         item(ItemInit.TECHADON_CORE, "Techadon Core");
         item(ItemInit.SIXSIX_WRIST_BLADE, "SixSix's Wrist Blade");
+        item(ItemInit.RUSTBUCKET, "Rustbucket");
         item(ItemInit.ANIMO_MUTAGEN, "Animo Mutagen");
         item(ItemInit.IMPERIUM_PICKAXE, "Imperium Pickaxe");
         item(ItemInit.IMPERIUM_PICKAXE_UPGRADED, "Ultimate Imperium Pickaxe");
@@ -178,6 +179,14 @@ public class ModEnLangProvider extends LanguageProvider {
         add("message.bentenmod.rift_rescued", "The rift pulls you back to the arrival platform.");
         add("message.bentenmod.rift_peaceful", "Diagon won't wake in Peaceful.");
         add("message.bentenmod.diagon_too_far", "Diagon is too far away to feel that.");
+        add("message.bentenmod.rustbucket_no_room", "No room to park here");
+        add("message.bentenmod.rustbucket_locked", "This Rustbucket is locked");
+        add("message.bentenmod.rustbucket_not_owner", "Only the owner can share it");
+        add("message.bentenmod.rustbucket_shared", "Anyone can use your Rustbucket now");
+        add("message.bentenmod.rustbucket_private", "Only you can use your Rustbucket now");
+        add("message.bentenmod.rustbucket_storage_full", "Empty the storage first");
+        add("message.bentenmod.rustbucket_riders", "Everyone has to get out first");
+        add("message.bentenmod.rustbucket_health", "Rustbucket health: %s / %s");
         add("message.bentenmod.rift_projector_refused",
                 "The Null Void Projector does not work inside the rift.");
         add("message.bentenmod.rift_beacon_refused",
@@ -499,6 +508,8 @@ public class ModEnLangProvider extends LanguageProvider {
         entity(EntityTypesInit.DIAGON.get(), "Diagon");
         entity(EntityTypesInit.DIAGON_TENTACLE.get(), "Diagon Tentacle");
         entity(EntityTypesInit.HITBOX_PART.get(), "Hitbox Part");
+        entity(EntityTypesInit.RUSTBUCKET.get(), "Rustbucket");
+        entity(EntityTypesInit.RUSTBUCKET_PART.get(), "Rustbucket");
         entity(EntityTypesInit.LUCUBRA.get(), "Lucubra");
         entity(EntityTypesInit.ESOTERICA.get(), "Esoterica");
         entity(EntityTypesInit.ESOTERIC_BOLT.get(), "Dark Bolt");

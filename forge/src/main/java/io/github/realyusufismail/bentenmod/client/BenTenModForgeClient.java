@@ -374,6 +374,8 @@ public final class BenTenModForgeClient {
         event.registerEntityRenderer(EntityTypesInit.DIAGON_TENTACLE.get(),
                 DiagonTentacleRenderer::new);
         event.registerEntityRenderer(EntityTypesInit.HITBOX_PART.get(), NoopRenderer::new);
+        event.registerEntityRenderer(EntityTypesInit.RUSTBUCKET.get(), NoopRenderer::new);
+        event.registerEntityRenderer(EntityTypesInit.RUSTBUCKET_PART.get(), NoopRenderer::new);
         event.registerEntityRenderer(EntityTypesInit.HEART_SHRINE.get(), HeartShrineRenderer::new);
         event.registerEntityRenderer(EntityTypesInit.LUCUBRA.get(), LucubraRenderer::new);
         event.registerEntityRenderer(EntityTypesInit.ESOTERICA.get(), EsotericaRenderer::new);

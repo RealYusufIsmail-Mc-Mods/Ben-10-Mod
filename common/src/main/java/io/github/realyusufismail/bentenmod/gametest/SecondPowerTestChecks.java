@@ -122,8 +122,7 @@ public final class SecondPowerTestChecks {
 
     private SecondPowerTestChecks() {}
 
-    private static BlockPos arena(GameTestHelper helper, int side, int back, int front,
-            int height) {
+    static BlockPos arena(GameTestHelper helper, int side, int back, int front, int height) {
         BlockPos feet = new BlockPos(1, ARENA_Y + 1, 1);
         GameTestChecks.awaitTicking(helper, helper.getLevel(),
                 helper.absolutePos(feet.offset(-side, 0, -back)),
