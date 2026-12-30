@@ -18,12 +18,13 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 - Right-click to get in, sneak to get out. Four seats (`entity/rustbucket/RustbucketSeats`), eyes 2.25 above the base for every form, only Way Big (over 3.0 tall or 1.7 wide) is refused or put out. Players only, also against `/ride`.
 - The wheel is synced as an entity id (`driver()`), so both sides agree without knowing who is an operator. The driver's seat is kept for someone who may drive: at most three riders who may not.
-- Shielding: `RustbucketEntity.shields`, from `DamageHooks.allowsDamage(victim, source, amount)` on Forge and a `Player.hurt` head injection on Fabric, so both pass on the hit before difficulty scaling. Blows, projectiles, blasts and lightning go to the vehicle; damage with no attacker, from another rider, or bypassing invulnerability does not.
+- Shielding: `RustbucketEntity.shields`, from `DamageHooks.allowsDamage(victim, source, amount)` on both loaders, so both pass on the hit before difficulty scaling. Blows, projectiles, blasts and lightning go to the vehicle; damage with no attacker, from another rider, or bypassing invulnerability does not.
 - Logout: `hasExactlyOnePlayerPassenger` is false and riders get out before they are saved (Forge logout event, Fabric `PlayerListMixin`, and server stopping on both). Fabric's `DISCONNECT` can run on the network thread, so it isn't used.
 - Boarding calls `cancelOngoing`; `OmnitrixPowerService.use` refuses from a seat. Transforming there skips the room check.
-- For build 3: `getControllingPassenger` is not overridden yet (override it with `driver()`), the vehicle still settles by itself with riders aboard, and tall forms have their feet slightly below the base, so check fire and lava there.
-- A guest in a locked vehicle can't open their own inventory while seated: vanilla sends the inventory key to a vehicle with storage.
-- Tests: 15 more in `gametest/RustbucketTestChecks`. Nothing has been seen in a client.
+- Review fixes: getting out goes by a side with footing, then the roof, then the vehicle's own floor inside its boxes (he walks out; vanilla lets an entity leave a box it starts in), so never into blocks. Hits redirected from a rider are paced per attacker as a player's invulnerability frames would (10 ticks), the blast that wrecks it still misses the riders, and fire lit by a shielded hit is put out. Switching sharing off puts guests out, and the owner boarding a full vehicle puts out the last guest. Fabric now asks `DamageHooks.allowsDamage(victim, source, amount)` from `Player.hurt`, as Forge does, and its `ALLOW_DAMAGE` skips players.
+- For build 3: `getControllingPassenger` is not overridden yet (override it with `driver()`), the vehicle still settles by itself with riders aboard, and tall forms' feet reach about 0.3 below the base, so check fire and lava there.
+- For build 6: must be solved before 2.3.0 ships. A guest in a locked vehicle can't open their own inventory while seated (E key): the client sends the key to the vehicle, because `MultiPlayerGameMode.isServerControlledInventory` decides from the `HasCustomInventoryScreen` interface alone, and the server then refuses.
+- Tests: 25 more in `gametest/RustbucketTestChecks`. Nothing has been seen in a client.
 - Next: build 3, driving.
 
 ### 2026-12-30: Rustbucket, build 1 of 6, the parked vehicle (#124), branch `t3/124-parked`
