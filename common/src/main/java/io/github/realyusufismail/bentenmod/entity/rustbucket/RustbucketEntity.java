@@ -764,15 +764,16 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
         if (this.fall.fallen() == 0.0) {
             return;
         }
-        List<AABB> swept =
-                boxes().stream().map(box -> box.expandTowards(from.subtract(position()))).toList();
+        double below = groundBelow();
+        // down to the ground too, as shallow water under it breaks the fall before it is reached
+        List<AABB> swept = boxes().stream()
+            .map(box -> box.expandTowards(from.subtract(position()))
+                .expandTowards(0.0, -Math.max(below, 0.0), 0.0))
+            .toList();
         if (RustbucketLiquid.touches(level(), swept, FluidTags.WATER)
                 || RustbucketLiquid.touches(level(), swept, FluidTags.LAVA)) {
             this.fall.set(0.0);
-            return;
-        }
-        double below = groundBelow();
-        if (below >= 0.0) {
+        } else if (below >= 0.0) {
             float damage = this.fall.land(below);
             if (damage > 0.0F && !isWreck() && !isInvulnerableTo(damageSources().fall())) {
                 setHealth(health() - damage);

@@ -2025,4 +2025,64 @@ public class FabricGameTests implements FabricGameTest {
     public void rustbucketSparesPlayersWithPvpOff(GameTestHelper helper) {
         RustbucketTestChecks.rustbucketSparesPlayersWithPvpOff(helper);
     }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_floats")
+    public void rustbucketFloatsAndCrawls(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketFloatsAndCrawls(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_surfaces")
+    public void rustbucketSurfacesFromBelow(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketSurfacesFromBelow(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_bank")
+    public void rustbucketDrivesOutUpABank(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketDrivesOutUpABank(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_lava")
+    public void rustbucketBurnsInLava(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketBurnsInLava(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_falls")
+    public void rustbucketFallsHurtIt(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketFallsHurtIt(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_driven_falls")
+    public void rustbucketDrivenFallsCountOnce(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketDrivenFallsCountOnce(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_steps")
+    public void rustbucketGoesDownStepsUnhurt(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketGoesDownStepsUnhurt(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_swim_up")
+    public void rustbucketCannotSwimIntoTheAir(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketCannotSwimIntoTheAir(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_missing_chunks")
+    public void rustbucketHoldsAtMissingChunks(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketHoldsAtMissingChunks(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_border")
+    public void rustbucketStopsAtTheBorder(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketStopsAtTheBorder(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_portals")
+    public void rustbucketRefusesPortals(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketRefusesPortals(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_odd_blocks")
+    public void rustbucketIsNotTrappedByOddBlocks(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketIsNotTrappedByOddBlocks(helper);
+    }
 }

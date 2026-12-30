@@ -90,14 +90,18 @@ import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.entity.TheEndGatewayBlockEntity;
+import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * GameTests for the parked, ridden and driven Rustbucket (#124). Each runs in a batch of its own,
+ * GameTests for the parked, ridden and driven Rustbucket (#124), on land, water and lava. Each runs in a batch of its own,
  * on a floor high above the test grid. It is parked facing +Z unless a test turns it.
  */
 public final class RustbucketTestChecks {
@@ -1952,6 +1956,8 @@ public final class RustbucketTestChecks {
         BlockPos feet = road(helper);
         double ground = helper.absolutePos(feet).getY();
         Wheel wheel = onAPlatform(helper, feet, 110, "rvFaller");
+        // or landing wrecks it, and he no longer drives it down
+        wheel.vehicle.setInvulnerable(true);
         boolean falling = false;
         for (int tick = 0; tick < 250 && wheel.vehicle.getY() > ground; tick++) {
             falling |= wheel.vehicle.getY() < ground + 110;
@@ -2189,6 +2195,494 @@ public final class RustbucketTestChecks {
         done(helper, feet);
     }
 
+    public static void rustbucketFloatsAndCrawls(GameTestHelper helper) {
+        BlockPos feet = road(helper);
+        pool(helper, feet, -12, 15, 3, Blocks.WATER);
+        double afloat = afloat(helper, feet, 3);
+        RustbucketEntity vehicle = park(helper, feet.offset(0, 0, -8));
+        tick(vehicle, 60);
+        assertHeight(helper, vehicle, afloat, "parked in deep water");
+        tick(vehicle, 100);
+        assertHeight(helper, vehicle, afloat, "left there");
+        // falling water, which would carry it up a fall
+        var falling = Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 8);
+        BlockPos.betweenClosed(feet.offset(1, 3, -12), feet.offset(1, 5, 0))
+            .forEach(pos -> helper.setBlock(pos, falling));
+        tick(vehicle, 40);
+        assertHeight(helper, vehicle, afloat, "under a waterfall");
+        fill(helper, feet.offset(1, 3, -12), feet.offset(1, 5, 0), Blocks.AIR);
+
+        List<Packet<?>> sent = new ArrayList<>();
+        Wheel wheel = driverOf(helper, vehicle, "rvSailor", feet, sent);
+        keys(wheel.driver, 1, true);
+        for (int tick = 0; tick < 70; tick++) {
+            wheel.tick(1, 0);
+            assertHeight(helper, vehicle, afloat, "driven, at tick " + tick);
+        }
+        assertSpeed(helper, vehicle.velocity(), RustbucketDrive.CRUISE / 4, "in water");
+        helper.assertTrue(vehicle.energy() == RustbucketEntity.MAX_ENERGY,
+                "the thrusters burnt energy in water: " + vehicle.energy());
+        assertNotCorrected(helper, sent);
+        helper.assertTrue(!kicked(sent), "he was kicked afloat");
+        done(helper, feet);
+    }
+
+    public static void rustbucketSurfacesFromBelow(GameTestHelper helper) {
+        BlockPos feet = road(helper);
+        pool(helper, feet, -12, 8, 5, Blocks.WATER);
+        double ground = helper.absolutePos(feet).getY();
+        double afloat = afloat(helper, feet, 5);
+        RustbucketEntity vehicle = park(helper, feet.offset(0, 0, -4));
+        for (int tick = 0; tick < 60; tick++) {
+            double from = vehicle.getY();
+            vehicle.tick();
+            double up = vehicle.getY() - from;
+            helper.assertTrue(up >= 0.0 && up <= 0.1 + 1.0E-9, "it went up " + up + " in a tick");
+        }
+        assertHeight(helper, vehicle, afloat, "parked at the bottom");
+
+        vehicle.moveTo(vehicle.getX(), ground, vehicle.getZ(), 0, 0);
+        List<Packet<?>> sent = new ArrayList<>();
+        Wheel wheel = driverOf(helper, vehicle, "rvDiver", feet, sent);
+        for (int tick = 0; tick < 60; tick++) {
+            wheel.tick(0, 0);
+        }
+        assertHeight(helper, vehicle, afloat, "with a driver");
+        helper.assertTrue(wheel.driver.getVehicle() == vehicle, "he was dropped");
+        assertNotCorrected(helper, sent);
+        done(helper, feet);
+    }
+
+    public static void rustbucketDrivesOutUpABank(GameTestHelper helper) {
+        BlockPos feet = road(helper);
+        pool(helper, feet, -12, 1, 2, Blocks.WATER);
+        double ground = helper.absolutePos(feet).getY();
+        double face = helper.absolutePos(feet).getZ() + 2;
+        double afloat = afloat(helper, feet, 2);
+        // flush with the water, one block above it, and two, which is too high
+        for (int height : new int[] {2, 3, 4}) {
+            fill(helper, feet.offset(-10, 0, 2), feet.offset(10, 3, 16), Blocks.AIR);
+            platform(helper, feet.offset(-10, 0, 2), feet.offset(10, height - 1, 16));
+            RustbucketEntity vehicle = park(helper, feet.offset(0, 1, -6));
+            tick(vehicle, 20);
+            assertHeight(helper, vehicle, afloat, "before the bank");
+            for (int tick = 0; tick < 120 && vehicle.getZ() < face + 5; tick++) {
+                vehicle.drive(1, 0, false);
+            }
+            if (height < 4) {
+                assertHeight(helper, vehicle, ground + height, "up a bank " + height + " high");
+                helper.assertTrue(vehicle.getZ() >= face + 5, "it stuck at " + vehicle.position());
+            } else {
+                assertStops(helper, vehicle, RustbucketBoxes.FRONT, face);
+                assertHeight(helper, vehicle, afloat, "against a two-block bank");
+            }
+            vehicle.discard();
+        }
+
+        fill(helper, feet.offset(-10, 3, 2), feet.offset(10, 3, 16), Blocks.AIR);
+        List<Packet<?>> sent = new ArrayList<>();
+        RustbucketEntity vehicle = park(helper, feet.offset(0, 1, -6));
+        Wheel wheel = driverOf(helper, vehicle, "rvLanding", feet, sent);
+        for (int tick = 0; tick < 120 && vehicle.getZ() < face + 5; tick++) {
+            wheel.tick(1, 0);
+        }
+        assertHeight(helper, vehicle, ground + 3, "driven out");
+        // back in: it stays up while any box is over the bank, and then settles
+        for (int tick = 0; tick < 200 && vehicle.getZ() > face - 8; tick++) {
+            double from = vehicle.getY();
+            wheel.tick(-1, 0);
+            helper.assertTrue(vehicle.getY() <= from + 1.0E-9, "it popped up reversing in");
+            if (RustbucketBoxes.box(vehicle.position(), 0, RustbucketBoxes.FRONT).maxZ
+                    > face + 0.3) {
+                assertHeight(helper, vehicle, ground + 3, "still on the bank");
+            }
+        }
+        for (int tick = 0; tick < 40; tick++) {
+            wheel.tick(0, 0);
+        }
+        assertHeight(helper, vehicle, afloat, "afloat again");
+        assertNotCorrected(helper, sent);
+        done(helper, feet);
+    }
+
+    public static void rustbucketBurnsInLava(GameTestHelper helper) {
+        BlockPos feet = road(helper);
+        RustbucketEntity vehicle = park(helper, feet);
+        ServerPlayer human = seatedOwner(helper, vehicle, feet);
+        ServerPlayer tall = rider(helper, "rvTall", feet.offset(3, 0, 0), new ArrayList<>());
+        wear(tall);
+        helper.assertTrue(turnInto(tall, "wildvine"), "he couldn't transform");
+        board(helper, tall, vehicle);
+        float tallHealth = tall.getHealth();
+        float humanHealth = human.getHealth();
+
+        // fire and magma under it, on a dry floor
+        floor(helper, feet, -5, 5, Blocks.MAGMA_BLOCK);
+        BlockPos.betweenClosed(feet.offset(-2, 0, -2), feet.offset(2, 0, 3))
+            .forEach(pos -> helper.setBlock(pos, Blocks.FIRE));
+        ride(vehicle, 60, human, tall);
+        assertHealth(helper, vehicle, RustbucketEntity.MAX_HEALTH);
+        assertUnburnt(helper, human, humanHealth, "over fire");
+        assertUnburnt(helper, tall, tallHealth, "with his feet in fire");
+        fill(helper, feet.offset(-2, 0, -2), feet.offset(2, 0, 3), Blocks.AIR);
+        floor(helper, feet, -5, 5, Blocks.STONE);
+
+        pool(helper, feet, -12, 8, 2, Blocks.LAVA);
+        ride(vehicle, 100, human, tall);
+        // five seconds of it, once a second however many boxes are in
+        assertHealth(helper, vehicle, RustbucketEntity.MAX_HEALTH - 20.0F);
+        assertHeight(helper, vehicle, afloat(helper, feet, 2), "on lava");
+        helper.assertTrue(tall.getY() < vehicle.getY(), "his feet aren't under the floor");
+        assertUnburnt(helper, human, humanHealth, "on lava");
+        assertUnburnt(helper, tall, tallHealth, "with his feet under the floor on lava");
+
+        vehicle.setHealth(4.0F);
+        ride(vehicle, 21, human, tall);
+        helper.assertTrue(vehicle.isWreck() && vehicle.health() == 0.0F, "it isn't a wreck");
+        ride(vehicle, 40, human, tall);
+        helper.assertTrue(human.getHealth() < humanHealth || !human.isAlive(),
+                "a wreck's rider doesn't burn");
+        assertHeight(helper, vehicle, afloat(helper, feet, 2), "as a wreck");
+        vehicle.setHealth(30.0F);
+        tick(vehicle, 100);
+        assertHealth(helper, vehicle, 30.0F);
+        done(helper, feet);
+    }
+
+    public static void rustbucketFallsHurtIt(GameTestHelper helper) {
+        BlockPos feet = road(helper);
+        double ground = helper.absolutePos(feet).getY();
+        float[][] falls = {{8, 200}, {20, 155}, {60, 5}};
+        for (float[] fall : falls) {
+            RustbucketEntity vehicle = park(helper, feet.offset(0, (int) fall[0], 0));
+            land(helper, vehicle, ground);
+            assertHealth(helper, vehicle, fall[1]);
+            tick(vehicle, 20);
+            assertHealth(helper, vehicle, fall[1]);
+            vehicle.discard();
+        }
+
+        RustbucketEntity stepping = park(helper, feet);
+        for (int drop = 0; drop < 10; drop++) {
+            stepping.setPos(stepping.getX(), ground + 1, stepping.getZ());
+            stepping.setOnGround(false);
+            land(helper, stepping, ground);
+        }
+        assertHealth(helper, stepping, RustbucketEntity.MAX_HEALTH);
+        stepping.discard();
+
+        // saved half way down
+        RustbucketEntity falling = park(helper, feet.offset(0, 20, 0));
+        tick(falling, 12);
+        helper.assertTrue(falling.getY() > ground + 5, "it is down already");
+        CompoundTag tag = falling.saveWithoutId(new CompoundTag());
+        falling.discard();
+        RustbucketEntity loaded = load(helper, tag);
+        helper.getLevel().addFreshEntity(loaded);
+        land(helper, loaded, ground);
+        assertHealth(helper, loaded, 155);
+
+        // what it dropped on the way into the void is forgotten, also where it hangs afterwards
+        loaded.setPos(loaded.getX(), ground + 30, loaded.getZ());
+        loaded.setOnGround(false);
+        tick(loaded, 25);
+        helper.assertTrue(loaded.getY() < ground + 22, "it hasn't fallen far enough to matter");
+        loaded.rememberGround(Vec3.atBottomCenterOf(helper.absolutePos(feet.offset(0, 10, 0))));
+        loaded.setPos(loaded.getX(), helper.getLevel().getMinBuildHeight() - 100, loaded.getZ());
+        loaded.tick();
+        loaded.setHealth(RustbucketEntity.MAX_HEALTH);
+        platform(helper, feet.offset(-3, 9, -6), feet.offset(3, 9, 6));
+        tick(loaded, 20);
+        assertHealth(helper, loaded, RustbucketEntity.MAX_HEALTH);
+        loaded.discard();
+        fill(helper, feet.offset(-3, 9, -6), feet.offset(3, 9, 6), Blocks.AIR);
+
+        for (int depth : new int[] {1, 3}) {
+            for (var liquid : List.of(Blocks.WATER, Blocks.LAVA)) {
+                pool(helper, feet, -12, 8, depth, liquid);
+                RustbucketEntity splashing = park(helper, feet.offset(0, 30, 0));
+                tick(splashing, 100);
+                String into = depth + " deep " + liquid.getDescriptionId();
+                helper.assertTrue(splashing.getY() < ground + depth, "it never got into " + into);
+                // lava has cost what it costs to sit in, and the fall nothing
+                float left = splashing.health();
+                helper.assertTrue(liquid == Blocks.WATER ? left == 200.0F : left >= 180.0F,
+                        "a fall into " + into + " left it " + left);
+                splashing.discard();
+                fill(helper, feet.offset(-7, 0, -12), feet.offset(7, depth - 1, 8), Blocks.AIR);
+            }
+        }
+        done(helper, feet);
+    }
+
+    public static void rustbucketDrivenFallsCountOnce(GameTestHelper helper) {
+        BlockPos feet = road(helper);
+        double ground = helper.absolutePos(feet).getY();
+        Wheel wheel = onAPlatform(helper, feet, 20, "rvJumper");
+        float health = wheel.driver.getHealth();
+        boolean falling = false;
+        for (int tick = 0; tick < 150 && wheel.vehicle.getY() > ground + 1.0E-6; tick++) {
+            falling |= wheel.vehicle.getY() < ground + 20;
+            wheel.tick(falling ? 0 : 1, 0);
+        }
+        assertHeight(helper, wheel.vehicle, ground, "off the platform");
+        assertHealth(helper, wheel.vehicle, 155);
+        for (int tick = 0; tick < 30; tick++) {
+            wheel.tick(0, 0);
+        }
+        assertHealth(helper, wheel.vehicle, 155);
+        helper.assertTrue(wheel.driver.getHealth() == health
+                && wheel.driver.getVehicle() == wheel.vehicle, "the driver was hurt");
+        assertNotCorrected(helper, wheel.sent);
+        wheel.driver.stopRiding();
+        tick(wheel.vehicle, 30);
+        assertHealth(helper, wheel.vehicle, 155);
+        wheel.vehicle.discard();
+
+        // a client that comes down half a block at a time
+        fill(helper, feet.offset(-3, 19, -13), feet.offset(3, 19, -5), Blocks.AIR);
+        List<Packet<?>> sent = new ArrayList<>();
+        Wheel sly = driverOf(helper, park(helper, feet.offset(0, 20, 0)), "rvSly", feet, sent);
+        for (int packet = 0; packet < 40; packet++) {
+            claim(sly.vehicle, sly.driver, sly.vehicle.position().add(0, -0.5, 0), 0);
+        }
+        assertHeight(helper, sly.vehicle, ground, "after small claims");
+        assertHealth(helper, sly.vehicle, 155);
+        assertNotCorrected(helper, sent);
+        done(helper, feet);
+    }
+
+    public static void rustbucketGoesDownStepsUnhurt(GameTestHelper helper) {
+        BlockPos feet = road(helper);
+        double ground = helper.absolutePos(feet).getY();
+        platform(helper, feet.offset(-3, -1, 17), feet.offset(3, -1, 22));
+        platform(helper, feet.offset(-3, 0, -13), feet.offset(3, 9, -6));
+        for (int step = 1; step < 10; step++) {
+            platform(helper, feet.offset(-3, 0, -7 + 2 * step),
+                    feet.offset(3, 9 - step, -6 + 2 * step));
+        }
+        List<Packet<?>> sent = new ArrayList<>();
+        Wheel wheel = driverOf(helper, park(helper, feet.offset(0, 10, -10)), "rvStairs", feet,
+                sent);
+        for (int tick = 0; tick < 100 && wheel.vehicle.getY() > ground + 1.0E-6; tick++) {
+            wheel.tick(1, 0);
+        }
+        assertHeight(helper, wheel.vehicle, ground, "at the foot of ten steps");
+        assertHealth(helper, wheel.vehicle, RustbucketEntity.MAX_HEALTH);
+        assertNotCorrected(helper, sent);
+        done(helper, feet);
+    }
+
+    public static void rustbucketCannotSwimIntoTheAir(GameTestHelper helper) {
+        BlockPos feet = road(helper);
+        pool(helper, feet, -12, 8, 5, Blocks.WATER);
+        double ground = helper.absolutePos(feet).getY();
+        double afloat = afloat(helper, feet, 5);
+        List<Packet<?>> sent = new ArrayList<>();
+        RustbucketEntity vehicle = park(helper, feet.offset(0, 0, -4));
+        vehicle.setPos(vehicle.getX(), afloat, vehicle.getZ());
+        Wheel wheel = driverOf(helper, vehicle, "rvFlyer", feet, sent);
+        Vec3 floating = vehicle.position();
+        claim(vehicle, wheel.driver, floating.add(0, 1, 0), 0);
+        assertPutBack(helper, vehicle, sent, floating, "a block out of the water");
+        for (int packet = 0; packet < 40; packet++) {
+            wheel.clock.pass(50);
+            claim(vehicle, wheel.driver, vehicle.position().add(0, 0.1, 0), 0);
+        }
+        helper.assertTrue(vehicle.getY() <= afloat + 2.0E-3,
+                "it swam " + (vehicle.getY() - afloat) + " into the air");
+
+        // deep down, it comes up no faster than it floats
+        wheel.clock.pass(500);
+        claim(vehicle, wheel.driver,
+                new Vec3(vehicle.getX(), ground + 1.5, vehicle.getZ()), 0);
+        assertHeight(helper, vehicle, ground + 1.5, "sent down");
+        for (int packet = 0; packet < 8; packet++) {
+            claim(vehicle, wheel.driver, vehicle.position().add(0, 0.5, 0), 0);
+        }
+        double banked = vehicle.getY() - ground - 1.5;
+        helper.assertTrue(banked <= 1.0 + 1.0E-3, "it shot up " + banked + " through water");
+        double from = vehicle.getY();
+        wheel.clock.pass(50);
+        claim(vehicle, wheel.driver, vehicle.position().add(0, 0.5, 0), 0);
+        helper.assertTrue(vehicle.getY() == from, "a tick later it took half a block more");
+        done(helper, feet);
+    }
+
+    public static void rustbucketHoldsAtMissingChunks(GameTestHelper helper) {
+        BlockPos feet = road(helper);
+        ServerLevel level = helper.getLevel();
+        BlockPos far = helper.absolutePos(feet).offset(-6000, 0, 6000);
+        ChunkPos here = new ChunkPos(far);
+        ChunkPos next = new ChunkPos(here.x, here.z + 1);
+        level.getChunk(here.x, here.z);
+        helper.assertTrue(!level.getChunkSource().hasChunk(next.x, next.z),
+                "the next chunk is here already");
+        // no neighbour updates, which would ask for the next chunk
+        List<BlockPos> floor = BlockPos
+            .betweenClosedStream(here.getMinBlockX() + 5, far.getY() - 1, here.getMinBlockZ() + 1,
+                    here.getMinBlockX() + 11, far.getY() - 1, here.getMinBlockZ() + 14)
+            .map(BlockPos::immutable)
+            .toList();
+        floor.forEach(pos -> level.setBlock(pos, Blocks.STONE.defaultBlockState(), 18));
+        GameTestChecks.atEnd(helper,
+                () -> floor.forEach(
+                        pos -> level.setBlock(pos, Blocks.AIR.defaultBlockState(), 18)));
+        RustbucketEntity vehicle = EntityTypesInit.RUSTBUCKET.get().create(level);
+        vehicle.moveTo(here.getMinBlockX() + 8, far.getY(), here.getMinBlockZ() + 6, 0, 0);
+        level.addFreshEntity(vehicle);
+        GameTestChecks.atEnd(helper, vehicle::discard);
+        List<Packet<?>> sent = new ArrayList<>();
+        Wheel wheel = driverOf(helper, vehicle, "rvExplorer", feet, sent);
+        double edge = next.getMinBlockZ();
+        for (int tick = 0; tick < 130; tick++) {
+            wheel.tick(1, 0);
+        }
+        double nose = RustbucketBoxes.box(vehicle.position(), 0, RustbucketBoxes.FRONT).maxZ;
+        helper.assertTrue(nose <= edge + 1.0E-3 && nose > edge - 1.0,
+                "its nose is " + (edge - nose) + " short of the missing chunk");
+        helper.assertTrue(wheel.driver.getVehicle() == vehicle, "he was dropped");
+        assertNotCorrected(helper, sent);
+        helper.assertTrue(!kicked(sent), "he was kicked for waiting");
+
+        Vec3 held = vehicle.position();
+        claim(vehicle, wheel.driver, held.add(0, 0, 1), 0);
+        assertPutBack(helper, vehicle, sent, held, "a spot in a missing chunk");
+        helper.assertTrue(!level.getChunkSource().hasChunk(next.x, next.z), "it loaded the chunk");
+
+        level.getChunk(next.x, next.z);
+        wheel.resetClient();
+        for (int tick = 0; tick < 15; tick++) {
+            wheel.tick(1, 0);
+        }
+        helper.assertTrue(vehicle.getZ() > held.z + 1, "it didn't let go: " + vehicle.position());
+        done(helper, feet);
+    }
+
+    public static void rustbucketStopsAtTheBorder(GameTestHelper helper) {
+        BlockPos feet = road(helper);
+        WorldBorder border = helper.getLevel().getWorldBorder();
+        double x = border.getCenterX();
+        double z = border.getCenterZ();
+        double size = border.getSize();
+        GameTestChecks.atEnd(helper, () -> {
+            border.setCenter(x, z);
+            border.setSize(size);
+        });
+        BlockPos at = helper.absolutePos(feet);
+        border.setCenter(at.getX(), at.getZ() - 40);
+        border.setSize(100);
+        double edge = at.getZ() + 10;
+        List<Packet<?>> sent = new ArrayList<>();
+        Wheel wheel =
+                driverOf(helper, park(helper, feet.offset(0, 0, -6)), "rvBorder", feet, sent);
+        for (int tick = 0; tick < 80; tick++) {
+            wheel.tick(1, 0);
+        }
+        assertStops(helper, wheel.vehicle, RustbucketBoxes.FRONT, edge);
+        assertNotCorrected(helper, sent);
+        Vec3 stopped = wheel.vehicle.position();
+        claim(wheel.vehicle, wheel.driver, stopped.add(0, 0, 0.2), 0);
+        assertPutBack(helper, wheel.vehicle, sent, stopped, "a spot past the border");
+        wheel.resetClient();
+        for (int tick = 0; tick < 30; tick++) {
+            wheel.tick(-1, 0);
+        }
+        helper.assertTrue(wheel.vehicle.getZ() < stopped.z - 2, "there is no way back");
+        done(helper, feet);
+    }
+
+    public static void rustbucketRefusesPortals(GameTestHelper helper) {
+        BlockPos feet = road(helper);
+        ServerLevel level = helper.getLevel();
+        double ground = helper.absolutePos(feet).getY();
+        // end portal for a floor, longer than the vehicle, so that nothing else holds it up
+        put(helper, feet.offset(-3, -1, 1), feet.offset(3, -1, 11), Blocks.END_PORTAL);
+        RustbucketEntity vehicle = park(helper, feet.offset(0, 0, -7));
+        List<Packet<?>> sent = new ArrayList<>();
+        Wheel wheel = driverOf(helper, vehicle, "rvPortals", feet, sent);
+        ServerPlayer tall = rider(helper, "rvTall", feet.offset(4, 0, 0), new ArrayList<>());
+        wear(tall);
+        helper.assertTrue(turnInto(tall, "wildvine"), "he couldn't transform");
+        board(helper, tall, vehicle);
+        for (int tick = 0; tick < 40; tick++) {
+            wheel.tick(1, 0);
+            ride(vehicle, 0, wheel.driver, tall);
+            assertAboard(helper, vehicle, wheel.driver, tall);
+        }
+        helper.assertTrue(vehicle.getZ() > helper.absolutePos(feet).getZ() + 5,
+                "it didn't get over the portal: " + vehicle.position());
+        assertNotCorrected(helper, sent);
+
+        // one standing higher than a step, which is as good as a wall
+        put(helper, feet.offset(-3, 0, 14), feet.offset(3, 1, 14), Blocks.END_PORTAL);
+        for (int tick = 0; tick < 60; tick++) {
+            wheel.tick(1, 0);
+        }
+        double face = helper.absolutePos(feet).getZ() + 14;
+        double nose = RustbucketBoxes.box(vehicle.position(), 0, RustbucketBoxes.FRONT).maxZ;
+        helper.assertTrue(nose <= face && nose > face - 1,
+                "its nose is " + (face - nose) + " short of the portal");
+        Vec3 stopped = vehicle.position();
+        // little enough that vanilla would let it by
+        claim(vehicle, wheel.driver, stopped.add(0, 0, 0.2), 0);
+        assertPutBack(helper, vehicle, sent, stopped, "a spot in an end portal");
+
+        put(helper, feet.offset(-3, 0, -2), feet.offset(3, 3, -2), Blocks.NETHER_PORTAL);
+        wheel.resetClient();
+        for (int tick = 0; tick < 90; tick++) {
+            wheel.tick(-1, 0);
+            ride(vehicle, 0, wheel.driver, tall);
+        }
+        helper.assertTrue(vehicle.getZ() < helper.absolutePos(feet).getZ() - 3,
+                "it didn't drive through: " + vehicle.position());
+        helper.assertTrue(!vehicle.isRemoved() && vehicle.level() == level,
+                "a nether portal took it");
+        assertHeight(helper, vehicle, ground, "past the nether portal");
+        assertAboard(helper, vehicle, wheel.driver, tall);
+
+        // an end gateway moves whatever isn't cooling down
+        helper.assertTrue(
+                !TheEndGatewayBlockEntity.canEntityTeleport(vehicle)
+                        && !TheEndGatewayBlockEntity
+                            .canEntityTeleport(vehicle.part(RustbucketBoxes.FRONT))
+                        && !TheEndGatewayBlockEntity.canEntityTeleport(tall),
+                "a gateway would take it apart");
+        done(helper, feet);
+    }
+
+    public static void rustbucketIsNotTrappedByOddBlocks(GameTestHelper helper) {
+        BlockPos feet = road(helper);
+        double ground = helper.absolutePos(feet).getY();
+        // powder snow two deep and longer than the vehicle, which would hold it in a pit
+        platform(helper, feet.offset(-3, -3, -1), feet.offset(3, -3, 12));
+        fill(helper, feet.offset(-10, -2, -1), feet.offset(10, -1, 12), Blocks.POWDER_SNOW);
+        floor(helper, feet, -6, -6, Blocks.HONEY_BLOCK);
+        floor(helper, feet, -4, -4, Blocks.SLIME_BLOCK);
+        floor(helper, feet, -2, -2, Blocks.SOUL_SAND);
+        put(helper, feet.offset(-3, 0, 3), feet.offset(3, 0, 3), Blocks.COBWEB);
+        put(helper, feet.offset(-3, 0, 5), feet.offset(3, 0, 5), Blocks.SWEET_BERRY_BUSH);
+        RustbucketEntity vehicle = park(helper, feet.offset(0, 0, -9));
+        for (int tick = 0; tick < 60; tick++) {
+            vehicle.drive(1, 0, false);
+            helper.assertTrue(Math.abs(vehicle.getY() - ground) < 0.2,
+                    "it is " + (vehicle.getY() - ground) + " up at " + vehicle.getZ());
+        }
+        helper.assertTrue(vehicle.getZ() > helper.absolutePos(feet).getZ() + 10,
+                "it stuck at " + vehicle.position());
+        assertHealth(helper, vehicle, RustbucketEntity.MAX_HEALTH);
+        vehicle.discard();
+
+        fill(helper, feet.offset(-10, -2, -1), feet.offset(10, -2, 12), Blocks.AIR);
+        fill(helper, feet.offset(-10, -1, -1), feet.offset(10, -1, 12), Blocks.STONE);
+        pool(helper, feet, -12, 8, 3, Blocks.WATER);
+        put(helper, feet.offset(-2, 0, -4), feet.offset(2, 2, 4), Blocks.BUBBLE_COLUMN);
+        RustbucketEntity bubbled = park(helper, feet);
+        tick(bubbled, 80);
+        assertHeight(helper, bubbled, afloat(helper, feet, 3), "over a bubble column");
+        done(helper, feet);
+    }
+
     /** A time the allowances read, so that a test says how long each thing took. */
     private static final class Clock implements LongSupplier {
         private long now = Util.getNanos();
@@ -2246,6 +2740,89 @@ public final class RustbucketTestChecks {
                 }
             }
             return to;
+        }
+    }
+
+    /** A walled pool on the floor, so deep, taken away again afterwards. */
+    private static void pool(GameTestHelper helper, BlockPos feet, int from, int to, int depth,
+            net.minecraft.world.level.block.Block liquid) {
+        for (int x : new int[] {-8, 8}) {
+            platform(helper, feet.offset(x, 0, from - 1), feet.offset(x, depth - 1, to + 1));
+        }
+        for (int z : new int[] {from - 1, to + 1}) {
+            platform(helper, feet.offset(-7, 0, z), feet.offset(7, depth - 1, z));
+        }
+        fill(helper, feet.offset(-7, 0, from), feet.offset(7, depth - 1, to), liquid);
+        GameTestChecks.atEnd(helper, () -> fill(helper, feet.offset(-7, 0, from),
+                feet.offset(7, depth - 1, to), Blocks.AIR));
+    }
+
+    /** Blocks that a neighbour update would take away again, which this doesn't send. */
+    private static void put(GameTestHelper helper, BlockPos from, BlockPos to,
+            net.minecraft.world.level.block.Block block) {
+        List<BlockPos> blocks = BlockPos.betweenClosedStream(from, to)
+            .map(pos -> helper.absolutePos(pos.immutable()))
+            .toList();
+        blocks.forEach(
+                pos -> helper.getLevel().setBlock(pos, block.defaultBlockState(), 18));
+        GameTestChecks.atEnd(helper, () -> blocks.forEach(pos -> helper.getLevel()
+            .setBlock(pos, Blocks.AIR.defaultBlockState(), 18)));
+    }
+
+    /** How high it floats in a pool so deep, whose top block stands 8/9 high. */
+    private static double afloat(GameTestHelper helper, BlockPos feet, int depth) {
+        return helper.absolutePos(feet).getY() + depth - 1 + 8.0 / 9 - 0.8;
+    }
+
+    private static void tick(RustbucketEntity vehicle, int ticks) {
+        for (int tick = 0; tick < ticks; tick++) {
+            vehicle.tick();
+        }
+    }
+
+    private static void land(GameTestHelper helper, RustbucketEntity vehicle, double ground) {
+        for (int tick = 0; tick < 300 && !(vehicle.getY() == ground && vehicle.onGround()); tick++) {
+            vehicle.tick();
+        }
+        assertHeight(helper, vehicle, ground, "after a fall");
+    }
+
+    /**
+     * So many ticks of the vehicle, each followed by its riders' own, as a server ticks them; with
+     * none, just the riders'.
+     */
+    private static void ride(RustbucketEntity vehicle, int ticks, ServerPlayer... riders) {
+        for (int tick = 0; tick < Math.max(ticks, 1); tick++) {
+            if (ticks > 0) {
+                vehicle.tick();
+            }
+            for (ServerPlayer rider : riders) {
+                if (rider.getVehicle() == vehicle && rider.isAlive()) {
+                    rider.rideTick();
+                    rider.connection.tick();
+                }
+            }
+        }
+    }
+
+    private static void assertHeight(GameTestHelper helper, RustbucketEntity vehicle, double y,
+            String when) {
+        helper.assertTrue(Math.abs(vehicle.getY() - y) < 2.0E-3,
+                when + " it is " + (vehicle.getY() - y) + " off its height");
+    }
+
+    private static void assertUnburnt(GameTestHelper helper, ServerPlayer rider, float health,
+            String when) {
+        helper.assertTrue(rider.getHealth() == health && rider.getRemainingFireTicks() <= 0,
+                rider.getScoreboardName() + " burnt " + when + ": " + rider.getHealth()
+                        + " health, fire " + rider.getRemainingFireTicks());
+    }
+
+    private static void assertAboard(GameTestHelper helper, RustbucketEntity vehicle,
+            ServerPlayer... riders) {
+        for (ServerPlayer rider : riders) {
+            helper.assertTrue(rider.getVehicle() == vehicle && rider.level() == vehicle.level(),
+                    rider.getScoreboardName() + " was taken out at " + vehicle.position());
         }
     }
 
