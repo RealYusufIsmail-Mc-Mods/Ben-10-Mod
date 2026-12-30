@@ -142,14 +142,15 @@ public class NullVoidProjectorItem extends Item {
             z = landing.getZ() + 0.5;
         }
 
-        data.setReturnPoint(player.getUUID(),
-                new OmnitrixSavedData.ReturnPoint(player.serverLevel().dimension().location(),
-                        player.getX(), player.getY(), player.getZ(), player.getYRot(),
-                        player.getXRot()));
+        var from = new OmnitrixSavedData.ReturnPoint(player.serverLevel().dimension().location(),
+                player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot());
         Services.PLATFORM.sendPortalTravelEffect(player);
+        // Forge reports success even when another mod cancelled the trip
         boolean transferred =
-                player.teleportTo(target, x, y, z, Set.of(), player.getYRot(), player.getXRot());
+                player.teleportTo(target, x, y, z, Set.of(), player.getYRot(), player.getXRot())
+                        && player.serverLevel() == target;
         if (transferred) {
+            data.setReturnPoint(player.getUUID(), from);
             if (fallbackPad != null && nearestIsland != null) {
                 sendIslandTrail(target, fallbackPad, nearestIsland);
             }
@@ -279,12 +280,13 @@ public class NullVoidProjectorItem extends Item {
             BlockPos spawn = target.getSharedSpawnPos();
             Services.PLATFORM.sendPortalTravelEffect(player);
             return player.teleportTo(target, spawn.getX() + 0.5, spawn.getY() + 1.0,
-                    spawn.getZ() + 0.5, Set.of(), target.getSharedSpawnAngle(), 0.0F);
+                    spawn.getZ() + 0.5, Set.of(), target.getSharedSpawnAngle(), 0.0F)
+                    && player.serverLevel() == target;
         }
         Vec3 spot = safeReturnSpot(target, player, point.x(), point.y(), point.z());
         Services.PLATFORM.sendPortalTravelEffect(player);
         return player.teleportTo(target, spot.x, spot.y, spot.z, Set.of(), point.yaw(),
-                point.pitch());
+                point.pitch()) && player.serverLevel() == target;
     }
 
     /**

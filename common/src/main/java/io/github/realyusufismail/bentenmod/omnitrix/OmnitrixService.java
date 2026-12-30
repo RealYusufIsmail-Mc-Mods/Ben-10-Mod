@@ -24,6 +24,7 @@ import io.github.realyusufismail.bentenmod.entity.CrabEntity;
 import io.github.realyusufismail.bentenmod.entity.BossChatter;
 import io.github.realyusufismail.bentenmod.rift.RiftFight;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundUpdateMobEffectPacket;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
@@ -187,6 +188,18 @@ public final class OmnitrixService {
     /** A new dimension may not have room for a giant where the player arrives. */
     public static void onDimensionChange(ServerPlayer player) {
         reapplyForm(player);
+        resyncClient(player);
+    }
+
+    /**
+     * A change of dimension gives the client a new player without abilities or effects, and
+     * {@code ServerPlayer.teleportTo} does not send them again.
+     */
+    private static void resyncClient(ServerPlayer player) {
+        player.onUpdateAbilities();
+        player.getActiveEffects()
+            .forEach(effect -> player.connection
+                .send(new ClientboundUpdateMobEffectPacket(player.getId(), effect)));
     }
 
     private static void reapplyForm(ServerPlayer player) {

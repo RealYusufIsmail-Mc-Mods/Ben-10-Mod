@@ -30,6 +30,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -38,6 +40,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -49,6 +52,8 @@ public final class RiftFight {
     /** A player this far under the arena's centre has fallen out of it. */
     private static final int FALL_DEPTH = 24;
     private static final int LEASH_RADIUS = 80;
+    /** A return point this close above something is taken as it is: a jump, a slab, a stair. */
+    private static final double SURFACE_REACH = 3.0;
     /** Facing north, from the arrival platform towards the centre. */
     private static final float ARRIVAL_YAW = 180.0F;
 
@@ -70,23 +75,24 @@ public final class RiftFight {
     public static boolean enter(ServerPlayer player, ServerLevel level, BlockPos centre) {
         player.stopRiding();
         RiftSavedData data = RiftSavedData.get(level);
-        if (player.serverLevel() != level) {
-            data.setReturnPoint(player.getUUID(),
-                    new ReturnPoint(player.serverLevel().dimension().location(), player.getX(),
-                            player.getY(), player.getZ(), player.getYRot(), player.getXRot()));
-        }
+        ReturnPoint from = player.serverLevel() == level ? null
+                : new ReturnPoint(player.serverLevel().dimension().location(), player.getX(),
+                        player.getY(), player.getZ(), player.getYRot(), player.getXRot());
         if (level.players()
             .stream()
             .noneMatch(other -> other != player && other.isAlive() && !other.isSpectator())) {
             startFight(level, centre);
         }
         BlockPos arrival = RiftArena.arrival(centre);
-        ensureFloor(level, arrival);
-        boolean entered = travel(player, level, Vec3.atBottomCenterOf(arrival), ARRIVAL_YAW, 0.0F);
-        if (entered) {
-            data.setKeyCarrier(player.getUUID(), carriesKey(player));
+        prepareArrival(level, arrival);
+        if (!travel(player, level, Vec3.atBottomCenterOf(arrival), ARRIVAL_YAW, 0.0F)) {
+            return false;
         }
-        return entered;
+        if (from != null) {
+            data.setReturnPoint(player.getUUID(), from);
+        }
+        data.setKeyCarrier(player.getUUID(), carriesKey(player));
+        return true;
     }
 
     /**
@@ -100,83 +106,148 @@ public final class RiftFight {
         data.setState(RiftSavedData.State.ACTIVE);
         dropUnpaidLoot(level, centre, data);
         spawnFight(level, centre, data.fightId());
+        save(level);
     }
 
     /** Everything a new fight puts into the arena: for now, only the exit gate. */
     public static void spawnFight(ServerLevel level, BlockPos centre, int fightId) {
+        exitGates(level, centre).forEach(RiftPortalEntity::discard);
+        addExitGate(level, centre, fightId);
+    }
+
+    private static List<RiftPortalEntity> exitGates(ServerLevel level, BlockPos centre) {
         Vec3 spot = exitGateSpot(centre);
-        level
-            .getEntitiesOfClass(RiftPortalEntity.class, new AABB(spot, spot).inflate(8.0),
-                    RiftPortalEntity::isExitGate)
-            .forEach(RiftPortalEntity::discard);
+        return level.getEntitiesOfClass(RiftPortalEntity.class, new AABB(spot, spot).inflate(8.0),
+                RiftPortalEntity::isExitGate);
+    }
+
+    private static void addExitGate(ServerLevel level, BlockPos centre, int fightId) {
         RiftPortalEntity gate = EntityTypesInit.RIFT_PORTAL.get().create(level);
         if (gate != null) {
             gate.makeExitGate(fightId);
-            gate.setPos(spot);
+            gate.setPos(exitGateSpot(centre));
             level.addFreshEntity(gate);
+        }
+    }
+
+    /**
+     * The gate and the fight id are saved separately, so a crash can leave the current fight with
+     * no gate or with two.
+     */
+    private static void keepOneExitGate(ServerLevel level, BlockPos centre) {
+        int fightId = RiftSavedData.get(level).fightId();
+        BlockPos spot = BlockPos.containing(exitGateSpot(centre));
+        // until its entities have loaded, a gate that is there can't be seen
+        if (fightId == 0 || !level.areEntitiesLoaded(ChunkPos.asLong(spot))
+                || !level.isPositionEntityTicking(spot)) {
+            return;
+        }
+        List<RiftPortalEntity> gates = exitGates(level, centre).stream()
+            .filter(gate -> gate.fightId() == fightId)
+            .toList();
+        if (gates.isEmpty()) {
+            addExitGate(level, centre, fightId);
+        } else {
+            gates.subList(1, gates.size()).forEach(RiftPortalEntity::discard);
         }
     }
 
     /** The back of the arrival platform, clear of the spot players land on. */
     public static Vec3 exitGateSpot(BlockPos centre) {
-        return Vec3.atBottomCenterOf(RiftArena.arrival(centre).south(2));
+        return Vec3.atBottomCenterOf(RiftArena.arrival(centre).south(3));
     }
 
     /**
      * Sends a player back where they came from, or to their respawn point or the world spawn when
-     * that place is gone.
+     * that place is gone. A player whose trip is stopped stays put and keeps their return point.
      */
     public static boolean leave(ServerPlayer player) {
         player.stopRiding();
         RiftSavedData data = RiftSavedData.get(player.serverLevel());
-        ReturnPoint point = data.returnPoint(player.getUUID());
-        boolean left = returnTo(player, point) || returnToRespawn(player) || returnToSpawn(player);
-        if (left) {
-            data.removeReturnPoint(player.getUUID());
-            data.setKeyCarrier(player.getUUID(), false);
+        Destination destination = returnPointOf(player, data.returnPoint(player.getUUID()));
+        if (destination == null) {
+            destination = respawnPointOf(player);
         }
-        return left;
+        if (destination == null) {
+            destination = worldSpawn(player);
+        }
+        if (!travel(player, destination.level(), destination.spot(), destination.yaw(),
+                destination.pitch())) {
+            return false;
+        }
+        data.removeReturnPoint(player.getUUID());
+        data.setKeyCarrier(player.getUUID(), false);
+        return true;
     }
 
-    private static boolean returnTo(ServerPlayer player, ReturnPoint point) {
+    private record Destination(ServerLevel level, Vec3 spot, float yaw, float pitch) {
+    }
+
+    private static Destination returnPointOf(ServerPlayer player, ReturnPoint point) {
         if (point == null) {
-            return false;
+            return null;
         }
         ServerLevel target =
                 player.server.getLevel(ResourceKey.create(Registries.DIMENSION, point.dimension()));
         if (target == null || isRift(target)) {
-            return false;
+            return null;
         }
-        return land(player, target, new Vec3(point.x(), point.y(), point.z()), point.yaw(),
-                point.pitch());
+        Vec3 spot = landingSpot(target, player, new Vec3(point.x(), point.y(), point.z()));
+        return spot == null ? null : new Destination(target, spot, point.yaw(), point.pitch());
     }
 
-    private static boolean returnToRespawn(ServerPlayer player) {
+    private static Destination respawnPointOf(ServerPlayer player) {
         BlockPos respawn = player.getRespawnPosition();
         ServerLevel target = player.server.getLevel(player.getRespawnDimension());
         if (respawn == null || target == null || isRift(target)) {
-            return false;
+            return null;
         }
         // true: leaving the rift must not use up a respawn anchor charge
-        Optional<Vec3> spot = Player.findRespawnPositionAndUseSpawnBlock(target, respawn,
+        Optional<Vec3> found = Player.findRespawnPositionAndUseSpawnBlock(target, respawn,
                 player.getRespawnAngle(), player.isRespawnForced(), true);
-        return spot.isPresent() && land(player, target, spot.get(), player.getRespawnAngle(), 0.0F);
+        Vec3 spot = found.map(wanted -> landingSpot(target, player, wanted)).orElse(null);
+        return spot == null ? null : new Destination(target, spot, player.getRespawnAngle(), 0.0F);
     }
 
-    private static boolean returnToSpawn(ServerPlayer player) {
+    private static Destination worldSpawn(ServerPlayer player) {
         ServerLevel overworld = player.server.overworld();
         Vec3 spawn = Vec3.atBottomCenterOf(overworld.getSharedSpawnPos());
         Vec3 spot =
                 NullVoidProjectorItem.safeReturnSpot(overworld, player, spawn.x, spawn.y, spawn.z);
-        return travel(player, overworld, spot, overworld.getSharedSpawnAngle(), 0.0F);
+        return new Destination(overworld, spot, overworld.getSharedSpawnAngle(), 0.0F);
     }
 
-    private static boolean land(ServerPlayer player, ServerLevel target, Vec3 wanted, float yaw,
-            float pitch) {
-        Vec3 spot =
-                NullVoidProjectorItem.safeReturnSpot(target, player, wanted.x, wanted.y, wanted.z);
-        // an empty column has nothing to land on
-        return spot.y > target.getMinBuildHeight() && travel(player, target, spot, yaw, pitch);
+    /**
+     * The wanted spot if the player fits there with something close below, else a safe spot above
+     * it and under any ceiling, else one below it. Null when the column has nothing to stand on.
+     */
+    private static Vec3 landingSpot(ServerLevel level, ServerPlayer player, Vec3 wanted) {
+        AABB box = player.getType().getDimensions().makeBoundingBox(wanted);
+        AABB under = new AABB(box.minX, box.minY - SURFACE_REACH, box.minZ, box.maxX, box.minY,
+                box.maxZ);
+        // collisions are only seen in chunks that are loaded
+        BlockPos.betweenClosedStream(under).forEach(level::getChunk);
+        if (level.noCollision(player, box)
+                && level.getBlockCollisions(player, under).iterator().hasNext()) {
+            return wanted;
+        }
+        Vec3 above =
+                NullVoidProjectorItem.safeReturnSpot(level, player, wanted.x, wanted.y, wanted.z);
+        boolean overCeiling = level.dimensionType().hasCeiling()
+                && above.y >= level.getMinBuildHeight() + level.dimensionType().logicalHeight();
+        if (above.y > level.getMinBuildHeight() && !overCeiling) {
+            return above;
+        }
+        for (int y = (int) Math.floor(wanted.y) - 1; y > level.getMinBuildHeight(); y--) {
+            Vec3 spot = new Vec3(wanted.x, y, wanted.z);
+            BlockPos ground = BlockPos.containing(spot).below();
+            AABB room = player.getType().getDimensions().makeBoundingBox(spot);
+            if (level.getBlockState(ground).isFaceSturdy(level, ground, Direction.UP)
+                    && level.noCollision(player, room) && !level.containsAnyLiquid(room)) {
+                return spot;
+            }
+        }
+        return null;
     }
 
     public static void tick(ServerPlayer player) {
@@ -185,22 +256,27 @@ public final class RiftFight {
         }
     }
 
-    /** Puts a player who has left the arena back on the arrival platform, unhurt. */
+    /**
+     * Puts a player who has left the arena, or is stuck inside a block, back on the arrival
+     * platform, unhurt. It also looks after the exit gate.
+     */
     public static void tick(ServerPlayer player, ServerLevel level, BlockPos centre) {
         if (player.serverLevel() != level || player.isSpectator() || !player.isAlive()) {
             return;
         }
         RiftSavedData.get(level).setKeyCarrier(player.getUUID(), carriesKey(player));
+        keepOneExitGate(level, centre);
         double dx = player.getX() - (centre.getX() + 0.5);
         double dz = player.getZ() - (centre.getZ() + 0.5);
         if (player.getY() >= centre.getY() - FALL_DEPTH
-                && dx * dx + dz * dz <= LEASH_RADIUS * LEASH_RADIUS) {
+                && dx * dx + dz * dz <= LEASH_RADIUS * LEASH_RADIUS && !player.isInWall()) {
             return;
         }
         BlockPos arrival = RiftArena.arrival(centre);
-        ensureFloor(level, arrival);
+        prepareArrival(level, arrival);
         player.stopFallFlying();
         travel(player, level, Vec3.atBottomCenterOf(arrival), ARRIVAL_YAW, 0.0F);
+        player.setPortalCooldown(RiftPortalEntity.TRAVEL_DELAY_TICKS);
         player.displayClientMessage(Component.translatable("message.bentenmod.rift_rescued"), true);
     }
 
@@ -213,8 +289,12 @@ public final class RiftFight {
             .map(GlobalPos::dimension)
             .filter(RiftWorldgen.DIMENSION::equals)
             .isPresent();
+        if (!diedInRift) {
+            return;
+        }
         RiftSavedData data = RiftSavedData.get(player.serverLevel());
-        if (!diedInRift || !data.isKeyCarrier(player.getUUID())) {
+        data.removeReturnPoint(player.getUUID());
+        if (!data.isKeyCarrier(player.getUUID())) {
             return;
         }
         data.setKeyCarrier(player.getUUID(), false);
@@ -235,10 +315,12 @@ public final class RiftFight {
 
     public static void onBossDeath(ServerLevel level) {
         RiftSavedData.get(level).setState(RiftSavedData.State.WON);
+        save(level);
     }
 
     public static void lootPaid(ServerLevel level) {
         RiftSavedData.get(level).setUnpaidLoot(0);
+        save(level);
     }
 
     private static void dropUnpaidLoot(ServerLevel level, BlockPos centre, RiftSavedData data) {
@@ -259,23 +341,44 @@ public final class RiftFight {
         lootPaid(level);
     }
 
-    private static boolean carriesKey(ServerPlayer player) {
-        return player.containerMenu.getCarried().is(ItemInit.RIFT_KEY.get())
-                || player.getInventory().contains(new ItemStack(ItemInit.RIFT_KEY.get()));
+    /**
+     * Writes the fight to disk at once: chunks and players are saved on their own schedule, and
+     * after a crash the fight must not be older than they are.
+     */
+    private static void save(ServerLevel level) {
+        level.getServer().overworld().getDataStorage().save();
     }
 
-    /** The platform can be mined; without this a rescued player would fall for ever. */
-    private static void ensureFloor(ServerLevel level, BlockPos feet) {
+    /** By item, so that a renamed key counts. */
+    private static boolean carriesKey(ServerPlayer player) {
+        Set<Item> key = Set.of(ItemInit.RIFT_KEY.get());
+        return player.containerMenu.getCarried().is(ItemInit.RIFT_KEY.get())
+                || player.getInventory().hasAnyOf(key)
+                || player.inventoryMenu.getCraftSlots().hasAnyOf(key);
+    }
+
+    /**
+     * The platform can be mined and built on: a rescued player must neither fall for ever nor
+     * arrive inside a block.
+     */
+    private static void prepareArrival(ServerLevel level, BlockPos feet) {
         BlockPos floor = feet.below();
         if (!level.getBlockState(floor).isFaceSturdy(level, floor, Direction.UP)) {
             level.setBlockAndUpdate(floor, Blocks.PRISMARINE_BRICKS.defaultBlockState());
+        }
+        for (BlockPos pos : List.of(feet, feet.above())) {
+            if (!level.getBlockState(pos).isAir()) {
+                level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+            }
         }
     }
 
     private static boolean travel(ServerPlayer player, ServerLevel level, Vec3 spot, float yaw,
             float pitch) {
         Services.PLATFORM.sendPortalTravelEffect(player);
-        if (!player.teleportTo(level, spot.x, spot.y, spot.z, Set.of(), yaw, pitch)) {
+        // Forge reports success even when another mod cancelled the trip
+        if (!player.teleportTo(level, spot.x, spot.y, spot.z, Set.of(), yaw, pitch)
+                || player.serverLevel() != level) {
             return false;
         }
         // A player without a live connection (tests) is not moved by teleportTo alone.

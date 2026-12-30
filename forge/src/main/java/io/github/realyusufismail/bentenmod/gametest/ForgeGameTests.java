@@ -20,11 +20,15 @@ import com.mojang.authlib.GameProfile;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.FakePlayerFactory;
+import net.minecraftforge.event.entity.EntityTravelToDimensionEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
  * Forge registration of {@link GameTestChecks}. Uses the shared {@code bentenmod:empty} structure.
@@ -98,7 +102,37 @@ public class ForgeGameTests {
         GameTestChecks.riftSavedDataSurvivesSaveAndLoad(helper);
     }
 
-    @GameTest(template = "empty", batch = "rift_return")
+    @GameTest(template = "empty", batch = "rift_upkeep", timeoutTicks = 2000)
+    public static void riftUpkeepsGateAndArrival(GameTestHelper helper) {
+        GameTestChecks.riftUpkeepsGateAndArrival(helper, player(helper, "riftUpkeep"));
+    }
+
+    @GameTest(template = "empty", batch = "rift_landing")
+    public static void riftReturnsToWhereThePlayerWas(GameTestHelper helper) {
+        GameTestChecks.riftReturnsToWhereThePlayerWas(helper, player(helper, "riftLanding"));
+    }
+
+    @GameTest(template = "empty")
+    public static void dimensionChangeResendsAbilitiesAndEffects(GameTestHelper helper) {
+        GameTestChecks.dimensionChangeResendsAbilitiesAndEffects(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rift_cancel")
+    public static void riftCancelledTravelKeepsReturnPoint(GameTestHelper helper) {
+        ServerPlayer player = player(helper, "riftCancelled");
+        GameTestChecks.riftCancelledTravelKeepsReturnPoint(helper, player, () -> {
+            Consumer<EntityTravelToDimensionEvent> cancel = event -> {
+                if (event.getEntity() == player) {
+                    event.setCanceled(true);
+                }
+            };
+            MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false,
+                    EntityTravelToDimensionEvent.class, cancel);
+            return () -> MinecraftForge.EVENT_BUS.unregister(cancel);
+        });
+    }
+
+    @GameTest(template = "empty", batch = "rift_return", timeoutTicks = 2000)
     public static void riftReturnPointKeptUntilLeaving(GameTestHelper helper) {
         GameTestChecks.riftReturnPointKeptUntilLeaving(helper, player(helper, "riftReturn"));
     }
@@ -113,7 +147,7 @@ public class ForgeGameTests {
         GameTestChecks.riftFightIdsGoStale(helper);
     }
 
-    @GameTest(template = "empty", batch = "rift_loot")
+    @GameTest(template = "empty", batch = "rift_loot", timeoutTicks = 2000)
     public static void riftUnpaidLootPaidOnce(GameTestHelper helper) {
         GameTestChecks.riftUnpaidLootPaidOnce(helper);
     }
@@ -128,10 +162,9 @@ public class ForgeGameTests {
         GameTestChecks.riftKeyOpensOnePortal(helper, player(helper, "riftKeyOpens"));
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", timeoutTicks = 200)
     public static void riftPortalTakesPlayersNotMobs(GameTestHelper helper) {
-        GameTestChecks.riftPortalTakesPlayersNotMobs(helper, player(helper, "riftOwner"),
-                player(helper, "riftSecond"));
+        GameTestChecks.riftPortalTakesPlayersNotMobs(helper);
     }
 
     @GameTest(template = "empty", timeoutTicks = 240)
@@ -144,7 +177,7 @@ public class ForgeGameTests {
         GameTestChecks.riftOldExitGateRemovesItself(helper);
     }
 
-    @GameTest(template = "empty", batch = "rift", timeoutTicks = 200)
+    @GameTest(template = "empty", batch = "rift", timeoutTicks = 300)
     public static void riftTravelRoundTrip(GameTestHelper helper) {
         GameTestChecks.riftTravelRoundTrip(helper, advancementPlayer(helper, "riftRoundTrip"),
                 player(helper, "riftJoiner"));

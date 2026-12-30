@@ -231,7 +231,8 @@ public final class RiftArena {
 
     private static void arrivalPlatform(Plan plan) {
         int front = ARRIVAL_DISTANCE - 2;
-        int back = ARRIVAL_DISTANCE + 2;
+        // deep enough for the exit gate to stand behind a Way Big on the arrival spot
+        int back = ARRIVAL_DISTANCE + 4;
         for (int x = -3; x <= 3; x++) {
             for (int z = front; z <= back; z++) {
                 for (int y = 1; y < ARRIVAL_HEIGHT; y++) {

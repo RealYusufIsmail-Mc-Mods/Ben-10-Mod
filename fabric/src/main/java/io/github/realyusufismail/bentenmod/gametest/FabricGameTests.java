@@ -77,7 +77,22 @@ public class FabricGameTests implements FabricGameTest {
         GameTestChecks.riftSavedDataSurvivesSaveAndLoad(helper);
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, batch = "rift_return")
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rift_upkeep", timeoutTicks = 2000)
+    public void riftUpkeepsGateAndArrival(GameTestHelper helper) {
+        GameTestChecks.riftUpkeepsGateAndArrival(helper, player(helper, "riftUpkeep"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rift_landing")
+    public void riftReturnsToWhereThePlayerWas(GameTestHelper helper) {
+        GameTestChecks.riftReturnsToWhereThePlayerWas(helper, player(helper, "riftLanding"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void dimensionChangeResendsAbilitiesAndEffects(GameTestHelper helper) {
+        GameTestChecks.dimensionChangeResendsAbilitiesAndEffects(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rift_return", timeoutTicks = 2000)
     public void riftReturnPointKeptUntilLeaving(GameTestHelper helper) {
         GameTestChecks.riftReturnPointKeptUntilLeaving(helper, player(helper, "riftReturn"));
     }
@@ -92,7 +107,7 @@ public class FabricGameTests implements FabricGameTest {
         GameTestChecks.riftFightIdsGoStale(helper);
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, batch = "rift_loot")
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rift_loot", timeoutTicks = 2000)
     public void riftUnpaidLootPaidOnce(GameTestHelper helper) {
         GameTestChecks.riftUnpaidLootPaidOnce(helper);
     }
@@ -107,10 +122,9 @@ public class FabricGameTests implements FabricGameTest {
         GameTestChecks.riftKeyOpensOnePortal(helper, player(helper, "riftKeyOpens"));
     }
 
-    @GameTest(template = EMPTY_STRUCTURE)
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
     public void riftPortalTakesPlayersNotMobs(GameTestHelper helper) {
-        GameTestChecks.riftPortalTakesPlayersNotMobs(helper, player(helper, "riftOwner"),
-                player(helper, "riftSecond"));
+        GameTestChecks.riftPortalTakesPlayersNotMobs(helper);
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 240)

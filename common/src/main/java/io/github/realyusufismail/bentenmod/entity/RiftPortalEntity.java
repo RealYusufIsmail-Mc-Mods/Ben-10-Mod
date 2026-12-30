@@ -43,7 +43,7 @@ public class RiftPortalEntity extends Entity {
     public static final int LIFETIME_TICKS = 200;
     private static final int OPEN_TICKS = 10;
     /** Refreshed while a player stands in a portal, so they have to step out to travel again. */
-    private static final int TRAVEL_DELAY_TICKS = 40;
+    public static final int TRAVEL_DELAY_TICKS = 40;
     private static final EntityDataAccessor<Boolean> EXIT_GATE =
             SynchedEntityData.defineId(RiftPortalEntity.class, EntityDataSerializers.BOOLEAN);
     private static final DustParticleOptions GREEN_DUST =
@@ -70,6 +70,10 @@ public class RiftPortalEntity extends Entity {
 
     public boolean isExitGate() {
         return entityData.get(EXIT_GATE);
+    }
+
+    public int fightId() {
+        return fightId;
     }
 
     /** Whether this is a temporary portal of that player's which has not closed yet. */

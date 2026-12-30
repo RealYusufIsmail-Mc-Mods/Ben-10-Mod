@@ -186,7 +186,8 @@ public final class NullVoidPortalEntity extends Entity {
         } else {
             moved = NullVoidProjectorItem.banishEntity(serverLevel, entity);
         }
-        if (moved) {
+        // a player gets one try, so a trip another mod cancels is not retried every tick
+        if (moved || entity instanceof ServerPlayer) {
             transferred.add(entity.getUUID());
         }
     }
