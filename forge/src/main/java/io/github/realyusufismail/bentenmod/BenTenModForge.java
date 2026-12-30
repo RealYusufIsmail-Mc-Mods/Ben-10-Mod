@@ -15,6 +15,8 @@
  */
 package io.github.realyusufismail.bentenmod;
 
+import net.minecraftforge.event.server.ServerStoppingEvent;
+import io.github.realyusufismail.bentenmod.entity.rustbucket.RustbucketEntity;
 import io.github.realyusufismail.bentenmod.ability.AbilityTicker;
 import io.github.realyusufismail.bentenmod.data.DataGenerators;
 import io.github.realyusufismail.bentenmod.mission.MissionService;
@@ -89,6 +91,7 @@ public class BenTenModForge {
         MinecraftForge.EVENT_BUS.addListener(this::onPlayerTick);
         MinecraftForge.EVENT_BUS.addListener(this::onPlayerLoggedOut);
         MinecraftForge.EVENT_BUS.addListener(this::onPlayerLoggedIn);
+        MinecraftForge.EVENT_BUS.addListener(this::onServerStopping);
         MinecraftForge.EVENT_BUS.addListener(this::onPlayerRespawn);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGHEST, this::onLivingDeath);
         MinecraftForge.EVENT_BUS.addListener(this::onLivingHurt);
@@ -151,10 +154,15 @@ public class BenTenModForge {
 
     private void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            RustbucketEntity.leaveBeforeSaving(player);
             AbilityTicker.forget(player);
             io.github.realyusufismail.bentenmod.worldgen.NullVoidRescue.forget(player);
             OmnitrixService.forgetTransient(player);
         }
+    }
+
+    private void onServerStopping(ServerStoppingEvent event) {
+        RustbucketEntity.leaveAllBeforeSaving(event.getServer().getPlayerList().getPlayers());
     }
 
     private void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
@@ -178,7 +186,7 @@ public class BenTenModForge {
     }
 
     private void onLivingAttack(LivingAttackEvent event) {
-        if (!DamageHooks.allowsDamage(event.getEntity(), event.getSource())) {
+        if (!DamageHooks.allowsDamage(event.getEntity(), event.getSource(), event.getAmount())) {
             event.setCanceled(true);
         }
     }

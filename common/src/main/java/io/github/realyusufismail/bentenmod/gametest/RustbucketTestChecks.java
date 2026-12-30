@@ -15,6 +15,20 @@
  */
 package io.github.realyusufismail.bentenmod.gametest;
 
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.Difficulty;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
+import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixService;
+import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixSavedData;
+import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixPowerService;
+import io.github.realyusufismail.bentenmod.entity.rustbucket.RustbucketSeats;
+import io.github.realyusufismail.bentenmod.alien.Aliens;
+import io.github.realyusufismail.bentenmod.BenTenMod;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
 import io.github.realyusufismail.bentenmod.core.init.ItemInit;
 import io.github.realyusufismail.bentenmod.entity.rustbucket.RustbucketBoxes;
@@ -36,6 +50,7 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.server.level.ServerPlayer;
+import static io.github.realyusufismail.bentenmod.gametest.GameTestChecks.turnInto;
 import net.minecraft.server.players.ServerOpListEntry;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -57,6 +72,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Explosion;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LightningBolt;
+import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.monster.Slime;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
@@ -65,8 +86,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * GameTests for the parked Rustbucket (#124). Each runs in a batch of its own, on a floor high
- * above the test grid. It is parked facing +Z unless a test turns it.
+ * GameTests for the parked and ridden Rustbucket (#124). Each runs in a batch of its own, on a
+ * floor high above the test grid. It is parked facing +Z unless a test turns it.
  */
 public final class RustbucketTestChecks {
     private RustbucketTestChecks() {}
@@ -743,6 +764,839 @@ public final class RustbucketTestChecks {
         });
     }
 
+    public static void rustbucketSeatsEveryForm(GameTestHelper helper) {
+        BlockPos feet = arena(helper);
+        RustbucketEntity vehicle = park(helper, feet);
+        vehicle.setOwner(UUID.randomUUID());
+        List<ResourceLocation> refused = new ArrayList<>();
+        int seated = 0;
+        for (ResourceLocation alien : Aliens.DATA.all().keySet().stream().sorted().toList()) {
+            List<Packet<?>> sent = new ArrayList<>();
+            ServerPlayer player = rider(helper, "rvForm", feet.offset(3, 0, 0), sent);
+            wear(player);
+            helper.assertTrue(OmnitrixService.transform(player, alien), "no " + alien);
+            player.interactOn(vehicle, InteractionHand.MAIN_HAND);
+            if (player.getVehicle() == vehicle) {
+                vehicle.positionRider(player);
+                assertEyes(helper, vehicle, player, alien.getPath());
+                seated++;
+            } else {
+                refused.add(alien);
+                helper.assertTrue(told(sent, "message.bentenmod.rustbucket_too_big"),
+                        alien + " wasn't told why");
+            }
+            helper.getLevel().removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
+        }
+        helper.assertTrue(refused.equals(List.of(BenTenMod.getModIdAndName("waybig"))),
+                "refused " + refused);
+        helper.assertTrue(seated == Aliens.DATA.all().size() - 1, seated + " forms sat down");
+        ServerPlayer human = rider(helper, "rvHuman", feet.offset(3, 0, 0), new ArrayList<>());
+        board(helper, human, vehicle);
+        helper.runAtTickTime(4, () -> {
+            assertEyes(helper, vehicle, human, "a human");
+            done(helper, feet);
+        });
+    }
+
+    public static void rustbucketEjectsAGiant(GameTestHelper helper) {
+        BlockPos feet = arena(helper);
+        RustbucketEntity vehicle = park(helper, feet);
+        ServerPlayer owner = seatedOwner(helper, vehicle, feet);
+        wear(owner);
+        helper.runAtTickTime(3, () -> {
+            helper.assertTrue(turnInto(owner, "waybig"), "he couldn't transform in his seat");
+        });
+        helper.runAtTickTime(5, () -> {
+            helper.assertTrue(owner.getVehicle() == null && vehicle.getPassengers().isEmpty(),
+                    "Way Big is still aboard");
+            assertOutside(helper, vehicle, owner);
+            owner.interactOn(vehicle, InteractionHand.MAIN_HAND);
+            helper.assertTrue(owner.getVehicle() == null, "Way Big got back in");
+            done(helper, feet);
+        });
+    }
+
+    public static void rustbucketKeepsRiderThroughTimeout(GameTestHelper helper) {
+        BlockPos feet = arena(helper);
+        RustbucketEntity vehicle = park(helper, feet);
+        ServerPlayer owner = seatedOwner(helper, vehicle, feet);
+        wear(owner);
+        helper.runAtTickTime(2, () -> {
+            helper.assertTrue(turnInto(owner, "greymatter"), "he couldn't transform in his seat");
+        });
+        helper.runAtTickTime(4, () -> {
+            helper.assertTrue(owner.getBbHeight() < 1.0F, "he isn't Grey Matter");
+            assertEyes(helper, vehicle, owner, "Grey Matter");
+            OmnitrixService.tick(owner, GameTestChecks.overworldTime(owner) + 1_000_000L);
+        });
+        helper.runAtTickTime(6, () -> {
+            helper.assertTrue(owner.getBbHeight() > 1.7F, "he didn't time out");
+            helper.assertTrue(owner.getVehicle() == vehicle, "timing out took his seat");
+            assertEyes(helper, vehicle, owner, "after timing out");
+            done(helper, feet);
+        });
+    }
+
+    public static void rustbucketExitsToTheFreeSide(GameTestHelper helper) {
+        BlockPos feet = arena(helper);
+        RustbucketEntity vehicle = park(helper, feet);
+        ServerPlayer owner = seatedOwner(helper, vehicle, feet);
+        // facing +Z, the driver's door is on the +X side
+        Vec3 door = getOut(helper, vehicle, owner);
+        helper.assertTrue(door.x > 1.4 && door.z > 1.5 && door.y < 0.01,
+                "not by his door: " + door);
+
+        BlockPos from = feet.offset(2, 0, -6);
+        BlockPos to = feet.offset(2, 2, 6);
+        fill(helper, from, to, Blocks.STONE);
+        Vec3 other = getOut(helper, vehicle, owner);
+        helper.assertTrue(other.x < -1.4 && other.y < 0.01, "not by the other side: " + other);
+        fill(helper, from, to, Blocks.AIR);
+
+        for (var hazard : List.of(Blocks.LAVA, Blocks.AIR)) {
+            fill(helper, feet.offset(2, -1, -6), feet.offset(3, -1, 6), hazard);
+            Vec3 away = getOut(helper, vehicle, owner);
+            helper.assertTrue(away.x < -1.4, "got out over " + hazard + " at " + away);
+            fill(helper, feet.offset(2, -1, -6), feet.offset(3, -1, 6), Blocks.STONE);
+        }
+
+        fill(helper, from, to, Blocks.STONE);
+        fill(helper, feet.offset(-2, 0, -6), feet.offset(-2, 2, 6), Blocks.STONE);
+        Vec3 rear = getOut(helper, vehicle, owner);
+        helper.assertTrue(rear.z < -3.8 && rear.y < 0.01, "not by the rear: " + rear);
+
+        fill(helper, feet.offset(-1, 0, -4), feet.offset(1, 2, -4), Blocks.STONE);
+        fill(helper, feet.offset(-1, 0, 4), feet.offset(1, 2, 4), Blocks.STONE);
+        Vec3 roof = getOut(helper, vehicle, owner);
+        helper.assertTrue(Math.abs(roof.y - RustbucketBoxes.HEIGHT) < 0.01,
+                "boxed in, not on the roof: " + roof);
+        done(helper, feet);
+    }
+
+    public static void rustbucketShieldsRiders(GameTestHelper helper) {
+        BlockPos feet = arena(helper);
+        RustbucketEntity vehicle = park(helper, feet);
+        ServerPlayer owner = seatedOwner(helper, vehicle, feet);
+        ServerPlayer friend = seatedRider(helper, "rvFriend", vehicle, feet);
+        ServerPlayer stranger =
+                rider(helper, "rvStranger", feet.offset(-3, 0, 0), new ArrayList<>());
+        Husk husk = GameTestChecks.still(helper, EntityType.HUSK, feet.offset(3, 0, 2));
+        float blow = (float) husk.getAttributeValue(Attributes.ATTACK_DAMAGE);
+        var sources = helper.getLevel().damageSources();
+        MinecraftServer server = helper.getLevel().getServer();
+
+        float health = vehicle.health();
+        helper.assertFalse(husk.doHurtTarget(owner), "a husk's blow landed");
+        assertHealth(helper, vehicle, health - blow);
+        Arrow arrow = new Arrow(helper.getLevel(), husk);
+        assertShielded(helper, vehicle, owner, sources.arrow(arrow, husk), 6.0F);
+        assertShielded(helper, vehicle, owner, sources.explosion(null, null), 7.0F);
+        assertShielded(helper, vehicle, owner, sources.indirectMagic(arrow, husk), 4.0F);
+
+        // the vehicle takes the blow as it was struck, before difficulty makes more of it
+        Husk another = GameTestChecks.still(helper, EntityType.HUSK, feet.offset(-3, 0, 2));
+        Difficulty difficulty = helper.getLevel().getDifficulty();
+        health = vehicle.health();
+        server.setDifficulty(Difficulty.HARD, true);
+        try {
+            another.doHurtTarget(owner);
+        } finally {
+            server.setDifficulty(difficulty, true);
+        }
+        assertHealth(helper, vehicle, health - blow);
+
+        // the test server has PvP off
+        boolean pvp = server.isPvpAllowed();
+        try {
+            server.setPvpAllowed(true);
+            for (DamageSource inside : List.of(sources.starve(), sources.drown(), sources.magic(),
+                    sources.wither(), sources.fall(), sources.playerAttack(friend),
+                    sources.fellOutOfWorld())) {
+                assertHurts(helper, vehicle, owner, inside, 2.0F);
+            }
+
+            owner.getAbilities().invulnerable = true;
+            health = vehicle.health();
+            helper.assertFalse(husk.doHurtTarget(owner), "an invulnerable rider was hurt");
+            assertHealth(helper, vehicle, health);
+            owner.getAbilities().invulnerable = false;
+
+            assertShielded(helper, vehicle, owner, sources.playerAttack(stranger), 5.0F);
+            server.setPvpAllowed(false);
+            health = vehicle.health();
+            owner.invulnerableTime = 0;
+            owner.hurt(sources.playerAttack(stranger), 5.0F);
+            assertHealth(helper, vehicle, health);
+        } finally {
+            server.setPvpAllowed(pvp);
+        }
+
+        friend.setHealth(0.0F);
+        health = vehicle.health();
+        friend.hurt(sources.explosion(null, null), 5.0F);
+        assertHealth(helper, vehicle, health);
+        done(helper, feet);
+    }
+
+    public static void rustbucketOwnerTakesTheWheel(GameTestHelper helper) {
+        BlockPos feet = arena(helper);
+        RustbucketEntity vehicle = park(helper, feet);
+        ServerPlayer guest = seatedRider(helper, "rvGuest", vehicle, feet);
+        helper.assertTrue(vehicle.driver() == null && vehicle.seatOf(guest) == 1,
+                "a guest in a locked vehicle has the wheel");
+        ServerPlayer owner = seatedOwner(helper, vehicle, feet);
+        helper.assertTrue(vehicle.driver() == owner && vehicle.seatOf(owner) == 0
+                && vehicle.seatOf(guest) == 1, "the owner didn't get the wheel");
+        vehicle.positionRider(owner);
+        vehicle.positionRider(guest);
+        helper.assertTrue(
+                owner.getX() > vehicle.getX() && guest.getX() < vehicle.getX()
+                        && owner.getZ() == guest.getZ(),
+                "driver and passenger aren't side by side");
+
+        useBadge(owner, vehicle);
+        helper.assertTrue(!vehicle.isShared(), "a rider used a badge from his seat");
+        owner.stopRiding();
+        useBadge(owner, vehicle);
+        helper.runAtTickTime(2, () -> {
+            helper.assertTrue(vehicle.driver() == guest && vehicle.seatOf(guest) == 0,
+                    "sharing didn't give the guest the wheel");
+            useBadge(owner, vehicle);
+        });
+        helper.runAtTickTime(4, () -> {
+            helper.assertTrue(vehicle.driver() == null && guest.getVehicle() == null,
+                    "locking it left the guest the wheel");
+            // forced, as he only just got out
+            helper.assertTrue(guest.startRiding(vehicle, true) && vehicle.seatOf(guest) == 1,
+                    "a guest couldn't get back into the locked vehicle");
+            ServerPlayer second = seatedRider(helper, "rvSecond", vehicle, feet);
+            ServerPlayer third = seatedRider(helper, "rvThird", vehicle, feet);
+            List<Packet<?>> sent = new ArrayList<>();
+            ServerPlayer fourth = rider(helper, "rvFourth", feet.offset(3, 0, 0), sent);
+            fourth.interactOn(vehicle, InteractionHand.MAIN_HAND);
+            helper.assertTrue(fourth.getVehicle() == null, "guests took the wheel's seat");
+            helper.assertTrue(told(sent, "message.bentenmod.rustbucket_full"),
+                    "no word of being full");
+            // force is what /ride uses
+            helper.assertTrue(owner.startRiding(vehicle, true) && vehicle.driver() == owner,
+                    "the owner couldn't get in to drive");
+            fourth.startRiding(vehicle, true);
+            helper.assertTrue(vehicle.getPassengers().equals(List.of(guest, second, third, owner)),
+                    "a fifth rider got in");
+            done(helper, feet);
+        });
+    }
+
+    public static void rustbucketStaysWhenRiderLeaves(GameTestHelper helper) {
+        BlockPos feet = arena(helper);
+        RustbucketEntity vehicle = park(helper, feet);
+        vehicle.storage().setItem(0, new ItemStack(Items.DIAMOND, 4));
+        ServerPlayer owner = seatedOwner(helper, vehicle, feet);
+        MinecraftServer server = helper.getLevel().getServer();
+        helper.runAtTickTime(3, () -> {
+            helper.assertFalse(vehicle.hasExactlyOnePlayerPassenger(), "it counts as his to save");
+            helper.assertTrue(vehicle.shouldBeSaved(), "it isn't saved with its chunk");
+            helper.assertFalse(owner.saveWithoutId(new CompoundTag()).contains("RootVehicle"),
+                    "it is written into his data");
+            owner.connection.onDisconnect(Component.literal("left"));
+
+            helper.assertTrue(
+                    !vehicle.isRemoved() && vehicle.getPassengers().isEmpty()
+                            && vehicle.storage().getItem(0).getCount() == 4,
+                    "it left with him, or he is still in it");
+            ServerPlayer again =
+                    new ServerPlayer(server, helper.getLevel(), owner.getGameProfile());
+            CompoundTag saved = server.getPlayerList().load(again);
+            helper.assertTrue(saved != null && !saved.contains("RootVehicle"),
+                    "his data was not saved without it");
+            assertOutside(helper, vehicle, again);
+            done(helper, feet);
+        });
+    }
+
+    public static void rustbucketCarriesNoMobs(GameTestHelper helper) {
+        BlockPos feet = arena(helper);
+        RustbucketEntity vehicle = park(helper, feet);
+        vehicle.setOwner(UUID.randomUUID());
+        Husk husk = GameTestChecks.still(helper, EntityType.HUSK, feet.offset(3, 0, 2));
+        helper.assertFalse(husk.startRiding(vehicle), "a mob got in");
+        ride(helper, husk, vehicle);
+        helper.assertTrue(husk.getVehicle() == null && vehicle.getPassengers().isEmpty(),
+                "/ride put a mob in");
+
+        ServerPlayer player = rider(helper, "rvRide", feet.offset(3, 0, 0), new ArrayList<>());
+        wear(player);
+        turnInto(player, "waybig");
+        ride(helper, player, vehicle);
+        helper.assertTrue(player.getVehicle() == null, "/ride put Way Big in");
+        turnInto(player, "heatblast");
+        vehicle.setHealth(0.0F);
+        ride(helper, player, vehicle);
+        helper.assertTrue(player.getVehicle() == null, "/ride put a player in a wreck");
+        vehicle.setHealth(RustbucketEntity.MAX_HEALTH);
+        ride(helper, player, vehicle);
+        helper.assertTrue(player.getVehicle() == vehicle, "/ride refused a player with room");
+        done(helper, feet);
+    }
+
+    public static void rustbucketWontPackARider(GameTestHelper helper) {
+        BlockPos feet = arena(helper);
+        RustbucketEntity vehicle = park(helper, feet);
+        List<Packet<?>> sent = new ArrayList<>();
+        ServerPlayer owner = rider(helper, "rvOwner", feet.offset(3, 0, 0), sent);
+        vehicle.setOwner(owner.getUUID());
+        ServerPlayer guest = seatedRider(helper, "rvGuest", vehicle, feet);
+        helper.runAtTickTime(3, () -> {
+            sneakHit(owner, vehicle);
+            helper.assertTrue(!vehicle.isRemoved() && guest.getVehicle() == vehicle,
+                    "it packed with someone inside");
+            helper.assertTrue(told(sent, "message.bentenmod.rustbucket_riders"), "no message");
+            guest.attack(vehicle);
+            guest.attack(vehicle.part(RustbucketBoxes.FRONT));
+            assertHealth(helper, vehicle, RustbucketEntity.MAX_HEALTH);
+            guest.stopRiding();
+            sneakHit(owner, vehicle);
+            helper.assertTrue(vehicle.isRemoved() && count(owner) == 1, "it didn't pack");
+            done(helper, feet);
+        });
+    }
+
+    public static void rustbucketOutlivesItsRider(GameTestHelper helper) {
+        BlockPos feet = arena(helper);
+        RustbucketEntity vehicle = park(helper, feet);
+        vehicle.storage().setItem(0, new ItemStack(Items.DIAMOND, 4));
+        ServerPlayer owner = seatedOwner(helper, vehicle, feet);
+        ServerPlayer mover = seatedRider(helper, "rvMover", vehicle, feet);
+        ServerPlayer traveller = seatedRider(helper, "rvTraveller", vehicle, feet);
+        ServerLevel nether = helper.getLevel().getServer().getLevel(Level.NETHER);
+        helper.runAtTickTime(2, () -> {
+            owner.kill();
+            command(helper, "tp " + mover.getStringUUID() + " ~ ~ ~");
+            traveller.teleportTo(nether, 0.5, 100.0, 0.5, 0.0F, 0.0F);
+        });
+        helper.runAtTickTime(5, () -> {
+            helper.assertTrue(vehicle.getPassengers().isEmpty(),
+                    "still aboard: " + vehicle.getPassengers());
+            helper.assertTrue(owner.getVehicle() == null && mover.getVehicle() == null
+                    && traveller.getVehicle() == null, "someone thinks he is aboard");
+            helper.assertTrue(
+                    only(helper, feet) == vehicle && vehicle.storage().getItem(0).getCount() == 4,
+                    "it or its load is gone");
+            assertPartCount(helper, feet, 2);
+            done(helper, feet);
+        });
+    }
+
+    public static void rustbucketBlastOverRidersCountsOnce(GameTestHelper helper) {
+        BlockPos feet = arena(helper);
+        RustbucketEntity vehicle = park(helper, feet);
+        ServerPlayer owner = seatedOwner(helper, vehicle, feet);
+        ServerPlayer friend = seatedRider(helper, "rvFriend", vehicle, feet);
+        helper.runAtTickTime(3, () -> {
+            Vec3 blast = vehicle.position().add(3.0, 0.5, RustbucketBoxes.SPACING);
+            float largest = 0.0F;
+            for (Entity struck : List.of(vehicle, vehicle.part(RustbucketBoxes.FRONT),
+                    vehicle.part(RustbucketBoxes.REAR), owner, friend)) {
+                float dealt = blastDamage(blast, 4.0F, struck);
+                helper.assertTrue(struck.getType() != EntityType.PLAYER || dealt > 0,
+                        "the blast misses a rider");
+                largest = Math.max(largest, dealt);
+            }
+            float health = owner.getHealth();
+            helper.getLevel()
+                .explode(null, blast.x, blast.y, blast.z, 4.0F, Level.ExplosionInteraction.NONE);
+            assertHealth(helper, vehicle, RustbucketEntity.MAX_HEALTH - largest);
+            helper.assertTrue(owner.getHealth() == health && friend.getHealth() == health,
+                    "the blast reached a rider");
+            done(helper, feet);
+        });
+    }
+
+    public static void rustbucketWreckShieldsNobody(GameTestHelper helper) {
+        BlockPos feet = arena(helper);
+        RustbucketEntity vehicle = park(helper, feet);
+        ServerPlayer owner = seatedOwner(helper, vehicle, feet);
+        Husk husk = GameTestChecks.still(helper, EntityType.HUSK, feet.offset(3, 0, 2));
+        vehicle.setHealth(0.0F);
+        helper.runAtTickTime(3, () -> {
+            helper.assertTrue(owner.getVehicle() == vehicle && vehicle.driver() == null,
+                    "a wreck threw out its rider, or lets him drive");
+            helper.assertTrue(husk.doHurtTarget(owner), "a wreck shielded him from a blow");
+            assertHurts(helper, vehicle, owner,
+                    helper.getLevel().damageSources().explosion(null, null), 5.0F);
+            owner.stopRiding();
+            owner.interactOn(vehicle, InteractionHand.MAIN_HAND);
+            helper.assertTrue(owner.getVehicle() == null, "he boarded a wreck");
+            done(helper, feet);
+        });
+    }
+
+    public static void rustbucketEndsAndRefusesPowers(GameTestHelper helper) {
+        BlockPos feet = arena(helper);
+        RustbucketEntity vehicle = park(helper, feet);
+        vehicle.setOwner(UUID.randomUUID());
+        List<Packet<?>> sent = new ArrayList<>();
+        ServerPlayer roller = rider(helper, "rvRoller", feet.offset(3, 0, 0), sent);
+        ServerPlayer guard = rider(helper, "rvGuard", feet.offset(-3, 0, 0), new ArrayList<>());
+        for (ServerPlayer player : List.of(roller, guard)) {
+            wear(player);
+            turnInto(player, "cannonbolt");
+            player.setOnGround(true);
+        }
+        helper.assertTrue(OmnitrixService.usePower(roller), "no roll");
+        helper.assertTrue(OmnitrixService.useSecondaryPower(guard), "no shell");
+        board(helper, roller, vehicle);
+        board(helper, guard, vehicle);
+        helper.assertFalse(OmnitrixPowerService.isRolling(roller), "the roll goes on inside");
+        helper.assertFalse(OmnitrixPowerService.isSecondPowerRunning(guard),
+                "the shell is still shut inside");
+
+        helper.assertTrue(turnInto(roller, "heatblast"), "he couldn't transform in his seat");
+        sent.clear();
+        helper.assertFalse(OmnitrixService.usePower(roller), "a power fired from a seat");
+        helper.assertFalse(OmnitrixService.useSecondaryPower(roller),
+                "a second power fired from a seat");
+        helper.assertTrue(told(sent, "message.bentenmod.rustbucket_no_powers"), "no message");
+        helper.assertTrue(OmnitrixService.revert(roller), "he couldn't revert in his seat");
+        helper.assertTrue(roller.getVehicle() == vehicle, "changing form took his seat");
+        done(helper, feet);
+    }
+
+    public static void rustbucketGuestCannotOpenStorage(GameTestHelper helper) {
+        BlockPos feet = arena(helper);
+        RustbucketEntity vehicle = park(helper, feet);
+        ServerPlayer owner = seatedOwner(helper, vehicle, feet);
+        List<Packet<?>> sent = new ArrayList<>();
+        ServerPlayer guest = rider(helper, "rvGuest", feet.offset(-3, 0, 0), sent);
+        board(helper, guest, vehicle);
+        pressInventory(guest);
+        helper.assertTrue(guest.containerMenu == guest.inventoryMenu, "a guest opened it");
+        helper.assertTrue(told(sent, "message.bentenmod.rustbucket_locked"), "no message");
+        pressInventory(owner);
+        helper.assertTrue(
+                owner.containerMenu instanceof ChestMenu && owner.containerMenu.stillValid(owner),
+                "the owner couldn't open it from his seat");
+        owner.closeContainer();
+        done(helper, feet);
+    }
+
+    public static void rustbucketRidersShootOut(GameTestHelper helper) {
+        BlockPos feet = arena(helper);
+        RustbucketEntity vehicle = park(helper, feet);
+        ServerPlayer owner = seatedOwner(helper, vehicle, feet);
+        Arrow ahead = new Arrow(helper.getLevel(), owner);
+        // back from the front seat he shoots into two boxes he is outside
+        Arrow back = new Arrow(helper.getLevel(), owner);
+        helper.runAtTickTime(2, () -> {
+            ahead.setPos(owner.getX(), owner.getEyeY(), owner.getZ());
+            ahead.shoot(0.0, 0.0, 1.0, 1.0F, 0.0F);
+            helper.getLevel().addFreshEntity(ahead);
+            back.setPos(owner.getX(), owner.getEyeY(), owner.getZ());
+            back.shoot(0.0, 0.0, -1.0, 2.0F, 0.0F);
+            helper.getLevel().addFreshEntity(back);
+        });
+        helper.runAtTickTime(8, () -> {
+            double reach = RustbucketBoxes.SPACING + RustbucketBoxes.WIDTH / 2;
+            helper.assertTrue(ahead.getZ() > vehicle.getZ() + reach,
+                    "his own vehicle stopped the arrow at " + (ahead.getZ() - vehicle.getZ()));
+            helper.assertTrue(back.getZ() < vehicle.getZ() - reach,
+                    "his own vehicle stopped the arrow at " + (back.getZ() - vehicle.getZ()));
+            assertHealth(helper, vehicle, RustbucketEntity.MAX_HEALTH);
+            done(helper, feet);
+        });
+    }
+
+    public static void rustbucketExitsUnderALowCeiling(GameTestHelper helper) {
+        BlockPos feet = arena(helper);
+        RustbucketEntity vehicle = park(helper, feet);
+        ServerPlayer owner = seatedOwner(helper, vehicle, feet);
+        wear(owner);
+        garage(helper, feet, Blocks.STONE);
+        helper.runAtTickTime(2, () -> {
+            helper.assertTrue(turnInto(owner, "fourarms"), "he couldn't transform in his seat");
+        });
+        helper.runAtTickTime(4, () -> {
+            helper.assertTrue(owner.getBbHeight() > 2.5F, "he isn't Four Arms");
+            helper.assertTrue(owner.getVehicle() == vehicle, "Four Arms lost his seat");
+            owner.stopRiding();
+            assertOnItsFloor(helper, vehicle, owner);
+            garage(helper, feet, Blocks.AIR);
+            assertWalksOut(helper, owner);
+            done(helper, feet);
+        });
+    }
+
+    public static void rustbucketExitsWhenBoxedIn(GameTestHelper helper) {
+        BlockPos feet = arena(helper);
+        RustbucketEntity vehicle = park(helper, feet);
+        ServerPlayer owner = seatedOwner(helper, vehicle, feet);
+        helper.runAtTickTime(3, () -> {
+            garage(helper, feet, Blocks.STONE);
+            // and the floor between the front seats is taken up too
+            helper.setBlock(feet.offset(0, 0, 2), Blocks.STONE);
+            owner.stopRiding();
+            assertOnItsFloor(helper, vehicle, owner);
+            garage(helper, feet, Blocks.AIR);
+            assertWalksOut(helper, owner);
+            done(helper, feet);
+        });
+    }
+
+    public static void rustbucketExitsToTheRoofOverNothing(GameTestHelper helper) {
+        BlockPos feet = arena(helper);
+        RustbucketEntity vehicle = park(helper, feet);
+        ServerPlayer owner = seatedOwner(helper, vehicle, feet);
+        helper.runAtTickTime(3, () -> {
+            for (var hazard : List.of(Blocks.AIR, Blocks.LAVA)) {
+                floor(helper, feet, -8, 8, hazard);
+                // only what it stands on is left
+                fill(helper, feet.offset(-1, -1, -3), feet.offset(1, -1, 3), Blocks.STONE);
+                Vec3 out = getOut(helper, vehicle, owner);
+                floor(helper, feet, -8, 8, Blocks.STONE);
+                helper.assertTrue(Math.abs(out.y - RustbucketBoxes.HEIGHT) < 0.01,
+                        "over " + hazard + " he got out at " + out);
+            }
+            done(helper, feet);
+        });
+    }
+
+    public static void rustbucketPacesRedirectedBlows(GameTestHelper helper) {
+        BlockPos feet = arena(helper);
+        RustbucketEntity vehicle = park(helper, feet);
+        ServerPlayer owner = seatedOwner(helper, vehicle, feet);
+        Slime slime = GameTestChecks.spawn(helper, EntityType.SLIME, feet.offset(3, 0, 2));
+        slime.setSize(4, true);
+        Vec3 against = vehicle.position()
+            .add((RustbucketBoxes.WIDTH + slime.getBbWidth()) / 2, 0, RustbucketBoxes.SPACING);
+        for (int tick = 2; tick < 42; tick++) {
+            helper.runAtTickTime(tick, () -> {
+                slime.setPos(against);
+                slime.setDeltaMovement(Vec3.ZERO);
+                slime.playerTouch(owner);
+            });
+        }
+        // forty touches of 4, one in every ten counting
+        helper.runAtTickTime(42, () -> assertHealth(helper, vehicle, 184.0F));
+        helper.runAtTickTime(55, () -> {
+            slime.discard();
+            var sources = helper.getLevel().damageSources();
+            Husk first = GameTestChecks.still(helper, EntityType.HUSK, feet.offset(3, 0, 0));
+            Husk second = GameTestChecks.still(helper, EntityType.HUSK, feet.offset(-3, 0, 0));
+            owner.hurt(sources.mobAttack(first), 3.0F);
+            assertHealth(helper, vehicle, 181.0F);
+            owner.hurt(sources.mobAttack(first), 3.0F);
+            assertHealth(helper, vehicle, 181.0F);
+            owner.hurt(sources.mobAttack(first), 5.0F);
+            assertHealth(helper, vehicle, 179.0F);
+            owner.hurt(sources.mobAttack(first), 4.0F);
+            assertHealth(helper, vehicle, 179.0F);
+            owner.hurt(sources.mobAttack(second), 3.0F);
+            assertHealth(helper, vehicle, 176.0F);
+            for (int shot = 0; shot < 2; shot++) {
+                Arrow arrow = new Arrow(helper.getLevel(), first);
+                owner.hurt(sources.arrow(arrow, first), 2.0F);
+            }
+            assertHealth(helper, vehicle, 172.0F);
+            vehicle.hurt(sources.mobAttack(first), 3.0F);
+            vehicle.hurt(sources.mobAttack(first), 3.0F);
+            assertHealth(helper, vehicle, 166.0F);
+            done(helper, feet);
+        });
+    }
+
+    public static void rustbucketShieldsThroughItsWreckingBlast(GameTestHelper helper) {
+        BlockPos feet = arena(helper);
+        RustbucketEntity vehicle = park(helper, feet);
+        ServerPlayer owner = seatedOwner(helper, vehicle, feet);
+        ServerPlayer friend = seatedRider(helper, "rvFriend", vehicle, feet);
+        helper.runAtTickTime(3, () -> {
+            vehicle.setHealth(1.0F);
+            float health = owner.getHealth();
+            Vec3 blast = vehicle.position().add(3.0, 0.5, RustbucketBoxes.SPACING);
+            helper.getLevel()
+                .explode(null, blast.x, blast.y, blast.z, 4.0F, Level.ExplosionInteraction.NONE);
+            helper.assertTrue(vehicle.isWreck(), "the blast didn't wreck it");
+            helper.assertTrue(owner.getHealth() == health && friend.getHealth() == health,
+                    "the blast that wrecked it reached a rider");
+
+            vehicle.setHealth(RustbucketEntity.WORKING_HEALTH);
+            DamageSource wrecking = helper.getLevel().damageSources().explosion(null, null);
+            vehicle.hurt(wrecking, 500.0F);
+            owner.invulnerableTime = 0;
+            helper.assertFalse(owner.hurt(wrecking, 5.0F), "the hit that wrecked it reached him");
+            assertHurts(helper, vehicle, owner,
+                    helper.getLevel().damageSources().explosion(null, null), 5.0F);
+            done(helper, feet);
+        });
+    }
+
+    public static void rustbucketIsNotChargedForAForbiddenHit(GameTestHelper helper) {
+        BlockPos feet = arena(helper);
+        RustbucketEntity vehicle = park(helper, feet);
+        ServerPlayer owner = seatedOwner(helper, vehicle, feet);
+        ServerPlayer taker = rider(helper, "rvTaker", feet.offset(-3, 0, 0), new ArrayList<>());
+        wear(taker);
+        turnInto(taker, "upgrade");
+        taker.setOnGround(true);
+        IronGolem golem =
+                GameTestChecks.still(helper, EntityType.IRON_GOLEM, feet.offset(-3, 0, 3));
+        taker.lookAt(EntityAnchorArgument.Anchor.EYES, golem.getBoundingBox().getCenter());
+        helper.assertTrue(OmnitrixService.useSecondaryPower(taker), "no Take Over");
+        OmnitrixPowerService.tick(taker, GameTestChecks.overworldTime(taker) + 1);
+        // the test server has PvP off, so his machine may not hurt another player
+        helper.assertFalse(golem.doHurtTarget(owner), "the golem's blow landed");
+        assertHealth(helper, vehicle, RustbucketEntity.MAX_HEALTH);
+        done(helper, feet);
+    }
+
+    public static void rustbucketPutsGuestsOutWhenLocked(GameTestHelper helper) {
+        BlockPos feet = arena(helper);
+        RustbucketEntity vehicle = park(helper, feet);
+        ServerPlayer owner = owner(helper, vehicle, feet);
+        useBadge(owner, vehicle);
+        ServerPlayer first = seatedRider(helper, "rvFirst", vehicle, feet);
+        ServerPlayer operator = operator(helper, vehicle, feet);
+        ServerPlayer second = seatedRider(helper, "rvSecond", vehicle, feet);
+        useBadge(owner, vehicle);
+        helper.assertTrue(!vehicle.isShared(), "it is still shared");
+        helper.assertTrue(vehicle.getPassengers().equals(List.of(operator)),
+                "aboard after locking: " + vehicle.getPassengers());
+        assertOutside(helper, vehicle, first);
+        assertOutside(helper, vehicle, second);
+        done(helper, feet);
+    }
+
+    public static void rustbucketMakesRoomForTheOwner(GameTestHelper helper) {
+        BlockPos feet = arena(helper);
+        RustbucketEntity vehicle = park(helper, feet);
+        ServerPlayer owner = rider(helper, "rvOwner", feet.offset(3, 0, 0), new ArrayList<>());
+        vehicle.setOwner(owner.getUUID());
+        useBadge(owner, vehicle);
+        ServerPlayer first = seatedRider(helper, "rvFirst", vehicle, feet);
+        ServerPlayer second = seatedRider(helper, "rvSecond", vehicle, feet);
+        ServerPlayer third = seatedRider(helper, "rvThird", vehicle, feet);
+        ServerPlayer operator = operator(helper, vehicle, feet);
+        board(helper, owner, vehicle);
+        helper.assertTrue(vehicle.getPassengers().equals(List.of(first, second, operator, owner)),
+                "aboard: " + vehicle.getPassengers());
+        helper.assertTrue(third.getVehicle() == null, "the last guest thinks he is aboard");
+        assertOutside(helper, vehicle, third);
+        third.startRiding(vehicle, true);
+        helper.assertTrue(third.getVehicle() == null && vehicle.getPassengers().size() == 4,
+                "a guest got a fifth seat");
+        done(helper, feet);
+    }
+
+    public static void rustbucketKeepsRidersFromCatchingFire(GameTestHelper helper) {
+        BlockPos feet = arena(helper);
+        RustbucketEntity vehicle = park(helper, feet);
+        ServerPlayer owner = seatedOwner(helper, vehicle, feet);
+        Husk husk = GameTestChecks.still(helper, EntityType.HUSK, feet.offset(3, 0, 2));
+        Husk another = GameTestChecks.still(helper, EntityType.HUSK, feet.offset(-3, 0, 2));
+        ItemStack sword = new ItemStack(Items.IRON_SWORD);
+        sword.enchant(Enchantments.FIRE_ASPECT, 2);
+        husk.setItemSlot(EquipmentSlot.MAINHAND, sword);
+        another.setItemSlot(EquipmentSlot.MAINHAND, sword.copy());
+        helper.runAtTickTime(3, () -> {
+            LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(helper.getLevel());
+            int before = owner.getRemainingFireTicks();
+            // enough strikes to use up the ticks a player takes to catch light
+            for (int strike = 0; strike < 30; strike++) {
+                owner.thunderHit(helper.getLevel(), bolt);
+            }
+            helper.assertTrue(owner.getRemainingFireTicks() == before,
+                    "lightning left him with " + owner.getRemainingFireTicks());
+            helper.assertTrue(vehicle.health() < RustbucketEntity.MAX_HEALTH,
+                    "the lightning never reached the vehicle");
+
+            helper.assertFalse(husk.doHurtTarget(owner), "the burning blow landed");
+            helper.assertTrue(owner.getRemainingFireTicks() == before,
+                    "Fire Aspect left him with " + owner.getRemainingFireTicks());
+
+            owner.setRemainingFireTicks(40);
+            vehicle.positionRider(owner);
+            another.doHurtTarget(owner);
+            helper.assertTrue(owner.getRemainingFireTicks() == 40,
+                    "his own fire became " + owner.getRemainingFireTicks());
+            owner.clearFire();
+            done(helper, feet);
+        });
+    }
+
+    public static void rustbucketEmptiesBeforeTheServerStops(GameTestHelper helper) {
+        BlockPos feet = arena(helper);
+        RustbucketEntity vehicle = park(helper, feet);
+        ServerPlayer owner = seatedOwner(helper, vehicle, feet);
+        ServerPlayer friend = seatedRider(helper, "rvFriend", vehicle, feet);
+        RustbucketEntity.leaveAllBeforeSaving(List.of(owner, friend));
+        helper.assertTrue(vehicle.getPassengers().isEmpty(),
+                "still aboard: " + vehicle.getPassengers());
+        for (ServerPlayer player : List.of(owner, friend)) {
+            assertOutside(helper, vehicle, player);
+            helper.assertFalse(player.saveWithoutId(new CompoundTag()).contains("RootVehicle"),
+                    "it is written into his data");
+        }
+        done(helper, feet);
+    }
+
+    private static ServerPlayer operator(GameTestHelper helper, RustbucketEntity vehicle,
+            BlockPos feet) {
+        ServerPlayer operator =
+                rider(helper, "rvOperator", feet.offset(3, 0, 0), new ArrayList<>());
+        var ops = helper.getLevel().getServer().getPlayerList().getOps();
+        ops.add(new ServerOpListEntry(operator.getGameProfile(), 2, false));
+        GameTestChecks.atEnd(helper, () -> ops.remove(operator.getGameProfile()));
+        board(helper, operator, vehicle);
+        return operator;
+    }
+
+    /** Walls close round the vehicle and a ceiling four blocks up, or takes them away. */
+    private static void garage(GameTestHelper helper, BlockPos feet,
+            net.minecraft.world.level.block.Block block) {
+        for (int side : new int[] {-2, 2}) {
+            fill(helper, feet.offset(side, 0, -4), feet.offset(side, 3, 4), block);
+        }
+        for (int end : new int[] {-4, 4}) {
+            fill(helper, feet.offset(-1, 0, end), feet.offset(1, 3, end), block);
+        }
+        fill(helper, feet.offset(-2, 4, -4), feet.offset(2, 4, 4), block);
+    }
+
+    private static void assertOnItsFloor(GameTestHelper helper, RustbucketEntity vehicle,
+            ServerPlayer player) {
+        Vec3 at = player.position().subtract(vehicle.position());
+        AABB body = player.getBoundingBox();
+        helper.assertTrue(
+                Math.abs(at.y) < 0.01 && vehicle.boxes().stream().anyMatch(body::intersects),
+                "not on the vehicle's floor: " + at);
+        helper.assertTrue(!helper.getLevel().getBlockCollisions(player, body).iterator().hasNext(),
+                "he is inside a block at " + at);
+    }
+
+    /** Through the side of the box he stands in, as his own client would move him. */
+    private static void assertWalksOut(GameTestHelper helper, ServerPlayer player) {
+        double x = player.getX();
+        player.move(MoverType.SELF, new Vec3(-3.0, 0.0, 0.0));
+        helper.assertTrue(Math.abs(x - 3.0 - player.getX()) < 1.0E-6,
+                "the vehicle held him after " + (x - player.getX()));
+    }
+
+    private static ServerPlayer rider(GameTestHelper helper, String name, BlockPos pos,
+            List<Packet<?>> sent) {
+        ServerPlayer player = player(helper, name, pos, sent);
+        player.setGameMode(GameType.SURVIVAL);
+        GameTestChecks.skipSpawnProtection(player);
+        helper.getLevel().addNewPlayer(player);
+        return player;
+    }
+
+    private static ServerPlayer seatedRider(GameTestHelper helper, String name,
+            RustbucketEntity vehicle, BlockPos feet) {
+        ServerPlayer player = rider(helper, name, feet.offset(3, 0, 0), new ArrayList<>());
+        board(helper, player, vehicle);
+        return player;
+    }
+
+    private static ServerPlayer seatedOwner(GameTestHelper helper, RustbucketEntity vehicle,
+            BlockPos feet) {
+        ServerPlayer owner = rider(helper, "rvOwner", feet.offset(3, 0, 0), new ArrayList<>());
+        vehicle.setOwner(owner.getUUID());
+        board(helper, owner, vehicle);
+        return owner;
+    }
+
+    private static void board(GameTestHelper helper, ServerPlayer player,
+            RustbucketEntity vehicle) {
+        player.interactOn(vehicle, InteractionHand.MAIN_HAND);
+        helper.assertTrue(player.getVehicle() == vehicle, "he couldn't get in");
+    }
+
+    /** The watch, with every alien unlocked and the usual time limit. */
+    private static void wear(ServerPlayer player) {
+        var state = OmnitrixSavedData.get(player.serverLevel()).getOrCreate(player);
+        state.equip();
+        Aliens.DATA.all().keySet().forEach(state::unlock);
+    }
+
+    /** Where he ends up after getting out, from the vehicle; he gets back in first if need be. */
+    private static Vec3 getOut(GameTestHelper helper, RustbucketEntity vehicle,
+            ServerPlayer player) {
+        if (player.getVehicle() == null) {
+            // forced, or he would have to wait a few seconds after getting out
+            player.startRiding(vehicle, true);
+        }
+        helper.assertTrue(player.getVehicle() == vehicle, "he couldn't get back in");
+        player.stopRiding();
+        assertOutside(helper, vehicle, player);
+        return player.position().subtract(vehicle.position());
+    }
+
+    private static void assertOutside(GameTestHelper helper, RustbucketEntity vehicle,
+            ServerPlayer player) {
+        AABB body = player.getBoundingBox();
+        helper.assertTrue(vehicle.boxes().stream().noneMatch(body::intersects),
+                "he is inside the vehicle at " + player.position().subtract(vehicle.position()));
+        helper.assertTrue(!helper.getLevel().getBlockCollisions(player, body).iterator().hasNext(),
+                "he is inside a block at " + player.position().subtract(vehicle.position()));
+    }
+
+    private static void assertEyes(GameTestHelper helper, RustbucketEntity vehicle,
+            ServerPlayer player, String who) {
+        double eyes = player.getEyeY() - vehicle.getY();
+        helper.assertTrue(Math.abs(eyes - RustbucketSeats.EYE_HEIGHT) < 1.0E-4,
+                who + " has eyes at " + eyes);
+    }
+
+    private static void assertShielded(GameTestHelper helper, RustbucketEntity vehicle,
+            ServerPlayer player, DamageSource source, float amount) {
+        float health = vehicle.health();
+        float own = player.getHealth();
+        player.invulnerableTime = 0;
+        helper.assertFalse(player.hurt(source, amount), source.getMsgId() + " landed");
+        helper.assertTrue(player.getHealth() == own, source.getMsgId() + " hurt him");
+        assertHealth(helper, vehicle, health - amount);
+    }
+
+    private static void assertHurts(GameTestHelper helper, RustbucketEntity vehicle,
+            ServerPlayer player, DamageSource source, float amount) {
+        float health = vehicle.health();
+        player.invulnerableTime = 0;
+        player.setHealth(player.getMaxHealth());
+        helper.assertTrue(player.hurt(source, amount) && player.getHealth() < player.getMaxHealth(),
+                source.getMsgId() + " didn't hurt him");
+        assertHealth(helper, vehicle, health);
+        player.setHealth(player.getMaxHealth());
+    }
+
+    private static boolean told(List<Packet<?>> sent, String key) {
+        return sent.stream()
+            .anyMatch(packet -> packet instanceof ClientboundSystemChatPacket chat
+                    && chat.content().getContents() instanceof TranslatableContents text
+                    && text.getKey().equals(key));
+    }
+
+    private static void command(GameTestHelper helper, String command) {
+        MinecraftServer server = helper.getLevel().getServer();
+        server.getCommands()
+            .performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(),
+                    command);
+    }
+
+    private static void ride(GameTestHelper helper, Entity rider, Entity vehicle) {
+        command(helper, "ride " + rider.getStringUUID() + " mount " + vehicle.getStringUUID());
+    }
+
+    /** What the client sends for the inventory key in a vehicle with storage. */
+    private static void pressInventory(ServerPlayer player) {
+        player.connection.handlePlayerCommand(new ServerboundPlayerCommandPacket(player,
+                ServerboundPlayerCommandPacket.Action.OPEN_INVENTORY));
+    }
+
+    private static void fill(GameTestHelper helper, BlockPos from, BlockPos to,
+            net.minecraft.world.level.block.Block block) {
+        BlockPos.betweenClosed(from, to).forEach(pos -> helper.setBlock(pos, block));
+    }
+
     private static int diamonds(ServerPlayer player) {
         return player.getInventory().countItem(Items.DIAMOND);
     }
@@ -842,11 +1696,7 @@ public final class RustbucketTestChecks {
                 "placed with " + why);
         helper.assertTrue(vehicles(helper, feet).isEmpty(), "a vehicle appeared with " + why);
         helper.assertTrue(player.getMainHandItem().getCount() == 1, "the item went with " + why);
-        helper.assertTrue(
-                sent.stream()
-                    .anyMatch(packet -> packet instanceof ClientboundSystemChatPacket chat
-                            && chat.content().getContents() instanceof TranslatableContents text
-                            && text.getKey().equals("message.bentenmod.rustbucket_no_room")),
+        helper.assertTrue(told(sent, "message.bentenmod.rustbucket_no_room"),
                 "no message with " + why);
     }
 

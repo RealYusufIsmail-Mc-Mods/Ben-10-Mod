@@ -15,6 +15,7 @@
  */
 package io.github.realyusufismail.bentenmod.omnitrix;
 
+import io.github.realyusufismail.bentenmod.entity.rustbucket.RustbucketEntity;
 import io.github.realyusufismail.bentenmod.advancement.OmnitrixTriggers;
 import io.github.realyusufismail.bentenmod.alien.AlienDefinition;
 import io.github.realyusufismail.bentenmod.alien.power.AlienPower;
@@ -200,6 +201,11 @@ public final class OmnitrixPowerService {
         }
         var chosen = secondary ? definition.secondaryPower() : definition.power();
         if (chosen.isEmpty()) {
+            return false;
+        }
+        if (player.getVehicle() instanceof RustbucketEntity) {
+            player.displayClientMessage(net.minecraft.network.chat.Component
+                .translatable("message.bentenmod.rustbucket_no_powers"), true);
             return false;
         }
         Map<UUID, Long> cooldowns = secondary ? SECONDARY_COOLDOWNS : COOLDOWNS;

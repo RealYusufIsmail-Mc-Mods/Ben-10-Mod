@@ -15,6 +15,7 @@
  */
 package io.github.realyusufismail.bentenmod.omnitrix;
 
+import io.github.realyusufismail.bentenmod.entity.rustbucket.RustbucketEntity;
 import io.github.realyusufismail.bentenmod.advancement.OmnitrixTriggers;
 import io.github.realyusufismail.bentenmod.alien.AlienDefinition;
 import io.github.realyusufismail.bentenmod.alien.Aliens;
@@ -133,9 +134,10 @@ public final class OmnitrixService {
         if (!player.getAbilities().instabuild && !state.isUnlocked(alien)) {
             return false;
         }
-        // forms no bigger than the player always fit; the rest would end up stuck in a low tunnel
+        // forms no bigger than the player always fit; the rest would end up stuck in a low tunnel.
+        // In the Rustbucket there is no room to judge: it puts a rider who is too big outside
         if ((definition.height() > player.getBbHeight() || definition.width() > player.getBbWidth())
-                && !player.isSpectator()) {
+                && !player.isSpectator() && !(player.getVehicle() instanceof RustbucketEntity)) {
             Vec3 room = GiantForm.findRoom(player, definition, 0.001);
             if (room == null) {
                 player.displayClientMessage(

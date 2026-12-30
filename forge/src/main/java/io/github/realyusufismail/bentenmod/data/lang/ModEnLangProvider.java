@@ -186,6 +186,10 @@ public class ModEnLangProvider extends LanguageProvider {
         add("message.bentenmod.rustbucket_private", "Only you can use your Rustbucket now");
         add("message.bentenmod.rustbucket_storage_full", "Empty the storage first");
         add("message.bentenmod.rustbucket_riders", "Everyone has to get out first");
+        add("message.bentenmod.rustbucket_wreck", "It's a wreck. Repair it first");
+        add("message.bentenmod.rustbucket_too_big", "You're too big for the Rustbucket");
+        add("message.bentenmod.rustbucket_full", "No seat free");
+        add("message.bentenmod.rustbucket_no_powers", "Not from in here");
         add("message.bentenmod.rustbucket_health", "Rustbucket health: %s / %s");
         add("message.bentenmod.rift_projector_refused",
                 "The Null Void Projector does not work inside the rift.");

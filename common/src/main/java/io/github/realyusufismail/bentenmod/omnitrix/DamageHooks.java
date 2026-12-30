@@ -15,6 +15,7 @@
  */
 package io.github.realyusufismail.bentenmod.omnitrix;
 
+import io.github.realyusufismail.bentenmod.entity.rustbucket.RustbucketEntity;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -31,6 +32,14 @@ public final class DamageHooks {
         return TakeOver.allowsDamage(victim, source) && (!(victim instanceof ServerPlayer player)
                 || BodyPowers.allowsDamage(player, source)
                         && AirPowers.allowsDamage(player, source));
+    }
+
+    /**
+     * The same for a hit of a known size, which a vehicle may take for its rider. Asked last, as it
+     * deals that hit to the vehicle.
+     */
+    public static boolean allowsDamage(LivingEntity victim, DamageSource source, float amount) {
+        return allowsDamage(victim, source) && !RustbucketEntity.shields(victim, source, amount);
     }
 
     /** Whether a projectile flies on through this entity. Asked on both sides. */

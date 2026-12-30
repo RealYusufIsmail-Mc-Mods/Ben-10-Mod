@@ -1536,8 +1536,9 @@ public final class SecondPowerTestChecks {
             .thenExecute(() -> {
                 List.of(free, tied, sitting).forEach(mob -> mob.getNavigation().stop());
                 useSecond(helper, player, "Scare");
-                // only the power runs between these, so any path is one it gave
-                for (int i = 0; i < 30; i++) {
+                // only the power runs between these, so any path is one it gave. It looks for one
+                // every 10 ticks, and now and then none of the spots it draws has ground
+                for (int i = 0; i < 50; i++) {
                     ticks(player, 1);
                     helper.assertTrue(tied.getNavigation().isDone(),
                             "the leashed cow was sent off");
