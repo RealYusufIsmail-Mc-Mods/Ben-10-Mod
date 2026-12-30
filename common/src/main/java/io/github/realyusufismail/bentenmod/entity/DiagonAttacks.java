@@ -103,6 +103,11 @@ public final class DiagonAttacks {
     public static final double FIGHT_RANGE = 64.0;
     public static final int GIVE_UP_TICKS = 200;
 
+    /** A mark is redrawn once, with this long left: its first dust lasts until then. */
+    private static final int MARK_REDRAW_TICKS = 14;
+    private static final int MARK_ARCS = 6;
+    private static final int BOLT_STRETCHES = 3;
+    private static final double BOLT_STRETCH_HEIGHT = 7.0;
     private static final double TENTACLE_SPACING = 6.0;
     private static final double TENTACLE_CLEARANCE = 3.0;
     private static final double TENTACLE_ROOM = 7.0;
@@ -134,11 +139,14 @@ public final class DiagonAttacks {
 
     private static final class Strike {
         private final Vec3 at;
+        /** How high the marked player was, which is not the floor's height if they hovered. */
+        private final double height;
         private final Volley volley;
         private int ticks;
 
-        private Strike(Vec3 at, Volley volley, int ticks) {
+        private Strike(Vec3 at, double height, Volley volley, int ticks) {
             this.at = at;
+            this.height = height;
             this.volley = volley;
             this.ticks = ticks;
         }
@@ -235,6 +243,10 @@ public final class DiagonAttacks {
             } else {
                 submergeTentacles(level);
             }
+            // a shrine that loaded after the change
+            if (boss.getPhase() == 2) {
+                stopHearts(level);
+            }
         }
         tickStrikes(level);
         if (boss.isTransitioning() || !boss.isAlive()) {
@@ -307,7 +319,7 @@ public final class DiagonAttacks {
         if (isStaggered() || boss.isEmerging()) {
             return;
         }
-        List<AttackKind> options = boss.getPhase() == 1 ? colossusOptions(players)
+        List<AttackKind> options = boss.getPhase() == 1 ? colossusOptions(level, players)
                 : serpentOptions(level, players, target);
         if (options.isEmpty()) {
             // looking for somewhere to blink to is not worth doing every tick
@@ -341,7 +353,7 @@ public final class DiagonAttacks {
         return health < 0.25F ? Math.round(ticks * 0.7F) : ticks;
     }
 
-    private List<AttackKind> colossusOptions(List<ServerPlayer> players) {
+    private List<AttackKind> colossusOptions(ServerLevel level, List<ServerPlayer> players) {
         double nearest = players.stream()
             .mapToDouble(player -> flatDistance(centre(), player.position()))
             .min()
@@ -353,7 +365,7 @@ public final class DiagonAttacks {
         if (nearest <= WAVE_END && this.ringTicks < 0) {
             options.add(AttackKind.WAVE);
         }
-        if (nearest <= LIGHTNING_RANGE) {
+        if (!players(level, LIGHTNING_RANGE).isEmpty()) {
             options.add(AttackKind.LIGHTNING);
         }
         return options;
@@ -363,8 +375,7 @@ public final class DiagonAttacks {
             @Nullable LivingEntity target) {
         List<AttackKind> options = new ArrayList<>();
         boolean stuck = this.unreachedTicks >= OUT_OF_REACH_TICKS;
-        if (players.stream()
-            .anyMatch(player -> flatDistance(centre(), player.position()) <= LIGHTNING_RANGE)) {
+        if (!players(level, LIGHTNING_RANGE).isEmpty()) {
             options.add(AttackKind.LIGHTNING);
         }
         if (target == null) {
@@ -598,8 +609,8 @@ public final class DiagonAttacks {
         for (ServerPlayer player : players(level, LIGHTNING_RANGE)) {
             Vec3 floor = floorSpot(level, player.getX(), player.getZ(), player.getY());
             Vec3 at = floor == null ? player.position() : floor;
-            this.strikes.add(new Strike(at, volley, ticks));
-            showCircle(level, RED, at, LIGHTNING_RADIUS, 20);
+            this.strikes.add(new Strike(at, player.getY(), volley, ticks));
+            showMark(level, at);
             sound(level, at, SoundEvents.BEACON_POWER_SELECT, 1.0F, 1.8F);
         }
     }
@@ -611,8 +622,8 @@ public final class DiagonAttacks {
             if (--strike.ticks <= 0) {
                 all.remove();
                 landing.add(strike);
-            } else if (strike.ticks % 4 == 0) {
-                showCircle(level, RED, strike.at, LIGHTNING_RADIUS, 20);
+            } else if (strike.ticks == MARK_REDRAW_TICKS) {
+                showMark(level, strike.at);
             }
         }
         // a sent-back strike can end the fight's shape, and with it the rest of these
@@ -632,6 +643,7 @@ public final class DiagonAttacks {
             double reach = LIGHTNING_RADIUS + victim.getBbWidth() / 2.0;
             if (flatDistance(strike.at, victim.position()) > reach
                     || Math.abs(victim.getY() - strike.at.y) > 4.0
+                            && Math.abs(victim.getY() - strike.height) > 4.0
                     || !strike.volley.done().add(victim.getUUID())) {
                 continue;
             }
@@ -653,17 +665,28 @@ public final class DiagonAttacks {
         boss.hurt(boss.damageSources().indirectMagic(player, player), REFLECTED_DAMAGE);
     }
 
+    // every player is sent every strike: a packet for each stretch or arc, not for each particle
     private void showBolt(ServerLevel level, Vec3 at) {
-        Vec3 point = at;
-        for (int step = 0; step < 14; step++) {
-            Vec3 next = at.add((boss.getRandom().nextDouble() - 0.5) * 1.2, (step + 1) * 1.5,
+        for (int stretch = 0; stretch < BOLT_STRETCHES; stretch++) {
+            Vec3 middle = at.add((boss.getRandom().nextDouble() - 0.5) * 1.2,
+                    (stretch + 0.5) * BOLT_STRETCH_HEIGHT,
                     (boss.getRandom().nextDouble() - 0.5) * 1.2);
-            showLine(level, RED, point, next);
-            point = next;
+            emit(level, RED, middle, 22, 0.12, BOLT_STRETCH_HEIGHT / 3.5, 0.12);
         }
         emit(level, ParticleTypes.FLASH, at.add(0, 0.5, 0), 1, 0.0);
         sound(level, at, SoundEvents.LIGHTNING_BOLT_IMPACT, 2.0F, 0.8F);
         sound(level, at, SoundEvents.LIGHTNING_BOLT_THUNDER, 2.0F, 1.0F);
+    }
+
+    /** The warning circle of one strike, scattered along the ring. */
+    private void showMark(ServerLevel level, Vec3 at) {
+        for (int arc = 0; arc < MARK_ARCS; arc++) {
+            double angle = Mth.TWO_PI * arc / MARK_ARCS;
+            double cos = Math.cos(angle);
+            double sin = Math.sin(angle);
+            emit(level, RED, at.add(cos * LIGHTNING_RADIUS, 0.2, sin * LIGHTNING_RADIUS), 4,
+                    0.05 + 0.4 * Math.abs(sin), 0.05, 0.05 + 0.4 * Math.abs(cos));
+        }
     }
 
     private Vec3 lungeSpot(ServerLevel level) {
@@ -929,7 +952,8 @@ public final class DiagonAttacks {
         stopEffects();
         boss.playSound(SoundEvents.ENDER_DRAGON_GROWL, 5.0F, 0.5F);
         boss.invulnerableTime = 0;
-        boss.hurt(boss.damageSources().generic(), SEVER_DAMAGE);
+        // a source of its own: the shared one would make two cuts in one tick count as one hit
+        boss.hurt(new DamageSource(boss.damageSources().generic().typeHolder()), SEVER_DAMAGE);
         BossChatter.sayVariant(boss, NAME_COLOUR, "diagon.severed", 3);
     }
 
@@ -1018,10 +1042,7 @@ public final class DiagonAttacks {
             return;
         }
         Vec3 centre = centre();
-        List<HeartShrineEntity> shrines = level.getEntitiesOfClass(HeartShrineEntity.class,
-                new AABB(centre, centre).inflate(SHRINE_RANGE),
-                shrine -> shrine.isBeating() && shrine.getFightId() == boss.getFightId()
-                        && shrine.distanceToSqr(centre) <= SHRINE_RANGE * SHRINE_RANGE);
+        List<HeartShrineEntity> shrines = beatingShrines(level);
         if (shrines.isEmpty()) {
             return;
         }
@@ -1031,6 +1052,19 @@ public final class DiagonAttacks {
                 showLine(level, THREAD, shrine.position().add(0, 1.8, 0), centre.add(0, 8.0, 0));
             }
         }
+    }
+
+    private List<HeartShrineEntity> beatingShrines(ServerLevel level) {
+        Vec3 centre = centre();
+        return level.getEntitiesOfClass(HeartShrineEntity.class,
+                new AABB(centre, centre).inflate(SHRINE_RANGE),
+                shrine -> shrine.isBeating() && shrine.getFightId() == boss.getFightId()
+                        && shrine.distanceToSqr(centre) <= SHRINE_RANGE * SHRINE_RANGE);
+    }
+
+    /** The serpent can't draw on them, so nothing is left to hit for no reason. */
+    private void stopHearts(ServerLevel level) {
+        beatingShrines(level).forEach(HeartShrineEntity::kill);
     }
 
     // ------------------------------------------------------------------ the fight's turns
@@ -1071,8 +1105,13 @@ public final class DiagonAttacks {
             this.busy = false;
             this.pause = FIRST_PAUSE;
             submergeTentacles(level);
+            stopHearts(level);
             BossChatter.sayVariant(boss, NAME_COLOUR, "diagon.phase_two", 2);
         }
+    }
+
+    void farewell() {
+        BossChatter.sayLast(boss, NAME_COLOUR, "diagon.death", 2);
     }
 
     /** He has died or been taken out of the world: nothing of his keeps going. */
@@ -1185,11 +1224,16 @@ public final class DiagonAttacks {
 
     private void emit(ServerLevel level, ParticleOptions particle, Vec3 at, int count,
             double spread) {
+        emit(level, particle, at, count, spread, 0.05, spread);
+    }
+
+    private void emit(ServerLevel level, ParticleOptions particle, Vec3 at, int count,
+            double spreadX, double spreadY, double spreadZ) {
         Vec3 centre = centre();
         for (ServerPlayer player : level.players()) {
             if (player.distanceToSqr(centre) <= FIGHT_RANGE * FIGHT_RANGE) {
-                level.sendParticles(player, particle, true, at.x, at.y, at.z, count, spread, 0.05,
-                        spread, 0.0);
+                level.sendParticles(player, particle, true, at.x, at.y, at.z, count, spreadX,
+                        spreadY, spreadZ, 0.0);
             }
         }
     }

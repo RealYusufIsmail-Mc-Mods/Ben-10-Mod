@@ -16,11 +16,13 @@
 package io.github.realyusufismail.bentenmod.rift;
 
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixSavedData.ReturnPoint;
+import io.github.realyusufismail.bentenmod.worldgen.RiftWorldgen;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntArrayTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
 
@@ -41,6 +43,12 @@ public final class RiftSavedData extends SavedData {
     private int fightId;
     private State state = State.IDLE;
     private int unpaidLoot;
+    private ResourceLocation arena = RiftWorldgen.DIMENSION.location();
+    private long wonAt;
+    private boolean putOff;
+    // not saved: after a reload the watch for the boss starts again
+    private long missingSince;
+    private long lastMissing = Long.MIN_VALUE;
 
     public enum State {
         IDLE,
@@ -98,6 +106,16 @@ public final class RiftSavedData extends SavedData {
         }
     }
 
+    /** A fight that was due on Peaceful, so Diagon was not brought in. */
+    public boolean putOff() {
+        return putOff;
+    }
+
+    public void setPutOff(boolean putOff) {
+        this.putOff = putOff;
+        setDirty();
+    }
+
     public int unpaidLoot() {
         return unpaidLoot;
     }
@@ -107,11 +125,47 @@ public final class RiftSavedData extends SavedData {
         setDirty();
     }
 
+    /** The dimension the current fight was set up in: always the rift, outside tests. */
+    public ResourceLocation arena() {
+        return arena;
+    }
+
+    public void setArena(ResourceLocation arena) {
+        this.arena = arena;
+        setDirty();
+    }
+
+    /** The game time the current fight was won at. */
+    public long wonAt() {
+        return wonAt;
+    }
+
+    public void setWonAt(long wonAt) {
+        this.wonAt = wonAt;
+        setDirty();
+    }
+
+    /**
+     * Call on every look that finds no boss.
+     *
+     * @return for how long every look has found none; a tick without one starts the count again
+     */
+    long bossMissingFor(long now) {
+        if (now - 1 > lastMissing) {
+            missingSince = now;
+        }
+        lastMissing = now;
+        return now - missingSince;
+    }
+
     @Override
     public CompoundTag save(CompoundTag tag) {
         tag.putInt("fight_id", fightId);
         tag.putString("state", state.name());
         tag.putInt("unpaid_loot", unpaidLoot);
+        tag.putString("arena", arena.toString());
+        tag.putLong("won_at", wonAt);
+        tag.putBoolean("put_off", putOff);
         ListTag returns = new ListTag();
         returnPoints.forEach((uuid, point) -> {
             CompoundTag returnTag = point.save();
@@ -134,6 +188,12 @@ public final class RiftSavedData extends SavedData {
             .findFirst()
             .orElse(State.IDLE);
         data.unpaidLoot = Math.max(0, tag.getInt("unpaid_loot"));
+        ResourceLocation arena = ResourceLocation.tryParse(tag.getString("arena"));
+        if (arena != null && !arena.getPath().isEmpty()) {
+            data.arena = arena;
+        }
+        data.wonAt = tag.getLong("won_at");
+        data.putOff = tag.getBoolean("put_off");
         ListTag returns = tag.getList("returns", Tag.TAG_COMPOUND);
         for (int i = 0; i < returns.size(); i++) {
             CompoundTag returnTag = returns.getCompound(i);

@@ -23,6 +23,7 @@ import io.github.realyusufismail.bentenmod.entity.animation.EntityLoopController
 import io.github.realyusufismail.bentenmod.entity.part.MobParts;
 import io.github.realyusufismail.bentenmod.entity.part.PartBox;
 import io.github.realyusufismail.bentenmod.entity.part.PartedMob;
+import io.github.realyusufismail.bentenmod.rift.RiftFight;
 import io.github.realyusufismail.bentenmod.rift.RiftMob;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -38,6 +39,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.BossEvent.BossBarColor;
 import net.minecraft.world.BossEvent.BossBarOverlay;
 import net.minecraft.world.damagesource.DamageSource;
@@ -67,8 +69,11 @@ import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 import javax.annotation.Nullable;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
@@ -104,6 +109,7 @@ public class DiagonEntity extends Monster implements GeoEntity, RiftMob, PartedM
     private static final double GLIDE_SPEED = 0.17;
     private static final double GLIDE_STOP = 3.5;
     private static final int XP_REWARD = 500;
+    private static final int TOO_FAR_MESSAGE_TICKS = 40;
 
     private static final EntityDataAccessor<Integer> DATA_PHASE =
             SynchedEntityData.defineId(DiagonEntity.class, EntityDataSerializers.INT);
@@ -173,6 +179,8 @@ public class DiagonEntity extends Monster implements GeoEntity, RiftMob, PartedM
     private int woundTicks;
     private int emergeTicks;
     private boolean experienceOwed;
+    /** When each player was last told they are too far away. */
+    private final Map<UUID, Long> toldTooFar = new HashMap<>();
 
     public DiagonEntity(EntityType<? extends DiagonEntity> type, Level level) {
         super(type, level);
@@ -526,11 +534,41 @@ public class DiagonEntity extends Monster implements GeoEntity, RiftMob, PartedM
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (source.getEntity() instanceof RiftMob
-                || isTransitioning() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+        if (source.getEntity() instanceof RiftMob) {
             return false;
         }
+        if (!source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            // on Peaceful he can't hurt anyone, so nobody gets to hurt him
+            if (isTransitioning() || level().getDifficulty() == Difficulty.PEACEFUL) {
+                return false;
+            }
+            if (source.getEntity() instanceof LivingEntity attacker && isOutOfRange(attacker)) {
+                tellTooFar(attacker);
+                return false;
+            }
+        }
         return this.parts.hurt(source, amount, this::takeHit);
+    }
+
+    /** Further than his lightning reaches, and so able to shoot him without risk. */
+    private boolean isOutOfRange(LivingEntity attacker) {
+        return attacker.position()
+            .distanceToSqr(Vec3.atBottomCenterOf(getArenaCentre())) > DiagonAttacks.LIGHTNING_RANGE
+                    * DiagonAttacks.LIGHTNING_RANGE;
+    }
+
+    private void tellTooFar(LivingEntity attacker) {
+        if (!(attacker instanceof ServerPlayer player) || isDeadOrDying()) {
+            return;
+        }
+        long now = level().getGameTime();
+        Long last = this.toldTooFar.get(player.getUUID());
+        if (last == null || now - last >= TOO_FAR_MESSAGE_TICKS) {
+            this.toldTooFar.put(player.getUUID(), now);
+            player.displayClientMessage(
+                    Component.translatable("message." + BenTenMod.MOD_ID + ".diagon_too_far"),
+                    true);
+        }
     }
 
     /** Runs once per hit, however many boxes it reached. */
@@ -621,6 +659,8 @@ public class DiagonEntity extends Monster implements GeoEntity, RiftMob, PartedM
             this.entityData.set(DATA_PHASE, 2);
             this.experienceOwed = this.lastHurtByPlayerTime > 0
                     && level().getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT);
+            this.attacks.farewell();
+            RiftFight.onBossFalling((ServerLevel) level(), this);
         }
     }
 
@@ -634,6 +674,7 @@ public class DiagonEntity extends Monster implements GeoEntity, RiftMob, PartedM
                 && !isRemoved()) {
             if (this.experienceOwed) {
                 ExperienceOrb.award(level, position(), getExperienceReward());
+                this.experienceOwed = false;
             }
             onDeathFinished();
         }
@@ -641,7 +682,9 @@ public class DiagonEntity extends Monster implements GeoEntity, RiftMob, PartedM
     }
 
     /** Runs once on the server, on the last tick of the death, just before he is removed. */
-    protected void onDeathFinished() {}
+    protected void onDeathFinished() {
+        RiftFight.onBossDeath((ServerLevel) level(), this);
+    }
 
     /** The falling body must not soak up swings meant for whoever is behind it. */
     @Override

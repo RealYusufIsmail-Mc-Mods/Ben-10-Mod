@@ -6,13 +6,24 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 - **Branches:** every 2.2.0 PR is merged into `1.20.1`. The release itself is `release/2.2.0` (#170).
 - **Release in progress: 2.3.0 "Diagon"**, next row.
-- **2.3.0 "Diagon":** Diagon (#122), Plumber missions (#123), Rustbucket (#124), alien polish (#128), second powers (#164). It has to ship before 3.0.0 (Alien Force, from February 2027), because Alien X needs Diagon's DNA.
+- **2.3.0 "Diagon":** Diagon (#122, built, not seen in a client), Plumber missions (#123), Rustbucket (#124), alien polish (#128), second powers (#164). It has to ship before 3.0.0 (Alien Force, from February 2027), because Alien X needs Diagon's DNA.
 - **Routing (2026-12-08):** Opus plans and reviews; Sonnet writes the code; Haiku scouts and checks diffs; Gemini gives optional reviews. See skill `build-loop`. Exception: the user asked for Opus to do the #133 animation work itself.
 - **Latest release:** 2.2.0 "The Original Series" (2026-12-27; the user gave the go for CurseForge). `publishCurseForge` reads `CURSEFORGE_TOKEN` from `~/.zshenv` (run through `zsh -c`); uploads need the `Client`/`Server` game versions.
 - **Client check:** nothing in 2.2.0 has had an in-game pass, and neither have the 2.1.0 round-3 fixes. NeoForge: the Forge jar runs on a NeoForge 47.1.106 server (2026-12-27: loads, all 15 mobs spawn, Null Void, loot, clean stop). The NeoForge client is untested.
 - **GitHub:** `1.20.1` is the default branch since 2026-12-27, so `Closes #N` works again. `main` is old and only has two Dependabot bumps of its own. Open issues sit in milestones 2.2.0 and 2.3.0.
 
 ## Done (newest first)
+
+### 2026-12-30: the whole Diagon fight (#122), last part on branch `t3/122-fight`, uncommitted
+
+- Parts, in order: rift, key and travel (#183); Heart Shrine, Lucubra and Esoterica (#184); hit box parts and the tentacle (#185); Diagon's body, shapes and damage rules (#186); his attacks (`t3/122-attacks`); and this part: spawning, resets, death, reward, story step, guide, wiki and docs.
+- Fight rules are all in `rift/RiftFight`. A new fight starts when the first player enters an empty rift, or when the boss has been missing from a loaded arena for 100 ticks. It is won at the end of his death clip: one Celestialsapien DNA per non-spectator player at the centre, a second exit gate 60 ticks later, `story/defeat_diagon`.
+- Loot is owed from the killing blow (`RiftSavedData.unpaidLoot`, which never shrinks), so a stop or an abandoned death still pays once: at the centre if the fight was won, else on the arrival platform when the next fight starts. The level is saved before the debt is cleared; at a fight start that save waits for unloaded chunks (`flush`).
+- Limit: a hard crash in the moment between that level save and the data save could pay twice. After a win the save at the centre doesn't wait for the disk, so a hard crash right after it could still lose the drop.
+- On Peaceful a due fight is put off (`RiftSavedData.putOff`, state `IDLE`) and starts 100 ticks after the difficulty goes up with a player in the rift. Diagon can't be hurt on Peaceful, or by anything living more than 40 blocks (3D) from the arena centre.
+- `build`, data run, both GameTest suites (Forge 249, Fabric 239) and the wiki build and link check pass. `tentacleSlamHitsOnlyItsStrip` (Forge) and `zsSkayrBoltLeavesOnlyAfterWindUp` (Fabric) each failed once and passed on the next run.
+- Nothing of the Diagon fight has been seen in a client on either loader. To check there: the rift and both gates, both shapes and every attack, tentacles, minions, the boss bar, the death clip, the DNA drop, the lines, the advancement and the three guide pages (text must fit).
+- Next in 2.3.0: #123, #164, #124, #128, #182.
 
 ### 2026-12-30: hit box parts and Diagon's tentacle (#122), branch `t3/122-tentacles`
 

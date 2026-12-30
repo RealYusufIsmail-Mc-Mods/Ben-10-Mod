@@ -34,6 +34,8 @@ makes one swing or blast count once, and hands a melee hit on a part to `hurtPar
   not the mob, or a part far from the base is thrown out again.
 - Those searches call the mob's `hurt`, not `hurtPart`. A rule for the whole mob (the stuck tentacle's 1.5 times)
   belongs in `hurt`; `hurtPart` only fits what a melee hit or projectile on one part should change.
+- Another mod's attack event (Forge `AttackEntityEvent`, Fabric `AttackEntityCallback`) fires twice for a swing at a
+  part: once for the part, once for the mob. Our own code must not put per-swing effects in such an event.
 - Tipped arrow effects and punch knockback are lost on a part.
 - F3+B shows the boxes.
 

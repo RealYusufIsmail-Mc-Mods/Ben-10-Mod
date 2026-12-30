@@ -52,6 +52,7 @@ public final class OmnitrixTriggers {
     public static final String EVENT_VILGAX_SUMMONED = "vilgax_summoned";
     public static final String EVENT_GLIDE = "null_void_glide";
     public static final String EVENT_NULL_VOID_RETURN = "null_void_return";
+    public static final String EVENT_DIAGON_DEFEATED = "diagon_defeated";
 
     public static final IdTrigger TRANSFORMED =
             new IdTrigger(BenTenMod.getModIdAndName("transformed"), "alien");
