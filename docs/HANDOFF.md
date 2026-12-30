@@ -6,7 +6,7 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 - **Branches:** every 2.2.0 PR is merged into `1.20.1`. The release itself is `release/2.2.0` (#170).
 - **Release in progress: 2.3.0 "Diagon"**, next row.
-- **2.3.0 "Diagon":** Diagon (#122) and Plumber missions (#123) are built but not seen in a client. Second powers (#164) are built, also not seen in a client. Left, in order: Rustbucket (#124: builds 1 and 2 of 6 and the first half of 3, driving on land, done; 3b is next), alien polish (#128). It has to ship before 3.0.0 (Alien Force, from February 2027), because Alien X needs Diagon's DNA.
+- **2.3.0 "Diagon":** Diagon (#122) and Plumber missions (#123) are built but not seen in a client. Second powers (#164) are built, also not seen in a client. Left, in order: Rustbucket (#124: builds 1 to 3 of 6 done, neither half of 3 merged yet; 4, model and renderer, is next), alien polish (#128). It has to ship before 3.0.0 (Alien Force, from February 2027), because Alien X needs Diagon's DNA.
 - **Routing (2026-12-08):** Opus plans and reviews; Sonnet writes the code; Haiku scouts and checks diffs; Gemini gives optional reviews. See skill `build-loop`. Exception: the user asked for Opus to do the #133 animation work itself.
 - **Latest release:** 2.2.0 "The Original Series" (2026-12-27; the user gave the go for CurseForge). `publishCurseForge` reads `CURSEFORGE_TOKEN` from `~/.zshenv` (run through `zsh -c`); uploads need the `Client`/`Server` game versions.
 - **Client check:** nothing in 2.2.0 has had an in-game pass, and neither have the 2.1.0 round-3 fixes. NeoForge: the Forge jar runs on a NeoForge 47.1.106 server (2026-12-27: loads, all 15 mobs spawn, Null Void, loot, clean stop). The NeoForge client is untested.
@@ -14,17 +14,16 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 ## Done (newest first)
 
-### 2026-12-30: Rustbucket, build 3b of 6, water, lava, falls and edges (#124), branch `t3/124-terrain` (on top of `t3/124-driving`), NOT VERIFIED
+### 2026-12-30: Rustbucket, build 3b of 6, water, lava, falls and edges (#124), branch `t3/124-terrain` (on top of `t3/124-driving`), pushed, no PR
 
-- State: the game code compiled (`spotlessApply compileJava`) before the last change to `countFall`; that change and the 12 new GameTests with their Forge and Fabric wrappers have never been compiled or run. No guard has been switched off yet. Not pushed.
-- To verify: `spotlessApply compileJava`, `build`, both `runGameTestServer` twice each (`runData` not needed, lang unchanged); then switch off the important guards and watch their tests fail.
+- Verified: `spotlessApply compileJava` and `build`; Forge GameTests 403 of 403 twice, Fabric 392 of 392 twice. Sixteen guards switched off in three Forge rounds, each with its test failing, then restored. Nothing seen in a client.
 - Water and lava (`RustbucketLiquid`): one surface for all three boxes, draft 0.8, rise 0.1 a tick, crawl at a quarter of cruise, climbs banks up to 1.2 above the surface. Falling water never lifts it. Lava costs 4 a second; riders of a working vehicle don't burn.
 - Falls (`RustbucketFall`): counted by the server from what it accepted, lands within a step of the ground, (drop - 8) x 3.75. Liquid under it breaks the fall.
 - Edges (`RustbucketEdges`): holds at chunks the client lacks (`getChunkSource().hasChunk`; `ClientLevel.hasChunk` is always true) and at the world border.
 - Odd blocks: tag `powder_snow_walkable_mobs` keeps it on powder snow; honey, slime, cobwebs and berry bushes do nothing; bubble columns are water; ladders are a thin wall; a nether portal is driven through and takes nothing; an end portal is solid to the vehicle; an end gateway is refused by portal cooldown.
 - Known limits: a water source at the foot of a two-block wall lets a floating vehicle climb it; an end portal completed around a parked vehicle isn't handled.
 - Check in a client: floating height, rider feet and camera in water and lava, the jump climbing out up a bank, fall damage and wrecking, holding at unloaded chunks, portal overlays.
-- Next: verify this, then build 4 (model and renderer).
+- Next: build 4 (model and renderer).
 
 ### 2026-12-30: Rustbucket, build 3a of 6, driving on land (#124), branch `t3/124-driving` (on top of `t3/124-riding`)
 
