@@ -1,4 +1,4 @@
-// 1.20.1	2026-12-08T12:33:16.879911	Advancements
+// 1.20.1	2026-12-30T02:34:01.999002	Advancements
 8a6723c7649f4b3986affbacfe34e49f5d2a75e9 data/bentenmod/advancements/ascalon.json
 d28a9405ede8fc800ff84c906250b7e3938541be data/bentenmod/advancements/black_diamond_armour.json
 b1d3fb9cd739c30bdffbf75581bbd7dac2572ee7 data/bentenmod/advancements/black_diamond_block.json
@@ -44,6 +44,7 @@ d3fcd0c96c156d95099a4913a7d9255971127507 data/bentenmod/advancements/story/canno
 1a3acdf52a2cb39846641b799b3ae91f390a0f51 data/bentenmod/advancements/story/defeat_kraab.json
 ec32113cebe37e87329cdcdf91e1c8c813f8280f data/bentenmod/advancements/story/defeat_vilgax.json
 b5028742d0013e81cf75ea0eb4ca4128d4c8f2f6 data/bentenmod/advancements/story/defeat_zs_skayr.json
+f8a9454cddfe9db13700482d3aaf8c6e8d53dc0c data/bentenmod/advancements/story/enter_diagon_rift.json
 8a0f93e1e7c49e1bacfcf2c30f818a6251704d35 data/bentenmod/advancements/story/enter_null_void.json
 28c973aa01b65147fa26bb7475beb73603438d1e data/bentenmod/advancements/story/fail_safe.json
 af860d2115911ae3f5f3f28718da4f44a5f6d7fa data/bentenmod/advancements/story/first_scan.json

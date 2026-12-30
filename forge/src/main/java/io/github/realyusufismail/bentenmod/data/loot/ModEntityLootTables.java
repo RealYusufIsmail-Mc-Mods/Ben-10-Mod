@@ -191,7 +191,10 @@ public class ModEntityLootTables extends EntityLootSubProvider {
                 LootTable.lootTable()
                     .withPool(LootPool.lootPool()
                         .setRolls(ConstantValue.exactly(1))
-                        .add(LootItem.lootTableItem(ItemInit.MASTER_CONTROL.get()))));
+                        .add(LootItem.lootTableItem(ItemInit.MASTER_CONTROL.get())))
+                    .withPool(LootPool.lootPool()
+                        .setRolls(ConstantValue.exactly(1))
+                        .add(LootItem.lootTableItem(ItemInit.ECTONURITE_SHARD.get()))));
 
     }
 

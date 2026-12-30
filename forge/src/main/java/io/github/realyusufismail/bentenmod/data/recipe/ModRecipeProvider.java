@@ -331,6 +331,16 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
                     .unlockedBy(HAS_ITEM, has(ItemInit.VILGAX_CORE.get()))
                     .save(consumer, modId("null_void_projector"));
 
+        crafter(OmnitrixCrafterCraftingBookCategory.OMNITRIX, RecipeCategory.MISC,
+                ItemInit.RIFT_KEY.get()).define('V', ItemInit.VILGAX_CORE.get())
+                    .define('E', ItemInit.ECTONURITE_SHARD.get())
+                    .define('N', ItemInit.NULL_CRYSTAL.get())
+                    .define('I', ItemInit.INFINITUM.get())
+                    .pattern("VE")
+                    .pattern("NI")
+                    .unlockedBy(HAS_ITEM, has(ItemInit.ECTONURITE_SHARD.get()))
+                    .save(consumer, modId("rift_key"));
+
         // Tools
         crafter(OmnitrixCrafterCraftingBookCategory.TOOLS, RecipeCategory.TOOLS, ItemInit.AXE.get())
             .define('#', Items.STICK)

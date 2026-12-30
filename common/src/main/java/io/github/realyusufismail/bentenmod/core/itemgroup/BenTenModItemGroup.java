@@ -69,7 +69,8 @@ public class BenTenModItemGroup {
                 // Bosses: the summoning item, then what mobs drop
                 ItemInit.VILGAX_BEACON, ItemInit.VILGAX_CORE, ItemInit.KRAAB_CLAW,
                 ItemInit.TECHADON_CORE, ItemInit.ANIMO_MUTAGEN, ItemInit.NULL_GUARDIAN_MEMBRANE,
-                ItemInit.PRISONER_CUFFS,
+                ItemInit.PRISONER_CUFFS, ItemInit.ECTONURITE_SHARD, ItemInit.RIFT_KEY,
+                ItemInit.CELESTIALSAPIEN_DNA,
                 // Weapons with a story, then each tool set
                 ItemInit.SWORD, ItemInit.AXE, ItemInit.HEATBLAST_SWORD,
                 ItemInit.FOREVER_KNIGHT_SWORD, ItemInit.SIXSIX_WRIST_BLADE, ItemInit.IMPERIUM_SWORD,

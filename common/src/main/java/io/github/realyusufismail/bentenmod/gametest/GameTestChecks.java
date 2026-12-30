@@ -15,6 +15,10 @@
  */
 package io.github.realyusufismail.bentenmod.gametest;
 
+import com.mojang.authlib.GameProfile;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundPlayerAbilitiesPacket;
+import net.minecraft.network.protocol.game.ClientboundUpdateMobEffectPacket;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.GameRules;
@@ -74,6 +78,18 @@ import io.github.realyusufismail.bentenmod.worldgen.ModOrePlacements;
 import io.github.realyusufismail.bentenmod.worldgen.OmnitrixCrashSiteWorldgen;
 import io.github.realyusufismail.bentenmod.worldgen.NullVoidRescue;
 import io.github.realyusufismail.bentenmod.worldgen.NullVoidWorldgen;
+import io.github.realyusufismail.bentenmod.core.blocks.bententable.OmnitrixCrafterContainer;
+import io.github.realyusufismail.bentenmod.entity.RiftPortalEntity;
+import io.github.realyusufismail.bentenmod.rift.RiftFight;
+import io.github.realyusufismail.bentenmod.rift.RiftArena;
+import io.github.realyusufismail.bentenmod.rift.RiftSavedData;
+import io.github.realyusufismail.bentenmod.worldgen.RiftWorldgen;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.FlatLevelSource;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -1519,6 +1535,255 @@ public final class GameTestChecks {
     public static void nullVoidDimensionExists(GameTestHelper helper) {
         ServerLevel level = helper.getLevel().getServer().getLevel(NullVoidWorldgen.DIMENSION);
         helper.assertTrue(level != null, "Null Void dimension did not load on the server");
+        helper.succeed();
+    }
+
+    public static void riftKeyRecipeResolves(GameTestHelper helper) {
+        var menu = new AbstractContainerMenu(null, -1) {
+            @Override
+            public ItemStack quickMoveStack(Player player, int slot) {
+                return ItemStack.EMPTY;
+            }
+
+            @Override
+            public boolean stillValid(Player player) {
+                return false;
+            }
+        };
+        var grid = new OmnitrixCrafterContainer(menu, 3, 3);
+        grid.setItem(0, new ItemStack(ItemInit.VILGAX_CORE.get()));
+        grid.setItem(1, new ItemStack(ItemInit.ECTONURITE_SHARD.get()));
+        grid.setItem(3, new ItemStack(ItemInit.NULL_CRYSTAL.get()));
+        grid.setItem(4, new ItemStack(ItemInit.INFINITUM.get()));
+        var recipe = helper.getLevel()
+            .getRecipeManager()
+            .getRecipeFor(RecipeTypeInit.OMNITRIX_CRAFTER_TYPE.get(), grid, helper.getLevel());
+        helper.assertTrue(recipe.isPresent(),
+                "the Omnitrix Crafter does not resolve the Rift Key recipe");
+        helper.assertTrue(recipe.orElseThrow()
+            .getResultItem(helper.getLevel().registryAccess())
+            .is(ItemInit.RIFT_KEY.get()), "the Rift Key recipe has the wrong result");
+        ItemStack masterControl = new ItemStack(ItemInit.MASTER_CONTROL.get());
+        helper.assertTrue(
+                recipe.orElseThrow()
+                    .getIngredients()
+                    .stream()
+                    .noneMatch(ingredient -> ingredient.test(masterControl)),
+                "the Rift Key recipe must not use Master Control");
+        helper.succeed();
+    }
+
+    public static void zsSkayrLootDropsMasterControlAndShard(GameTestHelper helper) {
+        var skayr = helper.spawn(EntityTypesInit.ZS_SKAYR_ENTITY.get(), new BlockPos(1, 2, 1));
+        LootTable table = entityLootTable(helper, "entities/zs_skayr");
+        helper.assertTrue(table != null, "Missing entity loot table: entities/zs_skayr");
+        LootParams params = new LootParams.Builder(helper.getLevel())
+            .withParameter(LootContextParams.THIS_ENTITY, skayr)
+            .withParameter(LootContextParams.ORIGIN, skayr.position())
+            .withParameter(LootContextParams.DAMAGE_SOURCE, skayr.damageSources().generic())
+            .create(LootContextParamSets.ENTITY);
+        for (long seed = 0; seed < 200; seed++) {
+            var drops = table.getRandomItems(params, seed);
+            for (Item item : java.util.List.of(ItemInit.MASTER_CONTROL.get(),
+                    ItemInit.ECTONURITE_SHARD.get())) {
+                int count = drops.stream()
+                    .filter(stack -> stack.is(item))
+                    .mapToInt(ItemStack::getCount)
+                    .sum();
+                helper.assertTrue(count == 1,
+                        "Zs'Skayr dropped " + count + " of " + item + " (seed " + seed + ")");
+            }
+            helper.assertTrue(drops.size() == 2,
+                    "Zs'Skayr dropped " + drops + " (seed " + seed + ")");
+        }
+        skayr.discard();
+        helper.succeed();
+    }
+
+    public static void riftSavedDataSurvivesSaveAndLoad(GameTestHelper helper) {
+        UUID playerId = UUID.randomUUID();
+        var point = new OmnitrixSavedData.ReturnPoint(new ResourceLocation("the_nether"), 1.5, 70.0,
+                -3.5, 90.0F, 10.0F);
+        RiftSavedData data = new RiftSavedData();
+        data.setFightId(4);
+        data.setState(RiftSavedData.State.WON);
+        data.setReturnPoint(playerId, point);
+        data.setUnpaidLoot(2);
+        data.setKeyCarrier(playerId, true);
+        helper.assertTrue(data.isDirty(), "changing the rift data did not mark it dirty");
+
+        RiftSavedData loaded = RiftSavedData.load(data.save(new CompoundTag()));
+        helper.assertTrue(loaded.fightId() == 4, "the fight id was lost");
+        helper.assertTrue(loaded.state() == RiftSavedData.State.WON, "the state was lost");
+        helper.assertTrue(point.equals(loaded.returnPoint(playerId)), "the return point was lost");
+        helper.assertTrue(loaded.unpaidLoot() == 2, "the unpaid loot was lost");
+        helper.assertTrue(loaded.isKeyCarrier(playerId), "the key carrier was lost");
+
+        CompoundTag malformed = new CompoundTag();
+        malformed.putString("fight_id", "three");
+        malformed.putString("state", "LOST");
+        malformed.putString("unpaid_loot", "some");
+        ListTag returns = new ListTag();
+        returns.add(new CompoundTag());
+        CompoundTag noPosition = new CompoundTag();
+        noPosition.putUUID("player", playerId);
+        noPosition.putString("dimension", "minecraft:overworld");
+        returns.add(noPosition);
+        CompoundTag badDimension = point.save();
+        badDimension.putUUID("player", playerId);
+        badDimension.putString("dimension", "Not A Dimension");
+        returns.add(badDimension);
+        malformed.put("returns", returns);
+        CompoundTag wrongType = new CompoundTag();
+        wrongType.putString("returns", "none");
+
+        for (CompoundTag tag : java.util.List.of(new CompoundTag(), malformed, wrongType)) {
+            RiftSavedData empty = RiftSavedData.load(tag);
+            helper.assertTrue(
+                    empty.fightId() == 0 && empty.state() == RiftSavedData.State.IDLE
+                            && empty.returnPoint(playerId) == null && empty.unpaidLoot() == 0,
+                    "loading " + tag + " did not give an idle fight");
+        }
+        helper.succeed();
+    }
+
+    public static void riftArenaBuildsAndRestores(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        // far to one side and high up, so the platform neither overlaps nor shades another test
+        BlockPos centre = helper.absolutePos(BlockPos.ZERO).offset(-600, 0, -600).atY(240);
+        BoundingBox volume = RiftArena.volume(centre);
+        ItemEntity dropped = null;
+        try {
+            // generating this world's chunks costs far more than the arena, so time it apart
+            long start = System.nanoTime();
+            for (int x = volume.minX(); x <= volume.maxX() + 15; x += 16) {
+                for (int z = volume.minZ(); z <= volume.maxZ() + 15; z += 16) {
+                    level.getChunk(new BlockPos(Math.min(x, volume.maxX()), centre.getY(),
+                            Math.min(z, volume.maxZ())));
+                }
+            }
+            long chunks = System.nanoTime() - start;
+            start = System.nanoTime();
+            int built = RiftArena.build(level, centre);
+            long firstBuild = System.nanoTime() - start;
+            start = System.nanoTime();
+            int rebuilt = RiftArena.build(level, centre);
+            long unchangedRebuild = System.nanoTime() - start;
+            BenTenMod.LOGGER.info(
+                    "Rift arena: chunks {} ms, first build {} ms ({} blocks), unchanged rebuild {} ms",
+                    chunks / 1_000_000, firstBuild / 1_000_000, built,
+                    unchangedRebuild / 1_000_000);
+            helper.assertTrue(built > 0, "building the arena set no blocks");
+            helper.assertTrue(rebuilt == 0, "an unchanged arena had " + rebuilt + " blocks reset");
+
+            int clear = RiftArena.CLEAR_RADIUS;
+            for (int x = -clear; x <= clear; x++) {
+                for (int z = -clear; z <= clear; z++) {
+                    if (x * x + z * z > clear * clear + clear) {
+                        continue;
+                    }
+                    assertStandable(helper, centre.offset(x, 0, z), "the centre");
+                    assertOpenAbove(helper, centre.offset(x, 0, z), volume, "the centre");
+                }
+            }
+            var shrines = RiftArena.shrineSpots(centre);
+            helper.assertTrue(shrines.size() == 4, "there are not four shrine spots");
+            for (BlockPos shrine : shrines) {
+                helper.assertTrue(shrine.distSqr(centre) == 26 * 26,
+                        "a shrine spot is not at radius 26: " + shrine);
+                assertStandable(helper, shrine, "a shrine spot");
+                assertOpenAbove(helper, shrine, volume, "a shrine spot");
+            }
+            assertStandable(helper, RiftArena.arrival(centre), "the arrival spot");
+            for (BlockPos shelter : RiftArena.shelterSpots(centre)) {
+                assertStandable(helper, shelter, "a tower");
+                helper.assertTrue(
+                        java.util.stream.IntStream.rangeClosed(2, 12)
+                            .anyMatch(up -> !level.getBlockState(shelter.above(up)).isAir()),
+                        "a tower gives no cover at " + shelter);
+            }
+
+            dropped = new ItemEntity(level, centre.getX() + 2.5, centre.getY(), centre.getZ() + 2.5,
+                    new ItemStack(Items.DIAMOND));
+            level.addFreshEntity(dropped);
+            java.util.Map<BlockPos, BlockState> changes =
+                    java.util.Map.of(centre.offset(0, -1, -26), Blocks.AIR.defaultBlockState(),
+                            centre.offset(20, 0, 20), Blocks.AIR.defaultBlockState(), centre,
+                            Blocks.STONE.defaultBlockState(), centre.offset(0, 12, 0),
+                            Blocks.OBSIDIAN.defaultBlockState(), RiftArena.arrival(centre).below(),
+                            Blocks.WATER.defaultBlockState());
+            java.util.Map<BlockPos, BlockState> before = new java.util.HashMap<>();
+            changes.forEach((pos, state) -> {
+                before.put(pos, level.getBlockState(pos));
+                level.setBlock(pos, state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            });
+            int restored = RiftArena.build(level, centre);
+            helper.assertTrue(restored == changes.size(),
+                    "rebuilding reset " + restored + " blocks, expected " + changes.size());
+            before.forEach((pos, state) -> helper.assertTrue(level.getBlockState(pos) == state,
+                    "rebuilding did not restore " + pos));
+            helper.assertFalse(dropped.isRemoved(), "rebuilding removed a dropped item");
+        } finally {
+            if (dropped != null) {
+                dropped.discard();
+            }
+            clearArena(level, centre);
+        }
+        helper.succeed();
+    }
+
+    private static void clearArena(ServerLevel level, BlockPos centre) {
+        BoundingBox volume = RiftArena.volume(centre);
+        for (BlockPos pos : BlockPos.betweenClosed(volume.minX(), volume.minY(), volume.minZ(),
+                volume.maxX(), volume.maxY(), volume.maxZ())) {
+            if (!level.getBlockState(pos).isAir()) {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(),
+                        Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            }
+        }
+    }
+
+    private static void assertStandable(GameTestHelper helper, BlockPos feet, String what) {
+        ServerLevel level = helper.getLevel();
+        helper.assertTrue(
+                level.getBlockState(feet.below()).isFaceSturdy(level, feet.below(), Direction.UP),
+                what + " has no floor at " + feet);
+        helper.assertTrue(
+                level.getBlockState(feet).isAir() && level.getBlockState(feet.above()).isAir(),
+                what + " is blocked at " + feet);
+    }
+
+    private static void assertOpenAbove(GameTestHelper helper, BlockPos feet, BoundingBox volume,
+            String what) {
+        for (int y = feet.getY(); y <= volume.maxY(); y++) {
+            helper.assertTrue(helper.getLevel().getBlockState(feet.atY(y)).isAir(),
+                    what + " has a block above it at " + feet.atY(y));
+        }
+    }
+
+    public static void diagonRiftDataLoaded(GameTestHelper helper) {
+        RegistryAccess registries = helper.getLevel().registryAccess();
+        ResourceLocation id = BenTenMod.getModIdAndName("diagon_rift");
+        var type = registries.registryOrThrow(Registries.DIMENSION_TYPE).get(id);
+        helper.assertTrue(type != null, "Diagon rift dimension type is missing");
+        helper.assertTrue(
+                type.fixedTime().orElse(-1) == 6000 && !type.hasSkyLight() && !type.hasCeiling()
+                        && !type.bedWorks() && !type.respawnAnchorWorks() && !type.natural(),
+                "Diagon rift dimension type has the wrong settings");
+        var biome = registries.registryOrThrow(Registries.BIOME).get(id);
+        helper.assertTrue(biome != null, "Diagon rift biome is missing");
+        for (var category : net.minecraft.world.entity.MobCategory.values()) {
+            helper.assertTrue(biome.getMobSettings().getMobs(category).isEmpty(),
+                    "something spawns in the Diagon rift: " + category);
+        }
+        helper.succeed();
+    }
+
+    public static void diagonRiftDimensionExists(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel().getServer().getLevel(RiftWorldgen.DIMENSION);
+        helper.assertTrue(level != null, "Diagon rift dimension did not load on the server");
+        helper.assertTrue(level.getChunkSource().getGenerator() instanceof FlatLevelSource,
+                "Diagon rift is not a flat world");
         helper.succeed();
     }
 
@@ -3974,7 +4239,7 @@ public final class GameTestChecks {
             "story/all_aliens", "story/haymaker", "story/thunder_clap", "story/cannonbolt_roll",
             "story/fail_safe", "story/defeat_kraab", "story/summon_vilgax", "story/defeat_vilgax",
             "story/enter_null_void", "story/null_void_glider", "story/return_home",
-            "story/defeat_zs_skayr", "story/master_control"};
+            "story/defeat_zs_skayr", "story/master_control", "story/enter_diagon_rift"};
 
     private static net.minecraft.advancements.Advancement advancement(GameTestHelper helper,
             String path) {
@@ -4267,5 +4532,868 @@ public final class GameTestChecks {
         for (int i = 0; i < pieces.length; i++) {
             player.setItemSlot(slots[i], new ItemStack(pieces[i].get()));
         }
+    }
+
+    /** Far from the other tests, like the arena test's platform. */
+    private static BlockPos riftTestCentre(GameTestHelper helper) {
+        return helper.absolutePos(BlockPos.ZERO).offset(-600, 0, -600).atY(200);
+    }
+
+    /**
+     * Runs {@code body} once the entities of the far-off arrival platform and exit gate can be
+     * found: nobody is near them, so their chunks have to be asked for first.
+     */
+    private static void onceArrivalLoaded(GameTestHelper helper, ServerLevel level,
+            BlockPos arrival, Runnable body) {
+        List<BlockPos> spots = List.of(arrival, arrival.south(3));
+        // generated here and now: this server does not wait between ticks, so a delay in ticks
+        // is no time at all for chunks that load off the server thread
+        for (BlockPos pos : spots) {
+            level.getChunkSource().addRegionTicket(TicketType.PORTAL, new ChunkPos(pos), 2, pos);
+            ChunkPos.rangeClosed(new ChunkPos(pos), 3)
+                .forEach(chunk -> level.getChunk(chunk.x, chunk.z));
+        }
+        boolean[] ran = {false};
+        helper.onEachTick(() -> {
+            if (!ran[0] && spots.stream()
+                .allMatch(pos -> level.areEntitiesLoaded(ChunkPos.asLong(pos))
+                        && level.isPositionEntityTicking(pos))) {
+                ran[0] = true;
+                body.run();
+            }
+        });
+    }
+
+    private static List<RiftPortalEntity> riftPortals(ServerLevel level, BlockPos around) {
+        return level.getEntitiesOfClass(RiftPortalEntity.class,
+                new net.minecraft.world.phys.AABB(around).inflate(8.0));
+    }
+
+    private static List<ItemEntity> dnaAt(ServerLevel level, BlockPos around) {
+        return level.getEntitiesOfClass(ItemEntity.class,
+                new net.minecraft.world.phys.AABB(around).inflate(8.0),
+                item -> item.getItem().is(ItemInit.CELESTIALSAPIEN_DNA.get()));
+    }
+
+    private static int riftKeys(ServerPlayer player) {
+        return player.getInventory().countItem(ItemInit.RIFT_KEY.get());
+    }
+
+    private static void standOnStone(ServerPlayer player, ServerLevel level, BlockPos feet,
+            float yaw, float pitch) {
+        level.setBlockAndUpdate(feet.below(), Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(feet, Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(feet.above(), Blocks.AIR.defaultBlockState());
+        player.moveTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, yaw, pitch);
+    }
+
+    private static void assertAt(GameTestHelper helper, ServerPlayer player, ServerLevel level,
+            Vec3 spot, String what) {
+        helper.assertTrue(player.serverLevel() == level,
+                what + ": in " + player.serverLevel().dimension().location());
+        helper.assertTrue(player.position().distanceTo(spot) < 0.01,
+                what + ": at " + player.position() + ", expected " + spot);
+    }
+
+    /**
+     * The Nether stands in for the world outside, so the test level can be the rift.
+     */
+    public static void riftReturnPointKeptUntilLeaving(GameTestHelper helper, ServerPlayer player) {
+        ServerLevel arena = helper.getLevel();
+        ServerLevel outside = arena.getServer().getLevel(net.minecraft.world.level.Level.NETHER);
+        helper.assertTrue(outside != null, "the Nether is not loaded");
+        BlockPos centre = riftTestCentre(helper);
+        onceArrivalLoaded(helper, arena, RiftArena.arrival(centre),
+                () -> checkReturnPoint(helper, player, arena, outside, centre));
+    }
+
+    private static void checkReturnPoint(GameTestHelper helper, ServerPlayer player,
+            ServerLevel arena, ServerLevel outside, BlockPos centre) {
+        RiftSavedData data = RiftSavedData.get(arena);
+        int fight = data.fightId();
+        RiftSavedData.State state = data.state();
+        BlockPos feet = new BlockPos(8, 120, 8);
+        try {
+            arena.addNewPlayer(player);
+            player.teleportTo(outside, feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5,
+                    java.util.Set.of(), 0.0F, 0.0F);
+            standOnStone(player, outside, feet, 40.0F, 15.0F);
+            Vec3 start = player.position();
+
+            helper.assertTrue(RiftFight.enter(player, arena, centre), "could not enter");
+            assertAt(helper, player, arena, Vec3.atBottomCenterOf(RiftArena.arrival(centre)),
+                    "not on the arrival platform");
+            var point = data.returnPoint(player.getUUID());
+            helper.assertTrue(
+                    point != null && point.dimension().equals(outside.dimension().location())
+                            && new Vec3(point.x(), point.y(), point.z()).equals(start),
+                    "the return point was not stored: " + point);
+
+            player.moveTo(player.getX() + 1.0, player.getY(), player.getZ(), 90.0F, 0.0F);
+            helper.assertTrue(RiftFight.enter(player, arena, centre), "could not enter twice");
+            helper.assertTrue(point.equals(data.returnPoint(player.getUUID())),
+                    "entering twice overwrote the return point");
+
+            player.fallDistance = 7.0F;
+            helper.assertTrue(RiftFight.leave(player), "could not leave");
+            assertAt(helper, player, outside, start, "not back at the return point");
+            helper.assertTrue(player.getYRot() == 40.0F && player.getXRot() == 15.0F,
+                    "the rotation was not restored");
+            helper.assertTrue(player.fallDistance == 0.0F, "fall distance was not reset");
+            helper.assertTrue(data.returnPoint(player.getUUID()) == null,
+                    "leaving did not forget the return point");
+        } finally {
+            data.removeReturnPoint(player.getUUID());
+            data.setKeyCarrier(player.getUUID(), false);
+            data.setFightId(fight);
+            data.setState(state);
+            player.discard();
+            outside.setBlockAndUpdate(feet.below(), Blocks.AIR.defaultBlockState());
+            riftPortals(arena, RiftArena.arrival(centre)).forEach(RiftPortalEntity::discard);
+            clearArena(arena, centre);
+        }
+        helper.succeed();
+    }
+
+    public static void riftLeaveFallsBackSafely(GameTestHelper helper, ServerPlayer player) {
+        ServerLevel level = helper.getLevel();
+        prepareArena(helper, 0, 0, 2, 2, 3);
+        BlockPos respawn = helper.absolutePos(new BlockPos(1, 2, 1));
+        RiftSavedData data = RiftSavedData.get(level);
+        var gone = new OmnitrixSavedData.ReturnPoint(BenTenMod.getModIdAndName("gone"), 1.0, 70.0,
+                1.0, 90.0F, 10.0F);
+        level.addNewPlayer(player);
+
+        data.setReturnPoint(player.getUUID(), gone);
+        player.setRespawnPosition(net.minecraft.world.level.Level.OVERWORLD, respawn, 0.0F, true,
+                false);
+        helper.assertTrue(RiftFight.leave(player), "could not leave with a missing dimension");
+        helper.assertTrue(player.serverLevel() == level && player.blockPosition().equals(respawn),
+                "not at the respawn point: " + player.position());
+        helper.assertTrue(data.returnPoint(player.getUUID()) == null,
+                "the dead return point was kept");
+
+        data.setReturnPoint(player.getUUID(), gone);
+        player.setRespawnPosition(net.minecraft.world.level.Level.OVERWORLD, null, 0.0F, false,
+                false);
+        helper.assertTrue(RiftFight.leave(player), "could not leave without a respawn point");
+        ServerLevel overworld = level.getServer().overworld();
+        BlockPos spawn = overworld.getSharedSpawnPos();
+        helper.assertTrue(
+                player.serverLevel() == overworld && player.getBlockX() == spawn.getX()
+                        && player.getBlockZ() == spawn.getZ(),
+                "not at the world spawn: " + player.position());
+        helper.assertTrue(overworld.noCollision(player), "landed inside blocks");
+        player.discard();
+        helper.succeed();
+    }
+
+    public static void riftFightIdsGoStale(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RiftSavedData data = RiftSavedData.get(level);
+        int fight = data.fightId();
+        data.setFightId(5);
+        helper.assertFalse(RiftFight.isStale(level, 0), "0 means no fight and is never stale");
+        helper.assertFalse(RiftFight.isStale(level, 5), "the current fight is stale");
+        helper.assertTrue(RiftFight.isStale(level, 4), "an old fight is not stale");
+        data.setFightId(fight);
+        helper.succeed();
+    }
+
+    public static void riftUnpaidLootPaidOnce(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos centre = riftTestCentre(helper);
+        BlockPos arrival = RiftArena.arrival(centre);
+        onceArrivalLoaded(helper, level, arrival, () -> checkUnpaidLoot(helper, level, centre));
+    }
+
+    private static void checkUnpaidLoot(GameTestHelper helper, ServerLevel level, BlockPos centre) {
+        BlockPos arrival = RiftArena.arrival(centre);
+        RiftSavedData data = RiftSavedData.get(level);
+        int fight = data.fightId();
+        RiftSavedData.State state = data.state();
+        int unpaid = data.unpaidLoot();
+        try {
+            data.setUnpaidLoot(70);
+            RiftFight.startFight(level, centre);
+            var loot = dnaAt(level, arrival);
+            int paid = loot.stream().mapToInt(item -> item.getItem().getCount()).sum();
+            helper.assertTrue(paid == 70, "paid " + paid + " of 70 DNA");
+            helper.assertTrue(loot.stream().allMatch(item -> item.getAge() == -32768),
+                    "the owed DNA can despawn");
+            helper.assertTrue(data.unpaidLoot() == 0, "the loot is still owed");
+            helper.assertFalse(data.isDirty(), "a new fight was not saved");
+            helper.assertTrue(data.fightId() == fight + 1, "the fight id was not raised");
+            helper.assertTrue(data.state() == RiftSavedData.State.ACTIVE, "no active fight");
+            loot.forEach(ItemEntity::discard);
+
+            RiftFight.startFight(level, centre);
+            helper.assertTrue(dnaAt(level, arrival).isEmpty(), "the loot was paid twice");
+            RiftFight.spawnFight(level, centre, data.fightId());
+            var gates = riftPortals(level, arrival);
+            helper.assertTrue(gates.size() == 1 && gates.get(0).isExitGate(),
+                    "expected one exit gate, found " + gates.size());
+            net.minecraft.world.phys.AABB landing = EntityType.PLAYER.getDimensions()
+                .makeBoundingBox(Vec3.atBottomCenterOf(arrival));
+            helper.assertFalse(gates.get(0).getBoundingBox().intersects(landing),
+                    "players arrive inside the exit gate");
+
+            RiftFight.onBossDeath(level);
+            helper.assertTrue(data.state() == RiftSavedData.State.WON, "the fight was not won");
+            helper.assertFalse(data.isDirty(), "the win was not saved");
+            data.setUnpaidLoot(2);
+            RiftFight.lootPaid(level);
+            helper.assertTrue(data.unpaidLoot() == 0, "paid loot is still owed");
+            helper.assertFalse(data.isDirty(), "the payment was not saved");
+        } finally {
+            data.setFightId(fight);
+            data.setState(state);
+            data.setUnpaidLoot(unpaid);
+            dnaAt(level, arrival).forEach(ItemEntity::discard);
+            riftPortals(level, arrival).forEach(RiftPortalEntity::discard);
+            clearArena(level, centre);
+        }
+        helper.succeed();
+    }
+
+    public static void riftKeyComesBackAfterRiftDeath(GameTestHelper helper, ServerPlayer player) {
+        ServerLevel level = helper.getLevel();
+        player.moveTo(helper.absoluteVec(new Vec3(1.5, 2.0, 1.5)));
+        BlockPos centre = player.blockPosition();
+        RiftSavedData data = RiftSavedData.get(level);
+        var inRift = java.util.Optional
+            .of(net.minecraft.core.GlobalPos.of(RiftWorldgen.DIMENSION, RiftArena.CENTRE));
+        var elsewhere = java.util.Optional.of(net.minecraft.core.GlobalPos
+            .of(net.minecraft.world.level.Level.OVERWORLD, BlockPos.ZERO));
+        ItemStack key = new ItemStack(ItemInit.RIFT_KEY.get());
+
+        RiftFight.tick(player, level, centre);
+        player.setLastDeathLocation(inRift);
+        OmnitrixService.onRespawn(player, false);
+        helper.assertTrue(riftKeys(player) == 0, "a key for somebody who never carried one");
+
+        player.getInventory().add(key.copy());
+        RiftFight.tick(player, level, centre);
+        player.getInventory().clearContent();
+        OmnitrixService.onRespawn(player, true);
+        helper.assertTrue(riftKeys(player) == 0, "a key on a return from the End");
+        OmnitrixService.onRespawn(player, false);
+        helper.assertTrue(riftKeys(player) == 1, "the key did not come back");
+        OmnitrixService.onRespawn(player, false);
+        helper.assertTrue(riftKeys(player) == 1, "one death gave two keys");
+
+        // keepInventory: the key is still there
+        RiftFight.tick(player, level, centre);
+        OmnitrixService.onRespawn(player, false);
+        helper.assertTrue(riftKeys(player) == 1, "keepInventory duplicated the key");
+
+        var home = new OmnitrixSavedData.ReturnPoint(level.dimension().location(), 1.0, 70.0, 1.0,
+                0.0F, 0.0F);
+        data.setReturnPoint(player.getUUID(), home);
+        RiftFight.tick(player, level, centre);
+        player.getInventory().clearContent();
+        player.setLastDeathLocation(elsewhere);
+        OmnitrixService.onRespawn(player, false);
+        helper.assertTrue(riftKeys(player) == 0, "a key for a death outside the rift");
+        helper.assertTrue(home.equals(data.returnPoint(player.getUUID())),
+                "a death outside the rift forgot the return point");
+        player.setLastDeathLocation(inRift);
+        data.setKeyCarrier(player.getUUID(), false);
+        OmnitrixService.onRespawn(player, false);
+        helper.assertTrue(data.returnPoint(player.getUUID()) == null,
+                "a death in the rift kept the return point");
+
+        ItemStack renamed = key.copy();
+        renamed.setHoverName(net.minecraft.network.chat.Component.literal("Way in"));
+        java.util.Map<String, Runnable> places = java.util.Map.of("renamed",
+                () -> player.getInventory().add(renamed.copy()), "in the crafting grid",
+                () -> player.inventoryMenu.getCraftSlots().setItem(3, key.copy()), "on the cursor",
+                () -> player.containerMenu.setCarried(key.copy()));
+        places.forEach((where, place) -> {
+            place.run();
+            RiftFight.tick(player, level, centre);
+            player.getInventory().clearContent();
+            player.inventoryMenu.getCraftSlots().clearContent();
+            player.containerMenu.setCarried(ItemStack.EMPTY);
+            OmnitrixService.onRespawn(player, false);
+            helper.assertTrue(riftKeys(player) == 1, "a key " + where + " was not given back");
+            player.getInventory().clearContent();
+        });
+        data.setKeyCarrier(player.getUUID(), false);
+        helper.succeed();
+    }
+
+    public static void riftKeyOpensOnePortal(GameTestHelper helper, ServerPlayer player) {
+        ServerLevel level = helper.getLevel();
+        prepareArena(helper, -1, -1, 3, 6, 4);
+        Vec3 start = helper.absoluteVec(new Vec3(1.5, 2.0, 0.5));
+        player.moveTo(start.x, start.y, start.z, 0.0F, 0.0F);
+        level.addNewPlayer(player);
+        ItemStack key = new ItemStack(ItemInit.RIFT_KEY.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, key);
+        var item = ItemInit.RIFT_KEY.get();
+
+        helper.assertTrue(
+                item.use(level, player, InteractionHand.MAIN_HAND).getResult().consumesAction(),
+                "the key opened nothing");
+        var portals = riftPortals(level, player.blockPosition());
+        helper.assertTrue(portals.size() == 1 && portals.get(0).isOpenFor(player.getUUID()),
+                "expected one portal, found " + portals.size());
+        double ahead = portals.get(0).getZ() - player.getZ();
+        helper.assertTrue(ahead >= 2.0 && ahead <= 3.0, "the portal is " + ahead + " blocks ahead");
+        helper.assertTrue(key.getCount() == 1, "the key was consumed");
+        helper.assertTrue(player.getCooldowns().isOnCooldown(item), "no cooldown");
+
+        player.getCooldowns().removeCooldown(item);
+        helper.assertFalse(
+                item.use(level, player, InteractionHand.MAIN_HAND).getResult().consumesAction(),
+                "a second portal opened while the first was still open");
+        portals.get(0).discard();
+
+        for (int x = 0; x <= 2; x++) {
+            for (int y = 2; y <= 5; y++) {
+                helper.setBlock(new BlockPos(x, y, 1), Blocks.STONE);
+            }
+        }
+        helper.assertFalse(
+                item.use(level, player, InteractionHand.MAIN_HAND).getResult().consumesAction(),
+                "a portal opened through a wall");
+        helper.assertTrue(riftPortals(level, player.blockPosition()).isEmpty(),
+                "a portal appeared with no room");
+        player.discard();
+        helper.succeed();
+    }
+
+    /** A plain server player: unlike the loaders' fake players, it can be ticked. */
+    private static ServerPlayer tickablePlayer(GameTestHelper helper, String name,
+            List<Packet<?>> sent) {
+        var server = helper.getLevel().getServer();
+        ServerPlayer player = new ServerPlayer(server, helper.getLevel(),
+                new GameProfile(UUID.randomUUID(), name));
+        new net.minecraft.server.network.ServerGamePacketListenerImpl(server,
+                new net.minecraft.network.Connection(
+                        net.minecraft.network.protocol.PacketFlow.CLIENTBOUND),
+                player) {
+            @Override
+            public void send(Packet<?> packet) {
+                sent.add(packet);
+            }
+        };
+        return player;
+    }
+
+    /** Test players are not ticked by the server, so their portal delay would never run down. */
+    private static void tickInPlace(ServerPlayer player, Vec3 spot) {
+        player.doTick();
+        player.moveTo(spot.x, spot.y, spot.z);
+        player.setDeltaMovement(Vec3.ZERO);
+    }
+
+    public static void riftPortalTakesPlayersNotMobs(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        prepareArena(helper, 0, 0, 7, 4, 4);
+        List<UUID> travelled = new ArrayList<>();
+        // records the trip instead of making it: Fabric's test server has no rift to send to
+        RiftPortalEntity portal = new RiftPortalEntity(EntityTypesInit.RIFT_PORTAL.get(), level) {
+            @Override
+            protected void travel(ServerPlayer traveller) {
+                travelled.add(traveller.getUUID());
+            }
+        };
+        ServerPlayer owner = tickablePlayer(helper, "riftOwner", new ArrayList<>());
+        ServerPlayer second = tickablePlayer(helper, "riftSecond", new ArrayList<>());
+        portal.open(owner.getUUID());
+        portal.setPos(helper.absoluteVec(new Vec3(2.5, 2.0, 2.5)));
+        level.addFreshEntity(portal);
+        Vec3 inside = portal.position();
+        Vec3 outside = helper.absoluteVec(new Vec3(6.5, 2.0, 2.5));
+        Vec3[] ownerSpot = {inside};
+        for (ServerPlayer player : List.of(owner, second)) {
+            player.moveTo(inside);
+            level.addNewPlayer(player);
+        }
+        helper.onEachTick(() -> {
+            tickInPlace(owner, ownerSpot[0]);
+            tickInPlace(second, inside);
+        });
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(2, 2, 2));
+        zombie.setNoAi(true);
+        helper.runAtTickTime(70, () -> {
+            helper.assertTrue(
+                    travelled.size() == 2 && travelled.contains(owner.getUUID())
+                            && travelled.contains(second.getUUID()),
+                    "both players should travel once each, standing still: " + travelled);
+            helper.assertTrue(!zombie.isRemoved() && !zombie.isOnPortalCooldown(),
+                    "the portal took a mob");
+            ownerSpot[0] = outside;
+        });
+        helper.runAtTickTime(125, () -> ownerSpot[0] = inside);
+        helper.runAtTickTime(135, () -> {
+            helper.assertTrue(
+                    java.util.Collections.frequency(travelled, owner.getUUID()) == 2
+                            && travelled.size() == 3,
+                    "stepping out and back in should travel again: " + travelled + ", health "
+                            + owner.getHealth() + ", at " + owner.position() + ", portal at "
+                            + portal.position() + " removed=" + portal.isRemoved() + ", cooldown="
+                            + owner.isOnPortalCooldown());
+            zombie.discard();
+            portal.discard();
+            owner.discard();
+            second.discard();
+            helper.succeed();
+        });
+    }
+
+    public static void riftPortalCloses(GameTestHelper helper) {
+        RiftPortalEntity portal =
+                helper.spawn(EntityTypesInit.RIFT_PORTAL.get(), new BlockPos(2, 2, 2));
+        portal.open(UUID.randomUUID());
+        helper.runAtTickTime(190,
+                () -> helper.assertFalse(portal.isRemoved(), "the portal closed early"));
+        helper.runAtTickTime(205, () -> {
+            helper.assertTrue(portal.isRemoved(), "the portal was still open after 10 seconds");
+            helper.succeed();
+        });
+    }
+
+    public static void riftOldExitGateRemovesItself(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RiftSavedData data = RiftSavedData.get(level);
+        int fight = data.fightId();
+        data.setFightId(7);
+        RiftPortalEntity old =
+                helper.spawn(EntityTypesInit.RIFT_PORTAL.get(), new BlockPos(1, 2, 1));
+        old.makeExitGate(6);
+        RiftPortalEntity current =
+                helper.spawn(EntityTypesInit.RIFT_PORTAL.get(), new BlockPos(5, 2, 1));
+        current.makeExitGate(7);
+        helper.runAtTickTime(5, () -> {
+            helper.assertTrue(old.isRemoved(), "the old exit gate is still there");
+            helper.assertFalse(current.isRemoved(), "the current exit gate removed itself");
+            data.setFightId(8);
+        });
+        helper.runAtTickTime(10, () -> {
+            helper.assertTrue(current.isRemoved(), "the exit gate outlived its fight");
+            data.setFightId(fight);
+            helper.succeed();
+        });
+    }
+
+    /** Forge only: needs the rift dimension. */
+    public static void riftTravelRoundTrip(GameTestHelper helper, ServerPlayer player,
+            ServerPlayer second) {
+        ServerLevel overworld = helper.getLevel();
+        ServerLevel rift = overworld.getServer().getLevel(RiftWorldgen.DIMENSION);
+        helper.assertTrue(rift != null, "the Diagon rift is not loaded");
+        RiftSavedData data = RiftSavedData.get(overworld);
+        int fight = data.fightId();
+        RiftSavedData.State state = data.state();
+        BlockPos arrival = RiftArena.arrival(RiftArena.CENTRE);
+        Vec3 landing = Vec3.atBottomCenterOf(arrival);
+        BlockPos marker = RiftArena.CENTRE.offset(10, -1, 0);
+        var item = ItemInit.RIFT_KEY.get();
+
+        prepareArena(helper, -1, -1, 3, 6, 4);
+        BlockPos feet = helper.absolutePos(new BlockPos(1, 2, 0));
+        standOnStone(player, overworld, feet, 0.0F, 10.0F);
+        player.setGameMode(GameType.SURVIVAL);
+        overworld.addNewPlayer(player);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
+        helper.assertTrue(
+                item.use(overworld, player, InteractionHand.MAIN_HAND).getResult().consumesAction(),
+                "the key opened nothing");
+        RiftPortalEntity way = riftPortals(overworld, feet).get(0);
+        player.moveTo(way.getX(), way.getY(), way.getZ(), 35.0F, 10.0F);
+        Vec3 origin = player.position();
+        boolean[] standing = {false};
+        helper.onEachTick(() -> {
+            if (standing[0]) {
+                tickInPlace(player, origin);
+            }
+        });
+
+        helper.runAfterDelay(20, () -> {
+            assertAt(helper, player, rift, landing, "the portal did not lead to the rift");
+            helper.assertTrue(data.fightId() == fight + 1, "an empty rift did not start a fight");
+            helper.assertTrue(data.state() == RiftSavedData.State.ACTIVE, "no active fight");
+            helper.assertTrue(
+                    rift.getBlockState(arrival.below())
+                        .isFaceSturdy(rift, arrival.below(), Direction.UP),
+                    "the arrival platform was not built");
+            assertAdvancement(helper, player, "story/enter_diagon_rift");
+
+            rift.setBlockAndUpdate(marker, Blocks.AIR.defaultBlockState());
+            second.moveTo(origin);
+            overworld.addNewPlayer(second);
+            helper.assertTrue(RiftFight.enter(second), "the second player could not enter");
+            helper.assertTrue(data.fightId() == fight + 1, "joining raised the fight id");
+            helper.assertTrue(rift.getBlockState(marker).isAir(), "joining rebuilt the arena");
+            second.discard();
+        });
+
+        helper.runAfterDelay(40, () -> {
+            var gates = riftPortals(rift, arrival);
+            helper.assertTrue(gates.size() == 1 && gates.get(0).isExitGate(),
+                    "expected one exit gate, found " + gates.size());
+            player.setPortalCooldown(0);
+            player.moveTo(gates.get(0).position());
+        });
+
+        helper.runAfterDelay(60, () -> {
+            assertAt(helper, player, overworld, origin, "the exit gate did not lead home");
+            helper.assertTrue(player.getYRot() == 35.0F && player.getXRot() == 10.0F,
+                    "the rotation was not restored");
+            helper.assertTrue(data.returnPoint(player.getUUID()) == null,
+                    "the return point was kept");
+            // the way in is still open around the player, who now stands in it
+            standing[0] = true;
+        });
+
+        helper.runAfterDelay(115, () -> {
+            standing[0] = false;
+            helper.assertFalse(way.isRemoved(), "the way in closed too soon to test a bounce");
+            assertAt(helper, player, overworld, origin,
+                    "travelled again without stepping out of the portal");
+            way.discard();
+
+            helper.assertTrue(RiftFight.enter(player), "could not enter again");
+            helper.assertTrue(data.fightId() == fight + 2, "an empty rift did not start afresh");
+            helper.assertFalse(rift.getBlockState(marker).isAir(), "the arena was not restored");
+
+            float health = player.getHealth();
+            player.moveTo(landing.x, 39.0, landing.z - 10.0);
+            player.fallDistance = 30.0F;
+            RiftFight.tick(player);
+            assertAt(helper, player, rift, landing, "not rescued from under the arena");
+            helper.assertTrue(player.fallDistance == 0.0F && player.getHealth() == health,
+                    "the rescue hurt the player");
+            helper.assertTrue(player.isOnPortalCooldown(), "the rescue set no portal delay");
+            player.moveTo(RiftArena.CENTRE.getX() + 90.0, 90.0, RiftArena.CENTRE.getZ());
+            RiftFight.tick(player);
+            assertAt(helper, player, rift, landing, "not rescued from outside the arena");
+            player.setGameMode(GameType.CREATIVE);
+            player.moveTo(landing.x, 39.0, landing.z);
+            RiftFight.tick(player);
+            assertAt(helper, player, rift, landing, "a creative player was not rescued");
+            player.setGameMode(GameType.SPECTATOR);
+            player.moveTo(landing.x, 39.0, landing.z);
+            RiftFight.tick(player);
+            helper.assertTrue(player.getY() == 39.0, "a spectator was moved");
+            player.setGameMode(GameType.SURVIVAL);
+            player.moveTo(landing.x, landing.y, landing.z, 180.0F, 0.0F);
+
+            player.getCooldowns().removeCooldown(item);
+            player.setPortalCooldown(0);
+            helper.assertTrue(
+                    item.use(rift, player, InteractionHand.MAIN_HAND).getResult().consumesAction(),
+                    "the key opened no way home");
+            var home = riftPortals(rift, arrival).stream()
+                .filter(portal -> portal.isOpenFor(player.getUUID()))
+                .findFirst()
+                .orElse(null);
+            helper.assertTrue(home != null, "no portal in the rift");
+            player.moveTo(home.position());
+        });
+
+        helper.runAfterDelay(135, () -> {
+            assertAt(helper, player, overworld, origin, "the key's portal did not lead home");
+            player.discard();
+            data.removeReturnPoint(second.getUUID());
+            data.setKeyCarrier(player.getUUID(), false);
+            data.setKeyCarrier(second.getUUID(), false);
+            data.setFightId(fight);
+            data.setState(state);
+            riftPortals(rift, arrival).forEach(RiftPortalEntity::discard);
+            helper.succeed();
+        });
+    }
+
+    /** Forge only: needs the rift dimension. */
+    public static void riftRefusesOutsideTravelAndHunters(GameTestHelper helper,
+            ServerPlayer player) {
+        ServerLevel overworld = helper.getLevel();
+        ServerLevel rift = overworld.getServer().getLevel(RiftWorldgen.DIMENSION);
+        helper.assertTrue(rift != null, "the Diagon rift is not loaded");
+        BlockPos feet = new BlockPos(400, 100, 400);
+        overworld.addNewPlayer(player);
+        player.setGameMode(GameType.SURVIVAL);
+        player.teleportTo(rift, feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5,
+                java.util.Set.of(), 0.0F, 0.0F);
+        standOnStone(player, rift, feet, 0.0F, 0.0F);
+        var omnitrix = OmnitrixSavedData.get(rift);
+
+        ItemStack projector = new ItemStack(ItemInit.NULL_VOID_PROJECTOR.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, projector);
+        helper.assertFalse(ItemInit.NULL_VOID_PROJECTOR.get()
+            .use(rift, player, InteractionHand.MAIN_HAND)
+            .getResult()
+            .consumesAction(), "the projector worked in the rift");
+        helper.assertTrue(projector.getDamageValue() == 0, "a refused projector wore down");
+        helper
+            .assertTrue(
+                    rift.getEntitiesOfClass(NullVoidPortalEntity.class,
+                            player.getBoundingBox().inflate(8.0))
+                        .isEmpty(),
+                    "a Null Void portal opened in the rift");
+        helper.assertFalse(NullVoidProjectorItem.transferPlayer(player),
+                "a player left the rift for the Null Void");
+        helper.assertTrue(omnitrix.returnPoint(player.getUUID()) == null,
+                "the Null Void return point was overwritten");
+
+        ItemStack beacon = new ItemStack(ItemInit.VILGAX_BEACON.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, beacon);
+        helper.assertFalse(ItemInit.VILGAX_BEACON.get()
+            .useOn(new net.minecraft.world.item.context.UseOnContext(player,
+                    InteractionHand.MAIN_HAND,
+                    new BlockHitResult(Vec3.atCenterOf(feet.below()), Direction.UP, feet.below(),
+                            false)))
+            .consumesAction(), "the beacon worked in the rift");
+        helper.assertTrue(beacon.getCount() == 1, "a refused beacon was used up");
+
+        // room for the Kraab hunter to arrive, so that only the guard keeps it away
+        var floor = BlockPos.betweenClosed(feet.offset(-33, -1, -33), feet.offset(33, -1, 33));
+        floor.forEach(pos -> rift.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState()));
+        GameRules.BooleanValue spawning = rift.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING);
+        boolean spawned = spawning.get();
+        long now = overworld.getGameTime();
+        try {
+            spawning.set(true, rift.getServer());
+            helper.assertTrue(BountyHunt.isFairGame(player, overworld),
+                    "the player should be fair game outside the rift");
+            helper.assertFalse(BountyHunt.isFairGame(player, rift), "hunters chase into the rift");
+            omnitrix.getOrCreate(player).equip();
+            omnitrix.scheduleBountyHunt(player.getUUID(), now);
+            BountyHunt.tick(player);
+            omnitrix.scheduleHunterSpawn(player.getUUID(), now);
+            OmnitrixService.tickHunterSpawn(player);
+            var around = player.getBoundingBox().inflate(64.0);
+            helper.assertTrue(rift.getEntitiesOfClass(SixSixEntity.class, around).isEmpty(),
+                    "SixSix came into the rift");
+            helper.assertTrue(rift.getEntitiesOfClass(CrabEntity.class, around).isEmpty(),
+                    "Kraab came into the rift");
+            helper.assertTrue(omnitrix.hunterSpawnAt(player.getUUID()) > now,
+                    "the Kraab hunt was not put off");
+        } finally {
+            spawning.set(spawned, rift.getServer());
+            floor = BlockPos.betweenClosed(feet.offset(-33, -1, -33), feet.offset(33, -1, 33));
+            floor.forEach(pos -> rift.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()));
+        }
+
+        player.discard();
+        helper.succeed();
+    }
+
+    public static void riftUpkeepsGateAndArrival(GameTestHelper helper, ServerPlayer player) {
+        ServerLevel level = helper.getLevel();
+        BlockPos centre = riftTestCentre(helper);
+        BlockPos arrival = RiftArena.arrival(centre);
+        onceArrivalLoaded(helper, level, arrival,
+                () -> checkGateAndArrival(helper, player, level, centre));
+    }
+
+    private static void checkGateAndArrival(GameTestHelper helper, ServerPlayer player,
+            ServerLevel level, BlockPos centre) {
+        BlockPos arrival = RiftArena.arrival(centre);
+        Vec3 landing = Vec3.atBottomCenterOf(arrival);
+        RiftSavedData data = RiftSavedData.get(level);
+        int fight = data.fightId();
+        RiftSavedData.State state = data.state();
+        try {
+            RiftFight.startFight(level, centre);
+            var gates = riftPortals(level, arrival);
+            helper.assertTrue(gates.size() == 1, "no exit gate");
+            net.minecraft.world.phys.AABB gate = gates.get(0).getBoundingBox();
+            float wayBig =
+                    Aliens.DATA.get(BenTenMod.getModIdAndName("waybig")).orElseThrow().width();
+            helper.assertTrue(wayBig >= 2.4F, "Way Big is " + wayBig + " wide");
+            helper.assertFalse(
+                    gate.intersects(
+                            net.minecraft.world.entity.EntityDimensions.scalable(wayBig, 8.0F)
+                                .makeBoundingBox(landing)),
+                    "Way Big touches the exit gate from the arrival spot");
+            BlockPos
+                .betweenClosedStream(new net.minecraft.world.phys.AABB(gate.minX, gate.minY - 0.5,
+                        gate.minZ, gate.maxX - 1.0E-4, gate.minY - 0.5, gate.maxZ - 1.0E-4))
+                .forEach(floor -> helper.assertTrue(
+                        level.getBlockState(floor).isFaceSturdy(level, floor, Direction.UP),
+                        "the exit gate hangs over the edge at " + floor));
+
+            player.moveTo(landing);
+            gates.get(0).discard();
+            RiftFight.tick(player, level, centre);
+            helper.assertTrue(riftPortals(level, arrival).size() == 1,
+                    "the missing exit gate was not put back");
+            RiftPortalEntity extra = EntityTypesInit.RIFT_PORTAL.get().create(level);
+            extra.makeExitGate(data.fightId());
+            extra.setPos(RiftFight.exitGateSpot(centre));
+            level.addFreshEntity(extra);
+            RiftFight.tick(player, level, centre);
+            RiftFight.tick(player, level, centre);
+            helper.assertTrue(riftPortals(level, arrival).size() == 1,
+                    "there are " + riftPortals(level, arrival).size() + " exit gates");
+
+            // a wall round the player, and blocks on the arrival spot itself
+            BlockPos wall = centre.offset(5, 1, 5);
+            level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(arrival, Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(arrival.above(), Blocks.STONE.defaultBlockState());
+            player.setPortalCooldown(0);
+            player.moveTo(wall.getX() + 0.5, wall.getY() - 1.0, wall.getZ() + 0.5);
+            helper.assertTrue(player.isInWall(), "the player is not stuck");
+            RiftFight.tick(player, level, centre);
+            assertAt(helper, player, level, landing, "a stuck player stayed in the wall");
+            helper.assertTrue(
+                    level.getBlockState(arrival).isAir()
+                            && level.getBlockState(arrival.above()).isAir(),
+                    "the arrival spot was left blocked");
+            helper.assertTrue(player.isOnPortalCooldown(), "the rescue set no portal delay");
+        } finally {
+            data.setKeyCarrier(player.getUUID(), false);
+            data.setFightId(fight);
+            data.setState(state);
+            riftPortals(level, arrival).forEach(RiftPortalEntity::discard);
+            clearArena(level, centre);
+        }
+        helper.succeed();
+    }
+
+    public static void riftReturnsToWhereThePlayerWas(GameTestHelper helper, ServerPlayer player) {
+        ServerLevel level = helper.getLevel();
+        ServerLevel nether = level.getServer().getLevel(net.minecraft.world.level.Level.NETHER);
+        RiftSavedData data = RiftSavedData.get(level);
+        level.addNewPlayer(player);
+        prepareArena(helper, 0, 0, 2, 2, 8);
+        for (int x = 0; x <= 2; x++) {
+            for (int z = 0; z <= 2; z++) {
+                helper.setBlock(new BlockPos(x, 8, z), Blocks.STONE);
+            }
+        }
+        // under a roof, so that searching upwards would end on top of it
+        assertReturnsTo(helper, player, level, helper.absoluteVec(new Vec3(1.5, 3.25, 1.5)),
+                "mid-jump");
+        helper.setBlock(new BlockPos(1, 4, 1), Blocks.STONE_SLAB);
+        assertReturnsTo(helper, player, level, helper.absoluteVec(new Vec3(1.5, 4.5, 1.5)),
+                "on a slab over a drop");
+
+        BlockPos ground = new BlockPos(40, 100, 40);
+        var column = BlockPos.betweenClosed(ground.offset(-1, 0, -1), ground.offset(1, 27, 1));
+        try {
+            column.forEach(pos -> nether.setBlockAndUpdate(pos,
+                    pos.getY() == 100 ? Blocks.STONE.defaultBlockState()
+                            : pos.getY() == 127 ? Blocks.BEDROCK.defaultBlockState()
+                                    : Blocks.AIR.defaultBlockState()));
+            assertReturnsTo(helper, player, nether, new Vec3(40.5, 102.25, 40.5),
+                    "mid-jump in the Nether");
+            data.setReturnPoint(player.getUUID(), new OmnitrixSavedData.ReturnPoint(
+                    nether.dimension().location(), 40.5, 115.0, 40.5, 0.0F, 0.0F));
+            helper.assertTrue(RiftFight.leave(player), "could not leave");
+            assertAt(helper, player, nether, new Vec3(40.5, 101.0, 40.5),
+                    "flying under the Nether roof should land below, not on the bedrock");
+        } finally {
+            column = BlockPos.betweenClosed(ground.offset(-1, 0, -1), ground.offset(1, 27, 1));
+            column.forEach(pos -> nether.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()));
+            data.removeReturnPoint(player.getUUID());
+            player.discard();
+        }
+        helper.succeed();
+    }
+
+    private static void assertReturnsTo(GameTestHelper helper, ServerPlayer player,
+            ServerLevel level, Vec3 spot, String what) {
+        RiftSavedData.get(level)
+            .setReturnPoint(player.getUUID(), new OmnitrixSavedData.ReturnPoint(
+                    level.dimension().location(), spot.x, spot.y, spot.z, 0.0F, 0.0F));
+        helper.assertTrue(RiftFight.leave(player), "could not leave");
+        assertAt(helper, player, level, spot, "not returned " + what);
+    }
+
+    /** The client gets a new player in each dimension, so it has to be told again. */
+    public static void dimensionChangeResendsAbilitiesAndEffects(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerLevel nether = level.getServer().getLevel(net.minecraft.world.level.Level.NETHER);
+        List<Packet<?>> sent = new ArrayList<>();
+        ServerPlayer player = tickablePlayer(helper, "riftResync", sent);
+        level.addNewPlayer(player);
+        player.getAbilities().mayfly = true;
+        player.addEffect(
+                new net.minecraft.world.effect.MobEffectInstance(MobEffects.NIGHT_VISION, 600));
+        sent.clear();
+        player.teleportTo(nether, 8.5, 120.0, 8.5, java.util.Set.of(), 0.0F, 0.0F);
+        helper.assertTrue(sent.stream()
+            .anyMatch(packet -> packet instanceof ClientboundPlayerAbilitiesPacket abilities
+                    && abilities.canFly()),
+                "the abilities were not sent again");
+        helper.assertTrue(
+                sent.stream()
+                    .anyMatch(packet -> packet instanceof ClientboundUpdateMobEffectPacket effect
+                            && effect.getEffect() == MobEffects.NIGHT_VISION),
+                "the effects were not sent again");
+        player.discard();
+        helper.succeed();
+    }
+
+    /**
+     * Forge only: needs the rift dimension, and a way to cancel travel as another mod would.
+     * {@code blockTravel} cancels the player's trips until the returned task is run.
+     */
+    public static void riftCancelledTravelKeepsReturnPoint(GameTestHelper helper,
+            ServerPlayer player, java.util.function.Supplier<Runnable> blockTravel) {
+        ServerLevel overworld = helper.getLevel();
+        ServerLevel rift = overworld.getServer().getLevel(RiftWorldgen.DIMENSION);
+        RiftSavedData data = RiftSavedData.get(overworld);
+        OmnitrixSavedData omnitrix = OmnitrixSavedData.get(overworld);
+        int fight = data.fightId();
+        RiftSavedData.State state = data.state();
+        prepareArena(helper, 0, 0, 2, 2, 3);
+        standOnStone(player, overworld, helper.absolutePos(new BlockPos(1, 2, 1)), 0.0F, 0.0F);
+        overworld.addNewPlayer(player);
+        Vec3 start = player.position();
+
+        Runnable allow = blockTravel.get();
+        try {
+            helper.assertFalse(RiftFight.enter(player), "a cancelled entry reported success");
+            assertAt(helper, player, overworld, start, "a cancelled entry moved the player");
+            helper.assertTrue(data.returnPoint(player.getUUID()) == null,
+                    "a cancelled entry stored a return point");
+            helper.assertFalse(NullVoidProjectorItem.enterNullVoid(player, omnitrix),
+                    "a cancelled Null Void trip reported success");
+            helper.assertTrue(omnitrix.returnPoint(player.getUUID()) == null,
+                    "a cancelled Null Void trip stored a return point");
+        } finally {
+            allow.run();
+        }
+
+        helper.assertTrue(RiftFight.enter(player), "could not enter");
+        var point = data.returnPoint(player.getUUID());
+        Vec3 landing = player.position();
+        allow = blockTravel.get();
+        try {
+            helper.assertFalse(RiftFight.leave(player), "a cancelled exit reported success");
+            assertAt(helper, player, rift, landing, "a cancelled exit moved the player");
+            helper.assertTrue(point != null && point.equals(data.returnPoint(player.getUUID())),
+                    "a cancelled exit forgot the return point");
+        } finally {
+            allow.run();
+        }
+        helper.assertTrue(RiftFight.leave(player), "could not leave");
+
+        helper.assertTrue(NullVoidProjectorItem.enterNullVoid(player, omnitrix),
+                "could not enter the Null Void");
+        allow = blockTravel.get();
+        try {
+            helper.assertFalse(NullVoidProjectorItem.returnPlayer(player, omnitrix),
+                    "a cancelled return from the Null Void reported success");
+        } finally {
+            allow.run();
+        }
+        helper.assertTrue(NullVoidProjectorItem.returnPlayer(player, omnitrix),
+                "could not return from the Null Void");
+
+        player.discard();
+        data.setKeyCarrier(player.getUUID(), false);
+        data.setFightId(fight);
+        data.setState(state);
+        riftPortals(rift, RiftArena.arrival(RiftArena.CENTRE)).forEach(RiftPortalEntity::discard);
+        helper.succeed();
     }
 }

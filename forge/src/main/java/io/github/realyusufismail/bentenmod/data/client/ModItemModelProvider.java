@@ -93,6 +93,12 @@ public class ModItemModelProvider extends ItemModelProvider {
             item(PRISONER_CUFFS.get().toString());
         else if (itemAsAsString.equals(CELL_KEY.get().toString()))
             item(CELL_KEY.get().toString());
+        else if (itemAsAsString.equals(RIFT_KEY.get().toString()))
+            item(RIFT_KEY.get().toString());
+        else if (itemAsAsString.equals(ECTONURITE_SHARD.get().toString()))
+            item(ECTONURITE_SHARD.get().toString());
+        else if (itemAsAsString.equals(CELESTIALSAPIEN_DNA.get().toString()))
+            item(CELESTIALSAPIEN_DNA.get().toString());
         else if (itemAsAsString.equals(PLUMBER_BADGE.get().toString()))
             item(PLUMBER_BADGE.get().toString());
         else if (itemAsAsString.equals(PLUMBER_BLASTER.get().toString()))

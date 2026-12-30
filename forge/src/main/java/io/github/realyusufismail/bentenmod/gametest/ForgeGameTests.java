@@ -20,11 +20,15 @@ import com.mojang.authlib.GameProfile;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.FakePlayerFactory;
+import net.minecraftforge.event.entity.EntityTravelToDimensionEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
  * Forge registration of {@link GameTestChecks}. Uses the shared {@code bentenmod:empty} structure.
@@ -81,6 +85,123 @@ public class ForgeGameTests {
     @GameTest(template = "empty")
     public static void foreverKnightSpawnRulesAreRegistered(GameTestHelper helper) {
         GameTestChecks.foreverKnightSpawnRulesAreRegistered(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void riftKeyRecipeResolves(GameTestHelper helper) {
+        GameTestChecks.riftKeyRecipeResolves(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void zsSkayrLootDropsMasterControlAndShard(GameTestHelper helper) {
+        GameTestChecks.zsSkayrLootDropsMasterControlAndShard(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void riftSavedDataSurvivesSaveAndLoad(GameTestHelper helper) {
+        GameTestChecks.riftSavedDataSurvivesSaveAndLoad(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rift_upkeep", timeoutTicks = 2000)
+    public static void riftUpkeepsGateAndArrival(GameTestHelper helper) {
+        GameTestChecks.riftUpkeepsGateAndArrival(helper, player(helper, "riftUpkeep"));
+    }
+
+    @GameTest(template = "empty", batch = "rift_landing")
+    public static void riftReturnsToWhereThePlayerWas(GameTestHelper helper) {
+        GameTestChecks.riftReturnsToWhereThePlayerWas(helper, player(helper, "riftLanding"));
+    }
+
+    @GameTest(template = "empty")
+    public static void dimensionChangeResendsAbilitiesAndEffects(GameTestHelper helper) {
+        GameTestChecks.dimensionChangeResendsAbilitiesAndEffects(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rift_cancel")
+    public static void riftCancelledTravelKeepsReturnPoint(GameTestHelper helper) {
+        ServerPlayer player = player(helper, "riftCancelled");
+        GameTestChecks.riftCancelledTravelKeepsReturnPoint(helper, player, () -> {
+            Consumer<EntityTravelToDimensionEvent> cancel = event -> {
+                if (event.getEntity() == player) {
+                    event.setCanceled(true);
+                }
+            };
+            MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false,
+                    EntityTravelToDimensionEvent.class, cancel);
+            return () -> MinecraftForge.EVENT_BUS.unregister(cancel);
+        });
+    }
+
+    @GameTest(template = "empty", batch = "rift_return", timeoutTicks = 2000)
+    public static void riftReturnPointKeptUntilLeaving(GameTestHelper helper) {
+        GameTestChecks.riftReturnPointKeptUntilLeaving(helper, player(helper, "riftReturn"));
+    }
+
+    @GameTest(template = "empty", batch = "rift_fallback")
+    public static void riftLeaveFallsBackSafely(GameTestHelper helper) {
+        GameTestChecks.riftLeaveFallsBackSafely(helper, player(helper, "riftFallback"));
+    }
+
+    @GameTest(template = "empty", batch = "rift_stale")
+    public static void riftFightIdsGoStale(GameTestHelper helper) {
+        GameTestChecks.riftFightIdsGoStale(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rift_loot", timeoutTicks = 2000)
+    public static void riftUnpaidLootPaidOnce(GameTestHelper helper) {
+        GameTestChecks.riftUnpaidLootPaidOnce(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rift_key")
+    public static void riftKeyComesBackAfterRiftDeath(GameTestHelper helper) {
+        GameTestChecks.riftKeyComesBackAfterRiftDeath(helper, player(helper, "riftKeyBack"));
+    }
+
+    @GameTest(template = "empty")
+    public static void riftKeyOpensOnePortal(GameTestHelper helper) {
+        GameTestChecks.riftKeyOpensOnePortal(helper, player(helper, "riftKeyOpens"));
+    }
+
+    // a real player in the world makes far-off clones and guards of other tests despawn
+    @GameTest(template = "empty", batch = "rift_portal", timeoutTicks = 200)
+    public static void riftPortalTakesPlayersNotMobs(GameTestHelper helper) {
+        GameTestChecks.riftPortalTakesPlayersNotMobs(helper);
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 240)
+    public static void riftPortalCloses(GameTestHelper helper) {
+        GameTestChecks.riftPortalCloses(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rift_gate")
+    public static void riftOldExitGateRemovesItself(GameTestHelper helper) {
+        GameTestChecks.riftOldExitGateRemovesItself(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rift", timeoutTicks = 300)
+    public static void riftTravelRoundTrip(GameTestHelper helper) {
+        GameTestChecks.riftTravelRoundTrip(helper, advancementPlayer(helper, "riftRoundTrip"),
+                player(helper, "riftJoiner"));
+    }
+
+    @GameTest(template = "empty", batch = "rift_guards")
+    public static void riftRefusesOutsideTravelAndHunters(GameTestHelper helper) {
+        GameTestChecks.riftRefusesOutsideTravelAndHunters(helper, player(helper, "riftGuards"));
+    }
+
+    @GameTest(template = "empty", batch = "rift_arena")
+    public static void riftArenaBuildsAndRestores(GameTestHelper helper) {
+        GameTestChecks.riftArenaBuildsAndRestores(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void diagonRiftDataLoaded(GameTestHelper helper) {
+        GameTestChecks.diagonRiftDataLoaded(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void diagonRiftDimensionExists(GameTestHelper helper) {
+        GameTestChecks.diagonRiftDimensionExists(helper);
     }
 
     @GameTest(template = "empty")

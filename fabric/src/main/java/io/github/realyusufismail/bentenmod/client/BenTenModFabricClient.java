@@ -33,6 +33,7 @@ import io.github.realyusufismail.bentenmod.client.renderer.PrisonWardenRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.ZsSkayrRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.PlumberBoltRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.NullVoidPortalRenderer;
+import io.github.realyusufismail.bentenmod.client.renderer.RiftPortalRenderer;
 import io.github.realyusufismail.bentenmod.client.alien.AlienPlayerReplacementRenderer;
 import io.github.realyusufismail.bentenmod.client.alien.FourArmsActions;
 import io.github.realyusufismail.bentenmod.client.alien.OmnitrixTransformationEffect;
@@ -234,6 +235,7 @@ public class BenTenModFabricClient implements ClientModInitializer {
                 PlumberBoltRenderer::new);
         EntityRendererRegistry.register(EntityTypesInit.NULL_VOID_PORTAL.get(),
                 NullVoidPortalRenderer::new);
+        EntityRendererRegistry.register(EntityTypesInit.RIFT_PORTAL.get(), RiftPortalRenderer::new);
         LivingEntityFeatureRendererRegistrationCallback.EVENT
             .register((entityType, entityRenderer, registrationHelper, context) -> {
                 if (entityRenderer instanceof PlayerRenderer renderer) {

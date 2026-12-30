@@ -39,6 +39,7 @@ import io.github.realyusufismail.bentenmod.client.renderer.PrisonWardenRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.ZsSkayrRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.PlumberBoltRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.NullVoidPortalRenderer;
+import io.github.realyusufismail.bentenmod.client.renderer.RiftPortalRenderer;
 import io.github.realyusufismail.bentenmod.client.omnitrix.AlienPanelHud;
 import io.github.realyusufismail.bentenmod.client.omnitrix.DialAccess;
 import io.github.realyusufismail.bentenmod.client.omnitrix.OmnitrixDialScreen;
@@ -352,6 +353,7 @@ public final class BenTenModForgeClient {
         event.registerEntityRenderer(EntityTypesInit.PLUMBER_BOLT.get(), PlumberBoltRenderer::new);
         event.registerEntityRenderer(EntityTypesInit.NULL_VOID_PORTAL.get(),
                 NullVoidPortalRenderer::new);
+        event.registerEntityRenderer(EntityTypesInit.RIFT_PORTAL.get(), RiftPortalRenderer::new);
     }
 
     @SubscribeEvent

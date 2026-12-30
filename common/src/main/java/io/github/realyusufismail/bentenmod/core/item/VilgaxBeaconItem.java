@@ -17,6 +17,7 @@ package io.github.realyusufismail.bentenmod.core.item;
 
 import io.github.realyusufismail.bentenmod.advancement.OmnitrixTriggers;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
+import io.github.realyusufismail.bentenmod.rift.RiftFight;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -40,6 +41,15 @@ public class VilgaxBeaconItem extends Item {
     public InteractionResult useOn(UseOnContext context) {
         if (context.getLevel().isClientSide) {
             return InteractionResult.sidedSuccess(true);
+        }
+
+        if (RiftFight.isRift(context.getLevel())) {
+            if (context.getPlayer() != null) {
+                context.getPlayer()
+                    .displayClientMessage(
+                            Component.translatable("message.bentenmod.rift_beacon_refused"), true);
+            }
+            return InteractionResult.FAIL;
         }
 
         if (!(context.getLevel() instanceof ServerLevel level)

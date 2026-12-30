@@ -1,0 +1,13 @@
+{
+  "type": "bentenmod:diagon_rift",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "bentenmod:diagon_rift",
+      "features": false,
+      "lakes": false,
+      "layers": [],
+      "structure_overrides": []
+    }
+  }
+}

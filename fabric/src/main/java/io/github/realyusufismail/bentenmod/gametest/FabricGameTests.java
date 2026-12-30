@@ -63,6 +63,92 @@ public class FabricGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void riftKeyRecipeResolves(GameTestHelper helper) {
+        GameTestChecks.riftKeyRecipeResolves(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void zsSkayrLootDropsMasterControlAndShard(GameTestHelper helper) {
+        GameTestChecks.zsSkayrLootDropsMasterControlAndShard(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void riftSavedDataSurvivesSaveAndLoad(GameTestHelper helper) {
+        GameTestChecks.riftSavedDataSurvivesSaveAndLoad(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rift_upkeep", timeoutTicks = 2000)
+    public void riftUpkeepsGateAndArrival(GameTestHelper helper) {
+        GameTestChecks.riftUpkeepsGateAndArrival(helper, player(helper, "riftUpkeep"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rift_landing")
+    public void riftReturnsToWhereThePlayerWas(GameTestHelper helper) {
+        GameTestChecks.riftReturnsToWhereThePlayerWas(helper, player(helper, "riftLanding"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void dimensionChangeResendsAbilitiesAndEffects(GameTestHelper helper) {
+        GameTestChecks.dimensionChangeResendsAbilitiesAndEffects(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rift_return", timeoutTicks = 2000)
+    public void riftReturnPointKeptUntilLeaving(GameTestHelper helper) {
+        GameTestChecks.riftReturnPointKeptUntilLeaving(helper, player(helper, "riftReturn"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rift_fallback")
+    public void riftLeaveFallsBackSafely(GameTestHelper helper) {
+        GameTestChecks.riftLeaveFallsBackSafely(helper, player(helper, "riftFallback"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rift_stale")
+    public void riftFightIdsGoStale(GameTestHelper helper) {
+        GameTestChecks.riftFightIdsGoStale(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rift_loot", timeoutTicks = 2000)
+    public void riftUnpaidLootPaidOnce(GameTestHelper helper) {
+        GameTestChecks.riftUnpaidLootPaidOnce(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rift_key")
+    public void riftKeyComesBackAfterRiftDeath(GameTestHelper helper) {
+        GameTestChecks.riftKeyComesBackAfterRiftDeath(helper, player(helper, "riftKeyBack"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void riftKeyOpensOnePortal(GameTestHelper helper) {
+        GameTestChecks.riftKeyOpensOnePortal(helper, player(helper, "riftKeyOpens"));
+    }
+
+    // a real player in the world makes far-off clones and guards of other tests despawn
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rift_portal", timeoutTicks = 200)
+    public void riftPortalTakesPlayersNotMobs(GameTestHelper helper) {
+        GameTestChecks.riftPortalTakesPlayersNotMobs(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 240)
+    public void riftPortalCloses(GameTestHelper helper) {
+        GameTestChecks.riftPortalCloses(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rift_gate")
+    public void riftOldExitGateRemovesItself(GameTestHelper helper) {
+        GameTestChecks.riftOldExitGateRemovesItself(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rift_arena")
+    public void riftArenaBuildsAndRestores(GameTestHelper helper) {
+        GameTestChecks.riftArenaBuildsAndRestores(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void diagonRiftDataLoaded(GameTestHelper helper) {
+        GameTestChecks.diagonRiftDataLoaded(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void creativeTabListsEveryItemOnce(GameTestHelper helper) {
         GameTestChecks.creativeTabListsEveryItemOnce(helper);
     }

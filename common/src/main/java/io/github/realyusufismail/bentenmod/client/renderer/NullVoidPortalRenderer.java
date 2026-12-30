@@ -43,43 +43,54 @@ public final class NullVoidPortalRenderer extends EntityRenderer<NullVoidPortalE
     @Override
     public void render(NullVoidPortalEntity entity, float entityYaw, float partialTick,
             PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
-        float age = entity.tickCount + partialTick;
-        float scale = entity.visualScale(partialTick);
+        renderVortex(poseStack, buffer, SWIRL, RIM, entity.tickCount + partialTick,
+                entity.getYRot(), entity.visualScale(partialTick), false);
+    }
+
+    /**
+     * The layered vortex of a portal. The green one passes textures with their channels rotated,
+     * and the tints rotate with them.
+     */
+    static void renderVortex(PoseStack poseStack, MultiBufferSource buffer, ResourceLocation swirl,
+            ResourceLocation rim, float age, float yaw, float scale, boolean green) {
         poseStack.pushPose();
         poseStack.translate(0, 1.5, 0);
-        poseStack.mulPose(Axis.YP.rotationDegrees(entity.getYRot()));
+        poseStack.mulPose(Axis.YP.rotationDegrees(yaw));
         poseStack.scale(scale, scale, scale);
-        renderLayer(poseStack, buffer, SWIRL, age * 7.0F, 1.0F, 0.52F, 0.16F, 150);
-        renderLayer(poseStack, buffer, SWIRL, -age * 11.0F, 0.86F, 0.34F, 0.12F, 120);
-        renderLayer(poseStack, buffer, SWIRL, age * 16.0F, 0.66F, 0.72F, 0.2F, 110);
-        renderLayer(poseStack, buffer, RIM, 0, 1.0F, 1.0F, 0.12F, 245);
+        renderLayer(poseStack, buffer, swirl, age * 7.0F, 1.0F, 0.52F, 0.16F, 150, green);
+        renderLayer(poseStack, buffer, swirl, -age * 11.0F, 0.86F, 0.34F, 0.12F, 120, green);
+        renderLayer(poseStack, buffer, swirl, age * 16.0F, 0.66F, 0.72F, 0.2F, 110, green);
+        renderLayer(poseStack, buffer, rim, 0, 1.0F, 1.0F, 0.12F, 245, green);
         poseStack.popPose();
     }
 
     private static void renderLayer(PoseStack poseStack, MultiBufferSource buffer,
             ResourceLocation texture, float rotation, float scale, float red, float green,
-            int alpha) {
+            int alpha, boolean rotated) {
         poseStack.pushPose();
         poseStack.mulPose(Axis.ZP.rotationDegrees(rotation));
         poseStack.scale(scale, scale, 1.0F);
         VertexConsumer consumer = buffer.getBuffer(RenderType.entityTranslucentEmissive(texture));
         var pose = poseStack.last().pose();
-        quad(consumer, pose, -1.0F, -1.5F, 1.0F, 1.5F, red, green, alpha);
+        int low = (int) (green * 255);
+        int mid = (int) (red * 255);
+        quad(consumer, pose, -1.0F, -1.5F, 1.0F, 1.5F,
+                rotated ? new int[] {low, 255, mid, alpha} : new int[] {mid, low, 255, alpha});
         poseStack.popPose();
     }
 
     private static void quad(VertexConsumer consumer, org.joml.Matrix4f pose, float left,
-            float bottom, float right, float top, float red, float green, int alpha) {
-        vertex(consumer, pose, left, bottom, 0, 0, 1, red, green, alpha);
-        vertex(consumer, pose, right, bottom, 0, 1, 1, red, green, alpha);
-        vertex(consumer, pose, right, top, 0, 1, 0, red, green, alpha);
-        vertex(consumer, pose, left, top, 0, 0, 0, red, green, alpha);
+            float bottom, float right, float top, int[] tint) {
+        vertex(consumer, pose, left, bottom, 0, 0, 1, tint);
+        vertex(consumer, pose, right, bottom, 0, 1, 1, tint);
+        vertex(consumer, pose, right, top, 0, 1, 0, tint);
+        vertex(consumer, pose, left, top, 0, 0, 0, tint);
     }
 
     private static void vertex(VertexConsumer consumer, org.joml.Matrix4f pose, float x, float y,
-            float z, float u, float v, float red, float green, int alpha) {
+            float z, float u, float v, int[] tint) {
         consumer.vertex(pose, x, y, z)
-            .color((int) (red * 255), (int) (green * 255), 255, alpha)
+            .color(tint[0], tint[1], tint[2], tint[3])
             .uv(u, v)
             .overlayCoords(OverlayTexture.NO_OVERLAY)
             .uv2(LightTexture.FULL_BRIGHT)

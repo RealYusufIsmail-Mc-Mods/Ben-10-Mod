@@ -19,6 +19,8 @@ import io.github.realyusufismail.bentenmod.BenTenMod;
 import io.github.realyusufismail.bentenmod.core.material.CustomArmorMaterial;
 import io.github.realyusufismail.bentenmod.core.material.CustomToolMaterial;
 import io.github.realyusufismail.bentenmod.core.item.VilgaxBeaconItem;
+import io.github.realyusufismail.bentenmod.core.item.RiftKeyItem;
+import io.github.realyusufismail.bentenmod.core.item.TooltipItem;
 import io.github.realyusufismail.bentenmod.core.item.MasterControlItem;
 import io.github.realyusufismail.bentenmod.core.item.NullVoidProjectorItem;
 import io.github.realyusufismail.bentenmod.core.item.OmnitrixGuideItem;
@@ -82,6 +84,17 @@ public class ItemInit {
     public static final RegistryObject<Item> ANIMO_MUTAGEN = ITEMS.register("animo_mutagen",
             () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
     public static final RegistryObject<Item> CELL_KEY = register("cell_key");
+    public static final RegistryObject<Item> RIFT_KEY = ITEMS.register("rift_key",
+            () -> new RiftKeyItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
+    /** The guaranteed drop of Zs'Skayr, beside Master Control. */
+    public static final RegistryObject<Item> ECTONURITE_SHARD =
+            ITEMS.register("ectonurite_shard", () -> new TooltipItem(new Item.Properties(),
+                    "tooltip.bentenmod.ectonurite_shard", false));
+    public static final RegistryObject<Item> CELESTIALSAPIEN_DNA =
+            ITEMS.register("celestialsapien_dna",
+                    () -> new TooltipItem(
+                            new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant(),
+                            "tooltip.bentenmod.celestialsapien_dna", false));
     public static final RegistryObject<Item> PLUMBER_BADGE =
             ITEMS.register("plumber_badge", () -> new PlumberBadgeItem(new Item.Properties()));
     public static final RegistryObject<Item> PLUMBER_BLASTER = ITEMS.register("plumber_blaster",
