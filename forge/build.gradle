@@ -44,6 +44,20 @@ legacyForge {
     }
 }
 
+// Forge would test in a normal world with a random seed, kept from run to run, where terrain gets in
+// the tests' way. This gives it a new flat world each time, as Fabric has.
+tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+    def world = layout.buildDirectory.dir('gametest/world').get().asFile
+    def properties = layout.buildDirectory.file('gametest/server.properties').get().asFile
+    doFirst {
+        if (world.exists() && !world.deleteDir()) {
+            throw new GradleException("Could not delete the old test world: $world")
+        }
+        properties.parentFile.mkdirs()
+        properties.text = 'level-type=minecraft\\:flat\ngenerate-structures=false\nlevel-seed=0\n'
+    }
+}
+
 dependencies {
     modImplementation "software.bernie.geckolib:geckolib-forge-${minecraft_version}:${geckolib_version}"
 }
