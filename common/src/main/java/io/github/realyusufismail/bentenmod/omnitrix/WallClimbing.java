@@ -36,7 +36,8 @@ public final class WallClimbing {
             return false;
         }
         Vec3 motion = player.getDeltaMovement();
-        if (player.horizontalCollision) {
+        // the world border also stops him, but climbing it would be floating
+        if (player.horizontalCollision && againstWall(player)) {
             player.setDeltaMovement(motion.x, SPEED, motion.z);
         } else if (player.isShiftKeyDown() && !player.onGround() && againstWall(player)) {
             player.setDeltaMovement(motion.x, 0, motion.z);

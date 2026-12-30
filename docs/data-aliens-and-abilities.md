@@ -96,11 +96,11 @@ passive abilities. The optional `cooldown_ticks` field is measured in server tic
 | `bentenmod:ice_beam` | 100 | hitscan beam up to 20 blocks: 5 damage, puts out fire, 3 s of heavy Slowness and vanilla freezing |
 | `bentenmod:seed_bombs` | 100 | three lobbed seeds, each bursting for 5 damage within 2.5 blocks; breaks no blocks; gone after 100 ticks |
 | `bentenmod:tornado_spin` | 140 | 2 s whirl while still able to run: pulls in what is within 5 blocks, 3 damage every half second, then throws it out |
-| `bentenmod:leap` | 80 | only from the ground: a long leap where he looks (about 12 blocks on flat ground), then 8 damage and a push within 3 blocks of the landing; no fall damage; water or 60 ticks in the air end it without a hit |
+| `bentenmod:leap` | 80 | only from the ground: a long leap where he looks (about 12 blocks on flat ground), then 8 damage and a push within 3 blocks of the landing; no fall damage until he is down again; a jump that goes nowhere lands where he is; water or 60 ticks in the air end it without a hit |
 | `bentenmod:dive` | 100 | only in the air: up to 25 ticks where he looks; the first mob or block ends it with 12 damage and Slowness within 2.5 blocks; he comes out hovering |
 | `bentenmod:shell_guard` | 160 | up to 3 s shut in the shell: cannot walk or jump, takes 80% less damage (not of damage that gets past armour or invulnerability) and throws melee attackers back; the key again opens it early, and Cannon Roll rolls out of it |
 | `bentenmod:climb_and_hide` | 240 | 10 s: climbs walls he walks into, holds on while sneaking, no fall damage; sneaking also hides him and mobs lose track; a hit he deals ends it |
-| `bentenmod:slip_past` | 200 | 3 s: melee and projectiles pass through him, arrows fly on; explosions, magic, fire, falls and the void still hurt; a hit he deals or Bandage Grab ends it |
+| `bentenmod:slip_past` | 200 | 3 s: melee and projectiles pass through him, arrows fly on; explosions, magic, fire, falls and the void still hurt (the blast of SixSix's missile counts as a projectile, so it misses him too); a hit he deals by hand or power, or Bandage Grab, ends it |
 | `bentenmod:magnetic_pull` | 120 | 12 blocks, in sight: pulls dropped items, experience, mobs wearing or holding the item tag `bentenmod:magnetic`, iron golems and the `bentenmod:war_machines` tag; arrows in flight drop; no damage; no cooldown if there is nothing to move |
 
 `power` is used with V and `secondary_power` with B; either field takes any type. Bosses and fixed things (the

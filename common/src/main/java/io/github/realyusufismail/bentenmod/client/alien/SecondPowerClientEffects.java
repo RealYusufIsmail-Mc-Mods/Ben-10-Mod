@@ -76,6 +76,9 @@ public final class SecondPowerClientEffects {
         @Override
         public void tick(boolean slowDown, float slowDownFactor) {
             keys.tick(slowDown, slowDownFactor);
+            // auto-jump writes to these between ticks
+            up = down = left = right = jumping = false;
+            forwardImpulse = leftImpulse = 0;
             shiftKeyDown = keys.shiftKeyDown;
         }
     }

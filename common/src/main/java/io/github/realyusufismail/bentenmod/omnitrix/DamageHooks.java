@@ -17,6 +17,7 @@ package io.github.realyusufismail.bentenmod.omnitrix;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 
@@ -37,7 +38,9 @@ public final class DamageHooks {
 
     /** Called for every accepted hit before armour. Returns the amount to apply. */
     public static float onHurt(LivingEntity victim, DamageSource source, float amount) {
-        if (source.getEntity() instanceof ServerPlayer attacker && attacker != victim) {
+        // only what he deals by hand or power: not thorns, nor what was already in the air
+        if (source.getDirectEntity() instanceof ServerPlayer attacker && attacker != victim
+                && !source.is(DamageTypes.THORNS)) {
             BodyPowers.onHitDealt(attacker);
         }
         if (victim instanceof ServerPlayer player) {

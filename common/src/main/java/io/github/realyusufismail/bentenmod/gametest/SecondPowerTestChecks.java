@@ -98,7 +98,9 @@ public final class SecondPowerTestChecks {
     private static BlockPos arena(GameTestHelper helper, int side, int back, int front,
             int height) {
         BlockPos feet = new BlockPos(1, ARENA_Y + 1, 1);
-        tickArena(helper, feet, side, back, front);
+        GameTestChecks.awaitTicking(helper, helper.getLevel(),
+                helper.absolutePos(feet.offset(-side, 0, -back)),
+                helper.absolutePos(feet.offset(side, 0, front)));
         for (int x = -side; x <= side; x++) {
             for (int z = -back; z <= front; z++) {
                 helper.setBlock(feet.offset(x, -1, z), Blocks.STONE);
@@ -107,31 +109,6 @@ public final class SecondPowerTestChecks {
         GameTestChecks.clearSpace(helper, feet.offset(-side, 0, -back),
                 feet.offset(side, height - 1, front));
         return feet;
-    }
-
-    /**
-     * Mobs away from the structure's own chunk must tick, or a second hit is refused. This waits
-     * for the whole arena to, the way {@code spawn} waits for a mob to be added.
-     */
-    private static void tickArena(GameTestHelper helper, BlockPos feet, int side, int back,
-            int front) {
-        ServerLevel level = helper.getLevel();
-        BlockPos centre = helper.absolutePos(feet);
-        level.getChunkSource().addRegionTicket(TicketType.PORTAL, new ChunkPos(centre), 4, centre);
-        ChunkPos from = new ChunkPos(helper.absolutePos(feet.offset(-side, 0, -back)));
-        ChunkPos to = new ChunkPos(helper.absolutePos(feet.offset(side, 0, front)));
-        List<BlockPos> chunks = ChunkPos.rangeClosed(from, to)
-            .map(chunk -> chunk.getMiddleBlockPosition(centre.getY()))
-            .toList();
-        long giveUp = System.nanoTime() + 5_000_000_000L;
-        while (!chunks.stream().allMatch(level::isPositionEntityTicking)
-                && System.nanoTime() < giveUp) {
-            if (!level.getChunkSource().pollTask()) {
-                Thread.onSpinWait();
-            }
-        }
-        helper.assertTrue(chunks.stream().allMatch(level::isPositionEntityTicking),
-                "the arena never started to tick");
     }
 
     private static void become(GameTestHelper helper, ServerPlayer player, BlockPos feet,
@@ -744,32 +721,45 @@ public final class SecondPowerTestChecks {
     }
 
     public static void leapLandsOnce(GameTestHelper helper, ServerPlayer player) {
-        BlockPos feet = arena(helper, 6, 5, 10, 8);
+        BlockPos feet = arena(helper, 6, 5, 13, 8);
         become(helper, player, feet, "blitzwolfer");
         player.setOnGround(false);
         helper.assertFalse(OmnitrixService.useSecondaryPower(player), "leapt from the air");
         assertNoCooldown(helper, player, "a refused leap");
         player.setOnGround(true);
-        Husk near = husk(helper, feet.offset(0, 0, 2));
-        Husk far = husk(helper, feet.offset(0, 0, 6));
-        Wolf wolf = pet(helper, player, feet.offset(-2, 0, 0));
+        Husk behind = husk(helper, feet.offset(0, 0, -2));
+        Husk near = husk(helper, feet.offset(0, 0, 8));
+        Husk far = husk(helper, feet.offset(0, 0, 12));
+        Wolf wolf = pet(helper, player, feet.offset(-2, 0, 6));
         useSecond(helper, player, "Leap");
         ticks(player, 4);
         Vec3 leaving = player.getDeltaMovement();
         helper.assertTrue(leaving.z > 1.5 && leaving.y > 0.5, "Leap threw him " + leaving);
-        helper.assertTrue(unharmed(near), "Leap hit before landing");
+
+        // the server's own jump is off the ground before the client has moved at all
         player.setOnGround(false);
         ticks(player, 8);
-        helper.assertTrue(unharmed(near), "Leap hit in the air");
         player.setOnGround(true);
+        ticks(player, 8);
+        helper.assertTrue(OmnitrixPowerService.isSecondPowerRunning(player) && unharmed(behind),
+                "Leap landed where it took off");
+
+        player.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(feet.offset(0, 2, 3))));
+        ticks(player, 1);
+        helper.assertTrue(unharmed(near), "Leap hit in the air");
+        helper.assertFalse(DamageHooks.allowsDamage(player, player.damageSources().fall()),
+                "a fall hurts in mid-leap");
+        player.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(feet.offset(0, 0, 6))));
         ticks(player, 1);
         float lost = near.getMaxHealth() - near.getHealth();
         helper.assertTrue(lost > 7.0F && lost <= 8.0F, "the landing did " + lost + " damage");
         helper.assertTrue(near.getDeltaMovement().z > 0, "the landing pushed nothing");
-        helper.assertTrue(unharmed(far), "the landing reached too far");
+        helper.assertTrue(unharmed(behind) && unharmed(far), "the landing reached too far");
         helper.assertTrue(unharmed(wolf), "the landing hit a tamed pet");
         helper.assertFalse(OmnitrixPowerService.isSecondPowerRunning(player),
                 "Leap went on after landing");
+        helper.assertTrue(DamageHooks.allowsDamage(player, player.damageSources().fall()),
+                "falls stay harmless after the landing");
         near.invulnerableTime = 0;
         float after = near.getHealth();
         ticks(player, 5);
@@ -780,24 +770,50 @@ public final class SecondPowerTestChecks {
     }
 
     public static void leapEndsCleanly(GameTestHelper helper, ServerPlayer player) {
-        BlockPos feet = arena(helper, 4, 4, 6, 6);
+        BlockPos feet = arena(helper, 4, 4, 6, 8);
         become(helper, player, feet, "blitzwolfer");
+        Vec3 ground = player.position();
         Husk near = husk(helper, feet.offset(0, 0, 2));
+        // a jump that goes nowhere slams where he is, once a slow client has had time to report it
+        useSecond(helper, player, "Leap");
+        ticks(player, 32);
+        helper.assertTrue(OmnitrixPowerService.isSecondPowerRunning(player) && unharmed(near),
+                "a blocked leap gave up too soon");
+        ticks(player, 33);
+        helper.assertFalse(OmnitrixPowerService.isSecondPowerRunning(player),
+                "a blocked leap never landed");
+        helper.assertFalse(unharmed(near), "a blocked leap did not hit");
+        near.setHealth(near.getMaxHealth());
+        near.invulnerableTime = 0;
+
+        OmnitrixPowerService.forget(player);
         useSecond(helper, player, "Leap");
         ticks(player, 5);
-        player.setOnGround(false);
+        player.moveTo(ground.add(0, 5, 0));
         ticks(player, 70);
         helper.assertFalse(OmnitrixPowerService.isSecondPowerRunning(player),
                 "Leap never gave up on landing");
-        player.setOnGround(true);
-        ticks(player, 2);
+        helper.assertFalse(DamageHooks.allowsDamage(player, player.damageSources().fall()),
+                "a fall hurts when the leap runs out in the air");
+        player.moveTo(ground);
+        ticks(player, 1);
+        helper.assertTrue(DamageHooks.allowsDamage(player, player.damageSources().fall()),
+                "falls stay harmless once he is down");
         helper.assertTrue(unharmed(near), "a leap that never landed hit");
 
         OmnitrixPowerService.forget(player);
         useSecond(helper, player, "Leap");
         ticks(player, 5);
+        player.moveTo(ground.add(0, 5, 0));
+        ticks(player, 201);
+        helper.assertTrue(DamageHooks.allowsDamage(player, player.damageSources().fall()),
+                "a leap protects from falls for ever");
+        player.moveTo(ground);
+
+        OmnitrixPowerService.forget(player);
+        useSecond(helper, player, "Leap");
+        ticks(player, 5);
         helper.setBlock(feet, Blocks.WATER);
-        player.setOnGround(false);
         ticks(player, 1);
         helper.assertFalse(OmnitrixPowerService.isSecondPowerRunning(player),
                 "Leap went on in water");
@@ -811,7 +827,9 @@ public final class SecondPowerTestChecks {
         helper.assertTrue(OmnitrixService.revert(player), "could not revert");
         helper.assertFalse(OmnitrixPowerService.isSecondPowerRunning(player),
                 "Leap survived reverting");
-        ticks(player, 20);
+        helper.assertTrue(DamageHooks.allowsDamage(player, player.damageSources().fall()),
+                "the leap's fall protection survived reverting");
+        ticks(player, 40);
         helper.assertTrue(unharmed(near), "a reverted leap still hit");
         OmnitrixPowerService.forget(player);
         finish(helper);
@@ -962,9 +980,20 @@ public final class SecondPowerTestChecks {
                     "opening the shell changed the cooldown");
             helper.assertTrue(speed.getModifier(BodyPowers.SHELL_SPEED_ID) == null,
                     "the modifier survived opening");
+        }).thenIdle(2).thenExecute(() -> {
+            OmnitrixService.useSecondaryPower(player);
+        }).thenIdle(2).thenExecute(() -> {
+            OmnitrixService.useSecondaryPower(player);
+        }).thenIdle(2).thenExecute(() -> {
+            OmnitrixService.useSecondaryPower(player);
             helper.assertFalse(
                     sent.stream().anyMatch(packet -> packet instanceof ClientboundSystemChatPacket),
-                    "opening the shell said something");
+                    "the press that opened the shell said something");
+        }).thenIdle(10).thenExecute(() -> {
+            OmnitrixService.useSecondaryPower(player);
+            helper.assertTrue(
+                    sent.stream().anyMatch(packet -> packet instanceof ClientboundSystemChatPacket),
+                    "the next press did not say when it is ready");
 
             OmnitrixPowerService.forget(player);
             useSecond(helper, player, "Shell Guard");
@@ -1007,6 +1036,16 @@ public final class SecondPowerTestChecks {
         climbs(helper, player, feet);
         player.setShiftKeyDown(true);
         ticks(player, 1);
+        // neither thorns nor something shot earlier is a hit he deals now
+        Arrow earlier = new Arrow(EntityType.ARROW, helper.getLevel());
+        helper.assertTrue(hunter.hurt(player.damageSources().thorns(player), 1.0F),
+                "thorns did not land");
+        hunter.invulnerableTime = 0;
+        helper.assertTrue(hunter.hurt(player.damageSources().arrow(earlier, player), 1.0F),
+                "the arrow's hit did not land");
+        helper.assertTrue(OmnitrixPowerService.isSecondPowerRunning(player),
+                "thorns or an arrow ended Climb and Hide");
+        hunter.invulnerableTime = 0;
         helper.assertTrue(hunter.hurt(player.damageSources().playerAttack(player), 2.0F),
                 "the hit did not land");
         helper.assertFalse(OmnitrixPowerService.isSecondPowerRunning(player),
@@ -1031,15 +1070,18 @@ public final class SecondPowerTestChecks {
     private static void climbs(GameTestHelper helper, ServerPlayer player, BlockPos feet) {
         player.setShiftKeyDown(false);
         player.setDeltaMovement(Vec3.ZERO);
+        // what the world border gives: stopped, with no block there
         player.horizontalCollision = true;
-        helper.assertTrue(WallClimbing.climb(player) && player.getDeltaMovement().y > 0,
-                "walking into a wall did not climb it");
+        helper.assertFalse(WallClimbing.climb(player), "climbed with no block in the way");
         player.horizontalCollision = false;
-        helper.assertFalse(WallClimbing.climb(player), "climbed with no wall in the way");
         wall(helper, feet.offset(0, 0, 1), feet.offset(0, 4, 1));
         Vec3 before = player.position();
         BlockPos face = helper.absolutePos(feet.offset(0, 0, 1));
         player.setPos(before.x, before.y + 2, face.getZ() - player.getBbWidth() / 2);
+        player.horizontalCollision = true;
+        helper.assertTrue(WallClimbing.climb(player) && player.getDeltaMovement().y > 0,
+                "walking into a wall did not climb it");
+        player.horizontalCollision = false;
         player.setOnGround(false);
         player.setShiftKeyDown(true);
         player.setDeltaMovement(0, -0.5, 0);
@@ -1079,11 +1121,26 @@ public final class SecondPowerTestChecks {
         player.setHealth(player.getMaxHealth());
         player.invulnerableTime = 0;
         Arrow through = shootAt(helper, player, feet);
+        List<Arrow> fast = new ArrayList<>();
         helper.startSequence().thenIdle(10).thenExecute(() -> {
             helper.assertTrue(player.getHealth() == player.getMaxHealth(), "an arrow hurt him");
             helper.assertTrue(through.isAlive() && through.getZ() < player.getZ() - 1,
                     "the arrow did not fly on");
             through.discard();
+            // one block thick, right behind him
+            wall(helper, feet.offset(-1, 0, -1), feet.offset(1, 3, -1));
+            fast.add(fastArrow(helper, feet, -0.1, 0));
+            fast.add(fastArrow(helper, feet, 0.1, 2));
+        }).thenIdle(5).thenExecute(() -> {
+            double face = helper.absolutePos(feet).getZ();
+            for (Arrow arrow : fast) {
+                helper.assertTrue(Math.abs(arrow.getZ() - face) < 0.25,
+                        "a fast arrow ended " + (arrow.getZ() - face) + " from the wall's face");
+                arrow.discard();
+            }
+            helper.assertTrue(player.getHealth() == player.getMaxHealth(), "a fast arrow hurt him");
+            BlockPos.betweenClosed(feet.offset(-1, 0, -1), feet.offset(1, 3, -1))
+                .forEach(pos -> helper.setBlock(pos, Blocks.AIR));
 
             Husk husk = husk(helper, feet.offset(0, 0, 2));
             helper.assertTrue(husk.hurt(player.damageSources().playerAttack(player), 2.0F),
@@ -1124,6 +1181,16 @@ public final class SecondPowerTestChecks {
         Arrow arrow = new Arrow(level, from.getX() + 0.5, from.getY() + 1.0, from.getZ() + 0.5);
         arrow.shoot(0, 0.02, -1, 1.5F, 0);
         level.addFreshEntity(arrow);
+        return arrow;
+    }
+
+    /** Four blocks a tick from just in front of him: more than he and the wall behind are deep. */
+    private static Arrow fastArrow(GameTestHelper helper, BlockPos feet, double aside, int pierce) {
+        Vec3 at = Vec3.atBottomCenterOf(helper.absolutePos(feet)).add(aside, 1.0, 1.5);
+        Arrow arrow = new Arrow(helper.getLevel(), at.x, at.y, at.z);
+        arrow.setPierceLevel((byte) pierce);
+        arrow.shoot(0, 0, -1, 4.0F, 0);
+        helper.getLevel().addFreshEntity(arrow);
         return arrow;
     }
 

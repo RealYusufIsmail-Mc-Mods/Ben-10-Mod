@@ -77,7 +77,11 @@ public final class OmnitrixPowerService {
     private static final Map<UUID, Long> LAST_SECOND_REQUEST = new HashMap<>();
     /** Requests closer together than this are one press still held down. */
     private static final int KEY_HELD_TICKS = 5;
+    /** Players still holding the press that opened the shell. */
+    private static final Set<UUID> OPENING_PRESS = new HashSet<>();
     private static final Map<UUID, Long> FALL_PROTECTION = new HashMap<>();
+    /** Leaps not yet come down, and until when they are waited for. */
+    private static final Map<UUID, Long> LEAP_FALLS = new HashMap<>();
     private static final Map<UUID, Long> PHASE_UNTIL = new HashMap<>();
     private static final Map<UUID, Long> ROLL_UNTIL = new HashMap<>();
     private static final Map<UUID, Vec3> ROLL_DIRECTION = new HashMap<>();
@@ -189,11 +193,19 @@ public final class OmnitrixPowerService {
         long now = player.serverLevel().getServer().overworld().getGameTime();
         if (secondary) {
             Long last = LAST_SECOND_REQUEST.put(player.getUUID(), now);
+            boolean held = last != null && now - last <= KEY_HELD_TICKS;
+            if (!held) {
+                OPENING_PRESS.remove(player.getUUID());
+            }
             // pressed again, the key opens the shell early, at no further cost
             if (LastingPowers.isRunning(player, PowerTypes.SHELL_GUARD)) {
-                if (last == null || now - last > KEY_HELD_TICKS) {
+                if (!held) {
                     LastingPowers.stop(player, true);
+                    OPENING_PRESS.add(player.getUUID());
                 }
+                return false;
+            }
+            if (OPENING_PRESS.contains(player.getUUID())) {
                 return false;
             }
         }
@@ -245,9 +257,27 @@ public final class OmnitrixPowerService {
         FALL_PROTECTION.merge(player.getUUID(), now + ticks, Math::max);
     }
 
+    static void protectLeap(ServerPlayer player, int maxTicks) {
+        long now = player.serverLevel().getServer().overworld().getGameTime();
+        LEAP_FALLS.put(player.getUUID(), now + maxTicks);
+    }
+
+    static boolean isLeapFalling(ServerPlayer player) {
+        return LEAP_FALLS.containsKey(player.getUUID());
+    }
+
     public static void tick(ServerPlayer player, long now) {
         UUID playerId = player.getUUID();
         LastingPowers.tick(player);
+        Long leapUntil = LEAP_FALLS.get(playerId);
+        // a leap that ran out of time may still be on its way down
+        if (leapUntil != null && !LastingPowers.isRunning(player, PowerTypes.LEAP)) {
+            if (now < leapUntil && !AirPowers.isDown(player)) {
+                player.resetFallDistance();
+            } else {
+                LEAP_FALLS.remove(playerId);
+            }
+        }
         Long fallUntil = FALL_PROTECTION.get(playerId);
         if (fallUntil != null) {
             if (now < fallUntil) {
@@ -296,7 +326,9 @@ public final class OmnitrixPowerService {
         SECONDARY_COOLDOWNS.remove(playerId);
         LAST_READY_MESSAGE.remove(playerId);
         LAST_SECOND_REQUEST.remove(playerId);
+        OPENING_PRESS.remove(playerId);
         FALL_PROTECTION.remove(playerId);
+        LEAP_FALLS.remove(playerId);
         PHASE_UNTIL.remove(playerId);
         ROLL_UNTIL.remove(playerId);
         ROLL_DIRECTION.remove(playerId);
@@ -310,6 +342,7 @@ public final class OmnitrixPowerService {
      */
     public static void cancelOngoing(ServerPlayer player) {
         LastingPowers.stop(player, true);
+        LEAP_FALLS.remove(player.getUUID());
         COSMIC_FIRES_AT.remove(player.getUUID());
         if (ROLL_UNTIL.containsKey(player.getUUID())) {
             endRoll(player);

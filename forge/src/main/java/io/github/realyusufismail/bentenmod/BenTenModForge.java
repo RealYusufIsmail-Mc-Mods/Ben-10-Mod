@@ -48,6 +48,11 @@ import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.ProjectileImpactEvent;
 import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.player.Player;
@@ -178,10 +183,33 @@ public class BenTenModForge {
         }
     }
 
+    /**
+     * Cancels the hit on what a projectile passes through. {@code setImpactResult} is newer than
+     * the oldest Forge the mod accepts, and than NeoForge 1.20.1.
+     */
+    @SuppressWarnings("removal")
     private void onProjectileImpact(ProjectileImpactEvent event) {
-        if (event.getRayTraceResult() instanceof EntityHitResult hit
-                && DamageHooks.passesThrough(hit.getEntity())) {
-            event.setImpactResult(ProjectileImpactEvent.ImpactResult.SKIP_ENTITY);
+        if (!(event.getRayTraceResult() instanceof EntityHitResult hit)
+                || !DamageHooks.passesThrough(hit.getEntity())) {
+            return;
+        }
+        event.setCanceled(true);
+        stopShortOfBlock(event.getProjectile());
+    }
+
+    /**
+     * Forge takes the projectile's whole step after a cancelled hit without looking for blocks
+     * behind what it passed, so a fast one has to be held back for the next tick to meet them.
+     */
+    private static void stopShortOfBlock(Projectile projectile) {
+        Vec3 from = projectile.position();
+        Vec3 motion = projectile.getDeltaMovement();
+        BlockHitResult block = projectile.level()
+            .clip(new ClipContext(from, from.add(motion), ClipContext.Block.COLLIDER,
+                    ClipContext.Fluid.NONE, projectile));
+        if (block.getType() != HitResult.Type.MISS) {
+            double room = Math.max(0, from.distanceTo(block.getLocation()) - 0.05);
+            projectile.setDeltaMovement(motion.normalize().scale(room));
         }
     }
 

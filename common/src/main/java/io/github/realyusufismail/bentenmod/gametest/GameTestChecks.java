@@ -103,6 +103,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.FlatLevelSource;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.RegistryAccess;
@@ -4882,7 +4883,7 @@ public final class GameTestChecks {
         // outside the template a chunk may still be loading, and its mobs can't be hit until it has
         ServerLevel level = helper.getLevel();
         BlockPos at = helper.absolutePos(pos);
-        level.getChunkSource().addRegionTicket(TicketType.PORTAL, new ChunkPos(at), 1, at);
+        awaitTicking(helper, level, at, at);
         T entity = helper.spawn(type, pos);
         long giveUp = System.nanoTime() + 5_000_000_000L;
         while (level.getEntity(entity.getUUID()) == null && System.nanoTime() < giveUp) {
@@ -4894,6 +4895,38 @@ public final class GameTestChecks {
                 "the chunk of " + type.toShortString() + " never finished loading");
         SPAWNED.computeIfAbsent(helper, h -> new java.util.ArrayList<>()).add(entity);
         return entity;
+    }
+
+    /**
+     * Loads the chunks round these blocks and waits, within this tick, until what is in them ticks.
+     * The GameTest server does not wait between ticks, so a slow machine would otherwise start a
+     * test, or count its ticks, while nothing there moves yet.
+     */
+    static void awaitTicking(GameTestHelper helper, ServerLevel level, BlockPos from, BlockPos to) {
+        BoundingBox box = BoundingBox.fromCorners(from, to);
+        BlockPos centre = box.getCenter();
+        // a chunk to spare all round, for what a test throws, spawns or walks over the edge
+        ChunkPos min = new ChunkPos(SectionPos.blockToSectionCoord(box.minX()) - 1,
+                SectionPos.blockToSectionCoord(box.minZ()) - 1);
+        ChunkPos max = new ChunkPos(SectionPos.blockToSectionCoord(box.maxX()) + 1,
+                SectionPos.blockToSectionCoord(box.maxZ()) + 1);
+        ChunkPos middle = new ChunkPos(centre);
+        int reach = Math.max(Math.max(middle.x - min.x, max.x - middle.x),
+                Math.max(middle.z - min.z, max.z - middle.z));
+        // entities tick two chunks in from the edge of a ticket
+        level.getChunkSource().addRegionTicket(TicketType.PORTAL, middle, reach + 2, centre);
+        List<BlockPos> chunks = ChunkPos.rangeClosed(min, max)
+            .map(chunk -> chunk.getMiddleBlockPosition(centre.getY()))
+            .toList();
+        long giveUp = System.nanoTime() + 10_000_000_000L;
+        while (!chunks.stream().allMatch(level::isPositionEntityTicking)
+                && System.nanoTime() < giveUp) {
+            if (!level.getChunkSource().pollTask()) {
+                Thread.onSpinWait();
+            }
+        }
+        helper.assertTrue(chunks.stream().allMatch(level::isPositionEntityTicking),
+                "the chunks round " + centre.toShortString() + " never started to tick");
     }
 
     /**
@@ -4931,6 +4964,8 @@ public final class GameTestChecks {
      */
     static void prepareArena(GameTestHelper helper, int minX, int minZ, int maxX, int maxZ,
             int height) {
+        awaitTicking(helper, helper.getLevel(), helper.absolutePos(new BlockPos(minX, 1, minZ)),
+                helper.absolutePos(new BlockPos(maxX, 1, maxZ)));
         floor(helper, minX, minZ, maxX, maxZ);
         clearSpace(helper, new BlockPos(minX, 2, minZ), new BlockPos(maxX, 1 + height, maxZ));
     }
@@ -6748,8 +6783,9 @@ public final class GameTestChecks {
                 new net.minecraft.network.Connection(
                         net.minecraft.network.protocol.PacketFlow.CLIENTBOUND),
                 player) {
+            // chat goes this way, and send(Packet) ends up here too
             @Override
-            public void send(Packet<?> packet) {
+            public void send(Packet<?> packet, net.minecraft.network.PacketSendListener listener) {
                 sent.add(packet);
             }
         };
@@ -6873,6 +6909,8 @@ public final class GameTestChecks {
         var item = ItemInit.RIFT_KEY.get();
 
         prepareArena(helper, -1, -1, 3, 6, 4);
+        // the arrival spot and the exit gate by it, far from anyone until the player lands there
+        awaitTicking(helper, rift, arrival, arrival.south(3));
         BlockPos feet = helper.absolutePos(new BlockPos(1, 2, 0));
         standOnStone(player, overworld, feet, 0.0F, 10.0F);
         player.setGameMode(GameType.SURVIVAL);

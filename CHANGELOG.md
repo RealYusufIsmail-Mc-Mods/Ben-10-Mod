@@ -49,6 +49,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Aliens that fly can still fly, and potion effects still work, after travelling to or from the Null Void.
 - The mod's own swords, axes, pickaxes, shovels and hoes now do the damage, swing and mine like diamond or netherite
   tools. Before, swords dealt 1 damage and pickaxes could not break stone.
+- Blocking Vilgax's slam or a mutant frog's tongue now stops you being thrown or dragged.
 
 ## [1.20.1-2.2.0] - 27/12/2026
 

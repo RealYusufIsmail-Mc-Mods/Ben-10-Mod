@@ -21,8 +21,9 @@ Read this first when you start, resume, or come back from a context compaction. 
 - `omnitrix/DamageHooks` is what both loaders call for damage: `allowsDamage` before a hit (Forge `LivingAttackEvent`, Fabric `ALLOW_DAMAGE`), `onHurt` for accepted hits, `passesThrough` for projectiles (Forge `ProjectileImpactEvent`, Fabric `ProjectilePassMixin`). Melee means mob_attack, mob_attack_no_aggro, player_attack and sting.
 - Magnetic Pull moves iron golems and `war_machines` despite their knockback resistance; only the `unshakable` tag stops it. Mob metal is the new item tag `bentenmod:magnetic`.
 - Ending an open shell by pressing B again is told apart from a held key on the server: a request within 5 ticks of the last one counts as held.
-- A form that is invisible to the viewer is no longer drawn, which also affects Ghostfreak's Phase.
-- `./gradlew build`, `test_motion.py` and the GameTest suites pass (Forge 303, Fabric 292). In repeated runs one Fabric run failed `dittoSplitSpawnsClonesThatExpire` (found one clone of two), and a Forge run with the damage hooks disabled on purpose also failed `diagonTakesHisTentaclesBackAfterAReload`; both passed in the other runs.
+- Server code during Forge's player tick sees the player one step ahead of the client, so the leap reads `xo/yo/zo` (where the client last said it is). Dive still uses the simulated position, so on Forge its burst can come up to a block early.
+- Forge has no hook to skip a hit that also works on 47.1 and NeoForge: `onProjectileImpact` cancels and holds the projectile short of a block behind the player. `setImpactResult` and `AddLayers.getPlayerSkin` are newer than Forge 47.1 and must not be used. `-Pforge_version=47.1.0` on `:forge:runGameTestServer` checks the mod against the oldest Forge it accepts.
+- GameTests: `GameTestChecks.awaitTicking` waits for chunks to tick (`prepareArena`, `spawn`, the second-power arenas and the rift arrival use it). A failed test can leave its players in the level, which then fails later tests (rift loot count, Diagon tentacles).
 - Nothing has been seen in a client: climbing, the leap and dive under real movement, the shell's stillness, the HUD line, clips, particles and sounds.
 
 ### 2026-12-30: second powers, build A of three (#164), branch `t3/164-strikes`

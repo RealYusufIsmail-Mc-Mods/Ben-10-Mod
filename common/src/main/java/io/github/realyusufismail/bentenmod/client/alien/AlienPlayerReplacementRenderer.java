@@ -190,8 +190,7 @@ public final class AlienPlayerReplacementRenderer
         OmnitrixSnapshot snapshot = ClientOmnitrixState.get(player.getUUID());
         ResourceLocation alien =
                 snapshot == null ? null : ClientOmnitrixState.renderedAlien(player.getUUID());
-        // the player renderer this stands in for is what would have hidden him
-        if (alien == null || player.isInvisibleTo(Minecraft.getInstance().player)) {
+        if (alien == null) {
             return;
         }
         animatable.bind(player, alien, snapshot.expiresAt());

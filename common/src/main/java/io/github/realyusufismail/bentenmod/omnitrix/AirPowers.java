@@ -39,8 +39,12 @@ final class AirPowers {
     /** Ticks from the key to Blitzwolfer leaving the ground. */
     static final int LEAP_DELAY = 3;
     static final int LEAP_AIR_TICKS = 60;
-    /** By now he has left the ground, or something over him stopped him. */
-    private static final int LEAP_SETTLE_TICKS = 10;
+    /** A jump that has gone nowhere by now was blocked; late enough for a slow connection. */
+    private static final int LEAP_BLOCKED_TICKS = 30;
+    /** How far from where he took off he has to be, and off the ground, to count as gone. */
+    private static final double LEAP_GONE = 1.0;
+    /** The longest a leap keeps falls from hurting him. */
+    private static final int LEAP_FALL_TICKS = 200;
     private static final double LEAP_SPEED = 2.05;
     private static final double LEAP_LIFT = 0.62;
     private static final double LANDING_RANGE = 3.0;
@@ -57,6 +61,7 @@ final class AirPowers {
             return false;
         }
         LastingPowers.start(player, PowerTypes.LEAP, LEAP_DELAY + LEAP_AIR_TICKS, new Leap());
+        OmnitrixPowerService.protectLeap(player, LEAP_FALL_TICKS);
         StrikeMoves.sound(player, SoundEvents.WOLF_GROWL, 1.2F, 1.3F);
         return true;
     }
@@ -72,11 +77,33 @@ final class AirPowers {
         return true;
     }
 
-    /** Neither power lets the ground hurt him while it lasts. */
+    /** Neither a dive nor a leap still on its way down lets the ground hurt him. */
     static boolean allowsDamage(ServerPlayer player, DamageSource source) {
         return !source.is(DamageTypeTags.IS_FALL)
-                || !(LastingPowers.isRunning(player, PowerTypes.LEAP)
-                        || LastingPowers.isRunning(player, PowerTypes.DIVE));
+                || !(LastingPowers.isRunning(player, PowerTypes.DIVE)
+                        || OmnitrixPowerService.isLeapFalling(player));
+    }
+
+    /** Whether there is nothing further for him to fall. */
+    static boolean isDown(ServerPlayer player) {
+        return standing(player) || inWater(player) || player.onClimbable() || player.isPassenger()
+                || player.getAbilities().flying;
+    }
+
+    /**
+     * Where the client last said he is. The server moves a player ahead of that by itself during
+     * his own tick, which is when Forge steps the powers.
+     */
+    private static Vec3 reported(ServerPlayer player) {
+        return new Vec3(player.xo, player.yo, player.zo);
+    }
+
+    private static AABB reportedBox(ServerPlayer player) {
+        return player.getBoundingBox().move(reported(player).subtract(player.position()));
+    }
+
+    private static boolean standing(ServerPlayer player) {
+        return !player.level().noCollision(player, reportedBox(player).move(0, -0.1, 0));
     }
 
     private static boolean inWater(ServerPlayer player) {
@@ -85,7 +112,8 @@ final class AirPowers {
     }
 
     private static final class Leap implements LastingPowers.LastingPower {
-        private boolean airborne;
+        private Vec3 takeOff;
+        private boolean gone;
         private boolean landed;
 
         @Override
@@ -100,17 +128,19 @@ final class AirPowers {
             }
             player.resetFallDistance();
             if (age == LEAP_DELAY) {
+                takeOff = reported(player);
                 launch(player);
                 return true;
             }
             if (inWater(player) || player.isPassenger()) {
                 return false;
             }
-            if (!player.onGround()) {
-                airborne = true;
-                return true;
-            }
-            if (!airborne && age < LEAP_DELAY + LEAP_SETTLE_TICKS) {
+            // the server's copy of the jump runs ahead of the client's: go by what he reports
+            boolean standing = standing(player);
+            Vec3 moved = reported(player).subtract(takeOff);
+            gone |= !standing && (moved.horizontalDistanceSqr() > LEAP_GONE * LEAP_GONE
+                    || Math.abs(moved.y) > LEAP_GONE);
+            if (gone ? !standing : age < LEAP_DELAY + LEAP_BLOCKED_TICKS) {
                 return true;
             }
             landed = true;
@@ -143,9 +173,10 @@ final class AirPowers {
 
     private static void land(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
-        Vec3 feet = player.position();
-        Vec3 centre = player.getBoundingBox().getCenter();
-        AABB area = player.getBoundingBox().inflate(LANDING_RANGE, 1, LANDING_RANGE);
+        Vec3 feet = reported(player);
+        AABB box = reportedBox(player);
+        Vec3 centre = box.getCenter();
+        AABB area = box.inflate(LANDING_RANGE, 1, LANDING_RANGE);
         var struck = PartSearch.living(level, area,
                 entity -> entity.isAlive() && !OmnitrixPowerService.protects(player, entity),
                 found -> PowerTargets.nearest(found.box(), feet).distanceTo(feet) <= LANDING_RANGE
@@ -165,8 +196,6 @@ final class AirPowers {
         level.sendParticles(ParticleTypes.SWEEP_ATTACK, feet.x, feet.y + 0.4, feet.z, 4, 1.0, 0.1,
                 1.0, 0);
         StrikeMoves.sound(player, SoundEvents.PLAYER_BIG_FALL, 1.4F, 0.7F);
-        // the landing can reach the server after the power has ended
-        OmnitrixPowerService.protectFall(player, 10);
         OmnitrixPowerService.action(player, OmnitrixPowerService.ACTION_LEAP_LAND);
     }
 

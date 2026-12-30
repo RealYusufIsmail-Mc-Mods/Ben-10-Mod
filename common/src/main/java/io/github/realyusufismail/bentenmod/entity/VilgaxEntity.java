@@ -381,9 +381,10 @@ public class VilgaxEntity extends Monster implements GeoEntity {
             if (away.lengthSqr() < 1.0E-5) {
                 away = new Vec3(0, 0, 1);
             }
-            target.hurt(damageSources().mobAttack(this), 8.0F);
-            target.push(away.x * 1.6, 0.65, away.z * 1.6);
-            target.hurtMarked = true;
+            if (target.hurt(damageSources().mobAttack(this), 8.0F)) {
+                target.push(away.x * 1.6, 0.65, away.z * 1.6);
+                target.hurtMarked = true;
+            }
         }
         this.level()
             .playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE,
