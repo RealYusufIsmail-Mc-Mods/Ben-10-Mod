@@ -6,13 +6,25 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 - **Branches:** every 2.2.0 PR is merged into `1.20.1`. The release itself is `release/2.2.0` (#170).
 - **Release in progress: 2.3.0 "Diagon"**, next row.
-- **2.3.0 "Diagon":** Diagon (#122) and Plumber missions (#123) are built but not seen in a client. Second powers (#164) are built, also not seen in a client. Left, in order: Rustbucket (#124: build 1 of 6 done, build 2, riding, is next), alien polish (#128). It has to ship before 3.0.0 (Alien Force, from February 2027), because Alien X needs Diagon's DNA.
+- **2.3.0 "Diagon":** Diagon (#122) and Plumber missions (#123) are built but not seen in a client. Second powers (#164) are built, also not seen in a client. Left, in order: Rustbucket (#124: builds 1 and 2 of 6 done, build 3, driving, is next), alien polish (#128). It has to ship before 3.0.0 (Alien Force, from February 2027), because Alien X needs Diagon's DNA.
 - **Routing (2026-12-08):** Opus plans and reviews; Sonnet writes the code; Haiku scouts and checks diffs; Gemini gives optional reviews. See skill `build-loop`. Exception: the user asked for Opus to do the #133 animation work itself.
 - **Latest release:** 2.2.0 "The Original Series" (2026-12-27; the user gave the go for CurseForge). `publishCurseForge` reads `CURSEFORGE_TOKEN` from `~/.zshenv` (run through `zsh -c`); uploads need the `Client`/`Server` game versions.
 - **Client check:** nothing in 2.2.0 has had an in-game pass, and neither have the 2.1.0 round-3 fixes. NeoForge: the Forge jar runs on a NeoForge 47.1.106 server (2026-12-27: loads, all 15 mobs spawn, Null Void, loot, clean stop). The NeoForge client is untested.
 - **GitHub:** `1.20.1` is the default branch since 2026-12-27, so `Closes #N` works again. `main` is old and only has two Dependabot bumps of its own. Open issues sit in milestones 2.2.0 and 2.3.0.
 
 ## Done (newest first)
+
+### 2026-12-30: Rustbucket, build 2 of 6, riding (#124), branch `t3/124-riding` (on top of `t3/124-parked`)
+
+- Right-click to get in, sneak to get out. Four seats (`entity/rustbucket/RustbucketSeats`), eyes 2.25 above the base for every form, only Way Big (over 3.0 tall or 1.7 wide) is refused or put out. Players only, also against `/ride`.
+- The wheel is synced as an entity id (`driver()`), so both sides agree without knowing who is an operator. The driver's seat is kept for someone who may drive: at most three riders who may not.
+- Shielding: `RustbucketEntity.shields`, from `DamageHooks.allowsDamage(victim, source, amount)` on Forge and a `Player.hurt` head injection on Fabric, so both pass on the hit before difficulty scaling. Blows, projectiles, blasts and lightning go to the vehicle; damage with no attacker, from another rider, or bypassing invulnerability does not.
+- Logout: `hasExactlyOnePlayerPassenger` is false and riders get out before they are saved (Forge logout event, Fabric `PlayerListMixin`, and server stopping on both). Fabric's `DISCONNECT` can run on the network thread, so it isn't used.
+- Boarding calls `cancelOngoing`; `OmnitrixPowerService.use` refuses from a seat. Transforming there skips the room check.
+- For build 3: `getControllingPassenger` is not overridden yet (override it with `driver()`), the vehicle still settles by itself with riders aboard, and tall forms have their feet slightly below the base, so check fire and lava there.
+- A guest in a locked vehicle can't open their own inventory while seated: vanilla sends the inventory key to a vehicle with storage.
+- Tests: 15 more in `gametest/RustbucketTestChecks`. Nothing has been seen in a client.
+- Next: build 3, driving.
 
 ### 2026-12-30: Rustbucket, build 1 of 6, the parked vehicle (#124), branch `t3/124-parked`
 

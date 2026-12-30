@@ -1165,6 +1165,26 @@ public final class RustbucketTestChecks {
         done(helper, feet);
     }
 
+    public static void rustbucketRidersShootOut(GameTestHelper helper) {
+        BlockPos feet = arena(helper);
+        RustbucketEntity vehicle = park(helper, feet);
+        ServerPlayer owner = seatedOwner(helper, vehicle, feet);
+        Arrow arrow = new Arrow(helper.getLevel(), owner);
+        helper.runAtTickTime(2, () -> {
+            arrow.setPos(owner.getX(), owner.getEyeY(), owner.getZ());
+            arrow.shoot(0.0, 0.0, 1.0, 1.0F, 0.0F);
+            helper.getLevel().addFreshEntity(arrow);
+        });
+        helper.runAtTickTime(7, () -> {
+            helper.assertTrue(
+                    arrow.getZ() > vehicle.getZ() + RustbucketBoxes.SPACING
+                            + RustbucketBoxes.WIDTH / 2,
+                    "his own vehicle stopped the arrow at " + (arrow.getZ() - vehicle.getZ()));
+            assertHealth(helper, vehicle, RustbucketEntity.MAX_HEALTH);
+            done(helper, feet);
+        });
+    }
+
     private static ServerPlayer rider(GameTestHelper helper, String name, BlockPos pos,
             List<Packet<?>> sent) {
         ServerPlayer player = player(helper, name, pos, sent);

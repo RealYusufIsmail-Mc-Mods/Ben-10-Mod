@@ -1835,4 +1835,9 @@ public class FabricGameTests implements FabricGameTest {
     public void rustbucketGuestCannotOpenStorage(GameTestHelper helper) {
         RustbucketTestChecks.rustbucketGuestCannotOpenStorage(helper);
     }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_riders_shoot_out")
+    public void rustbucketRidersShootOut(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketRidersShootOut(helper);
+    }
 }

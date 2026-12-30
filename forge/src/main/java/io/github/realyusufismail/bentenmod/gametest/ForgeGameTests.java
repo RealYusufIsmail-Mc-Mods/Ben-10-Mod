@@ -1919,4 +1919,9 @@ public class ForgeGameTests {
     public static void rustbucketGuestCannotOpenStorage(GameTestHelper helper) {
         RustbucketTestChecks.rustbucketGuestCannotOpenStorage(helper);
     }
+
+    @GameTest(template = "empty", batch = "rv_riders_shoot_out")
+    public static void rustbucketRidersShootOut(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketRidersShootOut(helper);
+    }
 }
