@@ -6,13 +6,28 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 - **Branches:** every 2.2.0 PR is merged into `1.20.1`. The release itself is `release/2.2.0` (#170).
 - **Release in progress: 2.3.0 "Diagon"**, next row.
-- **2.3.0 "Diagon":** Diagon (#122) and Plumber missions (#123) are built but not seen in a client. Second powers (#164) are built, also not seen in a client. Left, in order: Rustbucket (#124: builds 1 and 2 of 6 done, build 3, driving, is next), alien polish (#128). It has to ship before 3.0.0 (Alien Force, from February 2027), because Alien X needs Diagon's DNA.
+- **2.3.0 "Diagon":** Diagon (#122) and Plumber missions (#123) are built but not seen in a client. Second powers (#164) are built, also not seen in a client. Left, in order: Rustbucket (#124: builds 1 and 2 of 6 and the first half of 3, driving on land, done; 3b is next), alien polish (#128). It has to ship before 3.0.0 (Alien Force, from February 2027), because Alien X needs Diagon's DNA.
 - **Routing (2026-12-08):** Opus plans and reviews; Sonnet writes the code; Haiku scouts and checks diffs; Gemini gives optional reviews. See skill `build-loop`. Exception: the user asked for Opus to do the #133 animation work itself.
 - **Latest release:** 2.2.0 "The Original Series" (2026-12-27; the user gave the go for CurseForge). `publishCurseForge` reads `CURSEFORGE_TOKEN` from `~/.zshenv` (run through `zsh -c`); uploads need the `Client`/`Server` game versions.
 - **Client check:** nothing in 2.2.0 has had an in-game pass, and neither have the 2.1.0 round-3 fixes. NeoForge: the Forge jar runs on a NeoForge 47.1.106 server (2026-12-27: loads, all 15 mobs spawn, Null Void, loot, clean stop). The NeoForge client is untested.
 - **GitHub:** `1.20.1` is the default branch since 2026-12-27, so `Closes #N` works again. `main` is old and only has two Dependabot bumps of its own. Open issues sit in milestones 2.2.0 and 2.3.0.
 
 ## Done (newest first)
+
+### 2026-12-30: Rustbucket, build 3a of 6, driving on land (#124), branch `t3/124-driving` (on top of `t3/124-riding`)
+
+- `RustbucketDrive.step` (velocity, yaw, throttle, steer, thrust) is the side-neutral tick; `RustbucketEntity.drive` collides it and is what the driver's client and the tests call. Cruise 0.5, thrust 0.8, reverse 0.2 blocks a tick; acceleration 0.02 (0.03 on thrusters), coasting 0.012, braking 0.04; turning 1.5 degrees on the spot up to 4.5 at cruise. Steering is boat-like: left is left in reverse too.
+- `getControllingPassenger` is `driver()`, so the driver's client moves it. `move` collides all three boxes and steps up 1.0. It moves first and turns after, and a turn that would swing an end box into something is refused. Cobwebs and the like are ignored, and it makes no step sounds.
+- Server checks (`RustbucketAllowance`): travel 1.0 block, rise 1.0 block and turn 4.5 degrees a tick, each banked for 10. `handleMoveVehicle` calls `move` and then `absMoveTo`, which sets the claimed position and yaw, so `absMoveTo` is overridden to judge both (also an end box entering a block, which vanilla never looks at) and to send the correction itself. `verticalCollisionBelow` comes from ground under any box, so a bridging driver isn't kicked.
+- `velocity` is still the only thing that moves it: `lerpMotion` does nothing.
+- Hand-over: the server keeps the last packet's speed and brakes from it. A client that drove has a stale packet position base, so it is sent a teleport packet after it lets go and again at rest.
+- Thrusters: 1.5 energy a tick while the driver sprints going forwards, 0.5 back a tick after 40 idle ticks (plan). Chosen here: once empty they stay out until 15. Build 5's weapons must reset `unusedTicks` when they spend energy.
+- Living things in the way are moved sideways while it moves, unhurt, against blocks only; players are given speed. `unshakable` targets are left where they are.
+- Other clients follow through `lerpTo`. Yaw is kept wrapped so server and clients snap it to the same box heading.
+- Tests: 13 more in `gametest/RustbucketTestChecks`, all synchronous (no waiting on ticks). `./gradlew build` and both GameTest suites pass twice (Forge 377, Fabric 366).
+- Nothing has been seen in a client. The client's own branch (`tickClient`, `follow`) has no test. Look at, on both loaders: acceleration, coasting and turning feel; Sprint lighting the thrusters and FOV; climbing steps and stairs; bridging ditches; turning beside walls; no rubber-banding, also at 150 ms or more; getting out at speed; a second player watching it drive and turn; the wheel passing to a passenger; walking against and standing on it while it moves.
+- Left open: a driven fall of more than about 75 blocks would get the driver kicked for flying; so would sitting on top of a boat or another vehicle with no block under any box. A modified client can do 1.0 block a tick with or without energy.
+- Next: build 3b. Water (crawl at 25% and float), lava at 4 damage a second (the type is fire immune, so the vehicle applies it), falls over 8 blocks hurting the vehicle and never the riders, the client holding still when a box touches an unloaded chunk, and tall forms' feet reaching about 0.3 below the base. Today water and lava drive like land.
 
 ### 2026-12-30: Rustbucket, build 2 of 6, riding (#124), branch `t3/124-riding` (on top of `t3/124-parked`)
 
