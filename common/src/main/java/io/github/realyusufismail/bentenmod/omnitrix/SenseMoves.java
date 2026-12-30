@@ -194,8 +194,11 @@ final class SenseMoves {
                 // picking a spot is cheap and often comes up empty, finding the way there is not
                 Vec3 away = DefaultRandomPos.getPosAway(mob, 16, 7, player.position());
                 if (away != null) {
-                    flight.searched = age;
                     Path found = mob.getNavigation().createPath(away.x, away.y, away.z, 0);
+                    // a mob in the air is turned down at once, which is no search to wait after
+                    if (found != null || mob.onGround()) {
+                        flight.searched = age;
+                    }
                     if (found != null) {
                         flight.path = found;
                     }

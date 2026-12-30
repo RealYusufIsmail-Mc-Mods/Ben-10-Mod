@@ -1668,6 +1668,12 @@ public final class SecondPowerTestChecks {
 
     public static void scareSendsMobsRunning(GameTestHelper helper, ServerPlayer player) {
         BlockPos feet = arena(helper, 16, 16, 16, 5);
+        // mobs pick where to flee up to 7 blocks above or below, and over a thin floor nearly every
+        // pick is mid air; with ground under it, as on land, they set off in good time
+        for (BlockPos pos : BlockPos.betweenClosed(feet.offset(-16, -8, -16),
+                feet.offset(16, -2, 16))) {
+            helper.setBlock(pos, Blocks.STONE);
+        }
         become(helper, player, feet, "ghostfreak");
         helper.assertFalse(OmnitrixService.useSecondaryPower(player), "scared nobody");
         assertNoCooldown(helper, player, "a scare with nobody there");
