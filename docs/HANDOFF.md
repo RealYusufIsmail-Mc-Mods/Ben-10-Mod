@@ -18,12 +18,13 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 - `entity/rustbucket/`: `RustbucketEntity` (plain `Entity`), `RustbucketPartEntity` (front and rear) and `RustbucketBoxes` (the three boxes, no level access). `core/item/RustbucketItem` parks it.
 - Health 200, wreck until repaired to 50 (iron ingot, 20 each), 54-slot storage, energy and missile pod saved and synced for build 5, owner and Plumber Badge sharing, packing by sneak-hit with an empty hand, return from the void.
-- Creative players and operators (permission level 2) may do whatever the owner may. A summoned vehicle has no owner, so only they can use it.
+- Operators (permission level 2) may do whatever the owner may; creative mode alone does not count. A summoned vehicle has no owner, so only they can use it.
 - Out of reach until build 6: no recipe, hidden from the creative tab (`BenTenModItemGroup.hiddenItems`) and from the wiki (`UNRELEASED_ITEMS` in `tools/wiki/build.py`). Both are to be removed then. No CHANGELOG entry yet.
 - Back from the void with no ground under it, it hangs in place until it has ground again (`adrift`).
+- Review fixes: only the vehicle's own `velocity` field moves it (build 2 drives through that, not `deltaMovement`), the boxes use the packet's yaw, a piercing arrow counts once, the last ground is kept per dimension, and creative mode or Weakness no longer changes who can use or pack it.
 - For build 3: the entity type is fire immune, so lava damage has to be applied by the vehicle itself. `move` collides all three boxes, without stepping.
 - For build 2: parts must stop being pickable for a rider of their vehicle, and `hasExactlyOnePlayerPassenger` isn't overridden yet (`/ride` is the only way on).
-- Tests: `gametest/RustbucketTestChecks` (12, each in its own batch). Invisible in game (`NoopRenderer` until build 4) and nothing has been seen in a client.
+- Tests: `gametest/RustbucketTestChecks` (21, each in its own batch). Invisible in game (`NoopRenderer` until build 4) and nothing has been seen in a client.
 - Next: build 2, riding.
 
 ### 2026-12-30: second powers, build C of three (#164), branch `t3/164-rest`
