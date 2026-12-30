@@ -6798,10 +6798,15 @@ public final class GameTestChecks {
         var server = helper.getLevel().getServer();
         ServerPlayer player = new ServerPlayer(server, helper.getLevel(),
                 new GameProfile(UUID.randomUUID(), name));
-        new net.minecraft.server.network.ServerGamePacketListenerImpl(server,
-                new net.minecraft.network.Connection(
-                        net.minecraft.network.protocol.PacketFlow.CLIENTBOUND),
-                player) {
+        // a kick goes straight to the connection, past the listener
+        var connection = new net.minecraft.network.Connection(
+                net.minecraft.network.protocol.PacketFlow.CLIENTBOUND) {
+            @Override
+            public void send(Packet<?> packet, net.minecraft.network.PacketSendListener listener) {
+                sent.add(packet);
+            }
+        };
+        new net.minecraft.server.network.ServerGamePacketListenerImpl(server, connection, player) {
             // chat goes this way, and send(Packet) ends up here too
             @Override
             public void send(Packet<?> packet, net.minecraft.network.PacketSendListener listener) {

@@ -23,6 +23,10 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Where riders sit in a {@link RustbucketEntity} and the spots beside it they may get out to. Two
  * seats in front and two in the middle, with the driver's on the front left.
+ *
+ * <p>
+ * These turn with the yaw itself, and not in the steps the boxes take, or a rider's view would
+ * judder in a turn.
  */
 public final class RustbucketSeats {
     public static final int COUNT = 4;
@@ -65,7 +69,7 @@ public final class RustbucketSeats {
     /** The seat nearest to where a rider is, for one who is no longer in the passenger list. */
     public static int seatAt(Vec3 vehicle, float yRot, Vec3 rider) {
         Vec3 from = rider.subtract(vehicle);
-        int row = from.dot(RustbucketBoxes.heading(yRot)) > (FRONT_ROW + BACK_ROW) / 2 ? 0 : 2;
+        int row = from.dot(ahead(yRot)) > (FRONT_ROW + BACK_ROW) / 2 ? 0 : 2;
         return from.dot(right(yRot)) > 0 ? row + 1 : row;
     }
 
@@ -75,7 +79,7 @@ public final class RustbucketSeats {
      */
     public static List<Vec3> exits(Vec3 vehicle, float yRot, int seat, float width, float height) {
         List<AABB> boxes = RustbucketBoxes.all(vehicle, yRot);
-        Vec3 ahead = RustbucketBoxes.heading(yRot);
+        Vec3 ahead = ahead(yRot);
         Vec3 ownSide = right(yRot).scale(Math.signum(side(seat)));
         Vec3 inside = at(vehicle, yRot, row(seat), 0);
         Vec3 aisle = at(vehicle, yRot, 0, side(seat));
@@ -115,12 +119,15 @@ public final class RustbucketSeats {
     }
 
     private static Vec3 at(Vec3 vehicle, float yRot, double forward, double right) {
-        return vehicle.add(RustbucketBoxes.heading(yRot).scale(forward))
-            .add(right(yRot).scale(right));
+        return vehicle.add(ahead(yRot).scale(forward)).add(right(yRot).scale(right));
+    }
+
+    private static Vec3 ahead(float yRot) {
+        return Vec3.directionFromRotation(0.0F, yRot);
     }
 
     private static Vec3 right(float yRot) {
-        Vec3 ahead = RustbucketBoxes.heading(yRot);
+        Vec3 ahead = ahead(yRot);
         return new Vec3(-ahead.z, 0, ahead.x);
     }
 
