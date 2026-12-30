@@ -1924,4 +1924,54 @@ public class ForgeGameTests {
     public static void rustbucketRidersShootOut(GameTestHelper helper) {
         RustbucketTestChecks.rustbucketRidersShootOut(helper);
     }
+
+    @GameTest(template = "empty", batch = "rv_low_ceiling")
+    public static void rustbucketExitsUnderALowCeiling(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketExitsUnderALowCeiling(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_boxed_in")
+    public static void rustbucketExitsWhenBoxedIn(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketExitsWhenBoxedIn(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_roof_over_nothing")
+    public static void rustbucketExitsToTheRoofOverNothing(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketExitsToTheRoofOverNothing(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_paced_blows")
+    public static void rustbucketPacesRedirectedBlows(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketPacesRedirectedBlows(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_wrecking_blast")
+    public static void rustbucketShieldsThroughItsWreckingBlast(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketShieldsThroughItsWreckingBlast(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_forbidden_hit")
+    public static void rustbucketIsNotChargedForAForbiddenHit(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketIsNotChargedForAForbiddenHit(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_guests_out_when_locked")
+    public static void rustbucketPutsGuestsOutWhenLocked(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketPutsGuestsOutWhenLocked(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_room_for_owner")
+    public static void rustbucketMakesRoomForTheOwner(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketMakesRoomForTheOwner(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_rider_fire")
+    public static void rustbucketKeepsRidersFromCatchingFire(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketKeepsRidersFromCatchingFire(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_server_stopping")
+    public static void rustbucketEmptiesBeforeTheServerStops(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketEmptiesBeforeTheServerStops(helper);
+    }
 }
