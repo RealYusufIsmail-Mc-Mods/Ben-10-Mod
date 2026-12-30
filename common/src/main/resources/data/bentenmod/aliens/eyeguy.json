@@ -4,6 +4,7 @@
   "unlocked_by_default": false,
   "duration_ticks": 6000,
   "power": { "type": "bentenmod:eye_beam", "cooldown_ticks": 30 },
+  "secondary_power": { "type": "bentenmod:ice_beam", "cooldown_ticks": 100 },
   "dna_sources": {
     "entities": ["minecraft:spider"]
   },

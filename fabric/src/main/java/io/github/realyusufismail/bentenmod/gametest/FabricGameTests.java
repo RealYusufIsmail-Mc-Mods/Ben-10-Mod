@@ -1435,6 +1435,95 @@ public class FabricGameTests implements FabricGameTest {
         MissionTestChecks.plumberDataCoreLoot(helper);
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, batch = "second_flame")
+    public void flameJetBurnsWhatIsAhead(GameTestHelper helper) {
+        SecondPowerTestChecks.flameJetBurnsWhatIsAhead(helper, player(helper, "flameJetBurnsWha"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "second_flame_end")
+    public void flameJetEndsWithTheFormAndInWater(GameTestHelper helper) {
+        SecondPowerTestChecks.flameJetEndsWithTheFormAndInWater(helper,
+                player(helper, "flameJetEndsWith"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "second_sweep")
+    public void tailSweepHitsAllRound(GameTestHelper helper) {
+        SecondPowerTestChecks.tailSweepHitsAllRound(helper, player(helper, "tailSweepHitsAll"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "second_stomp")
+    public void stompThrowsWhatStandsNear(GameTestHelper helper) {
+        SecondPowerTestChecks.stompThrowsWhatStandsNear(helper, player(helper, "stompThrowsWhatS"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "second_ice")
+    public void iceBeamFreezesAndPutsOutFire(GameTestHelper helper) {
+        SecondPowerTestChecks.iceBeamFreezesAndPutsOutFire(helper,
+                player(helper, "iceBeamFreezesAn"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "second_seeds")
+    public void seedBombsBurstWithoutBreaking(GameTestHelper helper) {
+        SecondPowerTestChecks.seedBombsBurstWithoutBreaking(helper,
+                player(helper, "seedBombsBurstWi"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "second_seeds_lost", timeoutTicks = 200)
+    public void seedBombsThatNeverLandVanish(GameTestHelper helper) {
+        SecondPowerTestChecks.seedBombsThatNeverLandVanish(helper,
+                player(helper, "seedBombsThatNev"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "second_tornado")
+    public void tornadoSpinSweepsAndThrows(GameTestHelper helper) {
+        SecondPowerTestChecks.tornadoSpinSweepsAndThrows(helper,
+                player(helper, "tornadoSpinSweep"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "second_tornado_end")
+    public void tornadoSpinLeavesNothingBehind(GameTestHelper helper) {
+        SecondPowerTestChecks.tornadoSpinLeavesNothingBehind(helper,
+                player(helper, "tornadoSpinLeave"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "second_unshakable")
+    public void unshakableMobsOnlyTakeDamage(GameTestHelper helper) {
+        SecondPowerTestChecks.unshakableMobsOnlyTakeDamage(helper,
+                player(helper, "unshakableMobsOn"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "second_wired")
+    public void everySecondPowerIsWired(GameTestHelper helper) {
+        SecondPowerTestChecks.everySecondPowerIsWired(helper, player(helper, "everySecondPower"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "second_scan")
+    public void scanningDoesNotAgeAPower(GameTestHelper helper) {
+        SecondPowerTestChecks.scanningDoesNotAgeAPower(helper, player(helper, "scanningDoesNotA"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "second_heavy")
+    public void heavyMobsKeepTheirOwnMotion(GameTestHelper helper) {
+        SecondPowerTestChecks.heavyMobsKeepTheirOwnMotion(helper,
+                player(helper, "heavyMobsKeepThe"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "second_ends_itself")
+    public void aHitThatEndsAPowerStopsIt(GameTestHelper helper) {
+        SecondPowerTestChecks.aHitThatEndsAPowerStopsIt(helper, player(helper, "aHitThatEndsAPow"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "second_wide")
+    public void wideMobsAreReachedByTheirEdge(GameTestHelper helper) {
+        SecondPowerTestChecks.wideMobsAreReachedByTheirEdge(helper,
+                player(helper, "wideMobsAreReach"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "second_fail_safe")
+    public void failSafeEndsARunningPower(GameTestHelper helper) {
+        SecondPowerTestChecks.failSafeEndsARunningPower(helper, player(helper, "failSafeEndsARun"));
+    }
+
     private static ServerPlayer player(GameTestHelper helper, String name) {
         return FakePlayer.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), name));
     }

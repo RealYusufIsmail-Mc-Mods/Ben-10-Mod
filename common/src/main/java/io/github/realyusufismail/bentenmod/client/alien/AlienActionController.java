@@ -44,7 +44,7 @@ final class AlienActionController extends PlayerClockController {
     /** Mining swings every few ticks; a punch gets this long before the next one replaces it. */
     private static final double SHORTEST_PUNCH = 5.0;
     /** Clips that throw the whole body and so keep the legs even in the air. */
-    private static final Set<String> WHOLE_BODY = Set.of("pounce", "dash");
+    private static final Set<String> WHOLE_BODY = Set.of("pounce", "dash", "stomp");
     private static final List<String> LEG_BONES = List.of("_leg", "_shin", "_foot", "_hand");
 
     /** What is playing: which clip, when it began, and what to call it to tell two uses apart. */
@@ -187,7 +187,15 @@ final class AlienActionController extends PlayerClockController {
         float[] start = this.from.getOrDefault(name, under);
         float[] pose = new float[6];
         for (int i = 0; i < 6; i++) {
-            float target = Float.isNaN(clip[i]) ? under[i] : Mth.lerp(out, under[i], clip[i]);
+            float target = under[i];
+            if (!Float.isNaN(clip[i])) {
+                // the short way round, so a spin of several turns doesn't unwind as it fades out
+                float offset = clip[i] - under[i];
+                if (i < 3) {
+                    offset = (float) Math.IEEEremainder(offset, 2 * Math.PI);
+                }
+                target += out * offset;
+            }
             pose[i] = Mth.lerp(in, start[i], target);
         }
         this.shown.put(name, pose);

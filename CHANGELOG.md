@@ -15,6 +15,13 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   - A Plumber data core item, found in outpost and prison vault chests.
   - "Deputised" and "Officer of the Year" advancements for your first mission and for all of them, and a Field
     Guide page.
+- Second powers on the second power key (B) for six more aliens. Bosses take the damage but stay put.
+  - Heatblast: Flame Jet, a stream of fire from both hands. It does not work under water.
+  - Ripjaws: Tail Sweep, which knocks away everything around him, further in water.
+  - Way Big: Stomp, a shock through the ground that throws up whatever stands near.
+  - Eye Guy: Ice Beam, which freezes and slows what it hits and puts out fire.
+  - Wildvine: Seed Bombs, three seeds thrown from his back that burst.
+  - XLR8: Tornado Spin, which drags enemies round him and flings them out.
 - Diagon, the last fight of the original series, in his own rift.
   - A Rift Key opens a green portal to the rift, and an exit gate brings you home. Falling off puts you back on the
     arrival platform, and dying there does not cost you the key.

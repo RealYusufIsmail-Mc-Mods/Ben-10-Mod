@@ -41,7 +41,9 @@ STRIKES = {("vilgax", "melee"): (10, 3, "right_forearm"), ("vilgax", "slam"): (1
            ("diagon_colossus", "slam"): (24, 2, "c_right_hand"), ("diagon_colossus", "lightning"): (30, 2, "c_right_hand"),
            ("diagon_colossus", "wave"): (20, 2, "c_right_hand"), ("diagon_serpent", "bite"): (10, 2, "head"),
            ("diagon_serpent", "lightning"): (30, 2, "right_hand"), ("diagon_serpent", "rain"): (40, 2, "right_hand"),
-           ("diagon_serpent", "blink"): (10, 2, "head")}
+           ("diagon_serpent", "blink"): (10, 2, "head"),
+           # the player's clips start on the tick the power does, with no transition
+           ("waybig", "stomp"): (12, 0, "right_foot"), ("ripjaws", "tail_sweep"): (5, 0, "tail")}
 # Diagon's tentacle: its hit boxes follow data/bentenmod/diagon_tentacle/arc.json, so its joints must too.
 # clip: (transition ticks, px a joint may stray; the loose ones carry the waves that whip through them)
 ARC_CLIPS = {"emerge": (0, 14.0), "slam": (2, 6.0), "stuck": (2, 9.0), "rise": (2, 7.0), "submerge": (2, 12.0)}
@@ -64,7 +66,9 @@ FPS = 60
 POWER_CLIPS = {"fireball": "fire", "crystal_shard_volley": "shoot", "slime_spit": "spit", "ground_slam": "slam", "dash": "dash",
                "pounce": "pounce", "lunge_bite": "bite", "emp_pulse": "pulse", "phase": "phase", "analyse": "analyse",
                "vine_grab": "whip", "ditto_split": "split", "eye_beam": "beam", "thunder_clap": "clap", "cosmic_ray": "charge",
-               "howl": "howl", "bandage_grab": "grab", "lightning_strike": "strike", "cannon_roll": "roll"}
+               "howl": "howl", "bandage_grab": "grab", "lightning_strike": "strike", "cannon_roll": "roll",
+               "flame_jet": "flame_jet", "tail_sweep": "tail_sweep", "stomp": "stomp", "ice_beam": "ice_beam",
+               "seed_bombs": "seed_bombs", "tornado_spin": "tornado_spin"}
 
 
 def power_clip_missing(name, anims):

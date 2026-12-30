@@ -256,7 +256,6 @@ public final class FourArmsMoves {
                 0.5, 1.8, 0.08);
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 0.5F, 1.8F);
-        send(player, ACTION_CLAP);
     }
 
     private static void breakGlassAndLeaves(ServerPlayer player, ServerLevel level, Vec3 facing) {

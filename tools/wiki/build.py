@@ -188,7 +188,8 @@ class WikiBuilder:
             alien_name, power_detail = sentence.strip().split(":", 1)
             alien_id = alien_ids_by_name.get(alien_name.strip().casefold())
             if alien_id:
-                result[alien_id] = power_detail.split(",", 1)[0].strip()
+                # the guide names both powers; the second has a section of its own
+                result[alien_id] = power_detail.split(",", 1)[0].split(" and ")[0].strip()
         return result
 
     def load_release(self) -> tuple[str, str]:
@@ -953,7 +954,7 @@ class WikiBuilder:
         content += f"""<div class="article-layout">
   <article class="article-copy">
     <section><h2 class="section-heading">Dial and transformation</h2>
-      <p>With the Omnitrix equipped, press G, or right-click the air with empty hands while human. Turn the dial and select an unlocked alien. It shows ten aliens at a time, the original ten first; Up, Down or the tabs change section. Press H to revert to human, or V to activate the selected form's power. Aliens with a second power, such as Four Arms' thunder clap, use B. A panel in the top-right corner lists your alien's passives, powers and keys; it expands for a few seconds after you transform, then collapses, and J cycles it.</p>
+      <p>With the Omnitrix equipped, press G, or right-click the air with empty hands while human. Turn the dial and select an unlocked alien. It shows ten aliens at a time, the original ten first; Up, Down or the tabs change section. Press H to revert to human, or V to activate the selected form's power. Heatblast, Four Arms, Ripjaws, Way Big, Eye Guy, Wildvine and XLR8 have a second power on B. A panel in the top-right corner lists your alien's passives, powers and keys; it expands for a few seconds after you transform, then collapses, and J cycles it.</p>
       <p>{escaped(timeout_text)} The countdown appears near the hotbar. The Field Guide says it warns with beeps during the final ten seconds.</p>
     </section>
     <section class="content-section"><h2 class="section-heading">Timeout and recharge</h2>
