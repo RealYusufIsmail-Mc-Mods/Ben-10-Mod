@@ -17,6 +17,7 @@ package io.github.realyusufismail.bentenmod.gametest;
 
 import net.minecraft.world.phys.AABB;
 import com.mojang.authlib.GameProfile;
+import io.github.realyusufismail.bentenmod.entity.DiagonEntity;
 import io.github.realyusufismail.bentenmod.entity.DiagonTentacleEntity;
 import io.github.realyusufismail.bentenmod.entity.EsotericBoltEntity;
 import io.github.realyusufismail.bentenmod.entity.part.HitboxPartEntity;
@@ -1740,6 +1741,419 @@ public final class GameTestChecks {
         });
     }
 
+    // ------------------------------------------------------------------ Diagon (#122)
+
+    public static void diagonHasAttributes(GameTestHelper helper) {
+        DiagonEntity diagon = testDiagon(helper);
+        var sources = diagon.damageSources();
+        helper.assertTrue(
+                diagon.getMaxHealth() == 800.0F
+                        && diagon.getAttributeValue(Attributes.ARMOR) == 14.0
+                        && diagon.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) == 1.0
+                        && diagon.getAttributeValue(Attributes.FOLLOW_RANGE) == 64.0,
+                "wrong attributes");
+        helper.assertTrue(diagon.getBbWidth() == 3.0F && diagon.getBbHeight() == 4.0F,
+                "the colossus's own box is " + diagon.getBbWidth() + " by " + diagon.getBbHeight());
+        helper.assertTrue(
+                diagon.fireImmune() && !diagon.removeWhenFarAway(1000.0)
+                        && !diagon.canChangeDimensions() && !diagon.isPushable(),
+                "he can burn, despawn, change dimension or be pushed");
+        for (var source : List.of(sources.fall(), sources.drown(), sources.inWall(),
+                sources.cramming())) {
+            helper.assertTrue(diagon.isInvulnerableTo(source),
+                    "he can be hurt by " + source.getMsgId());
+        }
+        helper.assertTrue(diagon.getPhase() == 1 && !diagon.isTransitioning(),
+                "he does not start as the colossus");
+        Vec3 spot = diagon.position();
+        helper.startSequence().thenIdle(3).thenExecute(() -> {
+            helper.assertTrue(diagon.getArenaCentre().equals(diagon.blockPosition()),
+                    "a spawned Diagon should be rooted where he stands");
+            diagon.push(1.0, 1.0, 1.0);
+            diagon.setDeltaMovement(1.0, 1.0, 1.0);
+            diagon.move(net.minecraft.world.entity.MoverType.PISTON, new Vec3(1.0, 0.0, 0.0));
+        }).thenExecuteAfter(3, () -> {
+            helper.assertTrue(diagon.position().equals(spot), "something moved him");
+            finishDiagon(helper);
+        });
+    }
+
+    public static void diagonChangesOnceAtHalfHealth(GameTestHelper helper) {
+        DiagonEntity diagon = testDiagon(helper);
+        var generic = diagon.damageSources().generic();
+        helper.startSequence().thenIdle(3).thenExecute(() -> {
+            diagon.hurt(generic, 1000.0F);
+            helper.assertTrue(diagon.getHealth() == 760.0F && !diagon.isTransitioning(),
+                    "one huge hit should take 40 and no more: " + diagon.getHealth());
+            diagon.setHealth(410.0F);
+            diagon.invulnerableTime = 0;
+            diagon.hurt(diagon.damageSources().magic(), 1000.0F);
+            helper.assertTrue(diagon.getHealth() == 400.0F,
+                    "he should stop at exactly half: " + diagon.getHealth());
+            helper.assertTrue(diagon.isTransitioning() && diagon.getPhase() == 1,
+                    "the change did not begin");
+        }).thenExecuteAfter(DiagonEntity.TRANSITION_TICKS - 5, () -> {
+            helper.assertTrue(diagon.isTransitioning() && diagon.getPhase() == 1,
+                    "the change ended early");
+        }).thenExecuteAfter(7, () -> {
+            helper.assertTrue(!diagon.isTransitioning() && diagon.getPhase() == 2,
+                    "he did not become the serpent");
+            helper.assertTrue(diagon.getBbWidth() == 2.4F && diagon.getBbHeight() == 5.0F,
+                    "the serpent's box is " + diagon.getBbWidth() + " by " + diagon.getBbHeight());
+            diagon.invulnerableTime = 0;
+            diagon.hurt(generic, 30.0F);
+        }).thenExecuteAfter(5, () -> {
+            helper.assertTrue(diagon.getHealth() == 370.0F && !diagon.isTransitioning()
+                    && diagon.getPhase() == 2, "the change happened twice");
+            finishDiagon(helper);
+        });
+    }
+
+    public static void diagonHasPartsOnlyAsTheColossus(GameTestHelper helper) {
+        DiagonEntity diagon = testDiagon(helper);
+        List<HitboxPartEntity> colossus = new ArrayList<>();
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            colossus.addAll(diagonParts(helper, diagon));
+            helper.assertTrue(colossus.size() == 5, "expected 5 parts, found " + colossus.size());
+            var low = colossus.get(DiagonEntity.TORSO_LOW).getBoundingBox();
+            helper.assertTrue(Math.abs(low.minY - diagon.getY()) < 1.0E-6,
+                    "the lowest part is out of reach of the floor");
+            helper.assertTrue(
+                    colossus.get(DiagonEntity.HEAD).getBoundingBox().maxY > diagon.getY() + 15.0,
+                    "the head is too low");
+            diagon.setHealth(400.0F);
+        }).thenExecuteAfter(DiagonEntity.TRANSITION_TICKS + 5, () -> {
+            helper.assertTrue(diagon.getPhase() == 2, "he did not change");
+            helper.assertTrue(colossus.stream().allMatch(HitboxPartEntity::isRemoved)
+                    && diagonParts(helper, diagon).isEmpty(), "the serpent kept parts");
+            finishDiagon(helper);
+        });
+    }
+
+    public static void diagonHeadTakesMore(GameTestHelper helper) {
+        DiagonEntity diagon = testDiagon(helper);
+        var generic = diagon.damageSources().generic();
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            var parts = diagonParts(helper, diagon);
+            float health = diagon.getHealth();
+            parts.get(DiagonEntity.TORSO_LOW).hurt(generic, 10.0F);
+            helper.assertTrue(health - diagon.getHealth() == 10.0F,
+                    "the torso took " + (health - diagon.getHealth()));
+            diagon.invulnerableTime = 0;
+            health = diagon.getHealth();
+            parts.get(DiagonEntity.HEAD).hurt(diagon.damageSources().generic(), 10.0F);
+            helper.assertTrue(health - diagon.getHealth() == 15.0F,
+                    "the head took " + (health - diagon.getHealth()));
+            finishDiagon(helper);
+        });
+    }
+
+    public static void diagonCapsOneHit(GameTestHelper helper) {
+        DiagonEntity diagon = testDiagon(helper);
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            var parts = diagonParts(helper, diagon);
+            float health = diagon.getHealth();
+            var blast = diagon.damageSources().explosion(null, null);
+            for (var part : parts) {
+                part.hurt(blast, 500.0F);
+            }
+            helper.assertTrue(health - diagon.getHealth() <= DiagonEntity.MAX_HIT,
+                    "one blast took " + (health - diagon.getHealth()));
+            diagon.invulnerableTime = 0;
+            health = diagon.getHealth();
+            parts.get(DiagonEntity.HEAD).hurt(diagon.damageSources().generic(), 500.0F);
+            helper.assertTrue(health - diagon.getHealth() == DiagonEntity.MAX_HIT,
+                    "a hit on the head took " + (health - diagon.getHealth()));
+            diagon.invulnerableTime = 0;
+            health = diagon.getHealth();
+            diagon.hurt(diagon.damageSources().fellOutOfWorld(), 100.0F);
+            helper.assertTrue(health - diagon.getHealth() == 100.0F,
+                    "a source that bypasses invulnerability was capped");
+            finishDiagon(helper);
+        });
+    }
+
+    public static void diagonFeelsAscalon(GameTestHelper helper) {
+        DiagonEntity diagon = testDiagon(helper);
+        var player = helper.makeMockPlayer();
+        float expected = net.minecraft.world.damagesource.CombatRules
+            .getDamageAfterAbsorb(DiagonEntity.ASCALON_MIN_HIT, 14.0F, 0.0F);
+        helper.startSequence().thenIdle(3).thenExecute(() -> {
+            float health = diagon.getHealth();
+            diagon.hurt(diagon.damageSources().playerAttack(player), 1.0F);
+            helper.assertTrue(health - diagon.getHealth() < 1.0F && !diagon.isWounded(),
+                    "a bare hand did too much");
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ItemInit.SWORD.get()));
+            diagon.invulnerableTime = 0;
+            health = diagon.getHealth();
+            diagon.hurt(diagon.damageSources().playerAttack(player), 1.0F);
+            helper.assertTrue(Math.abs(health - diagon.getHealth() - expected) < 0.01F,
+                    "Ascalon took " + (health - diagon.getHealth()) + ", not " + expected);
+            helper.assertTrue(diagon.isWounded(), "Ascalon left no wound");
+            health = diagon.getHealth();
+            diagon.heal(1.0F);
+            helper.assertTrue(diagon.getHealth() == health, "he healed while wounded");
+        }).thenExecuteAfter(DiagonEntity.WOUND_TICKS - 3, () -> {
+            helper.assertTrue(diagon.isWounded(), "the wound closed early");
+        }).thenExecuteAfter(6, () -> {
+            helper.assertFalse(diagon.isWounded(), "the wound never closed");
+            float health = diagon.getHealth();
+            diagon.heal(1.0F);
+            helper.assertTrue(diagon.getHealth() > health, "he could not heal afterwards");
+            finishDiagon(helper);
+        });
+    }
+
+    public static void riftMobsCannotHurtDiagon(GameTestHelper helper) {
+        DiagonEntity diagon = testDiagon(helper);
+        var lucubra =
+                still(helper, EntityTypesInit.LUCUBRA.get(), diagonSpot(helper).offset(6, 0, 6));
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            var bite = diagon.damageSources().mobAttack(lucubra);
+            helper.assertFalse(diagon.hurt(bite, 20.0F), "a rift mob hurt him");
+            helper.assertFalse(diagonParts(helper, diagon).get(DiagonEntity.HEAD).hurt(bite, 20.0F),
+                    "a rift mob hurt his head");
+            helper.assertTrue(diagon.getHealth() == diagon.getMaxHealth(), "he lost health");
+            helper.assertFalse(diagon.canAttack(lucubra), "he would attack a rift mob");
+            finishDiagon(helper);
+        });
+    }
+
+    public static void diagonCannotBeHurtWhileChanging(GameTestHelper helper) {
+        DiagonEntity diagon = testDiagon(helper);
+        helper.startSequence()
+            .thenIdle(5)
+            .thenExecute(() -> diagon.setHealth(400.0F))
+            .thenExecuteAfter(10, () -> {
+                helper.assertTrue(diagon.isTransitioning(), "the change did not begin");
+                var generic = diagon.damageSources().generic();
+                helper.assertFalse(diagon.hurt(generic, 20.0F), "he was hurt while changing");
+                helper.assertFalse(
+                        diagonParts(helper, diagon).get(DiagonEntity.HEAD).hurt(generic, 20.0F),
+                        "a part was hurt while he changed");
+                helper.assertTrue(diagon.getHealth() == 400.0F, "he lost health");
+                helper.assertTrue(diagon.hurt(diagon.damageSources().fellOutOfWorld(), 20.0F),
+                        "a source that bypasses invulnerability was refused");
+                finishDiagon(helper);
+            });
+    }
+
+    public static void diagonFinishesTheChangeAfterAReload(GameTestHelper helper) {
+        DiagonEntity[] diagon = {testDiagon(helper)};
+        helper.startSequence()
+            .thenIdle(5)
+            .thenExecute(() -> diagon[0].setHealth(400.0F))
+            .thenExecuteAfter(20, () -> {
+                helper.assertTrue(diagon[0].isTransitioning(), "the change did not begin");
+                diagon[0] = reload(helper, diagon[0],
+                        EntityTypesInit.DIAGON.get().create(helper.getLevel()));
+                helper.assertTrue(diagon[0].isTransitioning() && diagon[0].getPhase() == 1,
+                        "the change was lost in the reload");
+            })
+            // less than a whole change is left: it must not start over
+            .thenExecuteAfter(DiagonEntity.TRANSITION_TICKS - 15, () -> {
+                helper.assertTrue(diagon[0].getPhase() == 2 && !diagon[0].isTransitioning(),
+                        "the change did not finish");
+                diagon[0] = reload(helper, diagon[0],
+                        EntityTypesInit.DIAGON.get().create(helper.getLevel()));
+            })
+            .thenExecuteAfter(5, () -> {
+                helper.assertTrue(diagon[0].getPhase() == 2 && !diagon[0].isTransitioning()
+                        && diagon[0].getHealth() == 400.0F, "the change happened again");
+                helper.assertTrue(diagon[0].getBbWidth() == 2.4F,
+                        "a loaded serpent has a box " + diagon[0].getBbWidth() + " wide");
+                finishDiagon(helper);
+            });
+    }
+
+    public static void diagonFinishesDyingAfterAReload(GameTestHelper helper) {
+        int[] ends = {0};
+        testDiagon(helper).discard();
+        DiagonEntity[] diagon = {countingDiagon(helper, ends)};
+        diagon[0].moveTo(Vec3.atBottomCenterOf(helper.absolutePos(diagonSpot(helper))));
+        helper.getLevel().addFreshEntity(diagon[0]);
+        var player = helper.makeMockPlayer();
+        AABB around = diagon[0].getBoundingBox().inflate(8.0);
+        helper.startSequence()
+            .thenIdle(5)
+            .thenExecute(() -> diagon[0].setHealth(400.0F))
+            .thenExecuteAfter(DiagonEntity.TRANSITION_TICKS + 2, () -> {
+                diagon[0].setHealth(1.0F);
+                diagon[0].hurt(diagon[0].damageSources().playerAttack(player), 40.0F);
+                helper.assertTrue(diagon[0].isDeadOrDying(), "he did not die");
+            })
+            .thenExecuteAfter(50, () -> {
+                diagon[0] = reload(helper, diagon[0], countingDiagon(helper, ends));
+                helper.assertTrue(diagon[0].isDeadOrDying() && diagon[0].deathTime >= 45,
+                        "the death was lost in the reload: " + diagon[0].deathTime);
+            })
+            .thenExecuteAfter(DiagonEntity.DEATH_TICKS - 60, () -> {
+                helper.assertTrue(!diagon[0].isRemoved() && ends[0] == 0, "he was gone too soon");
+                helper.assertTrue(helper.getLevel()
+                    .getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, around)
+                    .isEmpty(), "experience came before the end");
+            })
+            .thenExecuteAfter(15, () -> {
+                helper.assertTrue(diagon[0].isRemoved(), "the death never finished");
+                helper.assertTrue(ends[0] == 1, "the end ran " + ends[0] + " times");
+                var orbs = helper.getLevel()
+                    .getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, around);
+                helper.assertFalse(orbs.isEmpty(), "no experience at the end");
+                orbs.forEach(net.minecraft.world.entity.Entity::discard);
+                finishDiagon(helper);
+            });
+    }
+
+    private static DiagonEntity countingDiagon(GameTestHelper helper, int[] ends) {
+        return new DiagonEntity(EntityTypesInit.DIAGON.get(), helper.getLevel()) {
+            @Override
+            protected void onDeathFinished() {
+                ends[0]++;
+            }
+        };
+    }
+
+    public static void arrowAtTheEdgeOfDiagonHits(GameTestHelper helper) {
+        DiagonEntity diagon = testDiagon(helper);
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            // well outside his own box, level with the upper torso
+            Vec3 from = diagon.position().add(3.3, 5.3, -6.0);
+            var arrow = new net.minecraft.world.entity.projectile.Arrow(helper.getLevel(), from.x,
+                    from.y, from.z);
+            arrow.shoot(0.0, 0.0, 1.0, 2.0F, 0.0F);
+            float health = diagon.getHealth();
+            flyFor(arrow, 6);
+            arrow.discard();
+            helper.assertTrue(diagon.getHealth() < health, "an arrow passed through his side");
+            finishDiagon(helper);
+        });
+    }
+
+    public static void diagonRefusesTheOtherShapesAttacks(GameTestHelper helper) {
+        testDiagon(helper).discard();
+        List<String> impacts = new ArrayList<>();
+        DiagonEntity diagon = new DiagonEntity(EntityTypesInit.DIAGON.get(), helper.getLevel()) {
+            @Override
+            protected void onAttackImpact(AttackKind kind) {
+                impacts.add(kind + " " + getAttackTicks());
+            }
+        };
+        diagon.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(diagonSpot(helper))));
+        helper.getLevel().addFreshEntity(diagon);
+        SPAWNED.computeIfAbsent(helper, h -> new ArrayList<>()).add(diagon);
+        helper.startSequence().thenIdle(3).thenExecute(() -> {
+            for (var kind : List.of(DiagonEntity.AttackKind.NONE, DiagonEntity.AttackKind.BITE,
+                    DiagonEntity.AttackKind.RAIN, DiagonEntity.AttackKind.BLINK)) {
+                helper.assertFalse(diagon.startAttack(kind), "the colossus began " + kind);
+            }
+            helper.assertTrue(diagon.startAttack(DiagonEntity.AttackKind.SLAM), "no slam");
+            helper.assertFalse(diagon.startAttack(DiagonEntity.AttackKind.WAVE),
+                    "a second attack began over the first");
+            helper.assertTrue(
+                    diagon.isAttacking() && diagon.getAttackKind() == DiagonEntity.AttackKind.SLAM,
+                    "the slam is not under way");
+        }).thenExecuteAfter(DiagonEntity.AttackKind.SLAM.windUpTicks - 3, () -> {
+            helper.assertTrue(impacts.isEmpty(), "the slam landed early");
+        }).thenExecuteAfter(30, () -> {
+            helper.assertTrue(impacts.equals(List.of("SLAM 24")), "impacts: " + impacts);
+            helper.assertFalse(diagon.isAttacking(), "the slam never ended");
+            helper.assertTrue(diagon.startAttack(DiagonEntity.AttackKind.LIGHTNING),
+                    "no lightning");
+            diagon.setHealth(400.0F);
+        }).thenExecuteAfter(2, () -> {
+            helper.assertTrue(diagon.isTransitioning() && !diagon.isAttacking(),
+                    "the change did not stop the attack");
+            for (var kind : DiagonEntity.AttackKind.values()) {
+                helper.assertFalse(diagon.startAttack(kind), "he began " + kind + " mid-change");
+            }
+        }).thenExecuteAfter(DiagonEntity.TRANSITION_TICKS, () -> {
+            for (var kind : List.of(DiagonEntity.AttackKind.SLAM, DiagonEntity.AttackKind.WAVE)) {
+                helper.assertFalse(diagon.startAttack(kind), "the serpent began " + kind);
+            }
+            helper.assertTrue(diagon.startAttack(DiagonEntity.AttackKind.BITE), "no bite");
+        }).thenExecuteAfter(DiagonEntity.AttackKind.BITE.windUpTicks + 2, () -> {
+            helper.assertTrue(impacts.equals(List.of("SLAM 24", "BITE 10")), "impacts: " + impacts);
+            finishDiagon(helper);
+        });
+    }
+
+    public static void diagonGlidesWithoutLeavingThePlatform(GameTestHelper helper) {
+        DiagonEntity diagon = testDiagon(helper);
+        BlockPos spot = diagonSpot(helper);
+        // a husk on a block of its own, across a gap from the platform
+        BlockPos island = spot.offset(14, 0, 0);
+        helper.setBlock(island.below(), Blocks.STONE);
+        var husk = still(helper, EntityType.HUSK, island);
+        double floor = diagon.getY();
+        helper.startSequence()
+            .thenIdle(3)
+            .thenExecute(() -> diagon.setHealth(400.0F))
+            .thenExecuteAfter(DiagonEntity.TRANSITION_TICKS + DiagonEntity.EMERGE_TICKS, () -> {
+                diagon.setTarget(husk);
+            })
+            .thenExecuteAfter(80, () -> {
+                double edge = helper.absolutePos(spot).getX() + DIAGON_ARENA + 1;
+                double gone = diagon.getX() - helper.absolutePos(spot).getX();
+                helper.assertTrue(gone > 5.0, "he did not glide to his target: " + gone);
+                helper.assertTrue(diagon.getX() + 1.1 <= edge,
+                        "he went over the edge: " + diagon.getX() + " past " + edge);
+                helper.assertTrue(diagon.getY() == floor, "he left the floor's height");
+                helper.setBlock(island.below(), Blocks.AIR);
+                finishDiagon(helper);
+            });
+    }
+
+    private static final int DIAGON_ARENA = 8;
+
+    /** The middle of his arena, far above any terrain: the test area may be inside solid stone. */
+    private static BlockPos diagonSpot(GameTestHelper helper) {
+        return new BlockPos(2, 220 - helper.absolutePos(BlockPos.ZERO).getY(), 2);
+    }
+
+    private static DiagonEntity testDiagon(GameTestHelper helper) {
+        BlockPos spot = diagonSpot(helper);
+        for (int x = -DIAGON_ARENA; x <= DIAGON_ARENA; x++) {
+            for (int z = -DIAGON_ARENA; z <= DIAGON_ARENA; z++) {
+                helper.setBlock(spot.offset(x, -1, z), Blocks.STONE);
+                for (int y = 0; y < 18; y++) {
+                    helper.setBlock(spot.offset(x, y, z), Blocks.AIR);
+                }
+            }
+        }
+        return spawn(helper, EntityTypesInit.DIAGON.get(), spot);
+    }
+
+    private static void finishDiagon(GameTestHelper helper) {
+        BlockPos spot = diagonSpot(helper);
+        for (int x = -DIAGON_ARENA; x <= DIAGON_ARENA; x++) {
+            for (int z = -DIAGON_ARENA; z <= DIAGON_ARENA; z++) {
+                helper.setBlock(spot.offset(x, -1, z), Blocks.AIR);
+            }
+        }
+        finish(helper);
+    }
+
+    /** Saves him and loads that into a fresh entity, as a chunk reload would. */
+    private static DiagonEntity reload(GameTestHelper helper, DiagonEntity old,
+            DiagonEntity fresh) {
+        var tag = new net.minecraft.nbt.CompoundTag();
+        old.saveWithoutId(tag);
+        old.discard();
+        fresh.load(tag);
+        helper.assertTrue(helper.getLevel().addFreshEntity(fresh), "he could not be loaded back");
+        SPAWNED.computeIfAbsent(helper, h -> new ArrayList<>()).add(fresh);
+        return fresh;
+    }
+
+    private static List<HitboxPartEntity> diagonParts(GameTestHelper helper, DiagonEntity diagon) {
+        return helper.getLevel()
+            .getEntitiesOfClass(HitboxPartEntity.class, diagon.getBoundingBox().inflate(16.0),
+                    part -> part.owner() == diagon)
+            .stream()
+            .sorted(java.util.Comparator.comparingInt(HitboxPartEntity::index))
+            .toList();
+    }
+
     // ------------------------------------------------------------------ Diagon's tentacle (#122)
 
     public static void tentacleCannotBeHurtAsItBreaksOut(GameTestHelper helper) {
@@ -2698,6 +3112,9 @@ public final class GameTestChecks {
                     "projector did not restore the saved rotation");
             helper.assertTrue(projector.getDamageValue() == 2,
                     "opening the return portal did not cost one durability");
+            // left in the level he would despawn other tests' far-off mobs
+            source.removePlayerImmediately(player,
+                    net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
             helper.succeed();
         });
     }

@@ -18,6 +18,7 @@ package io.github.realyusufismail.bentenmod.client;
 import io.github.realyusufismail.bentenmod.client.renderer.KraabRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.VilgaxDroneRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.VilgaxRenderer;
+import io.github.realyusufismail.bentenmod.client.renderer.DiagonRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.DiagonTentacleRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.DittoCloneRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.NullVoidPrisonerRenderer;
@@ -242,6 +243,7 @@ public class BenTenModFabricClient implements ClientModInitializer {
                 context -> new EnergyBoltRenderer<>(context, "plumber_bolt"));
         EntityRendererRegistry.register(EntityTypesInit.ESOTERIC_BOLT.get(),
                 context -> new EnergyBoltRenderer<>(context, "esoteric_bolt"));
+        EntityRendererRegistry.register(EntityTypesInit.DIAGON.get(), DiagonRenderer::new);
         EntityRendererRegistry.register(EntityTypesInit.DIAGON_TENTACLE.get(),
                 DiagonTentacleRenderer::new);
         EntityRendererRegistry.register(EntityTypesInit.HITBOX_PART.get(), NoopRenderer::new);

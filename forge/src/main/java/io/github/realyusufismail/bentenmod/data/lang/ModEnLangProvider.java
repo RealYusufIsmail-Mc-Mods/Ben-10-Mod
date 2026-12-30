@@ -411,6 +411,7 @@ public class ModEnLangProvider extends LanguageProvider {
         item(EntityTypesInit.MUTANT_BAT_SPAWN_EGG, "Mutant Bat Spawn Egg");
         item(EntityTypesInit.LUCUBRA_SPAWN_EGG, "Lucubra Spawn Egg");
         item(EntityTypesInit.ESOTERICA_SPAWN_EGG, "Esoterica Spawn Egg");
+        item(EntityTypesInit.DIAGON_SPAWN_EGG, "Diagon Spawn Egg");
         add("message.bentenmod.vilgax_beacon_failed",
                 "The beacon can only summon Vilgax in a clear space in the Overworld.");
         add("creativetab.bentenmod", "Ben Ten Item Group");
@@ -435,6 +436,7 @@ public class ModEnLangProvider extends LanguageProvider {
         entity(EntityTypesInit.MUTANT_FROG.get(), "Mutant Frog");
         entity(EntityTypesInit.MUTANT_BAT.get(), "Mutant Bat");
         entity(EntityTypesInit.HEART_SHRINE.get(), "Heart Shrine");
+        entity(EntityTypesInit.DIAGON.get(), "Diagon");
         entity(EntityTypesInit.DIAGON_TENTACLE.get(), "Diagon Tentacle");
         entity(EntityTypesInit.HITBOX_PART.get(), "Hitbox Part");
         entity(EntityTypesInit.LUCUBRA.get(), "Lucubra");

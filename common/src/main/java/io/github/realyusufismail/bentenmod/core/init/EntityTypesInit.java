@@ -19,6 +19,7 @@ import io.github.realyusufismail.bentenmod.BenTenMod;
 import io.github.realyusufismail.bentenmod.entity.CrabBoltEntity;
 import io.github.realyusufismail.bentenmod.entity.CrabEntity;
 import io.github.realyusufismail.bentenmod.entity.CrystalShardEntity;
+import io.github.realyusufismail.bentenmod.entity.DiagonEntity;
 import io.github.realyusufismail.bentenmod.entity.DiagonTentacleEntity;
 import io.github.realyusufismail.bentenmod.entity.DittoCloneEntity;
 import io.github.realyusufismail.bentenmod.entity.EsotericBoltEntity;
@@ -189,6 +190,15 @@ public class EntityTypesInit {
                         .fireImmune()
                         .clientTrackingRange(10)
                         .build(BenTenMod.MOD_ID + ":diagon_tentacle"));
+    // MISC: what he drops is the fight's business, so he needs no loot table
+    public static final RegistryObject<EntityType<DiagonEntity>> DIAGON =
+            ENTITY_TYPES.register("diagon",
+                    () -> EntityType.Builder.of(DiagonEntity::new, MobCategory.MISC)
+                        .sized(3.0F, 4.0F)
+                        .fireImmune()
+                        .clientTrackingRange(10)
+                        .updateInterval(2)
+                        .build(BenTenMod.MOD_ID + ":diagon"));
     public static final RegistryObject<EntityType<HitboxPartEntity>> HITBOX_PART =
             ENTITY_TYPES.register("hitbox_part",
                     () -> EntityType.Builder
@@ -265,6 +275,10 @@ public class EntityTypesInit {
     public static final RegistryObject<Item> ESOTERICA_SPAWN_EGG =
             ItemInit.ITEMS.register("esoterica_spawn_egg",
                     () -> new ModSpawnEggItem(ESOTERICA, 0x141116, 0xC9A227, spawn_egg_props));
+
+    public static final RegistryObject<Item> DIAGON_SPAWN_EGG =
+            ItemInit.ITEMS.register("diagon_spawn_egg",
+                    () -> new ModSpawnEggItem(DIAGON, 0x3F8236, 0x5A4424, spawn_egg_props));
 
     private EntityTypesInit() {
         throw new IllegalStateException("Entity gen class");

@@ -1108,6 +1108,71 @@ public class ForgeGameTests {
         GameTestChecks.riftMobsSpareEachOther(helper);
     }
 
+    @GameTest(template = "empty", batch = "diagon_attributes", timeoutTicks = 200)
+    public static void diagonHasAttributes(GameTestHelper helper) {
+        GameTestChecks.diagonHasAttributes(helper);
+    }
+
+    @GameTest(template = "empty", batch = "diagon_change", timeoutTicks = 200)
+    public static void diagonChangesOnceAtHalfHealth(GameTestHelper helper) {
+        GameTestChecks.diagonChangesOnceAtHalfHealth(helper);
+    }
+
+    @GameTest(template = "empty", batch = "diagon_parts", timeoutTicks = 200)
+    public static void diagonHasPartsOnlyAsTheColossus(GameTestHelper helper) {
+        GameTestChecks.diagonHasPartsOnlyAsTheColossus(helper);
+    }
+
+    @GameTest(template = "empty", batch = "diagon_head", timeoutTicks = 200)
+    public static void diagonHeadTakesMore(GameTestHelper helper) {
+        GameTestChecks.diagonHeadTakesMore(helper);
+    }
+
+    @GameTest(template = "empty", batch = "diagon_cap", timeoutTicks = 200)
+    public static void diagonCapsOneHit(GameTestHelper helper) {
+        GameTestChecks.diagonCapsOneHit(helper);
+    }
+
+    @GameTest(template = "empty", batch = "diagon_ascalon", timeoutTicks = 200)
+    public static void diagonFeelsAscalon(GameTestHelper helper) {
+        GameTestChecks.diagonFeelsAscalon(helper);
+    }
+
+    @GameTest(template = "empty", batch = "diagon_rift", timeoutTicks = 200)
+    public static void riftMobsCannotHurtDiagon(GameTestHelper helper) {
+        GameTestChecks.riftMobsCannotHurtDiagon(helper);
+    }
+
+    @GameTest(template = "empty", batch = "diagon_changing", timeoutTicks = 200)
+    public static void diagonCannotBeHurtWhileChanging(GameTestHelper helper) {
+        GameTestChecks.diagonCannotBeHurtWhileChanging(helper);
+    }
+
+    @GameTest(template = "empty", batch = "diagon_reload_change", timeoutTicks = 200)
+    public static void diagonFinishesTheChangeAfterAReload(GameTestHelper helper) {
+        GameTestChecks.diagonFinishesTheChangeAfterAReload(helper);
+    }
+
+    @GameTest(template = "empty", batch = "diagon_reload_death", timeoutTicks = 300)
+    public static void diagonFinishesDyingAfterAReload(GameTestHelper helper) {
+        GameTestChecks.diagonFinishesDyingAfterAReload(helper);
+    }
+
+    @GameTest(template = "empty", batch = "diagon_arrow", timeoutTicks = 200)
+    public static void arrowAtTheEdgeOfDiagonHits(GameTestHelper helper) {
+        GameTestChecks.arrowAtTheEdgeOfDiagonHits(helper);
+    }
+
+    @GameTest(template = "empty", batch = "diagon_attacks", timeoutTicks = 200)
+    public static void diagonRefusesTheOtherShapesAttacks(GameTestHelper helper) {
+        GameTestChecks.diagonRefusesTheOtherShapesAttacks(helper);
+    }
+
+    @GameTest(template = "empty", batch = "diagon_glide", timeoutTicks = 260)
+    public static void diagonGlidesWithoutLeavingThePlatform(GameTestHelper helper) {
+        GameTestChecks.diagonGlidesWithoutLeavingThePlatform(helper);
+    }
+
     @GameTest(template = "empty", batch = "tentacle_parts", timeoutTicks = 200)
     public static void tentaclePartsPassDamageOnOnce(GameTestHelper helper) {
         GameTestChecks.tentaclePartsPassDamageOnOnce(helper);
