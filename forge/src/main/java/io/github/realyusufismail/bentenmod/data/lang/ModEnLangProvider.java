@@ -175,6 +175,8 @@ public class ModEnLangProvider extends LanguageProvider {
         add("message.bentenmod.rift_portal_open", "Your last rift portal is still open.");
         add("message.bentenmod.rift_key_returned", "The rift gives your Rift Key back.");
         add("message.bentenmod.rift_rescued", "The rift pulls you back to the arrival platform.");
+        add("message.bentenmod.rift_peaceful", "Diagon won't wake in Peaceful.");
+        add("message.bentenmod.diagon_too_far", "Diagon is too far away to feel that.");
         add("message.bentenmod.rift_projector_refused",
                 "The Null Void Projector does not work inside the rift.");
         add("message.bentenmod.rift_beacon_refused",

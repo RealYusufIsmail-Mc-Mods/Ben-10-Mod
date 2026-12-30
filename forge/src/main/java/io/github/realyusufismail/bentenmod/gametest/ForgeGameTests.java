@@ -1057,6 +1057,31 @@ public class ForgeGameTests {
                 player(helper, "riftLate"));
     }
 
+    @GameTest(template = "empty", batch = "cleared_space", timeoutTicks = 200)
+    public static void clearedSpaceStaysEmpty(GameTestHelper helper) {
+        GameTestChecks.clearedSpaceStaysEmpty(helper);
+    }
+
+    @GameTest(template = "empty", batch = "diagon_range", timeoutTicks = 200)
+    public static void diagonIgnoresDistantAttackers(GameTestHelper helper) {
+        GameTestChecks.diagonIgnoresDistantAttackers(helper);
+    }
+
+    @GameTest(template = "empty", batch = "diagon_high", timeoutTicks = 200)
+    public static void diagonLightningReachesHighTargets(GameTestHelper helper) {
+        GameTestChecks.diagonLightningReachesHighTargets(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rift_stored", timeoutTicks = 200)
+    public static void riftOwedLootIsStoredFirst(GameTestHelper helper) {
+        GameTestChecks.riftOwedLootIsStoredFirst(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rift_peaceful", timeoutTicks = 2000)
+    public static void riftDiagonWaitsOutPeaceful(GameTestHelper helper) {
+        GameTestChecks.riftDiagonWaitsOutPeaceful(helper, player(helper, "riftPeaceful"));
+    }
+
     @GameTest(template = "empty", batch = "rift_owed", timeoutTicks = 2000)
     public static void riftLootSurvivesStopsAndAbandonment(GameTestHelper helper) {
         GameTestChecks.riftLootSurvivesStopsAndAbandonment(helper, player(helper, "riftOwed"));

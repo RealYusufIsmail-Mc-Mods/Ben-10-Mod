@@ -45,6 +45,7 @@ public final class RiftSavedData extends SavedData {
     private int unpaidLoot;
     private ResourceLocation arena = RiftWorldgen.DIMENSION.location();
     private long wonAt;
+    private boolean putOff;
     // not saved: after a reload the watch for the boss starts again
     private long missingSince;
     private long lastMissing = Long.MIN_VALUE;
@@ -105,6 +106,16 @@ public final class RiftSavedData extends SavedData {
         }
     }
 
+    /** A fight that was due on Peaceful, so Diagon was not brought in. */
+    public boolean putOff() {
+        return putOff;
+    }
+
+    public void setPutOff(boolean putOff) {
+        this.putOff = putOff;
+        setDirty();
+    }
+
     public int unpaidLoot() {
         return unpaidLoot;
     }
@@ -154,6 +165,7 @@ public final class RiftSavedData extends SavedData {
         tag.putInt("unpaid_loot", unpaidLoot);
         tag.putString("arena", arena.toString());
         tag.putLong("won_at", wonAt);
+        tag.putBoolean("put_off", putOff);
         ListTag returns = new ListTag();
         returnPoints.forEach((uuid, point) -> {
             CompoundTag returnTag = point.save();
@@ -181,6 +193,7 @@ public final class RiftSavedData extends SavedData {
             data.arena = arena;
         }
         data.wonAt = tag.getLong("won_at");
+        data.putOff = tag.getBoolean("put_off");
         ListTag returns = tag.getList("returns", Tag.TAG_COMPOUND);
         for (int i = 0; i < returns.size(); i++) {
             CompoundTag returnTag = returns.getCompound(i);

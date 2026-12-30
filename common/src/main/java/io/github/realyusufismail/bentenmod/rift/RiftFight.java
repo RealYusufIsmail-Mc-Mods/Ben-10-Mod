@@ -34,6 +34,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.ChunkPos;
@@ -105,23 +106,33 @@ public final class RiftFight {
             data.setReturnPoint(player.getUUID(), from);
         }
         data.setKeyCarrier(player.getUUID(), carriesKey(player));
+        if (data.putOff() && level.getDifficulty() == Difficulty.PEACEFUL) {
+            tellPutOff(player);
+        }
         return true;
     }
 
     /**
      * Puts the arena back together under a new fight id, pays out any loot the last fight still
      * owes and sets up the new one. Nobody has to be near: nothing here needs a loaded chunk
-     * beforehand.
+     * beforehand. On Peaceful the fight is put off: the arena and its exit gate, but no Diagon.
      */
     public static void startFight(ServerLevel level, BlockPos centre) {
         RiftSavedData data = RiftSavedData.get(level);
         data.setFightId(data.fightId() + 1);
         data.setArena(level.dimension().location());
         RiftArena.build(level, centre);
-        dropUnpaidLoot(level, Vec3.atBottomCenterOf(RiftArena.arrival(centre)), data);
-        // without its boss there is no fight: the next one into the empty rift tries again
-        data.setState(spawnFight(level, centre, data.fightId()) ? RiftSavedData.State.ACTIVE
-                : RiftSavedData.State.IDLE);
+        // nobody is near yet: the chunks the loot lands in have to be waited for
+        dropUnpaidLoot(level, Vec3.atBottomCenterOf(RiftArena.arrival(centre)), data, true);
+        data.setPutOff(level.getDifficulty() == Difficulty.PEACEFUL);
+        if (data.putOff()) {
+            openArena(level, centre, data.fightId());
+            data.setState(RiftSavedData.State.IDLE);
+        } else {
+            // without its boss there is no fight: the next one into the empty rift tries again
+            data.setState(spawnFight(level, centre, data.fightId()) ? RiftSavedData.State.ACTIVE
+                    : RiftSavedData.State.IDLE);
+        }
         save(level);
     }
 
@@ -131,11 +142,7 @@ public final class RiftFight {
      * @return false, leaving only the gate, when Diagon could not be added
      */
     public static boolean spawnFight(ServerLevel level, BlockPos centre, int fightId) {
-        clearFightMobs(level, centre, null);
-        exitGates(level, exitGateSpot(centre)).forEach(RiftPortalEntity::discard);
-        exitGates(level, centreGateSpot(centre)).forEach(RiftPortalEntity::discard);
-        addExitGate(level, exitGateSpot(centre), fightId);
-
+        openArena(level, centre, fightId);
         DiagonEntity boss = EntityTypesInit.DIAGON.get().create(level);
         if (boss == null) {
             return false;
@@ -154,6 +161,18 @@ public final class RiftFight {
             }
         }
         return true;
+    }
+
+    /** Takes away what the last fight left and puts up the new one's exit gate. */
+    private static void openArena(ServerLevel level, BlockPos centre, int fightId) {
+        clearFightMobs(level, centre, null);
+        exitGates(level, exitGateSpot(centre)).forEach(RiftPortalEntity::discard);
+        exitGates(level, centreGateSpot(centre)).forEach(RiftPortalEntity::discard);
+        addExitGate(level, exitGateSpot(centre), fightId);
+    }
+
+    private static void tellPutOff(ServerPlayer player) {
+        player.sendSystemMessage(Component.translatable("message.bentenmod.rift_peaceful"));
     }
 
     /** Fight mobs that are loaded go now; the rest go when they load. */
@@ -338,7 +357,7 @@ public final class RiftFight {
         // owed after a win: the server stopped between the death and the drop
         if (data.state() == RiftSavedData.State.WON
                 && level.areEntitiesLoaded(ChunkPos.asLong(centre))) {
-            dropUnpaidLoot(level, Vec3.atBottomCenterOf(centre), data);
+            dropUnpaidLoot(level, Vec3.atBottomCenterOf(centre), data, false);
         }
         keepExitGates(level, centre, data);
         double dx = player.getX() - (centre.getX() + 0.5);
@@ -396,10 +415,12 @@ public final class RiftFight {
 
     /**
      * A fight whose boss has gone without dying, to a crash or a command, starts again. A dying or
-     * changing boss is still there, and nothing is counted until the arena has loaded.
+     * changing boss is still there, and nothing is counted until the arena has loaded. A fight put
+     * off for Peaceful starts the same way once the difficulty is up.
      */
     private static void watchForBoss(ServerLevel level, BlockPos centre, RiftSavedData data) {
-        if (data.state() != RiftSavedData.State.ACTIVE || !isArenaLoaded(level, centre)
+        boolean waiting = data.putOff() && level.getDifficulty() != Difficulty.PEACEFUL;
+        if (data.state() != RiftSavedData.State.ACTIVE && !waiting || !isArenaLoaded(level, centre)
                 || !level
                     .getEntities(EntityTypesInit.DIAGON.get(),
                             boss -> boss.getFightId() == data.fightId())
@@ -408,6 +429,9 @@ public final class RiftFight {
         }
         if (data.bossMissingFor(level.getGameTime()) >= BOSS_MISSING_TICKS) {
             startFight(level, centre);
+            if (data.putOff()) {
+                level.players().forEach(RiftFight::tellPutOff);
+            }
         }
     }
 
@@ -425,7 +449,7 @@ public final class RiftFight {
         if (!isCurrentBoss(level, boss)) {
             return;
         }
-        RiftSavedData.get(level).setUnpaidLoot(rewardCount(level));
+        oweReward(level);
         save(level);
         for (ServerPlayer player : level.players()) {
             if (!player.isSpectator()) {
@@ -440,12 +464,12 @@ public final class RiftFight {
             return;
         }
         RiftSavedData data = RiftSavedData.get(level);
-        data.setUnpaidLoot(rewardCount(level));
+        oweReward(level);
         data.setState(RiftSavedData.State.WON);
         data.setWonAt(level.getGameTime());
         save(level);
         clearFightMobs(level, boss.getArenaCentre(), boss);
-        dropUnpaidLoot(level, Vec3.atBottomCenterOf(boss.getArenaCentre()), data);
+        dropUnpaidLoot(level, Vec3.atBottomCenterOf(boss.getArenaCentre()), data, false);
     }
 
     private static boolean isCurrentBoss(ServerLevel level, DiagonEntity boss) {
@@ -455,17 +479,27 @@ public final class RiftFight {
                 && level.dimension().location().equals(data.arena());
     }
 
-    /** One for each player here, the dead ones too, and never none. */
-    private static int rewardCount(ServerLevel level) {
-        return (int) Math.max(1,
-                level.players().stream().filter(player -> !player.isSpectator()).count());
+    /**
+     * One for each player here, the dead ones too, and never none. The debt only grows: those who
+     * were counted at the last blow keep their share if they are gone when the death ends.
+     */
+    private static void oweReward(ServerLevel level) {
+        RiftSavedData data = RiftSavedData.get(level);
+        int here = (int) level.players().stream().filter(player -> !player.isSpectator()).count();
+        data.setUnpaidLoot(Math.max(data.unpaidLoot(), Math.max(1, here)));
     }
 
-    private static void dropUnpaidLoot(ServerLevel level, Vec3 spot, RiftSavedData data) {
+    /**
+     * @param wait whether to hold on until everything is written: needed where the entities of the
+     *        chunks may not have loaded, since an ordinary save passes those chunks over
+     */
+    private static void dropUnpaidLoot(ServerLevel level, Vec3 spot, RiftSavedData data,
+            boolean wait) {
         int owed = data.unpaidLoot();
         if (owed <= 0) {
             return;
         }
+        floorUnder(level, BlockPos.containing(spot));
         for (int i = 0; i < owed; i++) {
             float angle = Mth.TWO_PI * i / owed;
             ItemEntity loot = new ItemEntity(level, spot.x, spot.y, spot.z,
@@ -477,9 +511,22 @@ public final class RiftFight {
             level.addFreshEntity(loot);
         }
         // the items have to be on their way to disk before the fight says they were paid
-        level.save(null, false, level.noSave);
+        level.save(null, wait, level.noSave);
         data.setUnpaidLoot(0);
         save(level);
+    }
+
+    /**
+     * The middle can be mined out. The loot scatters more than a block, so the blocks round the one
+     * under it are filled too.
+     */
+    private static void floorUnder(ServerLevel level, BlockPos feet) {
+        for (BlockPos floor : BlockPos.betweenClosed(feet.offset(-1, -1, -1),
+                feet.offset(1, -1, 1))) {
+            if (level.getBlockState(floor).getCollisionShape(level, floor).isEmpty()) {
+                level.setBlockAndUpdate(floor, Blocks.PRISMARINE_BRICKS.defaultBlockState());
+            }
+        }
     }
 
     /**

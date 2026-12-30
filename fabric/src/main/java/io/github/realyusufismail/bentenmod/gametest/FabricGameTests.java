@@ -993,6 +993,31 @@ public class FabricGameTests implements FabricGameTest {
                 player(helper, "riftLate"));
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, batch = "cleared_space", timeoutTicks = 200)
+    public void clearedSpaceStaysEmpty(GameTestHelper helper) {
+        GameTestChecks.clearedSpaceStaysEmpty(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "diagon_range", timeoutTicks = 200)
+    public void diagonIgnoresDistantAttackers(GameTestHelper helper) {
+        GameTestChecks.diagonIgnoresDistantAttackers(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "diagon_high", timeoutTicks = 200)
+    public void diagonLightningReachesHighTargets(GameTestHelper helper) {
+        GameTestChecks.diagonLightningReachesHighTargets(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rift_stored", timeoutTicks = 200)
+    public void riftOwedLootIsStoredFirst(GameTestHelper helper) {
+        GameTestChecks.riftOwedLootIsStoredFirst(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rift_peaceful", timeoutTicks = 2000)
+    public void riftDiagonWaitsOutPeaceful(GameTestHelper helper) {
+        GameTestChecks.riftDiagonWaitsOutPeaceful(helper, player(helper, "riftPeaceful"));
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, batch = "rift_owed", timeoutTicks = 2000)
     public void riftLootSurvivesStopsAndAbandonment(GameTestHelper helper) {
         GameTestChecks.riftLootSurvivesStopsAndAbandonment(helper, player(helper, "riftOwed"));

@@ -11,9 +11,11 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
     arrival platform, and dying there does not cost you the key.
   - Diagon starts as a colossus healed by four heart shrines: he slams, sends rings across the floor, calls down red
     lightning and raises tentacles. At half health he becomes a serpent that bites, blinks and rains acid. Hold Ascalon
-    with a shield raised to send his lightning back.
+    with a shield raised to send his lightning back. He can't be shot from further away than his lightning reaches.
   - He calls up the Lucubra, which climbs walls and leaps onto your head unless you wear a helmet, and the Esoterica,
     cultists who step between dimensions to come back behind you.
+  - Diagon won't wake in Peaceful: the rift and its exit gate are there, and the fight starts once the difficulty is
+    turned up. Turning it down during a fight makes him unhurtable until it is turned back up.
   - When he falls, one Celestialsapien DNA drops for each player in the rift and a second exit gate opens near the
     middle. Nothing uses the DNA yet. If everyone leaves or dies first, the next visit starts the fight over.
   - A "The Heart Stops" advancement, Field Guide pages, and spawn eggs for Diagon, the Lucubra and the Esoterica. A

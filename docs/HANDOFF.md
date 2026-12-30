@@ -18,9 +18,10 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 - Parts, in order: rift, key and travel (#183); Heart Shrine, Lucubra and Esoterica (#184); hit box parts and the tentacle (#185); Diagon's body, shapes and damage rules (#186); his attacks (`t3/122-attacks`); and this part: spawning, resets, death, reward, story step, guide, wiki and docs.
 - Fight rules are all in `rift/RiftFight`. A new fight starts when the first player enters an empty rift, or when the boss has been missing from a loaded arena for 100 ticks. It is won at the end of his death clip: one Celestialsapien DNA per non-spectator player at the centre, a second exit gate 60 ticks later, `story/defeat_diagon`.
-- Loot is owed from the killing blow (`RiftSavedData.unpaidLoot`), so a stop or an abandoned death still pays once: at the centre if the fight was won, else on the arrival platform when the next fight starts. The level is saved before the debt is cleared.
-- Limit: a hard crash in the moment between that level save and the data save could pay twice.
-- `build`, data run, both GameTest suites (Forge 244, Fabric 234) and the wiki build and link check pass. `tentacleSlamHitsOnlyItsStrip` (Forge) and `zsSkayrBoltLeavesOnlyAfterWindUp` (Fabric) each failed once and passed on the next run.
+- Loot is owed from the killing blow (`RiftSavedData.unpaidLoot`, which never shrinks), so a stop or an abandoned death still pays once: at the centre if the fight was won, else on the arrival platform when the next fight starts. The level is saved before the debt is cleared; at a fight start that save waits for unloaded chunks (`flush`).
+- Limit: a hard crash in the moment between that level save and the data save could pay twice. After a win the save at the centre doesn't wait for the disk, so a hard crash right after it could still lose the drop.
+- On Peaceful a due fight is put off (`RiftSavedData.putOff`, state `IDLE`) and starts 100 ticks after the difficulty goes up with a player in the rift. Diagon can't be hurt on Peaceful, or by anything living more than 40 blocks (3D) from the arena centre.
+- `build`, data run, both GameTest suites (Forge 249, Fabric 239) and the wiki build and link check pass. `tentacleSlamHitsOnlyItsStrip` (Forge) and `zsSkayrBoltLeavesOnlyAfterWindUp` (Fabric) each failed once and passed on the next run.
 - Nothing of the Diagon fight has been seen in a client on either loader. To check there: the rift and both gates, both shapes and every attack, tentacles, minions, the boss bar, the death clip, the DNA drop, the lines, the advancement and the three guide pages (text must fit).
 - Next in 2.3.0: #123, #164, #124, #128, #182.
 
