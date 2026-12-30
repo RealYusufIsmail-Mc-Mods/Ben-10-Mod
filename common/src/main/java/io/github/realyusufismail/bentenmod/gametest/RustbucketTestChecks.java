@@ -101,8 +101,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * GameTests for the parked, ridden and driven Rustbucket (#124), on land, water and lava. Each runs in a batch of its own,
- * on a floor high above the test grid. It is parked facing +Z unless a test turns it.
+ * GameTests for the parked, ridden and driven Rustbucket (#124), on land, water and lava. Each runs
+ * in a batch of its own, on a floor high above the test grid. It is parked facing +Z unless a test
+ * turns it.
  */
 public final class RustbucketTestChecks {
     private RustbucketTestChecks() {}
@@ -2292,8 +2293,8 @@ public final class RustbucketTestChecks {
             double from = vehicle.getY();
             wheel.tick(-1, 0);
             helper.assertTrue(vehicle.getY() <= from + 1.0E-9, "it popped up reversing in");
-            if (RustbucketBoxes.box(vehicle.position(), 0, RustbucketBoxes.FRONT).maxZ
-                    > face + 0.3) {
+            if (RustbucketBoxes.box(vehicle.position(), 0, RustbucketBoxes.FRONT).maxZ > face
+                    + 0.3) {
                 assertHeight(helper, vehicle, ground + 3, "still on the bank");
             }
         }
@@ -2328,6 +2329,8 @@ public final class RustbucketTestChecks {
         floor(helper, feet, -5, 5, Blocks.STONE);
 
         pool(helper, feet, -12, 8, 2, Blocks.LAVA);
+        // where the driver's game would float it, which the server leaves to him
+        vehicle.setPos(vehicle.getX(), afloat(helper, feet, 2), vehicle.getZ());
         ride(vehicle, 100, human, tall);
         // five seconds of it, once a second however many boxes are in
         assertHealth(helper, vehicle, RustbucketEntity.MAX_HEALTH - 20.0F);
@@ -2336,6 +2339,7 @@ public final class RustbucketTestChecks {
         assertUnburnt(helper, human, humanHealth, "on lava");
         assertUnburnt(helper, tall, tallHealth, "with his feet under the floor on lava");
 
+        vehicle.setPos(vehicle.getX(), helper.absolutePos(feet).getY(), vehicle.getZ());
         vehicle.setHealth(4.0F);
         ride(vehicle, 21, human, tall);
         helper.assertTrue(vehicle.isWreck() && vehicle.health() == 0.0F, "it isn't a wreck");
@@ -2431,8 +2435,9 @@ public final class RustbucketTestChecks {
             wheel.tick(0, 0);
         }
         assertHealth(helper, wheel.vehicle, 155);
-        helper.assertTrue(wheel.driver.getHealth() == health
-                && wheel.driver.getVehicle() == wheel.vehicle, "the driver was hurt");
+        helper.assertTrue(
+                wheel.driver.getHealth() == health && wheel.driver.getVehicle() == wheel.vehicle,
+                "the driver was hurt");
         assertNotCorrected(helper, wheel.sent);
         wheel.driver.stopRiding();
         tick(wheel.vehicle, 30);
@@ -2462,8 +2467,8 @@ public final class RustbucketTestChecks {
                     feet.offset(3, 9 - step, -6 + 2 * step));
         }
         List<Packet<?>> sent = new ArrayList<>();
-        Wheel wheel = driverOf(helper, park(helper, feet.offset(0, 10, -10)), "rvStairs", feet,
-                sent);
+        Wheel wheel =
+                driverOf(helper, park(helper, feet.offset(0, 10, -10)), "rvStairs", feet, sent);
         for (int tick = 0; tick < 100 && wheel.vehicle.getY() > ground + 1.0E-6; tick++) {
             wheel.tick(1, 0);
         }
@@ -2494,8 +2499,7 @@ public final class RustbucketTestChecks {
 
         // deep down, it comes up no faster than it floats
         wheel.clock.pass(500);
-        claim(vehicle, wheel.driver,
-                new Vec3(vehicle.getX(), ground + 1.5, vehicle.getZ()), 0);
+        claim(vehicle, wheel.driver, new Vec3(vehicle.getX(), ground + 1.5, vehicle.getZ()), 0);
         assertHeight(helper, vehicle, ground + 1.5, "sent down");
         for (int packet = 0; packet < 8; packet++) {
             claim(vehicle, wheel.driver, vehicle.position().add(0, 0.5, 0), 0);
@@ -2525,9 +2529,8 @@ public final class RustbucketTestChecks {
             .map(BlockPos::immutable)
             .toList();
         floor.forEach(pos -> level.setBlock(pos, Blocks.STONE.defaultBlockState(), 18));
-        GameTestChecks.atEnd(helper,
-                () -> floor.forEach(
-                        pos -> level.setBlock(pos, Blocks.AIR.defaultBlockState(), 18)));
+        GameTestChecks.atEnd(helper, () -> floor
+            .forEach(pos -> level.setBlock(pos, Blocks.AIR.defaultBlockState(), 18)));
         RustbucketEntity vehicle = EntityTypesInit.RUSTBUCKET.get().create(level);
         vehicle.moveTo(here.getMinBlockX() + 8, far.getY(), here.getMinBlockZ() + 6, 0, 0);
         level.addFreshEntity(vehicle);
@@ -2574,8 +2577,7 @@ public final class RustbucketTestChecks {
         border.setSize(100);
         double edge = at.getZ() + 10;
         List<Packet<?>> sent = new ArrayList<>();
-        Wheel wheel =
-                driverOf(helper, park(helper, feet.offset(0, 0, -6)), "rvBorder", feet, sent);
+        Wheel wheel = driverOf(helper, park(helper, feet.offset(0, 0, -6)), "rvBorder", feet, sent);
         for (int tick = 0; tick < 80; tick++) {
             wheel.tick(1, 0);
         }
@@ -2763,10 +2765,9 @@ public final class RustbucketTestChecks {
         List<BlockPos> blocks = BlockPos.betweenClosedStream(from, to)
             .map(pos -> helper.absolutePos(pos.immutable()))
             .toList();
-        blocks.forEach(
-                pos -> helper.getLevel().setBlock(pos, block.defaultBlockState(), 18));
-        GameTestChecks.atEnd(helper, () -> blocks.forEach(pos -> helper.getLevel()
-            .setBlock(pos, Blocks.AIR.defaultBlockState(), 18)));
+        blocks.forEach(pos -> helper.getLevel().setBlock(pos, block.defaultBlockState(), 18));
+        GameTestChecks.atEnd(helper, () -> blocks
+            .forEach(pos -> helper.getLevel().setBlock(pos, Blocks.AIR.defaultBlockState(), 18)));
     }
 
     /** How high it floats in a pool so deep, whose top block stands 8/9 high. */
@@ -2781,7 +2782,8 @@ public final class RustbucketTestChecks {
     }
 
     private static void land(GameTestHelper helper, RustbucketEntity vehicle, double ground) {
-        for (int tick = 0; tick < 300 && !(vehicle.getY() == ground && vehicle.onGround()); tick++) {
+        for (int tick = 0; tick < 300
+                && !(vehicle.getY() == ground && vehicle.onGround()); tick++) {
             vehicle.tick();
         }
         assertHeight(helper, vehicle, ground, "after a fall");
