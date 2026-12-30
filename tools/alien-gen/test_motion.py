@@ -36,13 +36,17 @@ STRIKES = {("vilgax", "melee"): (10, 3, "right_forearm"), ("vilgax", "slam"): (1
            ("lepidopterran", "bite"): (6, 2, "head"), ("null_guardian", "bump"): (8, 3, "body"),
            ("mutant_bat", "swoop"): (10, 2, "head"), ("sixsix", "blades"): (12, 2, "right_blade"),
            ("lucubra", "leap"): (12, 2, "head"), ("esoterica", "bolt"): (16, 2, "left_forearm"),
-           ("esoterica", "dagger"): (10, 2, "dagger"), ("diagon_tentacle", "slam"): (27, 2, "tip")}
+           ("esoterica", "dagger"): (10, 2, "dagger"), ("diagon_tentacle", "slam"): (27, 2, "tip"),
+           ("diagon_colossus", "slam"): (24, 2, "c_right_hand"), ("diagon_colossus", "lightning"): (30, 2, "c_right_hand"),
+           ("diagon_colossus", "wave"): (20, 2, "c_right_hand"), ("diagon_serpent", "bite"): (10, 2, "head"),
+           ("diagon_serpent", "lightning"): (30, 2, "right_hand"), ("diagon_serpent", "rain"): (40, 2, "right_hand"),
+           ("diagon_serpent", "blink"): (10, 2, "head")}
 # Diagon's tentacle: its hit boxes follow data/bentenmod/diagon_tentacle/arc.json, so its joints must too.
 # clip: (transition ticks, px a joint may stray; the loose ones carry the waves that whip through them)
 ARC_CLIPS = {"emerge": (0, 14.0), "slam": (2, 6.0), "stuck": (2, 9.0), "rise": (2, 7.0), "submerge": (2, 12.0)}
 # states that hand over to each other, and clips that lie on the floor on purpose
 HANDOVER = (("slam", "stuck"), ("stuck", "rise"), ("rise", "idle"), ("emerge", "idle"))
-LIES_DOWN = {("diagon_tentacle", c) for c in ("slam", "stuck", "submerge")}
+LIES_DOWN = {("diagon_tentacle", c) for c in ("slam", "stuck", "submerge")} | {("diagon_colossus", "crack")}
 GROUNDED = {"vilgax", "null_void_prisoner", "prison_warden", "forever_knight", "techadon", "omnitrix_cow",
             "lucubra", "esoterica"}
 for _n in alien_clips.STYLE:
@@ -133,6 +137,54 @@ def tentacle_arc_check(anims, rig, solid):
     return bad, info
 
 
+def diagon_check(name, anims, rig, solid):
+    """Clip lengths match DiagonEntity's ticks, limbs meet the floor, and the colossus hands over to the serpent."""
+    bad, info = [], []
+    lengths = {c: (sum(v) - clips.DIAGON_LEAD * 20) / 20 for c, v in clips.DIAGON_ATTACKS.items()}
+    lengths.update(crack=clips.CRACK_TICKS / 20, emerge=clips.EMERGE_TICKS / 20,
+                   death=clips.DIAGON_DEATH_TICKS / 20 - 0.15)
+    for short, clip in anims.items():
+        if short in lengths and abs(clip["animation_length"] - lengths[short]) > 0.02:
+            bad.append(f"{name}.{short}: lasts {clip['animation_length']}s, the entity needs {lengths[short]:.2f}s")
+    lowest = lambda P, bones: min((solid[b] @ w[b][0].T + w[b][1])[:, 1].min() for w in P for b in bones)
+    frames = lambda short, times: poses(rig, anims[short], times, False)
+    every = lambda short: frames(short, np.linspace(0, anims[short]["animation_length"], 61))
+    if name == "diagon_colossus":
+        hands = [f"c_{s}_hand" for s in ("right", "left")]
+        for short in ("idle", "slam", "lightning", "wave"):
+            deep = lowest(every(short), hands)
+            info.append(f"{name}.{short}: hands come down to {deep:.1f}px")
+            if deep < -5.0:
+                bad.append(f"{name}.{short}: a hand sinks {-deep:.1f}px into the floor")
+        hit = (clips.DIAGON_ATTACKS["slam"][0] - 2) / 20
+        for hand in hands:
+            height = lowest(frames("slam", [hit]), [hand])
+            if height > 8.0:
+                bad.append(f"{name}.slam: {hand} is still {height:.1f}px above the floor on the impact tick")
+        other, _, serpent_rig, _ = load("diagon_serpent")
+        end = frames("crack", [anims["crack"]["animation_length"]])[0]
+        start = poses(serpent_rig, other["emerge"], [0.0], False)[0]
+        gap = max(float(np.linalg.norm((end["core_" + b][0] @ rig.pivot["core_" + b] + end["core_" + b][1])
+                                       - (start[b][0] @ serpent_rig.pivot[b] + start[b][1])))
+                  for b in serpent_rig.pivot if b != "root")
+        info.append(f"{name}.crack: ends {gap:.1f}px from where diagon_serpent.emerge starts")
+        if gap > 1.0:
+            bad.append(f"{name}.crack: the serpent inside ends {gap:.1f}px away from where emerge starts")
+    else:
+        feet = [f"leg{k}_{j}" for k in range(3) for j in (2, 3, 4)]
+        for short in anims:
+            P = every(short)
+            deep = lowest(P, feet)
+            if short != "death" and deep < -5.0:
+                bad.append(f"{name}.{short}: a tentacle sinks {-deep:.1f}px into the floor")
+            if short in ("idle", "glide"):
+                high = max(lowest([w], feet) for w in P)
+                info.append(f"{name}.{short}: tentacles between {deep:.1f}px and {high:.1f}px off the floor")
+                if high > 4.0:
+                    bad.append(f"{name}.{short}: floats {high:.1f}px above the floor")
+    return bad, info
+
+
 def check(name):
     bad, info = [], []
     anims, geo_bones, rig, solid = load(name)
@@ -207,6 +259,9 @@ def check(name):
             off = max(np.linalg.norm(spot[b][-1] - start["idle"][b]) for b in spot if b not in ("tongue", "charge"))
             if off > 3.5 * max(1.0, max(p[1] for p in rig.pivot.values()) / 36):  # a giant's pixels are small
                 bad.append(f"{tag}: ends {off:.1f}px away from the idle pose")
+    if name in ("diagon_colossus", "diagon_serpent"):
+        more_bad, more_info = diagon_check(name, anims, rig, solid)
+        bad, info = bad + more_bad, info + more_info
     if name == "diagon_tentacle":
         more_bad, more_info = tentacle_arc_check(anims, rig, solid)
         bad, info = bad + more_bad, info + more_info

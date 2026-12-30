@@ -25,6 +25,7 @@ import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixHud;
 import io.github.realyusufismail.bentenmod.client.renderer.KraabRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.VilgaxDroneRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.VilgaxRenderer;
+import io.github.realyusufismail.bentenmod.client.renderer.DiagonRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.DiagonTentacleRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.DittoCloneRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.NullVoidPrisonerRenderer;
@@ -361,6 +362,7 @@ public final class BenTenModForgeClient {
                 context -> new EnergyBoltRenderer<>(context, "plumber_bolt"));
         event.registerEntityRenderer(EntityTypesInit.ESOTERIC_BOLT.get(),
                 context -> new EnergyBoltRenderer<>(context, "esoteric_bolt"));
+        event.registerEntityRenderer(EntityTypesInit.DIAGON.get(), DiagonRenderer::new);
         event.registerEntityRenderer(EntityTypesInit.DIAGON_TENTACLE.get(),
                 DiagonTentacleRenderer::new);
         event.registerEntityRenderer(EntityTypesInit.HITBOX_PART.get(), NoopRenderer::new);

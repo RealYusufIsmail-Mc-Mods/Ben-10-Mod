@@ -196,6 +196,8 @@ class Model:
         self.name, self.tex_w, self.tex_h = name, tex_w * D // 2, tex_h * D // 2
         self.bones, self.cubes, self.decals = {}, [], []
         self.ao_strength = ao_strength
+        self.density = D  # texels per unit; a giant needs fewer
+        self.cull_hidden = False  # skip faces buried in another cube of the same bone
         self.palette = False  # save the texture as an 8-bit PNG, far smaller for a noisy hide
         self.bone("root", (0, 0, 0))
 
@@ -225,14 +227,30 @@ class Model:
             w, h = c.size[ui], c.size[vi]
             if w <= 0 or h <= 0:
                 continue
+            if self.cull_hidden and self._buried(c, name):
+                continue
             # a flat plane only needs its two big faces
             yield name, np.array(n, float), np.array(start(c.lo, c.hi), float), np.array(u, float), np.array(v, float), w, h
+
+    def _buried(self, c, face):
+        """Whether another cube of the same bone covers the whole face, so no pose can show it."""
+        axis = 0 if face in ("east", "west") else 1 if face in ("up", "down") else 2
+        out = face in ("east", "up", "south")
+        at = c.hi[axis] if out else c.lo[axis]
+        others = [a for a in range(3) if a != axis]
+        for o in self.bones[c.bone].cubes:
+            if o is c or o.alpha < 1 or o.inflate or c.inflate:
+                continue
+            beyond = o.lo[axis] <= at < o.hi[axis] if out else o.lo[axis] < at <= o.hi[axis]
+            if beyond and all(o.lo[a] <= c.lo[a] and o.hi[a] >= c.hi[a] for a in others):
+                return True
+        return False
 
     def pack(self):
         rects = []
         for ci, c in enumerate(self.cubes):
             for name, n, s, u, v, w, h in self._faces(c):
-                rects.append((max(1, round(w * D)), max(1, round(h * D)), ci, name))
+                rects.append((max(1, round(w * self.density)), max(1, round(h * self.density)), ci, name))
         rects.sort(key=lambda r: -r[1])
         x = y = row_h = 0
         for pw, ph, ci, name in rects:
@@ -255,15 +273,15 @@ class Model:
         d /= np.linalg.norm(d, axis=1, keepdims=True)
         O = P + n * 0.02
         L = 3.5
+        lo, hi = P.min(0) - L - 0.05, P.max(0) + L + 0.05
+        near = np.nonzero((self._ao_hi >= lo).all(1) & (self._ao_lo <= hi).all(1))[0]
         occ = np.zeros(len(P))
         for dk in d:
             inv = 1 / np.where(np.abs(dk) < 1e-9, 1e-9, dk)
             tmin_all = np.full(len(P), np.inf)
-            for c in self.cubes:
-                if not c.ao:
-                    continue
-                t1 = (c.lo - O) * inv
-                t2 = (c.hi - O) * inv
+            for i in near:
+                t1 = (self._ao_lo[i] - O) * inv
+                t2 = (self._ao_hi[i] - O) * inv
                 tn = np.minimum(t1, t2).max(1)
                 tf = np.maximum(t1, t2).min(1)
                 hit = (tf >= np.maximum(tn, 0)) & (tn < L) & (tn > 0.01)
@@ -273,6 +291,9 @@ class Model:
 
     def bake(self):
         self.pack()
+        solid = [c for c in self.cubes if c.ao]
+        self._ao_lo = np.array([c.lo for c in solid]).reshape(-1, 3)
+        self._ao_hi = np.array([c.hi for c in solid]).reshape(-1, 3)
         tex = np.zeros((self.tex_h, self.tex_w, 4))
         gm = np.zeros((self.tex_h, self.tex_w, 4))
         ys = [c.lo[1] for c in self.cubes] + [c.hi[1] for c in self.cubes]

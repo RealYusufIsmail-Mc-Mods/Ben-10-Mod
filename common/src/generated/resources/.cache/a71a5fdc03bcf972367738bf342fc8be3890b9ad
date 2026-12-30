@@ -1,4 +1,4 @@
-// 1.20.1	2026-12-30T03:20:19.083441	Item Models: bentenmod
+// 1.20.1	2026-12-30T05:16:49.736963	Item Models: bentenmod
 4a7b15f385106fd606ab09de2d56b29636b385de assets/bentenmod/models/item/animo_mutagen.json
 28a0aa00149acfbb2e0427267cd325dc8f8b34ce assets/bentenmod/models/item/axe.json
 e1374325b4dd1ef3765d0b62a69cc7dcb64c7245 assets/bentenmod/models/item/black_diamond.json
@@ -18,6 +18,7 @@ a5d2ef1dc47f82a04e5dea578479710262bb6a3b assets/bentenmod/models/item/celestials
 c2868d5b99b02bb5e13390e9e063a0e3a11ae4d1 assets/bentenmod/models/item/cell_key.json
 30bd0fb30d16fe59814f1925b7282d60fa47217f assets/bentenmod/models/item/chestplate.json
 9f8d95a35e5c7db116881d83f77d3c73341eabff assets/bentenmod/models/item/crab_spawn_egg.json
+63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/bentenmod/models/item/diagon_spawn_egg.json
 695503e64dfad43884f6b90501cb4b403a3513a5 assets/bentenmod/models/item/ectonurite_shard.json
 6ec6cbde9f7d1675e78077b423619536ac58f62a assets/bentenmod/models/item/enchanted_omnitrix_apple.json
 63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/bentenmod/models/item/esoterica_spawn_egg.json
