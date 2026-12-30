@@ -187,6 +187,7 @@ public final class OmnitrixService {
 
     /** A new dimension may not have room for a giant where the player arrives. */
     public static void onDimensionChange(ServerPlayer player) {
+        OmnitrixPowerService.cancelOngoing(player);
         reapplyForm(player);
         resyncClient(player);
     }
@@ -270,18 +271,15 @@ public final class OmnitrixService {
     public static boolean tryFailSafe(ServerPlayer player, DamageSource source) {
         boolean totem = player.getMainHandItem().is(Items.TOTEM_OF_UNDYING)
                 || player.getOffhandItem().is(Items.TOTEM_OF_UNDYING);
-        if (!totem) {
-            // a lethal hit ends a roll or charge whether the fail-safe fires or the player dies
-            OmnitrixPowerService.cancelOngoing(player);
-        }
-        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
-                || player.getMainHandItem().is(Items.TOTEM_OF_UNDYING)
-                || player.getOffhandItem().is(Items.TOTEM_OF_UNDYING)) {
+        if (totem) {
             return false;
         }
         OmnitrixSavedData data = OmnitrixSavedData.get(player.serverLevel());
         OmnitrixSavedData.PlayerState state = data.getOrCreate(player);
-        if (!state.equipped() || state.currentAlien() == null) {
+        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || !state.equipped()
+                || state.currentAlien() == null) {
+            // the player dies, which ends anything a power had running
+            OmnitrixPowerService.cancelOngoing(player);
             return false;
         }
         long now = player.serverLevel().getServer().overworld().getGameTime();
@@ -291,6 +289,8 @@ public final class OmnitrixService {
         data.setDirty();
         restoreHumanSize(player);
         player.setHealth(FAIL_SAFE_HEALTH);
+        // after the health: the player lives, so a power that was running may still let go
+        OmnitrixPowerService.cancelOngoing(player);
         // Like a totem: clears poison/wither so the player isn't killed straight after. Effects
         // granted by the alien form are dropped with it.
         player.removeAllEffects();

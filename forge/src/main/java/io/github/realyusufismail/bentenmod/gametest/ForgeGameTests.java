@@ -1519,6 +1519,68 @@ public class ForgeGameTests {
         MissionTestChecks.plumberDataCoreLoot(helper);
     }
 
+    @GameTest(template = "empty", batch = "second_flame")
+    public static void flameJetBurnsWhatIsAhead(GameTestHelper helper) {
+        SecondPowerTestChecks.flameJetBurnsWhatIsAhead(helper, player(helper, "flameJetBurnsWha"));
+    }
+
+    @GameTest(template = "empty", batch = "second_flame_end")
+    public static void flameJetEndsWithTheFormAndInWater(GameTestHelper helper) {
+        SecondPowerTestChecks.flameJetEndsWithTheFormAndInWater(helper,
+                player(helper, "flameJetEndsWith"));
+    }
+
+    @GameTest(template = "empty", batch = "second_sweep")
+    public static void tailSweepHitsAllRound(GameTestHelper helper) {
+        SecondPowerTestChecks.tailSweepHitsAllRound(helper, player(helper, "tailSweepHitsAll"));
+    }
+
+    @GameTest(template = "empty", batch = "second_stomp")
+    public static void stompThrowsWhatStandsNear(GameTestHelper helper) {
+        SecondPowerTestChecks.stompThrowsWhatStandsNear(helper, player(helper, "stompThrowsWhatS"));
+    }
+
+    @GameTest(template = "empty", batch = "second_ice")
+    public static void iceBeamFreezesAndPutsOutFire(GameTestHelper helper) {
+        SecondPowerTestChecks.iceBeamFreezesAndPutsOutFire(helper,
+                player(helper, "iceBeamFreezesAn"));
+    }
+
+    @GameTest(template = "empty", batch = "second_seeds")
+    public static void seedBombsBurstWithoutBreaking(GameTestHelper helper) {
+        SecondPowerTestChecks.seedBombsBurstWithoutBreaking(helper,
+                player(helper, "seedBombsBurstWi"));
+    }
+
+    @GameTest(template = "empty", batch = "second_seeds_lost", timeoutTicks = 200)
+    public static void seedBombsThatNeverLandVanish(GameTestHelper helper) {
+        SecondPowerTestChecks.seedBombsThatNeverLandVanish(helper,
+                player(helper, "seedBombsThatNev"));
+    }
+
+    @GameTest(template = "empty", batch = "second_tornado")
+    public static void tornadoSpinSweepsAndThrows(GameTestHelper helper) {
+        SecondPowerTestChecks.tornadoSpinSweepsAndThrows(helper,
+                player(helper, "tornadoSpinSweep"));
+    }
+
+    @GameTest(template = "empty", batch = "second_tornado_end")
+    public static void tornadoSpinLeavesNothingBehind(GameTestHelper helper) {
+        SecondPowerTestChecks.tornadoSpinLeavesNothingBehind(helper,
+                player(helper, "tornadoSpinLeave"));
+    }
+
+    @GameTest(template = "empty", batch = "second_unshakable")
+    public static void unshakableMobsOnlyTakeDamage(GameTestHelper helper) {
+        SecondPowerTestChecks.unshakableMobsOnlyTakeDamage(helper,
+                player(helper, "unshakableMobsOn"));
+    }
+
+    @GameTest(template = "empty", batch = "second_wired")
+    public static void everySecondPowerIsWired(GameTestHelper helper) {
+        SecondPowerTestChecks.everySecondPowerIsWired(helper, player(helper, "everySecondPower"));
+    }
+
     private static ServerPlayer player(GameTestHelper helper, String name) {
         return FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), name));
     }

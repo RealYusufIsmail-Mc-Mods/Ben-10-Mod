@@ -14,6 +14,16 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 ## Done (newest first)
 
+### 2026-12-30: second powers, build A of three (#164), branch `t3/164-strikes`
+
+- Flame Jet (Heatblast), Tail Sweep (Ripjaws), Stomp (Way Big), Ice Beam (Eye Guy), Seed Bombs (Wildvine) and Tornado Spin (XLR8). Builds B (movement and defence) and C (the rest) follow.
+- Lasting powers: `omnitrix/LastingPowers` holds at most one per player, steps it from `OmnitrixPowerService.tick` and ends it exactly once; `cancelOngoing` (now also called on a dimension change) and `forget` cut it short. `end(player, release)` has `release` false on death, logout or another level. A blow that waits for its clip uses `LastingPowers.after`.
+- `PowerTargets`: `unshakable` (entity type tag `bentenmod:unshakable`, or knockback resistance 1 or more), `hit` and `shove`. New powers should damage and move through these.
+- Flame jet follows the crosshair while it runs. All but the tornado land a few ticks after the key so the clip can wind up; a revert in that time cancels the blow and keeps the cooldown spent.
+- GameTests are in `gametest/SecondPowerTestChecks`, each in its own batch high above the grid. A multi-hit test starts stepping one tick after the press (`thenIdle(1)`), as in play, or a hit 10 ticks later is refused.
+- `./gradlew build` and both GameTest suites pass (Forge 288, Fabric 277). Nothing is committed yet.
+- Nothing has been seen in a client: clips, particles (above all the stomp's ring at Way Big's size), sounds, screen shake, the thrown seeds.
+
 ### 2026-12-30: a flat test world for Forge (#182, PR #190), branch `t3/182-terrain`
 
 - Forge's GameTests ran in a normal world with a random seed that was kept between runs, so terrain and leftovers got into the tests. `runGameTestServer` now makes a new flat world each time (`forge/build.gradle`), like Fabric's.

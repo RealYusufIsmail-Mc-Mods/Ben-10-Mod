@@ -47,6 +47,12 @@ public final class PowerTypes {
     public static final PowerType HOWL = register("howl", 80);
     public static final PowerType BANDAGE_GRAB = register("bandage_grab", 60);
     public static final PowerType LIGHTNING_STRIKE = register("lightning_strike", 40);
+    public static final PowerType FLAME_JET = register("flame_jet", 120);
+    public static final PowerType TAIL_SWEEP = register("tail_sweep", 60);
+    public static final PowerType STOMP = register("stomp", 160);
+    public static final PowerType ICE_BEAM = register("ice_beam", 100);
+    public static final PowerType SEED_BOMBS = register("seed_bombs", 100);
+    public static final PowerType TORNADO_SPIN = register("tornado_spin", 140);
 
     private static final Codec<PowerType> TYPE_CODEC = ResourceLocation.CODEC.comapFlatMap(id -> {
         PowerType type = TYPES.get(id);

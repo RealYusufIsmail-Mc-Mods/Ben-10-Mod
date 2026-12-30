@@ -89,6 +89,17 @@ passive abilities. The optional `cooldown_ticks` field is measured in server tic
 | `bentenmod:howl` | 80 | a 12-block sonic cone: 6 damage, strong knockback and short Slowness |
 | `bentenmod:bandage_grab` | 60 | 16 blocks: pulls a mob in, 4 damage and 3 s of heavy Slowness; never pulls the player; no cooldown if nothing is caught |
 | `bentenmod:lightning_strike` | 40 | 20 blocks: 8 damage, then jumps to up to 3 more hostile mobs within 5 blocks for 6, 4 and 3 |
+| `bentenmod:thunder_clap` | 160 | a 6-block cone: 10 damage, knockback and 2 s of heavy Slowness; breaks glass and leaves with mob griefing on |
+| `bentenmod:flame_jet` | 120 | 1.5 s of fire from both palms, following the crosshair: a 7-block cone, 4 damage three times and 4 s of fire; lights no blocks; not under water |
+| `bentenmod:tail_sweep` | 60 | everything within 3.5 blocks (5 in water, above and below too): 10 damage, knocked away |
+| `bentenmod:stomp` | 160 | only from the ground: what stands on ground within 10 blocks (3 up or down) takes 14 damage and is thrown up; goes through walls, breaks nothing |
+| `bentenmod:ice_beam` | 100 | hitscan beam up to 20 blocks: 5 damage, puts out fire, 3 s of heavy Slowness and vanilla freezing |
+| `bentenmod:seed_bombs` | 100 | three lobbed seeds, each bursting for 5 damage within 2.5 blocks; breaks no blocks; gone after 100 ticks |
+| `bentenmod:tornado_spin` | 140 | 2 s whirl while still able to run: pulls in what is within 5 blocks, 3 damage every half second, then throws it out |
+
+`power` is used with V and `secondary_power` with B; either field takes any type. Bosses and fixed things (the
+entity type tag `bentenmod:unshakable`, or knockback resistance 1 or more) take the damage of the powers from
+`flame_jet` on, but are not moved, stunned or frozen by them, and Vine Grab and Bandage Grab can't pull them.
 
 `dna_sources` is optional. A player holding the Omnitrix can scan a listed living entity or block
 while not transformed. The server persists and syncs the unlock; repeated scans do not add a second

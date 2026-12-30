@@ -4990,8 +4990,7 @@ public final class GameTestChecks {
         OmnitrixService.tick(player, player.serverLevel().getServer().overworld().getGameTime());
     }
 
-    private static void lookAtCentreOf(ServerPlayer player,
-            net.minecraft.world.entity.Entity target) {
+    static void lookAtCentreOf(ServerPlayer player, net.minecraft.world.entity.Entity target) {
         player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
                 target.position().add(0, target.getBbHeight() * 0.5, 0));
     }
@@ -5046,32 +5045,31 @@ public final class GameTestChecks {
         return new BlockPos(1, y + 1, 1);
     }
 
-    private static void standAt(GameTestHelper helper, ServerPlayer player, BlockPos pos) {
+    static void standAt(GameTestHelper helper, ServerPlayer player, BlockPos pos) {
         player.getAbilities().instabuild = true;
         equipWithWatch(player);
         BlockPos feet = helper.absolutePos(pos);
         player.moveTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, 0.0F, 0.0F);
     }
 
-    private static boolean turnInto(ServerPlayer player, String alien) {
+    static boolean turnInto(ServerPlayer player, String alien) {
         return OmnitrixService.transform(player, BenTenMod.getModIdAndName(alien));
     }
 
-    private static <T extends Mob> T still(GameTestHelper helper, EntityType<T> type,
-            BlockPos pos) {
+    static <T extends Mob> T still(GameTestHelper helper, EntityType<T> type, BlockPos pos) {
         T mob = spawn(helper, type, pos);
         mob.setNoAi(true);
         return mob;
     }
 
-    private static Wolf pet(GameTestHelper helper, ServerPlayer owner, BlockPos pos) {
+    static Wolf pet(GameTestHelper helper, ServerPlayer owner, BlockPos pos) {
         Wolf wolf = still(helper, EntityType.WOLF, pos);
         wolf.setTame(true);
         wolf.setOwnerUUID(owner.getUUID());
         return wolf;
     }
 
-    private static long overworldTime(ServerPlayer player) {
+    static long overworldTime(ServerPlayer player) {
         return player.serverLevel().getServer().overworld().getGameTime();
     }
 

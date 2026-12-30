@@ -19,6 +19,7 @@ import io.github.realyusufismail.bentenmod.BenTenMod;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 
@@ -71,6 +72,14 @@ public class TagsInit {
             return TagKey.create(Registries.BLOCK, ResourceLocation
                 .tryParse(new ResourceLocation(BenTenMod.MOD_ID, path).toString()));
         }
+    }
+
+    public static final class EntityTypes {
+        /** Bosses and fixed things: powers hurt them but never move, stun or freeze them. */
+        public static final TagKey<EntityType<?>> UNSHAKABLE =
+                TagKey.create(Registries.ENTITY_TYPE, BenTenMod.getModIdAndName("unshakable"));
+
+        private EntityTypes() {}
     }
 
     public static final class Items {
