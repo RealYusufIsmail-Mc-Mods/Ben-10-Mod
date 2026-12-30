@@ -16,13 +16,20 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 ### 2026-12-30: Rustbucket, build 3b of 6, water, lava, falls and edges (#124), branch `t3/124-terrain` (on top of `t3/124-driving`), pushed, no PR
 
-- Verified: `spotlessApply compileJava` and `build`; Forge GameTests 403 of 403 twice, Fabric 392 of 392 twice. Fourteen guards switched off in three Forge rounds, each failing a test, then restored. Nothing seen in a client.
+- Verified before the review fixes below: `spotlessApply compileJava` and `build`; Forge GameTests 403 of 403 twice, Fabric 392 of 392 twice. Fourteen guards switched off in three Forge rounds, each failing a test, then restored. Nothing seen in a client.
+- The review fixes are not yet built or tested with Gradle.
 - Water and lava (`RustbucketLiquid`): one surface for all three boxes, draft 0.8, rise 0.1 a tick, crawl at a quarter of cruise, climbs banks up to 1.2 above the surface. Falling water never lifts it. Lava costs 4 a second; riders of a working vehicle don't burn.
 - Falls (`RustbucketFall`): counted by the server from what it accepted, lands within a step of the ground, (drop - 8) x 3.75. Liquid under it breaks the fall.
 - Edges (`RustbucketEdges`): holds at chunks the client lacks (`getChunkSource().hasChunk`; `ClientLevel.hasChunk` is always true) and at the world border.
-- Odd blocks: tag `powder_snow_walkable_mobs` keeps it on powder snow; honey, slime, cobwebs and berry bushes do nothing; bubble columns are water; ladders are a thin wall; a nether portal is driven through and takes nothing; an end portal is solid to the vehicle; an end gateway is refused by portal cooldown.
-- Known limits: a water source at the foot of a two-block wall lets a floating vehicle climb it; an end portal completed around a parked vehicle isn't handled.
-- Check in a client: floating height, rider feet and camera in water and lava, the jump climbing out up a bank, fall damage and wrecking, holding at unloaded chunks, portal overlays.
+- Odd blocks: tag `powder_snow_walkable_mobs` keeps it on powder snow; honey, slime, cobwebs and berry bushes do nothing to it; bubble columns are water; ladders are a thin wall; nether and end portals are driven into and take nothing (neither it nor a rider can change dimension); an end gateway is refused by portal cooldown.
+- Riders of a working vehicle: the damage type tag `bentenmod:rustbucket_cabin_keeps_out` (lava, fire, hot floor, cactus, sweet berry bush) is turned away, also for invulnerable riders, and a fire brought aboard stays. `positionRider` thaws them in powder snow, clears the client's own fire, and puts out new fire on the server where no hit reaches the hook (fire damage off, spawn protection).
+- Wither roses still wither riders: the rose adds an effect, and stopping it takes Forge's effect event (Fabric has none without a mixin) or stripping the effect afterwards, which flickers and can't tell it from another wither.
+- Lily pads (`RustbucketLilies`) are broken with their drop where the boxes touch them, whatever `mobGriefing` says, as a boat does. A driver's client removes them from its own level.
+- Server: in water or lava each block of travel costs more, so a modified client gets the same 25% over an honest one as on land; a driver running in fast may lose 0.03 a tick (his game loses 0.04). The floating rise allowance is 0.12 a tick for a rise of 0.1.
+- Getting out goes to a dry side, then to the surface of water two or more deep, then the roof. A climb from under water is capped at draft plus bank (2.0).
+- Known limits: a water source at the foot of a two-block wall lets a floating vehicle climb it; with fire damage off or in spawn protection the server's fire flag still shows flames on a rider in lava; a move the server refuses can leave the driver's game without a lily pad that is still there.
+- Check in a client: floating height, rider feet and camera in water and lava; no flames on the driver, passengers or others watching while crossing lava (survival and creative), and a rider who boarded burning still burning; the jump climbing out up a bank; fall damage and wrecking; holding at unloaded chunks; driving a dedicated server's vehicle through lily pads without a stop or rubber-banding; portal overlays; running into water at full speed with 150 ms or more of lag without being put back.
+- Refactor before build 5 (weapons), as its own change: packet judging (`Claim`, the allowances, `ceiling`, `judge`) in one class; rider shielding, fire and exits in another; weapons later in their own.
 - Next: build 4 (model and renderer).
 
 ### 2026-12-30: Rustbucket, build 3a of 6, driving on land (#124), branch `t3/124-driving` (on top of `t3/124-riding`)
