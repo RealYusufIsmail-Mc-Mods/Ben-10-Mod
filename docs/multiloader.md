@@ -32,6 +32,9 @@ Current `IPlatformHelper` methods and why they exist:
 
 Add a method only when common code genuinely can't do the thing with vanilla classes. Prefer vanilla first: for example, armour effects use `Item#inventoryTick` instead of Forge's `onArmorTick`, and tool classes are subclassed (`ModTools`) instead of using an access transformer.
 
+A mob whose shape doesn't fit one upright box uses the mod's own [hit box parts](hitbox-parts.md), not Forge's multipart
+entities, which Fabric doesn't have.
+
 ## Where each concern lives
 
 | Concern | Common | Forge | Fabric |

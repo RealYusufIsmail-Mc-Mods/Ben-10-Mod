@@ -19,11 +19,18 @@ import java.util.function.Supplier;
 import net.minecraft.world.entity.Entity;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.core.object.PlayState;
 
-/** Loops the clip that fits the entity's state, on its own time, for something that never walks. */
+/**
+ * Plays the clip that fits the entity's state, on its own time, for something that never walks. It
+ * stops while the supplier has no clip.
+ */
 public class EntityLoopController<T extends Entity & GeoEntity> extends EntityClockController<T> {
     public EntityLoopController(T entity, String name, int transitionTicks,
             Supplier<RawAnimation> clip) {
-        super(entity, name, transitionTicks, state -> state.setAndContinue(clip.get()));
+        super(entity, name, transitionTicks, state -> {
+            RawAnimation next = clip.get();
+            return next == null ? PlayState.STOP : state.setAndContinue(next);
+        });
     }
 }

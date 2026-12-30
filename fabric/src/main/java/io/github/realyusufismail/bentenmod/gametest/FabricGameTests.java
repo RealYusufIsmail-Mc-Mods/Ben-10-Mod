@@ -1045,6 +1045,51 @@ public class FabricGameTests implements FabricGameTest {
         GameTestChecks.riftMobsSpareEachOther(helper);
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, batch = "tentacle_parts", timeoutTicks = 200)
+    public void tentaclePartsPassDamageOnOnce(GameTestHelper helper) {
+        GameTestChecks.tentaclePartsPassDamageOnOnce(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "tentacle_sword", timeoutTicks = 200)
+    public void swordHitOnPartWorksLikeAHitOnTheMob(GameTestHelper helper) {
+        GameTestChecks.swordHitOnPartWorksLikeAHitOnTheMob(helper, player(helper, "tentacleSword"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "tentacle_shots", timeoutTicks = 200)
+    public void shotsOnPartsHurtTheOwner(GameTestHelper helper) {
+        GameTestChecks.shotsOnPartsHurtTheOwner(helper, player(helper, "tentacleShots"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "tentacle_removal", timeoutTicks = 200)
+    public void partsGoWithTheirOwner(GameTestHelper helper) {
+        GameTestChecks.partsGoWithTheirOwner(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "tentacle_emerge", timeoutTicks = 200)
+    public void tentacleCannotBeHurtAsItBreaksOut(GameTestHelper helper) {
+        GameTestChecks.tentacleCannotBeHurtAsItBreaksOut(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "tentacle_slam", timeoutTicks = 200)
+    public void tentacleSlamHitsOnlyItsStrip(GameTestHelper helper) {
+        GameTestChecks.tentacleSlamHitsOnlyItsStrip(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "tentacle_stuck", timeoutTicks = 200)
+    public void stuckTentacleLiesInItsStripAndTakesMore(GameTestHelper helper) {
+        GameTestChecks.stuckTentacleLiesInItsStripAndTakesMore(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "tentacle_sever", timeoutTicks = 200)
+    public void tentacleSubmergesOrIsSevered(GameTestHelper helper) {
+        GameTestChecks.tentacleSubmergesOrIsSevered(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "tentacle_lone", timeoutTicks = 200)
+    public void loneTentaclePicksAPlayer(GameTestHelper helper) {
+        GameTestChecks.loneTentaclePicksAPlayer(helper);
+    }
+
     @GameTest(template = EMPTY_STRUCTURE)
     public void heartShrineStaysPutAndDies(GameTestHelper helper) {
         GameTestChecks.heartShrineStaysPutAndDies(helper);

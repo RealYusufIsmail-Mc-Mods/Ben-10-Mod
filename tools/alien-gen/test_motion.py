@@ -36,7 +36,13 @@ STRIKES = {("vilgax", "melee"): (10, 3, "right_forearm"), ("vilgax", "slam"): (1
            ("lepidopterran", "bite"): (6, 2, "head"), ("null_guardian", "bump"): (8, 3, "body"),
            ("mutant_bat", "swoop"): (10, 2, "head"), ("sixsix", "blades"): (12, 2, "right_blade"),
            ("lucubra", "leap"): (12, 2, "head"), ("esoterica", "bolt"): (16, 2, "left_forearm"),
-           ("esoterica", "dagger"): (10, 2, "dagger")}
+           ("esoterica", "dagger"): (10, 2, "dagger"), ("diagon_tentacle", "slam"): (27, 2, "tip")}
+# Diagon's tentacle: its hit boxes follow data/bentenmod/diagon_tentacle/arc.json, so its joints must too.
+# clip: (transition ticks, px a joint may stray; the loose ones carry the waves that whip through them)
+ARC_CLIPS = {"emerge": (0, 14.0), "slam": (2, 6.0), "stuck": (2, 9.0), "rise": (2, 7.0), "submerge": (2, 12.0)}
+# states that hand over to each other, and clips that lie on the floor on purpose
+HANDOVER = (("slam", "stuck"), ("stuck", "rise"), ("rise", "idle"), ("emerge", "idle"))
+LIES_DOWN = {("diagon_tentacle", c) for c in ("slam", "stuck", "submerge")}
 GROUNDED = {"vilgax", "null_void_prisoner", "prison_warden", "forever_knight", "techadon", "omnitrix_cow",
             "lucubra", "esoterica"}
 for _n in alien_clips.STYLE:
@@ -90,6 +96,41 @@ def poses(rig, clip, times, loop):
         pose.pop("_scl", None)
         out.append(rig.fk({b: np.array(r) * (-1, -1, 1) for b, r in pose.items() if b in rig.pivot}, pos))
     return out
+
+
+def tentacle_arc_check(anims, rig, solid):
+    bad, info = [], []
+    joints = [f"seg_{i}" for i in range(8)] + ["tip"]
+    for short, (transition, allowed) in ARC_CLIPS.items():
+        clip = anims[short]
+        ticks = np.arange(transition, clip["animation_length"] * 20 + transition + 0.01)
+        P = poses(rig, clip, (ticks - transition) / 20, False)
+        worst, at = 0.0, 0
+        for tick, w in zip(ticks, P):
+            want = clips.tentacle_joints(*clips.tentacle_pose(short, tick))
+            for bone, (forward, up) in zip(joints, want):
+                p = w[bone][0] @ rig.pivot[bone] + w[bone][1]
+                off = float(np.linalg.norm(p - (0.0, up, -forward)))
+                if off > worst:
+                    worst, at = off, tick
+        info.append(f"diagon_tentacle.{short}: joints within {worst:.1f}px of the hit boxes (tick {at:.0f})")
+        if worst > allowed:
+            bad.append(f"diagon_tentacle.{short}: a joint is {worst:.1f}px off the hit boxes at tick {at:.0f}")
+        if short in ("slam", "stuck", "rise"):
+            deep = min((solid[b] @ w[b][0].T + w[b][1])[:, 1].min() for w in P for b in solid if b != "base")
+            info.append(f"diagon_tentacle.{short}: lowest point {deep:.1f}px")
+            if deep < -7.0:
+                bad.append(f"diagon_tentacle.{short}: sinks {-deep:.1f}px into the floor")
+    ends = {}
+    for short in {c for pair in HANDOVER for c in pair}:
+        clip = anims[short]
+        ends[short] = poses(rig, clip, (0.0, clip["animation_length"]), False)
+    for a, b in HANDOVER:
+        gap = max(float(np.linalg.norm((ends[a][1][j][0] @ rig.pivot[j] + ends[a][1][j][1])
+                                       - (ends[b][0][j][0] @ rig.pivot[j] + ends[b][0][j][1]))) for j in joints)
+        if gap > 6.0:
+            bad.append(f"diagon_tentacle: {a} ends {gap:.1f}px away from where {b} starts")
+    return bad, info
 
 
 def check(name):
@@ -162,10 +203,13 @@ def check(name):
             info.append(f"{tag}: strike fastest at tick {after[np.argmax(speed)]:.1f}, damage at {wind}")
             if speed[window].max() < 0.9 * speed.max():
                 bad.append(f"{tag}: fastest at tick {after[np.argmax(speed)]:.1f} but the damage is at {wind}")
-        if not loop and short not in ("death", "graze") and "idle" in start:
+        if not loop and short not in ("death", "graze") and "idle" in start and (name, short) not in LIES_DOWN:
             off = max(np.linalg.norm(spot[b][-1] - start["idle"][b]) for b in spot if b not in ("tongue", "charge"))
             if off > 3.5 * max(1.0, max(p[1] for p in rig.pivot.values()) / 36):  # a giant's pixels are small
                 bad.append(f"{tag}: ends {off:.1f}px away from the idle pose")
+    if name == "diagon_tentacle":
+        more_bad, more_info = tentacle_arc_check(anims, rig, solid)
+        bad, info = bad + more_bad, info + more_info
     return bad, info
 
 

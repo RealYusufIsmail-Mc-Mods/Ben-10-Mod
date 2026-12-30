@@ -20,6 +20,7 @@ import io.github.realyusufismail.bentenmod.alien.AlienDefinition;
 import io.github.realyusufismail.bentenmod.alien.power.AlienPower;
 import io.github.realyusufismail.bentenmod.alien.power.PowerType;
 import io.github.realyusufismail.bentenmod.alien.power.PowerTypes;
+import io.github.realyusufismail.bentenmod.entity.part.HitboxPartEntity;
 import io.github.realyusufismail.bentenmod.platform.Services;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.sounds.SoundEvents;
@@ -391,10 +392,11 @@ public final class OmnitrixPowerService {
 
     public static void applyFireballHit(ServerPlayer owner, SmallFireball projectile,
             Entity target) {
-        if (protects(owner, target) || !(target instanceof LivingEntity living)) {
+        LivingEntity living = HitboxPartEntity.livingBehind(target);
+        if (living == null || protects(owner, target)) {
             return;
         }
-        if (living.hurt(owner.damageSources().mobProjectile(projectile, owner), 6.0F)
+        if (target.hurt(owner.damageSources().mobProjectile(projectile, owner), 6.0F)
                 && !living.fireImmune()) {
             living.setSecondsOnFire(4);
         }
@@ -900,6 +902,9 @@ public final class OmnitrixPowerService {
     }
 
     public static boolean protects(ServerPlayer player, Entity entity) {
+        if (entity instanceof HitboxPartEntity part && part.owner() != null) {
+            return protects(player, part.owner());
+        }
         if (entity == player || entity.isAlliedTo(player)) {
             return true;
         }
@@ -962,10 +967,11 @@ public final class OmnitrixPowerService {
                 discard();
                 return;
             }
-            if (owner instanceof ServerPlayer player && result
-                .getEntity() instanceof net.minecraft.world.entity.LivingEntity target) {
+            LivingEntity target = HitboxPartEntity.livingBehind(result.getEntity());
+            if (owner instanceof ServerPlayer player && target != null) {
                 // refused when PvP is off
-                if (target.hurt(level().damageSources().mobProjectile(this, player), 12.0F)) {
+                if (result.getEntity()
+                    .hurt(level().damageSources().mobProjectile(this, player), 12.0F)) {
                     target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 1),
                             player);
                     target.addEffect(new MobEffectInstance(MobEffects.POISON, 80), player);

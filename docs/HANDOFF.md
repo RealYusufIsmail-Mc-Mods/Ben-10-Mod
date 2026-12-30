@@ -14,6 +14,12 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 ## Done (newest first)
 
+### 2026-12-30: hit box parts and Diagon's tentacle (#122), branch `t3/122-tentacles`, uncommitted
+
+- `entity/part` is the mod's own multipart system ([hitbox-parts.md](hitbox-parts.md)); `diagon_tentacle` uses it. Its boxes and clips both come from `data/bentenmod/diagon_tentacle/arc.json`, checked by `tools/alien-gen/test_motion.py`.
+- `build`, both GameTest suites (Forge 208, Fabric 199) and `test_motion.py` pass. Not yet seen in a client on either loader.
+- Next: Diagon drives the tentacles with `setControlled(true)`, `isFree()`, `startSlam`, `submerge()` and `setOnSevered` (hooks aren't saved, so set them again after a reload).
+
 ### 2026-12-30: Diagon fight mobs (#122), branch `t3/122-minions`, uncommitted
 
 - Heart Shrine, Lucubra and Esoterica (entities, models, clips, renderers, loot, eggs, GameTests); shared `rift/RiftMob` for fight ids. The boss is next; he reads `HeartShrineEntity.isBeating()`.

@@ -1591,10 +1591,121 @@ def esoterica():
             "death": death.spec(lead)}
 
 
+# ------------------------------------------------------------------ Diagon's tentacle
+TENTACLE_STATES = creatures.TENTACLE_ARC["states"]
+
+
+def tentacle_pose(state, tick):
+    """(bend of the eight segments, sink in px) at a tick of a state; TentacleArc.java does the same."""
+    keys = TENTACLE_STATES[state]
+    ticks = [k["tick"] for k in keys]
+    bend = [float(np.interp(tick, ticks, [k["bend"][i] for k in keys])) for i in range(8)]
+    return bend, float(np.interp(tick, ticks, [k["sink"] for k in keys]))
+
+
+def tentacle_joints(bend, sink):
+    """(forward, up) in px of the base of each segment, then of the claw's root."""
+    seg, at = creatures.TENTACLE_SEGMENT, (0.0, creatures.TENTACLE_BASE - sink)
+    out = [at]
+    for a in bend:
+        at = (at[0] + seg * math.sin(math.radians(a)), at[1] + seg * math.cos(math.radians(a)))
+        out.append(at)
+    return out
+
+
+def diagon_tentacle():
+    rig = Rig.of(creatures.diagon_tentacle())
+    segs = [f"seg_{i}" for i in range(8)]
+
+    upright = tentacle_pose("idle", 0)[0]
+    # a lazy sideways curl while it stands; it straightens out as the tentacle bends to strike
+    curl = (3.0, 6.0, 8.0, 5.0, 0.0, -6.0, -9.0, -6.0)
+
+    def arc(state, ticks, loop=False):
+        """A clip that follows the arc the hit boxes use, one bone per segment."""
+        c = Clip(rig, ticks / 20, loop, 60)
+        poses = [tentacle_pose(state, u * ticks) for u in c.u]
+        for i, b in enumerate(segs):
+            rel = np.array([p[0][i] - (p[0][i - 1] if i else 0.0) for p in poses])
+            side = np.array([np.clip(1 - np.abs(np.subtract(p[0], upright)).max() / 45, 0, 1) for p in poses])
+            c.rot[b] = np.stack([rel, np.zeros_like(rel), side * (curl[i] - (curl[i - 1] if i else 0.0))], 1)
+        sink = np.array([p[1] for p in poses])
+        c.pos["root"] = np.stack([np.zeros_like(sink), -sink, np.zeros_like(sink)], 1)
+        return c
+
+    def wave_out(c, amp, grow, cycles, lag, env=lambda u: 1.0, axis=2):
+        """A wave that leaves the base and travels to the tip, growing as it goes."""
+        for i, b in enumerate(segs):
+            def f(u, i=i):
+                v = [0.0, 0.0, 0.0]
+                v[axis] = (amp + grow * i) * env(u) * (math.sin(2 * math.pi * (cycles * u - lag * i))
+                                                       - math.sin(2 * math.pi * -lag * i))
+                return v
+            c.fn(b, f)
+
+    def claw(c, pairs):
+        c.keys("tip", [(t / 20, (v, 0, 0)) for t, v in pairs])
+
+    idle = arc("idle", 80, True)
+    wave_out(idle, 1.0, 0.4, 2, 0.11)
+    wave_out(idle, 0.7, 0.3, 1, 0.13, axis=0)
+    idle.fn("tip", lambda u: (9 * wave(u, 2, -0.9) - 9 * math.sin(2 * math.pi * -0.9), 0, 6 * wave(u, 1)))
+
+    lead = 0.1
+    emerge = arc("emerge", 20)
+    wave_out(emerge, 1.0, 0.35, 2, 0.1, env=lambda u: float(smooth((1 - u) / 0.45)))
+    claw(emerge, ((0, 40), (7, -30), (12, 26), (16, -10), (20, 0)))
+
+    slam = arc("slam", 27)
+    # the strain of holding it back, running out to the claw
+    wave_out(slam, 0.15, 0.13, 7, 0.09, env=lambda u: float(smooth((u * 27 - 10) / 6) * smooth((24 - u * 27) / 3)))
+    claw(slam, ((0, 0), (6, 14), (18, -26), (24, -42), (25, -30), (26, -20), (27, -44)))
+
+    stuck = arc("stuck", 40)
+    for t0, amp in ((0.0, 2.6), (0.75, 1.7), (1.35, 1.2)):
+        for i, b in enumerate(segs):
+            tremor(stuck, b, t0 + 0.035 * i, t0 + 0.45 + 0.035 * i, amp * (0.2 + 0.07 * i), 5.0, axis=2)
+    # the tip lifts and flops twice while it heaves
+    for i, b in enumerate(segs[5:]):
+        stuck.keys(b, [(0, (0, 0, 0)), (0.55 + 0.05 * i, (0, 0, 0)), (0.8 + 0.05 * i, (-3 - 2 * i, 0, 0)),
+                       (1.0 + 0.05 * i, (1.0, 0, 0)), (1.45 + 0.05 * i, (-2 - i, 0, 0)), (1.75, (0, 0, 0)),
+                       (2.0, (0, 0, 0))])
+    claw(stuck, ((0, -44), (3, -62), (7, -40), (12, -46), (18, -70), (23, -38), (29, -58), (36, -46), (40, -46)))
+
+    rise = arc("rise", 14)
+    wave_out(rise, 0.3, 0.2, 1, 0.1, env=lambda u: float(math.sin(math.pi * u)))
+    claw(rise, ((0, -46), (2, -46), (6, 30), (10, 18), (12, -20), (14, 0)))
+
+    submerge = arc("submerge", 20)
+    wave_out(submerge, 0.8, 0.3, 2, 0.1, env=lambda u: float(math.sin(math.pi * u)))
+    claw(submerge, ((0, 0), (6, -28), (12, 30), (20, 10)))
+
+    # death (30 ticks): it goes limp, thrashes once right out to the tip, then shrivels into the floor
+    death = Clip(rig, 1.5, False, 60)
+    poses = ((0.0, upright, curl),
+             (0.18, [4, 8, 12, 18, 28, 40, 54, 66], [0] * 8),
+             (0.42, [-22, -36, -48, -56, -52, -36, -12, 18], [10, 17, 22, 22, 14, 2, -12, -26]),
+             (0.64, [28, 50, 66, 68, 52, 22, -14, -44], [-14, -23, -30, -28, -18, 2, 24, 42]),
+             (0.95, [10, 22, 40, 62, 86, 108, 128, 144], [4, 6, 8, 8, 6, 2, -4, -8]),
+             (1.5, [18, 44, 74, 104, 128, 148, 164, 172], [0] * 8))
+    for i, b in enumerate(segs):
+        ks = []
+        for t, bend, sway_ in poses:
+            ks.append((min(1.5, t + (0.03 * i if 0.0 < t < 1.5 else 0.0)),
+                       (bend[i] - (bend[i - 1] if i else 0), 0, sway_[i] - (sway_[i - 1] if i else 0))))
+        death.keys(b, ks)
+    claw(death, ((0, 0), (6, -30), (10, 40), (16, -35), (22, 30), (30, 36)))
+    death.keys("root", [(0, (0, 0, 0)), (0.9, (0, -4, 0)), (1.2, (0, -34, 0)), (1.5, (0, -140, 0))], "pos")
+    death.keys("root", [(0, (1, 1, 1)), (0.8, (1, 1, 1)), (1.2, (0.82, 1.0, 0.82)), (1.5, (0.4, 0.72, 0.4))], "scl")
+
+    return {"idle": idle.spec(), "emerge": emerge.spec(), "slam": slam.spec(lead), "stuck": stuck.spec(lead),
+            "rise": rise.spec(lead), "submerge": submerge.spec(lead), "death": death.spec(lead)}
+
+
 ANIMATIONS = {"vilgax": vilgax, "vilgax_drone": vilgax_drone, "zs_skayr": zs_skayr, "kraab": kraab_clips,
               "null_void_prisoner": null_void_prisoner, "null_guardian": null_guardian, "lepidopterran": lepidopterran,
               "prison_warden": prison_warden, "omnitrix_cow": omnitrix_cow, "forever_knight": forever_knight,
               "techadon": techadon, "mutant_frog": mutant_frog, "mutant_bat": mutant_bat, "sixsix": sixsix,
               "sixsix_missile": sixsix_missile,
               "crystal_shard": crystal_shard, "heart_shrine": heart_shrine, "lucubra": lucubra,
-              "esoterica": esoterica}
+              "esoterica": esoterica, "diagon_tentacle": diagon_tentacle}

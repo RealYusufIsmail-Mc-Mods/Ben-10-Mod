@@ -19,6 +19,7 @@ import io.github.realyusufismail.bentenmod.BenTenMod;
 import io.github.realyusufismail.bentenmod.entity.CrabBoltEntity;
 import io.github.realyusufismail.bentenmod.entity.CrabEntity;
 import io.github.realyusufismail.bentenmod.entity.CrystalShardEntity;
+import io.github.realyusufismail.bentenmod.entity.DiagonTentacleEntity;
 import io.github.realyusufismail.bentenmod.entity.DittoCloneEntity;
 import io.github.realyusufismail.bentenmod.entity.EsotericBoltEntity;
 import io.github.realyusufismail.bentenmod.entity.EsotericaEntity;
@@ -48,6 +49,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.Item;
 import io.github.realyusufismail.bentenmod.core.item.ModSpawnEggItem;
+import io.github.realyusufismail.bentenmod.entity.part.HitboxPartEntity;
 import io.github.realyusufismail.bentenmod.platform.registry.RegistrationProvider;
 import io.github.realyusufismail.bentenmod.platform.registry.RegistryObject;
 
@@ -179,6 +181,25 @@ public class EntityTypesInit {
                         .fireImmune()
                         .clientTrackingRange(10)
                         .build(BenTenMod.MOD_ID + ":heart_shrine"));
+    // MISC: it belongs to the boss fight, and so needs no loot table
+    public static final RegistryObject<EntityType<DiagonTentacleEntity>> DIAGON_TENTACLE =
+            ENTITY_TYPES.register("diagon_tentacle",
+                    () -> EntityType.Builder.of(DiagonTentacleEntity::new, MobCategory.MISC)
+                        .sized(1.6F, 2.0F)
+                        .fireImmune()
+                        .clientTrackingRange(10)
+                        .build(BenTenMod.MOD_ID + ":diagon_tentacle"));
+    public static final RegistryObject<EntityType<HitboxPartEntity>> HITBOX_PART =
+            ENTITY_TYPES.register("hitbox_part",
+                    () -> EntityType.Builder
+                        .<HitboxPartEntity>of(HitboxPartEntity::new, MobCategory.MISC)
+                        .sized(0.5F, 0.5F)
+                        .noSave()
+                        .noSummon()
+                        .fireImmune()
+                        .clientTrackingRange(10)
+                        .updateInterval(20)
+                        .build(BenTenMod.MOD_ID + ":hitbox_part"));
     public static final RegistryObject<EntityType<LucubraEntity>> LUCUBRA =
             ENTITY_TYPES.register("lucubra",
                     () -> EntityType.Builder.of(LucubraEntity::new, MobCategory.MONSTER)

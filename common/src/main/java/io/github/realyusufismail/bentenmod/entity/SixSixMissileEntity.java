@@ -16,6 +16,7 @@
 package io.github.realyusufismail.bentenmod.entity;
 
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
+import io.github.realyusufismail.bentenmod.entity.part.HitboxPartEntity;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -25,6 +26,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.ThrowableProjectile;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.animatable.GeoEntity;
@@ -103,6 +105,15 @@ public class SixSixMissileEntity extends ThrowableProjectile implements GeoEntit
     @Override
     protected boolean canHitEntity(Entity entity) {
         return super.canHitEntity(entity) && !entity.is(getOwner());
+    }
+
+    // the blast only searches for the living, so a direct hit on a hit box is passed on here
+    @Override
+    protected void onHitEntity(EntityHitResult hit) {
+        if (!this.level().isClientSide && hit.getEntity() instanceof HitboxPartEntity part) {
+            LivingEntity owner = getOwner() instanceof LivingEntity living ? living : null;
+            part.hurt(damageSources().mobProjectile(this, owner), DAMAGE);
+        }
     }
 
     @Override

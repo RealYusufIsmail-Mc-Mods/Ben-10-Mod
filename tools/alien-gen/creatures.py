@@ -3,6 +3,9 @@
 Same authoring API as aliens.py. A player is 32 px tall; hitboxes are in the asset contract
 (Vilgax 54 px, Zs'Skayr 48 px, prisoner 32 px, drone 12 px). The model faces north (-Z).
 """
+import json
+from pathlib import Path
+
 import numpy as np
 
 from aliens import eye, omnitrix_symbol, on, soft, stripe
@@ -1273,6 +1276,136 @@ def esoterica():
     return m
 
 
+# ------------------------------------------------------------------ Diagon's tentacle (1.6 wide, about 8.5 blocks tall)
+# The same file gives the game its hit boxes, so the model's joints and clips are built from it.
+TENTACLE_ARC = json.loads((Path(__file__).resolve().parents[2]
+                           / "common/src/main/resources/data/bentenmod/diagon_tentacle/arc.json").read_text())
+TENTACLE_SEGMENT = TENTACLE_ARC["segment_px"]
+TENTACLE_BASE = TENTACLE_ARC["base_px"]
+# thickness at each of the nine joints
+TENTACLE_GIRTH = (25.0, 20.5, 17.0, 14.6, 12.6, 11.0, 9.4, 7.8, 6.4)
+
+
+def octo_hide(girth_at, seed=1201):
+    """Mottled green with darker blotches, fading to a pale underside on the front (-Z)."""
+    green, dark, light, belly = map(hexrgb, ("3f8236", "1d4a22", "70ae4c", "a9bd7c"))
+
+    def mat(s):
+        n = fbm(s.P, 0.16, 4, seed)
+        rgb = mix(green, dark, (0.52 - n) * 2.4)
+        rgb = mix(rgb, light, (n - 0.6) * 2.6)
+        spots = np.clip((fbm(s.P, 0.38, 2, seed + 5) - 0.63) * 9.0, 0, 1)
+        rgb = mix(rgb, dark * 0.8, spots * 0.8)
+        under = np.clip((-s.P[:, 2] / np.maximum(girth_at(s.P[:, 1]) / 2, 0.1) - 0.45) * 3.0, 0, 1)
+        rgb = mix(rgb, belly * (0.85 + 0.3 * vnoise(s.P * 0.9, seed + 9))[:, None], under)
+        return rgb * (1 + 0.1 * (vnoise(s.P * 1.8, seed + 3) - 0.5))[:, None], np.zeros(len(s.P))
+    return mat
+
+
+def diagon_tentacle():
+    m = Model("diagon_tentacle", 256, 256)
+    seg, base = TENTACLE_SEGMENT, TENTACLE_BASE
+    joints = [base + i * seg for i in range(9)]
+    top = joints[-1]
+
+    def girth(y):
+        return np.interp(y, joints, TENTACLE_GIRTH)
+
+    hide = octo_hide(girth)
+    pale = skin("dccf9e", "a89766", "f4ecc8", 0.7, 1211)
+    cup = skin("7e4a4a", "4a2b2b", "a86e66", 0.8, 1212)
+    armour = skin("4a3a22", "22170b", "7a5e36", 0.45, 1213)
+    horn = skin("3a3128", "17110c", "6a5a44", 0.6, 1214)
+    ivory = skin("cfc29a", "8a7c58", "eee6c8", 0.6, 1216)
+    rubble = mossy("45444e", "1e1d24", "2f4f2c", level=8.0, seed=1215)
+    venom = glow("9dff3a", "eeffc4")
+
+    m.bone("base", (0, 0, 0))
+    for i in range(8):
+        m.bone(f"seg_{i}", (0, joints[i], 0), f"seg_{i - 1}" if i else "root")
+    m.bone("tip", (0, top, 0), "seg_7")
+
+    def dull(bone, lo, size, mat, **kw):
+        m.box(bone, lo, size, mat, glowmask=False, **kw)
+
+    def ring(bone, y, dy, h):
+        """A nearly round slice: three crossed boxes."""
+        for hx, hz in ((h, h * 0.46), (h * 0.46, h), (h * 0.8, h * 0.8)):
+            dull(bone, (-hx, y, -hz), (2 * hx, dy, 2 * hz), hide)
+
+    def bone_at(y):
+        return f"seg_{int(min(7, max(0, (y - base) // seg)))}"
+
+    # the floor it broke through: a fleshy collar ringed with heaved-up slabs
+    ring("base", 0.0, 4.0, 14.0)
+    ring("base", 4.0, 7.0, 13.0)
+    for k in range(14):
+        a = 2 * np.pi * k / 14 + 0.2 * np.sin(k * 5.0)
+        r = 16.0 + 2.4 * np.sin(k * 2.3)
+        w, h = 5.0 + 2.0 * np.sin(k * 3.7), 2.6 + 3.4 * abs(np.sin(k * 1.9))
+        x, z = r * np.cos(a), r * np.sin(a)
+        dull("base", (x - w / 2, 0.0, z - w / 2), (w, h, w), rubble)
+        if k % 2:
+            dull("base", (x - w / 4, h - 0.4, z - w / 4), (w / 2 + 0.6, 1.6, w / 2 + 0.6), rubble)
+    for i in range(8):
+        step = seg / 3
+        for k, fold in enumerate((0.55, -0.1, -0.35)):  # each segment swells like a muscle
+            y = joints[i] + k * step
+            h = float(girth(y + step / 2)) / 2 + fold * (1 - i / 11)
+            skirt = 2.0 if k == 0 else 0.0  # fills the gap that opens on the outside of a bend
+            ring(f"seg_{i}", y - skirt, step + skirt, h - (0.2 if skirt else 0.0))
+        # ridge plates down the back, each with a swept-back thorn
+        h = float(girth(joints[i] + seg * 0.5)) / 2
+        w = h * 0.8
+        dull(f"seg_{i}", (-w / 2, joints[i] + seg * 0.2, h - 0.4), (w, seg * 0.55, 1.3), armour)
+        if i < 7:
+            dull(f"seg_{i}", (-w * 0.22, joints[i] + seg * 0.55, h + 0.5), (w * 0.44, seg * 0.3, 1.4), horn)
+            dull(f"seg_{i}", (-0.6, joints[i] + seg * 0.75, h + 1.5), (1.2, seg * 0.28, 1.1), ivory)
+    # two staggered rows of round suckers up the underside
+    for side, start in ((-1, 0.0), (1, 0.5)):
+        y = base + 1.0
+        first = True
+        while True:
+            h = float(girth(y)) / 2
+            size = max(1.6, h * 0.6)
+            if first:
+                y += start * size * 1.25
+                first = False
+            if y + size > top - 1:
+                break
+            x, mid = side * h * 0.37, y + size / 2
+            front = float(girth(y)) / 2
+            bone = bone_at(mid)
+            depth = front * 0.3 + 1.0
+            for sx, sy in ((size, size * 0.6), (size * 0.6, size)):
+                dull(bone, (x - sx / 2, mid - sy / 2, -front - 1.0), (sx, sy, depth), pale)
+            dull(bone, (x - size * 0.22, mid - size * 0.22, -front - 1.25), (size * 0.44, size * 0.44, 0.3), cup, ao=False)
+            y += size * 1.25
+    # the claw: a black sickle curling forward, lit along its inner edge to a burning point
+    path = ((0.0, -1.0, 0.0, 7.4), (0.0, 2.8, -0.2, 6.4), (0.0, 6.6, -1.0, 5.4), (0.0, 10.0, -2.6, 4.4),
+            (0.0, 12.4, -5.2, 3.5), (0.0, 13.0, -8.2, 2.8), (0.0, 11.8, -10.8, 2.1), (0.0, 9.4, -12.4, 1.5))
+    for k, ((_, y0, z0, w0), (_, y1, z1, w1)) in enumerate(zip(path, path[1:])):
+        for t in (0.0, 0.5):
+            y, z, w = y0 + (y1 - y0) * t, z0 + (z1 - z0) * t, w0 + (w1 - w0) * t
+            if k < 6:
+                dull("tip", (-w * 0.36, top + y - w / 2, z - w / 2), (w * 0.72, w, w), horn)
+            else:
+                m.box("tip", (-w / 2, top + y - w / 2, z - w / 2), (w, w, w), venom, ao=False)
+            if 1 <= k < 6:
+                m.box("tip", (-0.4, top + y - w / 2 - 0.55, z - w / 2 - 0.55), (0.8, w * 0.6, w * 0.6), venom, ao=False)
+    _, y, z, w = path[-1]
+    m.box("tip", (-0.5, top + y - 1.6, z - 0.5), (1.0, 1.4, 1.0), venom, ao=False)
+    # two shorter talons splayed to the sides
+    for side in (-1, 1):
+        for x, y, z, w in ((3.2, 0.6, -0.4, 2.6), (4.8, 2.4, -1.0, 2.1), (5.9, 4.6, -2.2, 1.6), (6.0, 6.6, -3.8, 1.1)):
+            dull("tip", (side * x - w / 2, top + y, z - w / 2), (w, w, w), horn)
+        m.box("tip", (side * 5.8 - 0.4, top + 7.3, -5.0), (0.8, 0.8, 0.9), venom, ao=False)
+    # a sickly light gathering under the claws
+    for x, z in ((-3.4, -2.6), (2.4, -3.0), (-0.5, 3.2)):
+        m.box("tip", (x, top - 0.4, z), (1.0, 2.6, 1.0), venom, ao=False)
+    return m
+
+
 CREATURES = {"vilgax": vilgax, "vilgax_drone": vilgax_drone, "zs_skayr": zs_skayr,
              "null_void_prisoner": null_void_prisoner, "null_guardian": null_guardian,
              "lepidopterran": lepidopterran, "prison_warden": prison_warden,
@@ -1280,4 +1413,4 @@ CREATURES = {"vilgax": vilgax, "vilgax_drone": vilgax_drone, "zs_skayr": zs_skay
              "mutant_frog": mutant_frog, "mutant_bat": mutant_bat,
              "sixsix": sixsix, "sixsix_missile": sixsix_missile,
              "crystal_shard": crystal_shard, "heart_shrine": heart_shrine, "lucubra": lucubra,
-             "esoterica": esoterica}
+             "esoterica": esoterica, "diagon_tentacle": diagon_tentacle}
