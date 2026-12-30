@@ -54,6 +54,8 @@ import io.github.realyusufismail.bentenmod.client.screen.OmnitrixCrafterScreen;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
 import io.github.realyusufismail.bentenmod.core.init.MenuTypeInit;
 import io.github.realyusufismail.bentenmod.core.item.ModSpawnEggItem;
+import io.github.realyusufismail.bentenmod.entity.DiagonAttacks;
+import io.github.realyusufismail.bentenmod.entity.DiagonEntity;
 import io.github.realyusufismail.bentenmod.entity.DiagonTentacleEntity;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixFlash;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixHud;
@@ -106,6 +108,8 @@ public class BenTenModFabricClient implements ClientModInitializer {
         AlienPanelHud.install(OPEN_OMNITRIX, USE_ALIEN_POWER, USE_ALIEN_SECONDARY_POWER);
         DiagonTentacleEntity
             .onSlamSeen(at -> ScreenShake.around(at, DiagonTentacleEntity.SHAKE_RANGE, 2.2F, 12));
+        DiagonEntity
+            .onSlamSeen(at -> ScreenShake.around(at, DiagonAttacks.SLAM_SHAKE_RANGE, 3.0F, 16));
         ClientOmnitrixState.installLocalFormTransition((playerId, timedOut) -> {
             AlienPlayerReplacementRenderer.forgetPlayer(playerId);
             Minecraft client = Minecraft.getInstance();

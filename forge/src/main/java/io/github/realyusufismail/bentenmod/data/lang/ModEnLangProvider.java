@@ -305,6 +305,22 @@ public class ModEnLangProvider extends LanguageProvider {
         add("alien.bentenmod.blitzwolfer", "Blitzwolfer");
         add("alien.bentenmod.snareoh", "Snare-oh");
         add("alien.bentenmod.frankenstrike", "Frankenstrike");
+        add("dialogue.bentenmod.diagon.arrival.1", "A speck, come to be swallowed. How kind.");
+        add("dialogue.bentenmod.diagon.arrival.2",
+                "I was old before your sun was lit. Kneel, or be stepped on.");
+        add("dialogue.bentenmod.diagon.arrival.3", "Another little hero. I have eaten so many.");
+        add("dialogue.bentenmod.diagon.severed.1", "Cut it. I have eternity to grow more.");
+        add("dialogue.bentenmod.diagon.severed.2", "You dare bleed a god?");
+        add("dialogue.bentenmod.diagon.severed.3", "A scratch. You will pay for it in years.");
+        add("dialogue.bentenmod.diagon.phase_two.1",
+                "That shell was for worship. This shape is for eating.");
+        add("dialogue.bentenmod.diagon.phase_two.2", "You wished to see me. Now look.");
+        add("dialogue.bentenmod.diagon.acid_rain.1", "Let the sky digest you.");
+        add("dialogue.bentenmod.diagon.acid_rain.2", "Run for your little roofs.");
+        add("dialogue.bentenmod.diagon.desperate.1", "I cannot lose. I have not yet ended.");
+        add("dialogue.bentenmod.diagon.desperate.2",
+                "This is nothing. Gods do not fall to specks.");
+        add("message.bentenmod.diagon_acid_rain", "Get under cover!");
         add("dialogue.bentenmod.vilgax.arrival.1", "The Omnitrix is finally within my reach, %s.");
         add("dialogue.bentenmod.vilgax.arrival.2",
                 "I crossed the stars for that watch, %s. Surrender it.");

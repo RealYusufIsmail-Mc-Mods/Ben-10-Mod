@@ -69,12 +69,13 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 import javax.annotation.Nullable;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Consumer;
 
 /**
  * Diagon. He starts as a colossus rooted in the middle of his arena, hit through several boxes. At
  * half health the colossus splits and a serpent climbs out, which glides about the arena. This
- * class is his body and what can hurt it; an attack is only a timed clip with an impact tick for a
- * subclass or a later part of the fight to fill in.
+ * class is his body and what can hurt it; an attack is a timed clip with an impact tick, and
+ * {@link DiagonAttacks} decides what each one does.
  */
 public class DiagonEntity extends Monster implements GeoEntity, RiftMob, PartedMob {
     public static final int TRANSITION_TICKS = 60;
@@ -96,6 +97,7 @@ public class DiagonEntity extends Monster implements GeoEntity, RiftMob, PartedM
             {0.0F, 0.0F, 4.5F, 7.0F, 4.75F}, {0.9F, 0.0F, 9.25F, 5.5F, 6.5F},
             {0.0F, 4.0F, 6.0F, 2.5F, 4.75F}, {0.0F, -4.0F, 6.0F, 2.5F, 4.75F}};
 
+    static final byte SLAM_EVENT = 101;
     private static final EntityDimensions SERPENT_SIZE = EntityDimensions.fixed(2.4F, 5.0F);
     private static final float COLOSSUS_TURN = 2.0F;
     private static final float SERPENT_TURN = 7.0F;
@@ -110,6 +112,8 @@ public class DiagonEntity extends Monster implements GeoEntity, RiftMob, PartedM
     private static final EntityDataAccessor<Boolean> DATA_GLIDING =
             SynchedEntityData.defineId(DiagonEntity.class, EntityDataSerializers.BOOLEAN);
 
+    private static Consumer<Vec3> slamShake = at -> {
+    };
     private static final RawAnimation COLOSSUS_IDLE = loop("diagon_colossus.idle");
     private static final RawAnimation CRACK = once("diagon_colossus.crack");
     private static final RawAnimation SERPENT_IDLE = loop("diagon_serpent.idle");
@@ -155,6 +159,7 @@ public class DiagonEntity extends Monster implements GeoEntity, RiftMob, PartedM
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final MobParts parts = new MobParts(this);
+    private final DiagonAttacks attacks = new DiagonAttacks(this);
     private final ServerBossEvent bossEvent =
             new ServerBossEvent(Component.translatable("entity." + BenTenMod.MOD_ID + ".diagon"),
                     BossBarColor.GREEN, BossBarOverlay.PROGRESS);
@@ -183,6 +188,24 @@ public class DiagonEntity extends Monster implements GeoEntity, RiftMob, PartedM
             .add(Attributes.FOLLOW_RANGE, 64.0)
             .add(Attributes.MOVEMENT_SPEED, GLIDE_SPEED)
             .add(Attributes.ATTACK_DAMAGE, 18.0);
+    }
+
+    /** Client set-up only: how the local player feels a slam that lands at a point. */
+    public static void onSlamSeen(Consumer<Vec3> effect) {
+        slamShake = effect;
+    }
+
+    @Override
+    public void handleEntityEvent(byte id) {
+        if (id == SLAM_EVENT) {
+            slamShake.accept(position());
+        } else {
+            super.handleEntityEvent(id);
+        }
+    }
+
+    public DiagonAttacks attacks() {
+        return this.attacks;
     }
 
     private static RawAnimation loop(String clip) {
@@ -306,6 +329,11 @@ public class DiagonEntity extends Monster implements GeoEntity, RiftMob, PartedM
             turnAndGlide();
         }
         tickAttack();
+        this.attacks.tick(level);
+    }
+
+    boolean isEmerging() {
+        return this.emergeTicks > 0;
     }
 
     private void updateBossBar(ServerLevel level) {
@@ -330,6 +358,10 @@ public class DiagonEntity extends Monster implements GeoEntity, RiftMob, PartedM
 
     @Override
     public void remove(RemovalReason reason) {
+        // unloaded, he and they come back together
+        if (reason.shouldDestroy() && !isRemoved()) {
+            this.attacks.end();
+        }
         super.remove(reason);
         this.bossEvent.removeAllPlayers();
     }
@@ -339,13 +371,15 @@ public class DiagonEntity extends Monster implements GeoEntity, RiftMob, PartedM
         if (getPhase() == 1) {
             Player nearest = level().getNearestPlayer(getX(), getY(), getZ(), BOSS_BAR_RANGE,
                     EntitySelector.NO_SPECTATORS);
-            if (nearest != null) {
+            if (nearest != null && this.attackKind != AttackKind.SLAM) {
                 face(Mth.approachDegrees(getYRot(), yawTo(nearest), COLOSSUS_TURN));
             }
         } else {
             LivingEntity target = getTarget();
             if (target != null && target.isAlive()) {
-                face(Mth.approachDegrees(getYRot(), yawTo(target), SERPENT_TURN));
+                if (this.attackKind != AttackKind.BITE) {
+                    face(Mth.approachDegrees(getYRot(), yawTo(target), SERPENT_TURN));
+                }
                 glided = this.emergeTicks == 0 && !isAttacking() && glideTowards(target);
             }
         }
@@ -370,7 +404,7 @@ public class DiagonEntity extends Monster implements GeoEntity, RiftMob, PartedM
     }
 
     /** Floor under the middle and every corner, and nothing in the way: he never leaves it. */
-    private boolean canStandAt(Vec3 feet) {
+    boolean canStandAt(Vec3 feet) {
         double half = getBbWidth() / 2.0 - 0.05;
         for (double[] corner : new double[][] {{0, 0}, {-half, -half}, {-half, half}, {half, -half},
                 {half, half}}) {
@@ -389,7 +423,7 @@ public class DiagonEntity extends Monster implements GeoEntity, RiftMob, PartedM
                 - 90.0F;
     }
 
-    private void face(float yaw) {
+    void face(float yaw) {
         setYRot(yaw);
         setYHeadRot(yaw);
         this.yBodyRot = yaw;
@@ -419,6 +453,7 @@ public class DiagonEntity extends Monster implements GeoEntity, RiftMob, PartedM
         this.entityData.set(DATA_TRANSITIONING, true);
         this.entityData.set(DATA_GLIDING, false);
         playSound(SoundEvents.WARDEN_ROAR, 4.0F, 0.6F);
+        this.attacks.onChange();
     }
 
     private void finishChange() {
@@ -432,17 +467,18 @@ public class DiagonEntity extends Monster implements GeoEntity, RiftMob, PartedM
 
     /**
      * Begins an attack: the clip starts now on every client, and the impact comes after the
-     * wind-up. Refused while one is under way, during the change of shape, and for an attack the
-     * current shape does not have.
+     * wind-up. Refused while one is under way, during the change of shape, while he is staggered,
+     * for an attack the current shape does not have, and for a blink with nowhere to go.
      */
     public boolean startAttack(AttackKind kind) {
         if (level().isClientSide || !isAlive() || isAttacking() || isTransitioning()
-                || !kind.usableIn(getPhase())) {
+                || !kind.usableIn(getPhase()) || !this.attacks.prepare(kind)) {
             return false;
         }
         this.attackKind = kind;
         this.attackTicks = 0;
         triggerAnim("attack", kind.trigger(getPhase()));
+        this.attacks.windUp(kind);
         return true;
     }
 
@@ -460,7 +496,9 @@ public class DiagonEntity extends Monster implements GeoEntity, RiftMob, PartedM
     }
 
     /** The wind-up is over: this is the tick the blow lands. */
-    protected void onAttackImpact(AttackKind kind) {}
+    protected void onAttackImpact(AttackKind kind) {
+        this.attacks.impact(kind);
+    }
 
     private void tickAttack() {
         if (this.attackKind == AttackKind.NONE) {
@@ -476,7 +514,7 @@ public class DiagonEntity extends Monster implements GeoEntity, RiftMob, PartedM
         }
     }
 
-    private void cancelAttack() {
+    void cancelAttack() {
         if (this.attackKind != AttackKind.NONE) {
             stopTriggeredAnimation("attack", this.attackKind.trigger(getPhase()));
             this.attackKind = AttackKind.NONE;
@@ -575,6 +613,7 @@ public class DiagonEntity extends Monster implements GeoEntity, RiftMob, PartedM
         super.die(source);
         if (!wasDead && this.dead && !level().isClientSide) {
             cancelAttack();
+            this.attacks.end();
             this.transitionTicks = 0;
             this.entityData.set(DATA_TRANSITIONING, false);
             this.entityData.set(DATA_GLIDING, false);
@@ -743,6 +782,7 @@ public class DiagonEntity extends Monster implements GeoEntity, RiftMob, PartedM
         tag.putInt("TransitionTicks", this.transitionTicks);
         tag.putInt("WoundTicks", this.woundTicks);
         tag.putBoolean("ExperienceOwed", this.experienceOwed);
+        this.attacks.save(tag);
         if (this.anchor != null) {
             tag.putDouble("ArenaX", this.anchor.x);
             tag.putDouble("ArenaY", this.anchor.y);
@@ -760,6 +800,7 @@ public class DiagonEntity extends Monster implements GeoEntity, RiftMob, PartedM
         this.entityData.set(DATA_TRANSITIONING, this.transitionTicks > 0);
         this.woundTicks = tag.getInt("WoundTicks");
         this.experienceOwed = tag.getBoolean("ExperienceOwed");
+        this.attacks.load(tag);
         if (tag.contains("ArenaX")) {
             this.anchor = new Vec3(tag.getDouble("ArenaX"), tag.getDouble("ArenaY"),
                     tag.getDouble("ArenaZ"));

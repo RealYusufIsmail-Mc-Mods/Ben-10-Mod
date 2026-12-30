@@ -17,6 +17,8 @@ package io.github.realyusufismail.bentenmod.client;
 
 import io.github.realyusufismail.bentenmod.BenTenMod;
 import io.github.realyusufismail.bentenmod.OmnitrixNetwork;
+import io.github.realyusufismail.bentenmod.entity.DiagonAttacks;
+import io.github.realyusufismail.bentenmod.entity.DiagonEntity;
 import io.github.realyusufismail.bentenmod.entity.DiagonTentacleEntity;
 import io.github.realyusufismail.bentenmod.omnitrix.ClientOmnitrixState;
 import io.github.realyusufismail.bentenmod.omnitrix.PowerKeyRepeat;
@@ -131,6 +133,8 @@ public final class BenTenModForgeClient {
         event.enqueueWork(() -> {
             DiagonTentacleEntity.onSlamSeen(
                     at -> ScreenShake.around(at, DiagonTentacleEntity.SHAKE_RANGE, 2.2F, 12));
+            DiagonEntity
+                .onSlamSeen(at -> ScreenShake.around(at, DiagonAttacks.SLAM_SHAKE_RANGE, 3.0F, 16));
             ClientOmnitrixState.installLocalFormTransition((playerId, timedOut) -> {
                 AlienPlayerReplacementRenderer.forgetPlayer(playerId);
                 Minecraft client = Minecraft.getInstance();

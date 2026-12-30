@@ -12,7 +12,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   unless you wear a helmet; and the Esoterica, cultists who step between dimensions to come back behind you. The two
   soldiers have spawn eggs. None of them spawn naturally.
 - Diagon's tentacles. They burst out of the floor, mark a strip and slam it, then lie there long enough to be hit.
-  Until Diagon arrives, only `/summon` brings one up.
+  `/summon` brings one up on its own.
+- Diagon himself, with a spawn egg: the colossus slams, sends rings across the floor, calls down red lightning,
+  raises tentacles and Lucubra and heals from his heart shrines; the serpent bites, blinks, rains acid and calls
+  Esoterica. A raised shield and Ascalon send his lightning back at him.
 
 ### Fixed
 - Aliens that fly can still fly, and potion effects still work, after travelling to or from the Null Void.
