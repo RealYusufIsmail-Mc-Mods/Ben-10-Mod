@@ -22,6 +22,7 @@ import io.github.realyusufismail.bentenmod.core.init.ItemInit;
 import io.github.realyusufismail.bentenmod.entity.NullVoidPortalEntity;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixSavedData;
 import io.github.realyusufismail.bentenmod.platform.Services;
+import io.github.realyusufismail.bentenmod.rift.RiftFight;
 import io.github.realyusufismail.bentenmod.worldgen.NullVoidWorldgen;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -70,6 +71,11 @@ public class NullVoidProjectorItem extends Item {
         if (serverPlayer.getCooldowns().isOnCooldown(this)) {
             return InteractionResultHolder.fail(stack);
         }
+        if (RiftFight.isRift(serverPlayer.level())) {
+            serverPlayer.displayClientMessage(
+                    Component.translatable("message.bentenmod.rift_projector_refused"), true);
+            return InteractionResultHolder.fail(stack);
+        }
         Vec3 look = serverPlayer.getLookAngle();
         double x = serverPlayer.getX() + look.x * 3.0;
         double y = serverPlayer.getEyeY() - 1.5;
@@ -107,7 +113,8 @@ public class NullVoidProjectorItem extends Item {
 
     public static boolean enterNullVoid(ServerPlayer player, OmnitrixSavedData data) {
         ServerLevel target = player.serverLevel().getServer().getLevel(NullVoidWorldgen.DIMENSION);
-        if (target == null) {
+        // there is only one return point, and a trip from the rift would overwrite it
+        if (target == null || RiftFight.isRift(player.level())) {
             return false;
         }
 
@@ -274,19 +281,29 @@ public class NullVoidProjectorItem extends Item {
             return player.teleportTo(target, spawn.getX() + 0.5, spawn.getY() + 1.0,
                     spawn.getZ() + 0.5, Set.of(), target.getSharedSpawnAngle(), 0.0F);
         }
-        double x = point.x();
-        double y = point.y();
-        double z = point.z();
-        if (!isSafeReturn(target, player, x, y, z)) {
-            BlockPos upward = findUpwardReturn(target, player, x, y, z);
-            y = upward != null ? upward.getY()
-                    : target
-                        .getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                                BlockPos.containing(x, 0.0, z))
-                        .getY();
-        }
+        Vec3 spot = safeReturnSpot(target, player, point.x(), point.y(), point.z());
         Services.PLATFORM.sendPortalTravelEffect(player);
-        return player.teleportTo(target, x, y, z, Set.of(), point.yaw(), point.pitch());
+        return player.teleportTo(target, spot.x, spot.y, spot.z, Set.of(), point.yaw(),
+                point.pitch());
+    }
+
+    /**
+     * The given spot if the player can stand there, else the first spot above it, else the top of
+     * the column (the bottom of the world when the column is empty).
+     */
+    public static Vec3 safeReturnSpot(ServerLevel level, ServerPlayer player, double x, double y,
+            double z) {
+        if (isSafeReturn(level, player, x, y, z)) {
+            return new Vec3(x, y, z);
+        }
+        BlockPos upward = findUpwardReturn(level, player, x, y, z);
+        return new Vec3(x,
+                upward != null ? upward.getY()
+                        : level
+                            .getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                                    BlockPos.containing(x, 0.0, z))
+                            .getY(),
+                z);
     }
 
     public static boolean banishEntity(ServerLevel source, Entity entity) {

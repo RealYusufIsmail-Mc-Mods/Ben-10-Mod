@@ -19,6 +19,7 @@ import io.github.realyusufismail.bentenmod.BenTenMod;
 import io.github.realyusufismail.bentenmod.core.material.CustomArmorMaterial;
 import io.github.realyusufismail.bentenmod.core.material.CustomToolMaterial;
 import io.github.realyusufismail.bentenmod.core.item.VilgaxBeaconItem;
+import io.github.realyusufismail.bentenmod.core.item.RiftKeyItem;
 import io.github.realyusufismail.bentenmod.core.item.TooltipItem;
 import io.github.realyusufismail.bentenmod.core.item.MasterControlItem;
 import io.github.realyusufismail.bentenmod.core.item.NullVoidProjectorItem;
@@ -84,8 +85,7 @@ public class ItemInit {
             () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
     public static final RegistryObject<Item> CELL_KEY = register("cell_key");
     public static final RegistryObject<Item> RIFT_KEY = ITEMS.register("rift_key",
-            () -> new TooltipItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC),
-                    "tooltip.bentenmod.rift_key", true));
+            () -> new RiftKeyItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
     /** The guaranteed drop of Zs'Skayr, beside Master Control. */
     public static final RegistryObject<Item> ECTONURITE_SHARD =
             ITEMS.register("ectonurite_shard", () -> new TooltipItem(new Item.Properties(),

@@ -98,6 +98,63 @@ public class ForgeGameTests {
         GameTestChecks.riftSavedDataSurvivesSaveAndLoad(helper);
     }
 
+    @GameTest(template = "empty", batch = "rift_return")
+    public static void riftReturnPointKeptUntilLeaving(GameTestHelper helper) {
+        GameTestChecks.riftReturnPointKeptUntilLeaving(helper, player(helper, "riftReturn"));
+    }
+
+    @GameTest(template = "empty", batch = "rift_fallback")
+    public static void riftLeaveFallsBackSafely(GameTestHelper helper) {
+        GameTestChecks.riftLeaveFallsBackSafely(helper, player(helper, "riftFallback"));
+    }
+
+    @GameTest(template = "empty", batch = "rift_stale")
+    public static void riftFightIdsGoStale(GameTestHelper helper) {
+        GameTestChecks.riftFightIdsGoStale(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rift_loot")
+    public static void riftUnpaidLootPaidOnce(GameTestHelper helper) {
+        GameTestChecks.riftUnpaidLootPaidOnce(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rift_key")
+    public static void riftKeyComesBackAfterRiftDeath(GameTestHelper helper) {
+        GameTestChecks.riftKeyComesBackAfterRiftDeath(helper, player(helper, "riftKeyBack"));
+    }
+
+    @GameTest(template = "empty")
+    public static void riftKeyOpensOnePortal(GameTestHelper helper) {
+        GameTestChecks.riftKeyOpensOnePortal(helper, player(helper, "riftKeyOpens"));
+    }
+
+    @GameTest(template = "empty")
+    public static void riftPortalTakesPlayersNotMobs(GameTestHelper helper) {
+        GameTestChecks.riftPortalTakesPlayersNotMobs(helper, player(helper, "riftOwner"),
+                player(helper, "riftSecond"));
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 240)
+    public static void riftPortalCloses(GameTestHelper helper) {
+        GameTestChecks.riftPortalCloses(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rift_gate")
+    public static void riftOldExitGateRemovesItself(GameTestHelper helper) {
+        GameTestChecks.riftOldExitGateRemovesItself(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rift", timeoutTicks = 200)
+    public static void riftTravelRoundTrip(GameTestHelper helper) {
+        GameTestChecks.riftTravelRoundTrip(helper, advancementPlayer(helper, "riftRoundTrip"),
+                player(helper, "riftJoiner"));
+    }
+
+    @GameTest(template = "empty", batch = "rift_guards")
+    public static void riftRefusesOutsideTravelAndHunters(GameTestHelper helper) {
+        GameTestChecks.riftRefusesOutsideTravelAndHunters(helper, player(helper, "riftGuards"));
+    }
+
     @GameTest(template = "empty", batch = "rift_arena")
     public static void riftArenaBuildsAndRestores(GameTestHelper helper) {
         GameTestChecks.riftArenaBuildsAndRestores(helper);

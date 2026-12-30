@@ -171,6 +171,14 @@ public class ModEnLangProvider extends LanguageProvider {
         item(ItemInit.ECTONURITE_SHARD, "Ectonurite Shard");
         item(ItemInit.CELESTIALSAPIEN_DNA, "Celestialsapien DNA");
         add("tooltip.bentenmod.rift_key", "Opens the way to Diagon's rift");
+        add("message.bentenmod.rift_key_no_room", "There is no room for a rift portal here.");
+        add("message.bentenmod.rift_portal_open", "Your last rift portal is still open.");
+        add("message.bentenmod.rift_key_returned", "The rift gives your Rift Key back.");
+        add("message.bentenmod.rift_rescued", "The rift pulls you back to the arrival platform.");
+        add("message.bentenmod.rift_projector_refused",
+                "The Null Void Projector does not work inside the rift.");
+        add("message.bentenmod.rift_beacon_refused",
+                "The Vilgax Beacon's signal cannot leave the rift.");
         add("tooltip.bentenmod.ectonurite_shard", "A cold splinter of Zs'Skayr");
         add("tooltip.bentenmod.celestialsapien_dna", "A universe's worth of stars in one vial");
         add("biome.bentenmod.diagon_rift", "Diagon Rift");
@@ -424,6 +432,7 @@ public class ModEnLangProvider extends LanguageProvider {
         entity(EntityTypesInit.CRYSTAL_SHARD.get(), "Crystal Shard");
         entity(EntityTypesInit.MUTANT_FROG.get(), "Mutant Frog");
         entity(EntityTypesInit.MUTANT_BAT.get(), "Mutant Bat");
+        entity(EntityTypesInit.RIFT_PORTAL.get(), "Rift Portal");
 
         // advancements: the Alien Tech tab (bentenmod:<name>), then the Ben 10 story tab
         advancement("root", "Alien Tech", "Mine the metals behind the Omnitrix.");
@@ -505,6 +514,7 @@ public class ModEnLangProvider extends LanguageProvider {
                 "Leave the Null Void with the Projector and return home.");
         advancement("story.defeat_zs_skayr", "Ghost of a Chance",
                 "Defeat Zs'Skayr in the Null Void.");
+        advancement("story.enter_diagon_rift", "Into the Rift", "Enter Diagon's rift.");
         advancement("story.master_control", "Master Control",
                 "Use Master Control on your Omnitrix.");
     }

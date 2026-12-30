@@ -29,6 +29,7 @@ import io.github.realyusufismail.bentenmod.entity.TechadonEntity;
 import io.github.realyusufismail.bentenmod.entity.OmnitrixCowEntity;
 import io.github.realyusufismail.bentenmod.entity.LepidopterranEntity;
 import io.github.realyusufismail.bentenmod.entity.NullVoidPortalEntity;
+import io.github.realyusufismail.bentenmod.entity.RiftPortalEntity;
 import io.github.realyusufismail.bentenmod.entity.PlumberBoltEntity;
 import io.github.realyusufismail.bentenmod.entity.PrisonWardenEntity;
 import io.github.realyusufismail.bentenmod.entity.SixSixEntity;
@@ -98,6 +99,13 @@ public class EntityTypesInit {
                         .clientTrackingRange(48)
                         .updateInterval(1)
                         .build(BenTenMod.MOD_ID + ":null_void_portal"));
+    public static final RegistryObject<EntityType<RiftPortalEntity>> RIFT_PORTAL =
+            ENTITY_TYPES.register("rift_portal",
+                    () -> EntityType.Builder.of(RiftPortalEntity::new, MobCategory.MISC)
+                        .sized(2.0F, 3.0F)
+                        .fireImmune()
+                        .clientTrackingRange(10)
+                        .build(BenTenMod.MOD_ID + ":rift_portal"));
     public static final RegistryObject<EntityType<ZsSkayrEntity>> ZS_SKAYR_ENTITY =
             ENTITY_TYPES.register("zs_skayr", () -> createStandardEntityType("zs_skayr",
                     ZsSkayrEntity::new, MobCategory.MONSTER, 1.2F, 3.0F));

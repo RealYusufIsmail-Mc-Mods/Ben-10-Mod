@@ -77,6 +77,52 @@ public class FabricGameTests implements FabricGameTest {
         GameTestChecks.riftSavedDataSurvivesSaveAndLoad(helper);
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rift_return")
+    public void riftReturnPointKeptUntilLeaving(GameTestHelper helper) {
+        GameTestChecks.riftReturnPointKeptUntilLeaving(helper, player(helper, "riftReturn"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rift_fallback")
+    public void riftLeaveFallsBackSafely(GameTestHelper helper) {
+        GameTestChecks.riftLeaveFallsBackSafely(helper, player(helper, "riftFallback"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rift_stale")
+    public void riftFightIdsGoStale(GameTestHelper helper) {
+        GameTestChecks.riftFightIdsGoStale(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rift_loot")
+    public void riftUnpaidLootPaidOnce(GameTestHelper helper) {
+        GameTestChecks.riftUnpaidLootPaidOnce(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rift_key")
+    public void riftKeyComesBackAfterRiftDeath(GameTestHelper helper) {
+        GameTestChecks.riftKeyComesBackAfterRiftDeath(helper, player(helper, "riftKeyBack"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void riftKeyOpensOnePortal(GameTestHelper helper) {
+        GameTestChecks.riftKeyOpensOnePortal(helper, player(helper, "riftKeyOpens"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void riftPortalTakesPlayersNotMobs(GameTestHelper helper) {
+        GameTestChecks.riftPortalTakesPlayersNotMobs(helper, player(helper, "riftOwner"),
+                player(helper, "riftSecond"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 240)
+    public void riftPortalCloses(GameTestHelper helper) {
+        GameTestChecks.riftPortalCloses(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rift_gate")
+    public void riftOldExitGateRemovesItself(GameTestHelper helper) {
+        GameTestChecks.riftOldExitGateRemovesItself(helper);
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, batch = "rift_arena")
     public void riftArenaBuildsAndRestores(GameTestHelper helper) {
         GameTestChecks.riftArenaBuildsAndRestores(helper);

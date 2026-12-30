@@ -20,6 +20,7 @@ import io.github.realyusufismail.bentenmod.advancement.OmnitrixTriggers;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
 import io.github.realyusufismail.bentenmod.core.init.ItemInit;
 import io.github.realyusufismail.bentenmod.worldgen.NullVoidWorldgen;
+import io.github.realyusufismail.bentenmod.worldgen.RiftWorldgen;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementRewards;
 import net.minecraft.advancements.CriterionTriggerInstance;
@@ -150,6 +151,9 @@ public class StoryAdvancements implements ForgeAdvancementProvider.AdvancementGe
         Advancement zsSkayr = add("defeat_zs_skayr", enter,
                 new ItemStack(ItemInit.NULL_CRYSTAL.get()), FrameType.CHALLENGE, 250, true, "kill",
                 killed(EntityTypesInit.ZS_SKAYR_ENTITY.get()));
+        add("enter_diagon_rift", zsSkayr, new ItemStack(ItemInit.RIFT_KEY.get()), FrameType.GOAL,
+                50, false, "enter",
+                ChangeDimensionTrigger.TriggerInstance.changedDimensionTo(RiftWorldgen.DIMENSION));
         add("master_control", zsSkayr, new ItemStack(ItemInit.MASTER_CONTROL.get()),
                 FrameType.CHALLENGE, 150, false, "use",
                 OmnitrixTriggers.EVENT.of(OmnitrixTriggers.EVENT_MASTER_CONTROL));

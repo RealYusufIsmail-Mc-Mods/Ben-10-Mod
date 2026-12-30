@@ -17,14 +17,18 @@ package io.github.realyusufismail.bentenmod.rift;
 
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixSavedData.ReturnPoint;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntArrayTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
 
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /** The state of the Diagon fight, kept in the overworld like the Omnitrix state. */
@@ -32,6 +36,8 @@ public final class RiftSavedData extends SavedData {
     private static final String DATA_NAME = "bentenmod_rift";
 
     private final Map<UUID, ReturnPoint> returnPoints = new HashMap<>();
+    /** Players in the rift who carry a Rift Key, for {@link RiftFight#onRespawn}. */
+    private final Set<UUID> keyCarriers = new HashSet<>();
     private int fightId;
     private State state = State.IDLE;
     private int unpaidLoot;
@@ -82,6 +88,16 @@ public final class RiftSavedData extends SavedData {
         }
     }
 
+    public boolean isKeyCarrier(UUID playerId) {
+        return keyCarriers.contains(playerId);
+    }
+
+    public void setKeyCarrier(UUID playerId, boolean carrying) {
+        if (carrying ? keyCarriers.add(playerId) : keyCarriers.remove(playerId)) {
+            setDirty();
+        }
+    }
+
     public int unpaidLoot() {
         return unpaidLoot;
     }
@@ -103,6 +119,9 @@ public final class RiftSavedData extends SavedData {
             returns.add(returnTag);
         });
         tag.put("returns", returns);
+        ListTag carriers = new ListTag();
+        keyCarriers.forEach(uuid -> carriers.add(NbtUtils.createUUID(uuid)));
+        tag.put("key_carriers", carriers);
         return tag;
     }
 
@@ -121,6 +140,11 @@ public final class RiftSavedData extends SavedData {
             ReturnPoint point = ReturnPoint.load(returnTag);
             if (point != null && returnTag.hasUUID("player")) {
                 data.returnPoints.put(returnTag.getUUID("player"), point);
+            }
+        }
+        for (Tag carrier : tag.getList("key_carriers", Tag.TAG_INT_ARRAY)) {
+            if (((IntArrayTag) carrier).size() == 4) {
+                data.keyCarriers.add(NbtUtils.loadUUID(carrier));
             }
         }
         return data;

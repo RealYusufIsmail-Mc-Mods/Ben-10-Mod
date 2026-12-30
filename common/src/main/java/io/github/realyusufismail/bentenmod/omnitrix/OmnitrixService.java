@@ -22,6 +22,7 @@ import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
 import io.github.realyusufismail.bentenmod.core.init.ItemInit;
 import io.github.realyusufismail.bentenmod.entity.CrabEntity;
 import io.github.realyusufismail.bentenmod.entity.BossChatter;
+import io.github.realyusufismail.bentenmod.rift.RiftFight;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -176,6 +177,7 @@ public final class OmnitrixService {
         OmnitrixPowerService.cancelOngoing(player);
         if (!alive) {
             revert(player);
+            RiftFight.onRespawn(player);
         } else {
             reapplyForm(player);
         }
@@ -294,6 +296,7 @@ public final class OmnitrixService {
     /** Expires forms and reapplies their JSON hitbox after vanilla pose/dimension refreshes. */
     public static boolean tick(ServerPlayer player, long overworldTime) {
         io.github.realyusufismail.bentenmod.worldgen.NullVoidRescue.tick(player);
+        RiftFight.tick(player);
         OmnitrixSavedData data = OmnitrixSavedData.get(player.serverLevel());
         OmnitrixSavedData.PlayerState state = data.getOrCreate(player);
         OmnitrixPowerService.tick(player, overworldTime);
