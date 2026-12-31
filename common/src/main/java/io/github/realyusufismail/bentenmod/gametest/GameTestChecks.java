@@ -15,6 +15,7 @@
  */
 package io.github.realyusufismail.bentenmod.gametest;
 
+import io.netty.buffer.Unpooled;
 import io.github.realyusufismail.bentenmod.client.renderer.GlowMasks;
 import net.minecraft.gametest.framework.GameTestListener;
 import net.minecraft.gametest.framework.GameTestInfo;
@@ -27,9 +28,11 @@ import io.github.realyusufismail.bentenmod.entity.DiagonAttacks;
 import io.github.realyusufismail.bentenmod.entity.DiagonTentacleEntity;
 import io.github.realyusufismail.bentenmod.entity.EsotericBoltEntity;
 import io.github.realyusufismail.bentenmod.entity.part.HitboxPartEntity;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundPlayerAbilitiesPacket;
 import net.minecraft.network.protocol.game.ClientboundUpdateMobEffectPacket;
+import net.minecraft.network.protocol.game.ClientboundUpdateRecipesPacket;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.server.level.TicketType;
@@ -144,6 +147,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.PickaxeItem;
 import net.minecraft.world.item.TieredItem;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
@@ -4409,6 +4413,22 @@ public final class GameTestChecks {
         var recipes = helper.getLevel().getRecipeManager();
         helper.assertTrue(recipes.byKey(BenTenMod.getModIdAndName("ruby_block")).isPresent(),
                 "ruby_block recipe is missing");
+        helper.succeed();
+    }
+
+    /** Every recipe survives the packet a server sends to a player who joins. */
+    public static void recipesReachPlayers(GameTestHelper helper) {
+        var recipes = helper.getLevel().getRecipeManager().getRecipes();
+        var buffer = new FriendlyByteBuf(Unpooled.buffer());
+        new ClientboundUpdateRecipesPacket(recipes).write(buffer);
+        var received = new ClientboundUpdateRecipesPacket(buffer).getRecipes();
+        helper.assertTrue(buffer.readableBytes() == 0, "bytes were left over after the recipes");
+        helper.assertTrue(
+                received.stream()
+                    .map(Recipe::getId)
+                    .toList()
+                    .equals(recipes.stream().map(Recipe::getId).toList()),
+                "the recipes received are not the recipes sent");
         helper.succeed();
     }
 

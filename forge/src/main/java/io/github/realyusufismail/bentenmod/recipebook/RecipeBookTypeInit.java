@@ -19,4 +19,10 @@ import net.minecraft.world.inventory.RecipeBookType;
 
 public class RecipeBookTypeInit {
     public static RecipeBookType OMNITRIX_CRAFTER = RecipeBookType.create("omnitrix_crafter");
+
+    /**
+     * Creates the type at startup. A server sends its recipe book settings as one entry for each
+     * type, so a server without this one can't be joined.
+     */
+    public static void init() {}
 }

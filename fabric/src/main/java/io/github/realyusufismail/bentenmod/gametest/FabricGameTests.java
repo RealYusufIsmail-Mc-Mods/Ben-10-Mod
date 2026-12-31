@@ -570,6 +570,11 @@ public class FabricGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void recipesReachPlayers(GameTestHelper helper) {
+        GameTestChecks.recipesReachPlayers(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void recipesLoaded(GameTestHelper helper) {
         GameTestChecks.recipesLoaded(helper);
     }

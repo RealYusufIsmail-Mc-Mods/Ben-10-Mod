@@ -35,6 +35,7 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.SpawnPlacementRegisterEvent;
 import io.github.realyusufismail.bentenmod.entity.OmnitrixCowSpawns;
+import io.github.realyusufismail.bentenmod.recipebook.RecipeBookTypeInit;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.SpawnPlacements;
@@ -81,6 +82,7 @@ public class BenTenModForge {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         BenTenMod.init();
         OmnitrixNetwork.register();
+        RecipeBookTypeInit.init();
 
         bus.addListener(this::commonSetup);
         bus.addListener(this::onEntityAttributes);

@@ -629,6 +629,11 @@ public class ForgeGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void recipesReachPlayers(GameTestHelper helper) {
+        GameTestChecks.recipesReachPlayers(helper);
+    }
+
+    @GameTest(template = "empty")
     public static void recipesLoaded(GameTestHelper helper) {
         GameTestChecks.recipesLoaded(helper);
     }
