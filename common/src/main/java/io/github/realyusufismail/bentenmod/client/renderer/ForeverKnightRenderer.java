@@ -17,12 +17,11 @@ package io.github.realyusufismail.bentenmod.client.renderer;
 
 import io.github.realyusufismail.bentenmod.entity.ForeverKnightEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 public class ForeverKnightRenderer extends CollapsingRenderer<ForeverKnightEntity> {
     public ForeverKnightRenderer(EntityRendererProvider.Context context) {
         super(context,
                 new CreatureGeoModel<>("forever_knight", "head", "body", 60.0F, 35.0F, 12.0F));
-        addRenderLayer(new AutoGlowingGeoLayer<>(this));
+        addRenderLayer(new GlowLayer<>(this));
     }
 }

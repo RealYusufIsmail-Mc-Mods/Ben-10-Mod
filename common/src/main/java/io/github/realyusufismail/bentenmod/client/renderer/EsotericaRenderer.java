@@ -18,12 +18,11 @@ package io.github.realyusufismail.bentenmod.client.renderer;
 import io.github.realyusufismail.bentenmod.entity.EsotericaEntity;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 public class EsotericaRenderer extends CollapsingRenderer<EsotericaEntity> {
     public EsotericaRenderer(EntityRendererProvider.Context context) {
         super(context, new CreatureGeoModel<>("esoterica", "head", "body", 60.0F, 35.0F, 12.0F));
-        addRenderLayer(new AutoGlowingGeoLayer<>(this));
+        addRenderLayer(new GlowLayer<>(this));
     }
 
     /** Mid-dodge it is gone altogether: the glowing trim would otherwise still be drawn. */

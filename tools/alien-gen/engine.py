@@ -333,14 +333,22 @@ class Model:
         self.gm = gm
         return tex, gm
 
-    def save_textures(self, path, glow_path=None):
+    def save_textures(self, path, glow_path=None, under_layer=False):
+        """under_layer: the game draws the mask over this texture (GlowLayer), so the texture
+        gives up as much colour as the mask adds, and the two sum to the glow colour."""
         rgba = (self.tex * 255).astype(np.uint8)
+        mask = (self.gm * 255).astype(np.uint8)
+        lit = mask[..., 3:] / 255.0
+        # the game adds this colour and ignores alpha, so unlit texels have to be black
+        mask[..., :3] = (mask[..., :3] * lit).round().astype(np.uint8)
+        if under_layer:
+            rgba[..., :3] = (rgba[..., :3] * (1 - lit)).round().astype(np.uint8)
         if self.palette:
             palette_image(rgba, self.gm[..., 3] > 0).save(path, optimize=True)
         else:
             Image.fromarray(rgba, "RGBA").save(path)
         if glow_path is not None and self.gm[..., 3].max() > 0:
-            Image.fromarray((self.gm * 255).astype(np.uint8), "RGBA").save(glow_path)
+            Image.fromarray(mask, "RGBA").save(glow_path)
             return True
         return False
 

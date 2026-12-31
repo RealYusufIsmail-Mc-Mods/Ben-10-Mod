@@ -18,11 +18,10 @@ package io.github.realyusufismail.bentenmod.client.renderer;
 import io.github.realyusufismail.bentenmod.entity.MutantFrogEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 public class MutantFrogRenderer extends GeoEntityRenderer<MutantFrogEntity> {
     public MutantFrogRenderer(EntityRendererProvider.Context context) {
         super(context, new CreatureGeoModel<>("mutant_frog", "head", null, 35.0F, 25.0F, 9.0F));
-        addRenderLayer(new AutoGlowingGeoLayer<>(this));
+        addRenderLayer(new GlowLayer<>(this));
     }
 }

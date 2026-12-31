@@ -6212,6 +6212,52 @@ public final class GameTestChecks {
         helper.succeed();
     }
 
+    /**
+     * The textures of the renderers with a {@code GlowLayer} ship a mask of the same size. The mask
+     * is added to the screen whatever its alpha, so an unlit texel has to be black, and the texture
+     * under a lit one has to leave room for it: black under a fully lit texel.
+     */
+    public static void glowMasksMatchTheirTextures(GameTestHelper helper) {
+        for (String name : new String[] {"alien/ditto_clone", "diagon_colossus", "diagon_serpent",
+                "diagon_tentacle", "esoterica", "forever_knight", "heart_shrine", "lucubra",
+                "mutant_bat", "mutant_frog", "null_guardian", "null_void_prisoner", "plumber",
+                "prison_warden", "sixsix", "sixsix_missile", "techadon", "vilgax", "zs_skayr"}) {
+            var texture = shippedEntityImage(helper, name);
+            var mask = shippedEntityImage(helper, name + "_glowmask");
+            helper.assertTrue(
+                    mask.getWidth() == texture.getWidth()
+                            && mask.getHeight() == texture.getHeight(),
+                    name + "'s glow mask is not the size of its texture");
+            int[] under = texture.getRGB(0, 0, texture.getWidth(), texture.getHeight(), null, 0,
+                    texture.getWidth());
+            int[] over =
+                    mask.getRGB(0, 0, mask.getWidth(), mask.getHeight(), null, 0, mask.getWidth());
+            for (int i = 0; i < over.length; i++) {
+                int alpha = over[i] >>> 24;
+                helper.assertTrue(brightest(over[i]) <= alpha,
+                        name + "'s glow mask has colour brighter than its alpha");
+                helper.assertTrue(under[i] >>> 24 == 0 || brightest(under[i]) <= 255 - alpha,
+                        name + "'s texture is not dark enough under its glow");
+            }
+        }
+        helper.succeed();
+    }
+
+    private static int brightest(int argb) {
+        return Math.max(argb >> 16 & 0xFF, Math.max(argb >> 8 & 0xFF, argb & 0xFF));
+    }
+
+    private static java.awt.image.BufferedImage shippedEntityImage(GameTestHelper helper,
+            String name) {
+        String path = "/assets/bentenmod/textures/entity/" + name + ".png";
+        try (var stream = GameTestChecks.class.getResourceAsStream(path)) {
+            helper.assertTrue(stream != null, path + " is not on the classpath");
+            return javax.imageio.ImageIO.read(stream);
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     /** Every advancement has a title and a description in the shipped en_us lang file. */
     public static void advancementsHaveText(GameTestHelper helper) {
         com.google.gson.JsonObject lang;

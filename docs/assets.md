@@ -32,7 +32,7 @@ Run `gui_base.py` before `export.py` if the dial PNG doesn't exist yet. `export.
 - `engine.py` holds the box-model authoring API (`Model.bone`, `Model.box`, `Model.sym` for mirrored pairs, `Model.decal`), procedural materials (`skin`, `magma`, `flame`, `crystal`, `metal`, `glow`, `circuitry`, `flat`), texture baking, GeckoLib export and a small software renderer used for previews.
 - `aliens.py` defines one function per model. `ALIENS` lists the aliens that get exported.
 - Baking packs every cube face into one atlas at 4 texels per model unit (`D` in `engine.py`). Each texel is shaded by its material, then by baked ambient occlusion, a height gradient and edge bevels, which gives the "rendered" look.
-- Emissive texels (lava, flames, eyes, Omnitrix symbols, Upgrade's circuits) also go into `<id>_glowmask.png`, which GeckoLib's `AutoGlowingGeoLayer` draws at full brightness.
+- Emissive texels (lava, flames, eyes, Omnitrix symbols, Upgrade's circuits) also go into `<id>_glowmask.png`, which `client/renderer/GlowLayer` adds on top of the model with `RenderType.eyes`. The add ignores alpha and adds to what is under it, so `save_textures` blacks out unlit mask texels and, for the textures a `GlowLayer` covers (`GLOW_LAYER` in `export_creatures.py`), takes the same share of colour out of the base: black under a fully lit texel. The player's Ditto has no layer, so his clones use `ditto_clone.png`. GeckoLib's `AutoGlowingGeoLayer` is not used: it writes depth over the whole model and cuts the glow out of the base texture, and shader packs drew mobs see-through (#199).
 - Cubes with `alpha < 1` (Stinkfly's wings, Ghostfreak) need a translucent render type in the renderer.
 
 ## Conventions

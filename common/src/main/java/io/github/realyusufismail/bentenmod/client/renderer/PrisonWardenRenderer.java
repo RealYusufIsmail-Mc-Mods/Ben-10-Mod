@@ -17,11 +17,10 @@ package io.github.realyusufismail.bentenmod.client.renderer;
 
 import io.github.realyusufismail.bentenmod.entity.PrisonWardenEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 public class PrisonWardenRenderer extends CollapsingRenderer<PrisonWardenEntity> {
     public PrisonWardenRenderer(EntityRendererProvider.Context context) {
         super(context, new CreatureGeoModel<>("prison_warden", "head", "body", 60.0F, 30.0F, 7.0F));
-        addRenderLayer(new AutoGlowingGeoLayer<>(this));
+        addRenderLayer(new GlowLayer<>(this));
     }
 }

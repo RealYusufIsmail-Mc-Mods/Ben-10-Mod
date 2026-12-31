@@ -959,6 +959,11 @@ public class ForgeGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void glowMasksMatchTheirTextures(GameTestHelper helper) {
+        GameTestChecks.glowMasksMatchTheirTextures(helper);
+    }
+
+    @GameTest(template = "empty")
     public static void advancementsHaveText(GameTestHelper helper) {
         GameTestChecks.advancementsHaveText(helper);
     }

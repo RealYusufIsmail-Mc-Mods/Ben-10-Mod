@@ -17,11 +17,10 @@ package io.github.realyusufismail.bentenmod.client.renderer;
 
 import io.github.realyusufismail.bentenmod.entity.TechadonEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 public class TechadonRenderer extends CollapsingRenderer<TechadonEntity> {
     public TechadonRenderer(EntityRendererProvider.Context context) {
         super(context, new CreatureGeoModel<>("techadon", "head", "body", 55.0F, 25.0F, 4.0F));
-        addRenderLayer(new AutoGlowingGeoLayer<>(this));
+        addRenderLayer(new GlowLayer<>(this));
     }
 }

@@ -24,7 +24,6 @@ import net.minecraft.world.entity.projectile.Projectile;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.model.DefaultedEntityGeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 /** Points a projectile's model along its flight. */
 public class FlightRenderer<T extends Projectile & GeoEntity> extends GeoEntityRenderer<T> {
@@ -33,9 +32,8 @@ public class FlightRenderer<T extends Projectile & GeoEntity> extends GeoEntityR
 
     public FlightRenderer(EntityRendererProvider.Context context, String model, boolean glows) {
         super(context, new DefaultedEntityGeoModel<>(BenTenMod.getModIdAndName(model)));
-        // without a glowmask the layer would paint the whole model black
         if (glows) {
-            addRenderLayer(new AutoGlowingGeoLayer<>(this));
+            addRenderLayer(new GlowLayer<>(this));
         }
     }
 

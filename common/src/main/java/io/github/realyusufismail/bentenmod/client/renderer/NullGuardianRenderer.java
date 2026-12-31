@@ -18,11 +18,10 @@ package io.github.realyusufismail.bentenmod.client.renderer;
 import io.github.realyusufismail.bentenmod.entity.NullGuardianEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 public class NullGuardianRenderer extends GeoEntityRenderer<NullGuardianEntity> {
     public NullGuardianRenderer(EntityRendererProvider.Context context) {
         super(context, new CreatureGeoModel<>("null_guardian", "body", null, 35.0F, 20.0F, 9.0F));
-        addRenderLayer(new AutoGlowingGeoLayer<>(this));
+        addRenderLayer(new GlowLayer<>(this));
     }
 }

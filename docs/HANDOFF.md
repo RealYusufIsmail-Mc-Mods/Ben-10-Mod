@@ -14,6 +14,14 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 ## Done (newest first)
 
+### 2026-12-31: mobs see-through with a shader pack (#199), branch `t3/199-glow`
+
+- Cause, read in GeckoLib 4.8.6 and the shipped PNGs: the glow masks held material colour in texels with alpha 0, and `GeoGlowingTextureMeta.fromExistingImage` takes any non-zero texel as part of the glow. So for every mask but Diagon's three, GeckoLib moved nearly the whole model out of the base texture into its glow pass (translucent, full bright, writes depth). Not confirmed in a client.
+- `client/renderer/GlowLayer` replaces `AutoGlowingGeoLayer` in all 18 renderers: `RenderType.eyes` with the mask as an ordinary texture, nothing edited. `save_textures` now multiplies the mask's colour by its alpha, and the 39 masks were regenerated (equal to the old ones premultiplied). `glowMasksMatchTheirTextures` checks the listed textures; add a new glowing mob to it.
+- `eyes` adds to what is under it, so the 19 textures under a `GlowLayer` are darkened by the mask's alpha (black where fully lit) and base plus glow is the designed colour, never above 255. A new glowing mob goes in `GLOW_LAYER` (`export_creatures.py`) and in the GameTest. Ditto clones use `alien/ditto_clone.png`, because the player's Ditto shares `ditto.png` and has no layer. Previews and page images render from the generator's memory and are unchanged.
+- With shaders off, the unlit parts of these mobs are now lit by the world (darker at night, red when hit). While hit, a glow gets up to 77 of 255 red added. An invisible mob draws neither body nor glow.
+- Verified on GitHub: `build`, the data run, and both GameTest suites 24 times each (Forge 392, Fabric 381). Not verified: nothing has been seen in a client, with a shader pack or without. Look at Vilgax, a Forever Knight, Zs'Skayr, the Plumber, a Null Guardian and a Ditto clone beside a player Ditto, by day and night, shaders on and off.
+
 ### 2026-12-30: Rustbucket, build 3a of 6, driving on land (#124), branch `t3/124-driving` (on top of `t3/124-riding`)
 
 - `RustbucketDrive.step` (velocity, yaw, throttle, steer, thrust) is the side-neutral tick; `RustbucketEntity.drive` collides it and is what the driver's client and the tests call. Cruise 0.5, thrust 0.8, reverse 0.2 blocks a tick; acceleration 0.02 (0.03 on thrusters), coasting 0.012, braking 0.04; turning 1.5 degrees on the spot up to 4.5 at cruise. Steering is boat-like: left is left in reverse too.
