@@ -43,7 +43,8 @@ public final class RustbucketMissileEntity extends SixSixMissileEntity {
     private static final float DAMAGE = 14.0F;
     private static final double BLAST_RADIUS = 3.0;
     private static final double SPEED = 1.2;
-    private static final double TURN = 0.2;
+    /** Less, and it flies past somebody walking across and circles until it is spent. */
+    private static final double TURN = 0.35;
     private static final int MAX_AGE_TICKS = 40;
     /** How long past its flight one may still turn up, having been saved or left unticked. */
     private static final int STALE_TICKS = 20;
@@ -90,8 +91,9 @@ public final class RustbucketMissileEntity extends SixSixMissileEntity {
             // or a portal or a gateway would take it, and a gateway loads where it sends to
             setPortalCooldown();
             double step = SPEED + 1.0;
-            if (level().getGameTime() - this.firedAt > MAX_AGE_TICKS + STALE_TICKS || !RustbucketEdges
-                .isLoaded(level(), getBoundingBox().inflate(step, 0.0, step))) {
+            if (level().getGameTime() - this.firedAt > MAX_AGE_TICKS + STALE_TICKS
+                    || !RustbucketEdges.isLoaded(level(),
+                            getBoundingBox().inflate(step, 0.0, step))) {
                 discard();
                 return;
             }

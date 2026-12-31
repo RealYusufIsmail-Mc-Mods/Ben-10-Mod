@@ -204,8 +204,7 @@ final class RustbucketWeapons {
             return;
         }
         RustbucketStance.Pose pose = this.vehicle.stance().pose(1.0F);
-        Vec3 from =
-                RustbucketStance.launch(this.vehicle.position(), this.vehicle.getYRot(), pose);
+        Vec3 from = RustbucketStance.launch(this.vehicle.position(), this.vehicle.getYRot(), pose);
         if (!hasRoom(driver, from)) {
             refuse(driver, "message.bentenmod.rustbucket_pod_blocked");
             return;
@@ -220,7 +219,8 @@ final class RustbucketWeapons {
 
     /** Nothing solid where it would start, nor between there and him. */
     private static boolean hasRoom(ServerPlayer driver, Vec3 from) {
-        AABB missile = EntityTypesInit.RUSTBUCKET_MISSILE.get().getDimensions().makeBoundingBox(from);
+        AABB missile =
+                EntityTypesInit.RUSTBUCKET_MISSILE.get().getDimensions().makeBoundingBox(from);
         return isClear(driver, driver.getEyePosition(), from)
                 && !driver.level().getBlockCollisions(null, missile).iterator().hasNext();
     }
@@ -228,8 +228,7 @@ final class RustbucketWeapons {
     private void loose(ServerPlayer driver, Vec3 from, Vec3 eye) {
         ServerLevel level = driver.serverLevel();
         Vec3 look = driver.getLookAngle();
-        RustbucketMissileEntity missile =
-                new RustbucketMissileEntity(driver, this.vehicle, from);
+        RustbucketMissileEntity missile = new RustbucketMissileEntity(driver, this.vehicle, from);
         Sighted sighted = sight(driver, eye, look);
         Vec3 at;
         if (sighted != null) {
@@ -267,8 +266,8 @@ final class RustbucketWeapons {
             .filter(reached -> distance(reached, eye) <= HOMING_RANGE
                     && offAim(reached.box(), eye, look) <= HOMING_CONE
                     && seen(driver, eye, reached.box()) != null)
-            .min(Comparator
-                .<PartSearch.Reached>comparingDouble(reached -> offAim(reached.box(), eye, look))
+            .min(Comparator.<PartSearch.Reached>comparingDouble(
+                    reached -> offAim(reached.box(), eye, look))
                 .thenComparingDouble(reached -> distance(reached, eye)))
             .map(reached -> new Sighted(reached.target(), seen(driver, eye, reached.box())))
             .orElse(null);
@@ -349,11 +348,10 @@ final class RustbucketWeapons {
 
     /** Whether no block is in the way, as one in a chunk that isn't here is taken to be. */
     static boolean isClear(Entity asker, Vec3 from, Vec3 to) {
-        return RustbucketEdges.loadedTo(asker.level(), from, to).equals(to)
-                && asker.level()
-                    .clip(new ClipContext(from, to, ClipContext.Block.COLLIDER,
-                            ClipContext.Fluid.NONE, asker))
-                    .getType() == HitResult.Type.MISS;
+        return RustbucketEdges.loadedTo(asker.level(), from, to).equals(to) && asker.level()
+            .clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
+                    asker))
+            .getType() == HitResult.Type.MISS;
     }
 
     /** As far as the chunks are loaded, since a ray would load the ones it went into. */
@@ -425,8 +423,7 @@ final class RustbucketWeapons {
     static boolean isTarget(ServerPlayer driver, UUID vehicle, LivingEntity living) {
         Entity ridden = living.getVehicle();
         if (!living.isAlive() || living.isSpectator()
-                || ridden != null && ridden.getUUID().equals(vehicle)
-                || isSpared(driver, living)) {
+                || ridden != null && ridden.getUUID().equals(vehicle) || isSpared(driver, living)) {
             return false;
         }
         for (Entity rider : living.getIndirectPassengers()) {

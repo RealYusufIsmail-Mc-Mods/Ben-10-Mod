@@ -1003,8 +1003,8 @@ public final class RustbucketWeaponTestChecks {
         return new Gun(vehicle, driver, sent);
     }
 
-    static ServerPlayer aboard(GameTestHelper helper, BlockPos feet,
-            RustbucketEntity vehicle, String name) {
+    static ServerPlayer aboard(GameTestHelper helper, BlockPos feet, RustbucketEntity vehicle,
+            String name) {
         ServerPlayer player = rider(helper, name, feet.offset(5, 0, 0), new ArrayList<>());
         board(helper, player, vehicle);
         vehicle.positionRider(player);
@@ -1146,8 +1146,8 @@ public final class RustbucketWeaponTestChecks {
     }
 
     /** A drop of one block under part of it, in the vehicle's own blocks to its left and ahead. */
-    static void dig(GameTestHelper helper, Gun gun, double left, double toLeft,
-            double ahead, double toAhead) {
+    static void dig(GameTestHelper helper, Gun gun, double left, double toLeft, double ahead,
+            double toAhead) {
         Vec3 at = gun.vehicle().position();
         for (double x = left; x <= toLeft; x += 0.1) {
             for (double z = ahead; z <= toAhead; z += 0.1) {

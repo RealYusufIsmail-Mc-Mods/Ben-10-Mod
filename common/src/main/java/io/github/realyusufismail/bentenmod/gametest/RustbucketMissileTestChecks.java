@@ -81,8 +81,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The Rustbucket's Missile Pod and missiles. As in the weapon tests, the vehicle faces +Z, so that a
- * spot's x is to the driver's left and its z is ahead. A missile is ticked by hand, as the level
+ * The Rustbucket's Missile Pod and missiles. As in the weapon tests, the vehicle faces +Z, so that
+ * a spot's x is to the driver's left and its z is ahead. A missile is ticked by hand, as the level
  * would tick it, so that a whole flight happens between two things a test does.
  */
 public final class RustbucketMissileTestChecks {
@@ -224,17 +224,9 @@ public final class RustbucketMissileTestChecks {
         near.discard();
         off.discard();
 
-        // one that walks off its line is followed
-        Husk runner = dummy(helper, feet, spot(gun, EYE_LEFT, 18.0));
-        missile = launch(helper, gun);
-        Vec3 from = runner.position();
-        for (int tick = 0; tick < 60 && !missile.isRemoved(); tick++) {
-            runner.setPos(runner.position().add(0.35, 0.0, 0.0));
-            step(missile);
-        }
-        helper.assertTrue(runner.getX() - from.x > 4.0, "it didn't get far enough away");
-        assertDamage(helper, runner, MISSILE, "the one that moved");
-        runner.discard();
+        // one that walks across is followed, far off and near
+        chase(helper, gun, feet, spot(gun, EYE_LEFT, 18.0), 0.35);
+        chase(helper, gun, feet, spot(gun, 2.0, 6.0), -0.28);
 
         BlockPos post = feet.offset(-4, 0, 0);
         PlumberEntity plumber = GameTestChecks.spawn(helper, EntityTypesInit.PLUMBER.get(), post);
@@ -250,6 +242,20 @@ public final class RustbucketMissileTestChecks {
         helper.assertTrue(MissionService.progress(gun.driver(), mission)[0] == 1,
                 "the kill didn't count");
         done(helper, feet);
+    }
+
+    /** Fires at one that then walks sideways, so many blocks a tick, until it is hit. */
+    private static void chase(GameTestHelper helper, Gun gun, BlockPos feet, Vec3 from,
+            double pace) {
+        Husk walker = dummy(helper, feet, from);
+        aim(gun.driver(), walker.getBoundingBox().getCenter());
+        RustbucketMissileEntity missile = launch(helper, gun);
+        while (!missile.isRemoved()) {
+            walker.setPos(walker.position().add(pace, 0.0, 0.0));
+            step(missile);
+        }
+        assertDamage(helper, walker, MISSILE, "one walking " + pace + " a tick");
+        walker.discard();
     }
 
     public static void rustbucketMissileHomesOnWhatHeSees(GameTestHelper helper) {
@@ -326,8 +332,7 @@ public final class RustbucketMissileTestChecks {
             RustbucketMissileEntity missile = launch(helper, gun);
             helper.assertTrue(
                     parts.stream()
-                        .anyMatch(
-                                part -> headsAt(missile, part.getBoundingBox().getCenter())),
+                        .anyMatch(part -> headsAt(missile, part.getBoundingBox().getCenter())),
                     "not at a limb: " + missile.getDeltaMovement());
             fly(helper, missile);
             assertDamage(helper, tentacle, MISSILE, "a hit on a limb");
@@ -524,8 +529,9 @@ public final class RustbucketMissileTestChecks {
         RustbucketMissileEntity missile = launch(helper, gun);
         assertClear(helper, missile.position(), vehicle.position(), vehicle.getYRot());
         Vec3 pod = missile.position().subtract(vehicle.position());
-        helper.assertTrue(Math.abs(pod.x) < 0.1 && Math.abs(pod.z - RustbucketStance.POD_AHEAD) < 0.1
-                && pod.y < 3.4, "not from the pod: " + pod);
+        helper.assertTrue(Math.abs(pod.x) < 0.1
+                && Math.abs(pod.z - RustbucketStance.POD_AHEAD) < 0.1 && pod.y < 3.4,
+                "not from the pod: " + pod);
 
         Vec3 from = missile.position();
         Vec3 eye = gun.driver().getEyePosition();
@@ -598,8 +604,8 @@ public final class RustbucketMissileTestChecks {
         target = dummy(helper, feet, mark);
         missile = launch(helper, gun);
         helper.getLevel().removePlayerImmediately(driver, Entity.RemovalReason.KILLED);
-        ServerPlayer again = GameTestChecks.tickablePlayer(helper, driver.getGameProfile(),
-                new ArrayList<>());
+        ServerPlayer again =
+                GameTestChecks.tickablePlayer(helper, driver.getGameProfile(), new ArrayList<>());
         again.setGameMode(GameType.SURVIVAL);
         GameTestChecks.skipSpawnProtection(again);
         again.setPos(mark.add(1.2, 0.0, 0.0));
@@ -622,8 +628,7 @@ public final class RustbucketMissileTestChecks {
         Husk mate = dummy(helper, feet, mark.add(1.2, 0.0, 0.0));
         float wolfHealth = wolf.getHealth();
         team(helper, again, mate);
-        helper.getLevel()
-            .removePlayerImmediately(again, Entity.RemovalReason.UNLOADED_WITH_PLAYER);
+        helper.getLevel().removePlayerImmediately(again, Entity.RemovalReason.UNLOADED_WITH_PLAYER);
         fly(helper, missile);
         assertDamage(helper, target, MISSILE, "one hit after he left");
         helper.assertTrue(target.getLastDamageSource().getEntity() == again, "not his doing");
@@ -789,16 +794,18 @@ public final class RustbucketMissileTestChecks {
 
     private static void assertHeadsAt(GameTestHelper helper, RustbucketMissileEntity missile,
             Vec3 point, String what) {
-        helper.assertTrue(headsAt(missile, point), what + ": " + missile.getDeltaMovement()
-            .normalize() + " for " + point.subtract(missile.position()).normalize());
+        helper.assertTrue(headsAt(missile, point),
+                what + ": " + missile.getDeltaMovement().normalize() + " for "
+                        + point.subtract(missile.position()).normalize());
     }
 
     /** Toward the block under the crosshair, to within what its near face allows. */
     private static void assertHeadsNear(GameTestHelper helper, RustbucketMissileEntity missile,
             Vec3 point) {
-        helper.assertTrue(missile.getDeltaMovement()
-            .normalize()
-            .distanceTo(point.subtract(missile.position()).normalize()) < 0.1,
+        helper.assertTrue(
+                missile.getDeltaMovement()
+                    .normalize()
+                    .distanceTo(point.subtract(missile.position()).normalize()) < 0.1,
                 "not at the block: " + missile.getDeltaMovement());
     }
 
@@ -811,9 +818,8 @@ public final class RustbucketMissileTestChecks {
     }
 
     private static void assertClear(GameTestHelper helper, Vec3 from, Vec3 vehicle, float yRot) {
-        AABB missile = EntityTypesInit.RUSTBUCKET_MISSILE.get()
-            .getDimensions()
-            .makeBoundingBox(from);
+        AABB missile =
+                EntityTypesInit.RUSTBUCKET_MISSILE.get().getDimensions().makeBoundingBox(from);
         helper.assertTrue(
                 RustbucketBoxes.all(vehicle, yRot).stream().noneMatch(missile::intersects),
                 "it starts inside a box, " + from.subtract(vehicle) + " at " + yRot);
