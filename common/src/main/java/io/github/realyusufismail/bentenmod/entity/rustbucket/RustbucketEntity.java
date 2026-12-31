@@ -210,8 +210,7 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
 
     private final RustbucketFollow follow = new RustbucketFollow();
     private final RustbucketStance stance = new RustbucketStance();
-    private final AnimatableInstanceCache animatableCache =
-            GeckoLibUtil.createInstanceCache(this);
+    private final AnimatableInstanceCache animatableCache = GeckoLibUtil.createInstanceCache(this);
 
     public RustbucketEntity(EntityType<? extends RustbucketEntity> type, Level level) {
         super(type, level);
@@ -232,15 +231,15 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new EntityLoopController<>(this, "idle", 4,
-                () -> driver() == null ? null : IDLE));
+        controllers
+            .add(new EntityLoopController<>(this, "idle", 4, () -> driver() == null ? null : IDLE));
         controllers.add(new EntityLoopController<>(this, "thrusters", 0,
                 () -> isThrusting() ? THRUSTERS_OUT : null));
         controllers.add(new ActionController<>(this, "weapons", 0)
             .triggerableAnim("panels_open", PANELS_OPEN)
             .triggerableAnim("ram_out", RAM_OUT));
-        controllers.add(new EntityLoopController<>(this, "wreck", 0,
-                () -> isWreck() ? WRECKED : null));
+        controllers
+            .add(new EntityLoopController<>(this, "wreck", 0, () -> isWreck() ? WRECKED : null));
     }
 
     @Override

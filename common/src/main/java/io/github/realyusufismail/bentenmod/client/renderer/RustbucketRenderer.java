@@ -33,9 +33,8 @@ public class RustbucketRenderer extends GeoEntityRenderer<RustbucketEntity> {
         addRenderLayer(new GlowLayer<>(this) {
             @Override
             public void render(PoseStack poseStack, RustbucketEntity vehicle,
-                    BakedGeoModel bakedModel, RenderType renderType,
-                    MultiBufferSource bufferSource, VertexConsumer buffer, float partialTick,
-                    int packedLight, int packedOverlay) {
+                    BakedGeoModel bakedModel, RenderType renderType, MultiBufferSource bufferSource,
+                    VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
                 if (!vehicle.isWreck()) {
                     super.render(poseStack, vehicle, bakedModel, renderType, bufferSource, buffer,
                             partialTick, packedLight, packedOverlay);
@@ -51,8 +50,8 @@ public class RustbucketRenderer extends GeoEntityRenderer<RustbucketEntity> {
         // vanilla has no body yaw for a non-living entity; the model's nose is on -Z
         RustbucketStance.Pose pose = vehicle.stance().pose(partialTick);
         poseStack.translate(0.0, pose.height(), 0.0);
-        poseStack.mulPose(Axis.YP.rotationDegrees(
-                180.0F - Mth.rotLerp(partialTick, vehicle.yRotO, vehicle.getYRot())));
+        poseStack.mulPose(Axis.YP
+            .rotationDegrees(180.0F - Mth.rotLerp(partialTick, vehicle.yRotO, vehicle.getYRot())));
         poseStack.mulPose(pose.rotation());
     }
 }

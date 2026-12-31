@@ -59,6 +59,7 @@ public final class RustbucketStance {
      * its base. A positive pitch lifts the nose and a positive roll the right side.
      */
     public record Pose(double height, float pitch, float roll) {
+
         public static final Pose LEVEL = new Pose(0.0, 0.0F, 0.0F);
 
         /** In the model's frame, where the right is +X and the nose is at -Z. */
@@ -117,8 +118,8 @@ public final class RustbucketStance {
                 height = Math.max(height - climbed, -MAX_CLIMB);
             }
             this.previous = this.current;
-            this.current = new Pose(height, this.current.pitch, this.current.roll)
-                .towards(target, (float) EASE);
+            this.current = new Pose(height, this.current.pitch, this.current.roll).towards(target,
+                    (float) EASE);
             this.wheels += (float) rolled(now.subtract(this.position), facing);
             // kept small, both together, or the angle loses its precision on a long drive
             float turns = (int) (this.wheels / Mth.TWO_PI) * Mth.TWO_PI;

@@ -3795,9 +3795,8 @@ public final class RustbucketTestChecks {
 
         JsonObject clips = asset(helper, "animations/entity/rustbucket.animation.json")
             .getAsJsonObject("animations");
-        for (RawAnimation animation : List.of(RustbucketEntity.IDLE,
-                RustbucketEntity.THRUSTERS_OUT, RustbucketEntity.WRECKED,
-                RustbucketEntity.PANELS_OPEN, RustbucketEntity.RAM_OUT)) {
+        for (RawAnimation animation : List.of(RustbucketEntity.IDLE, RustbucketEntity.THRUSTERS_OUT,
+                RustbucketEntity.WRECKED, RustbucketEntity.PANELS_OPEN, RustbucketEntity.RAM_OUT)) {
             String clip = animation.getAnimationStages().get(0).animationName();
             helper.assertTrue(clips.has(clip), "there is no clip " + clip);
         }
@@ -3805,19 +3804,16 @@ public final class RustbucketTestChecks {
         Set<String> wrecked = clips.getAsJsonObject("animation.rustbucket.wreck")
             .getAsJsonObject("bones")
             .keySet();
-        List<String> moved =
-                RustbucketStance.STEERED.stream().filter(wrecked::contains).toList();
+        List<String> moved = RustbucketStance.STEERED.stream().filter(wrecked::contains).toList();
         helper.assertTrue(moved.equals(List.of(RustbucketStance.WRECK_STEERED)),
                 "the wreck clip moves the steered bones " + moved);
 
         for (int wheel = 0; wheel < RustbucketStance.WHEELS.size(); wheel++) {
-            JsonArray pivot = bones.get(RustbucketStance.WHEELS.get(wheel))
-                .getAsJsonArray("pivot");
-            double axle =
-                    wheel < 2 ? RustbucketStance.FRONT_AXLE : RustbucketStance.REAR_AXLE;
+            JsonArray pivot = bones.get(RustbucketStance.WHEELS.get(wheel)).getAsJsonArray("pivot");
+            double axle = wheel < 2 ? RustbucketStance.FRONT_AXLE : RustbucketStance.REAR_AXLE;
             // the file has X the other way round from the model as it is drawn
-            double side = wheel % 2 == 0 ? RustbucketStance.HALF_TRACK
-                    : -RustbucketStance.HALF_TRACK;
+            double side =
+                    wheel % 2 == 0 ? RustbucketStance.HALF_TRACK : -RustbucketStance.HALF_TRACK;
             helper.assertTrue(
                     Math.abs(pivot.get(0).getAsDouble() - side * 16) < 1.0E-6
                             && Math.abs(pivot.get(1).getAsDouble()
@@ -3851,15 +3847,14 @@ public final class RustbucketTestChecks {
         AABB culling = vehicle.getBoundingBoxForCulling();
         helper.assertTrue(
                 culling.maxX >= reach && -culling.minX >= reach && culling.maxZ >= reach
-                        && -culling.minZ >= reach && culling.maxY >= top / 16
-                        && culling.minY <= -1,
+                        && -culling.minZ >= reach && culling.maxY >= top / 16 && culling.minY <= -1,
                 "the model reaches " + reach + " out and " + top / 16 + " up, past " + culling);
         helper.succeed();
     }
 
     private static JsonObject asset(GameTestHelper helper, String path) {
-        try (var stream = RustbucketTestChecks.class
-            .getResourceAsStream("/assets/bentenmod/" + path)) {
+        try (var stream =
+                RustbucketTestChecks.class.getResourceAsStream("/assets/bentenmod/" + path)) {
             helper.assertTrue(stream != null, path + " is not on the classpath");
             return GsonHelper.parse(new InputStreamReader(stream, StandardCharsets.UTF_8));
         } catch (IOException e) {
@@ -3882,8 +3877,7 @@ public final class RustbucketTestChecks {
         assertPose(helper, stance(vehicle), height, pitch, 0, "nose on a ledge");
 
         // afloat there, though its rear wheels could reach down
-        put(helper, feet.offset(-3, 1, -4), feet.offset(3, 1, 0),
-                Blocks.WATER.defaultBlockState());
+        put(helper, feet.offset(-3, 1, -4), feet.offset(3, 1, 0), Blocks.WATER.defaultBlockState());
         assertPose(helper, stance(vehicle), 0, 0, 0, "in water");
         fill(helper, feet.offset(-3, 1, -4), feet.offset(3, 1, 0), Blocks.AIR);
         fill(helper, feet.offset(-3, 0, 1), feet.offset(3, 0, 5), Blocks.AIR);
@@ -3903,7 +3897,8 @@ public final class RustbucketTestChecks {
         fill(helper, feet.offset(-3, -2, 2), feet.offset(3, -1, 4), Blocks.AIR);
         assertPose(helper, stance(vehicle), 0, 0, 0, "nose over a gap");
         // a floor a step further down is ground again
-        put(helper, feet.offset(-3, -2, 2), feet.offset(3, -2, 4), Blocks.STONE.defaultBlockState());
+        put(helper, feet.offset(-3, -2, 2), feet.offset(3, -2, 4),
+                Blocks.STONE.defaultBlockState());
         assertPose(helper, stance(vehicle), -1 - height, -pitch, 0, "nose over a step down");
         done(helper, feet);
     }
@@ -3919,7 +3914,8 @@ public final class RustbucketTestChecks {
         vehicle.setPos(floor.add(0, 1, 0));
         stance.tick(vehicle);
         helper.assertTrue(
-                stance.pose(0).height() == 0 && Math.abs(stance.pose(1).height() + 0.5) < 1.0E-6,
+                Math.abs(stance.pose(0).height()) < 1.0E-6
+                        && Math.abs(stance.pose(1).height() + 0.5) < 1.0E-6,
                 "a climb left it " + stance.pose(0).height() + " to " + stance.pose(1).height());
         for (int tick = 0; tick < 3; tick++) {
             stance.tick(vehicle);
@@ -4004,8 +4000,7 @@ public final class RustbucketTestChecks {
     public static void rustbucketThrustingFollowsTheEnergy(GameTestHelper helper) {
         BlockPos feet = road(helper);
         RustbucketEntity vehicle = park(helper, feet.offset(0, 0, -8));
-        ServerPlayer driver =
-                driverOf(helper, vehicle, "rvFlame", feet, new ArrayList<>()).driver;
+        ServerPlayer driver = driverOf(helper, vehicle, "rvFlame", feet, new ArrayList<>()).driver;
         thrust(helper, vehicle, driver);
 
         keys(driver, 1, false);
@@ -4044,8 +4039,7 @@ public final class RustbucketTestChecks {
         BlockPos feet = road(helper);
         put(helper, feet.offset(-3, 0, 1), feet.offset(3, 0, 5), Blocks.STONE.defaultBlockState());
         RustbucketEntity vehicle = park(helper, feet.offset(0, 1, 0));
-        ServerPlayer driver =
-                driverOf(helper, vehicle, "rvSlope", feet, new ArrayList<>()).driver;
+        ServerPlayer driver = driverOf(helper, vehicle, "rvSlope", feet, new ArrayList<>()).driver;
         Vec3 at = vehicle.position();
         ride(vehicle, 5, driver);
         vehicle.stance().tick(vehicle);
@@ -4068,8 +4062,8 @@ public final class RustbucketTestChecks {
         return stance.pose(1);
     }
 
-    private static void assertPose(GameTestHelper helper, RustbucketStance.Pose pose,
-            double height, double pitch, double roll, String when) {
+    private static void assertPose(GameTestHelper helper, RustbucketStance.Pose pose, double height,
+            double pitch, double roll, String when) {
         helper.assertTrue(
                 Math.abs(pose.height() - height) < 1.0E-2 && Math.abs(pose.pitch() - pitch) < 1.0E-2
                         && Math.abs(pose.roll() - roll) < 1.0E-2,
