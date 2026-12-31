@@ -189,8 +189,8 @@ final class RustbucketWeapons {
             struck = null;
         }
         Vec3 impact = struck == null ? limit : struck.point();
-        for (Vec3 muzzle : RustbucketStance.muzzles(this.vehicle.position(),
-                this.vehicle.getYRot(), pose)) {
+        for (Vec3 muzzle : RustbucketStance.muzzles(this.vehicle.position(), this.vehicle.getYRot(),
+                pose)) {
             line(level, driver, muzzle, impact);
             level.playSound(null, muzzle.x, muzzle.y, muzzle.z, SoundEvents.SHULKER_SHOOT,
                     SoundSource.NEUTRAL, 1.0F, 1.6F);
@@ -275,8 +275,8 @@ final class RustbucketWeapons {
     }
 
     /**
-     * Never anyone aboard, nor what is spared, nor what carries one who is: a blow to a mount
-     * would throw its rider with it.
+     * Never anyone aboard, nor what is spared, nor what carries one who is: a blow to a mount would
+     * throw its rider with it.
      */
     private boolean isTarget(ServerPlayer driver, LivingEntity living) {
         if (!living.isAlive() || living.isSpectator() || living.getVehicle() == this.vehicle

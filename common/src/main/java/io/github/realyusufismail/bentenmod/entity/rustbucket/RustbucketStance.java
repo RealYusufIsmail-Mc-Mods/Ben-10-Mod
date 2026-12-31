@@ -208,15 +208,14 @@ public final class RustbucketStance {
     /** Where a rider sits on a leaning body: his eyes go where the seat's do. */
     public static Vec3 seat(Vec3 vehicle, float yRot, int seat, float eyeHeight, Pose pose) {
         return leaning(vehicle, yRot, RustbucketSeats.side(seat), RustbucketSeats.EYE_HEIGHT,
-                RustbucketSeats.row(seat), pose)
-            .add(0.0, -eyeHeight, 0.0);
+                RustbucketSeats.row(seat), pose).add(0.0, -eyeHeight, 0.0);
     }
 
     /** Where a place on the level body, so far right, up and ahead, is on a leaning one. */
     private static Vec3 leaning(Vec3 vehicle, float yRot, double right, double up, double ahead,
             Pose pose) {
-        Vector3f place = pose.rotation()
-            .transform(new Vector3f((float) right, (float) up, (float) -ahead));
+        Vector3f place =
+                pose.rotation().transform(new Vector3f((float) right, (float) up, (float) -ahead));
         return RustbucketSeats.at(vehicle, yRot, -place.z, place.x)
             .add(0.0, place.y + pose.height, 0.0);
     }

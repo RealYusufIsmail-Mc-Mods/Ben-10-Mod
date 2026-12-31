@@ -869,8 +869,7 @@ public final class RustbucketWeaponTestChecks {
         Gun gun = gun(helper, feet);
         dig(helper, gun, -2.0, 2.0, 2.0, 3.0);
         rest(gun.vehicle(), 12);
-        helper.assertTrue(gun.vehicle().stance().pose(1.0F).pitch() < -0.1F,
-                "its nose isn't down");
+        helper.assertTrue(gun.vehicle().stance().pose(1.0F).pitch() < -0.1F, "its nose isn't down");
         assertLeaningShot(helper, feet, gun);
         done(helper, feet);
     }
@@ -895,8 +894,9 @@ public final class RustbucketWeaponTestChecks {
         for (int y = 0; y < 4; y++) {
             for (int z = -3; z <= 5; z++) {
                 helper.getLevel()
-                    .setBlockAndUpdate(BlockPos.containing(wall, vehicle.getY() + y,
-                            vehicle.getZ() + z), Blocks.STONE.defaultBlockState());
+                    .setBlockAndUpdate(
+                            BlockPos.containing(wall, vehicle.getY() + y, vehicle.getZ() + z),
+                            Blocks.STONE.defaultBlockState());
             }
         }
         dig(helper, gun, 1.0, 1.3, -2.5, 3.0);
@@ -1121,8 +1121,7 @@ public final class RustbucketWeaponTestChecks {
         return target.getMaxHealth() - target.getHealth();
     }
 
-    private static Horse mount(GameTestHelper helper, BlockPos feet, ServerPlayer player,
-            Vec3 at) {
+    private static Horse mount(GameTestHelper helper, BlockPos feet, ServerPlayer player, Vec3 at) {
         Horse horse = GameTestChecks.still(helper, EntityType.HORSE, feet.offset(5, 0, -5));
         horse.getAttribute(Attributes.MAX_HEALTH).setBaseValue(500.0);
         horse.setHealth(horse.getMaxHealth());
@@ -1183,8 +1182,7 @@ public final class RustbucketWeaponTestChecks {
         helper.assertTrue(level.y - leaning.y > 0.05, "the eyes are as high: " + leaning.y);
         // a ray takes 0.3 more than the box, a husk being 1.95 high and 0.6 wide
         double aside = leaning.x - level.x;
-        double height = Math.abs(aside) < 0.5 ? (level.y + leaning.y) / 2 - 2.25
-                : leaning.y - 1.0;
+        double height = Math.abs(aside) < 0.5 ? (level.y + leaning.y) / 2 - 2.25 : leaning.y - 1.0;
         double x = Math.abs(aside) < 0.5 ? leaning.x : leaning.x + Math.signum(aside) * 0.2;
         Husk target = dummy(helper, feet, new Vec3(x, height, level.z + 10.0));
         lookAhead(gun.driver());
