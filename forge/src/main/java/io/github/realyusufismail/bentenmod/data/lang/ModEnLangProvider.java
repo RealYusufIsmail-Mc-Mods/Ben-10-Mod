@@ -488,7 +488,7 @@ public class ModEnLangProvider extends LanguageProvider {
         add("guide.bentenmod.entry.time_and_recharge.lead",
                 "Most aliens last five minutes. A countdown sits by your hotbar.");
         add("guide.bentenmod.entry.time_and_recharge.fact.how",
-                "It warns you for the last ten seconds, then recharges for a minute.");
+                "Ten seconds' warning, then you turn back and recharge a minute.");
         add("guide.bentenmod.entry.time_and_recharge.fact.tip",
                 "Turn back early to skip the wait. Master Control ends the limit.");
         add("guide.bentenmod.entry.dna.title", "DNA and new aliens");

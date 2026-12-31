@@ -102,7 +102,7 @@ If one of these is wrong, fix it once in `engine.py`/`export.py` and re-export e
 |---|---|
 | `textures/item/omnitrix.png` | 16x16 creative tab icon: 3/4 view Omnitrix, grey casing, black dial, green hourglass |
 | `textures/item/omnitrix_guide.png` | 16x16 guide book, dark green cover, lime hourglass |
-| `textures/gui/omnitrix_guide.png` | 256x256: 192x192 page at (0,0), text area x 36..172, y 30..170; arrows 23x13: next (0,192), prev (0,205), hovered next (23,192), hovered prev (23,205) |
+| `textures/gui/omnitrix_guide.png` | 512x256: the open Field Guide, 288x200, at (0,0) with its fold at x 138; closed tab 28x24 (292,0); open tab 32x24 (324,0); alien window 128x56 (292,28); portrait chip 14x14 (292,94); chip for an alien without a portrait (310,94); padlock 7x8 (328,94). Drawn by `build_guide_gui` in `tools/ui-assets/generate.py`; the screen's text is in `omnitrix/FieldGuide.java` and the lang file |
 | `textures/entity/omnitrix_wrist.png`, `omnitrix_wrist_glow.png` | 32x32 UV atlas for `OmnitrixWristLayer` (band wide at (0,0), band slim at (0,8), dial at (0,16)); the glow copy has only the hourglass lit and is drawn with `RenderType.eyes` |
 
 `OmnitrixWristLayer` builds its `ModelPart` in code (`LayerDefinition.bakeRoot()`), so no model-layer registration is needed. If you move a cube, change the UV numbers in both the script and the layer. Previews (16x icons, GUI sheet, wrist cube layout) are written to `tools/ui-assets/out/` (gitignored). The wrist model and glow still need a `runClient` look on each loader, including slim-arm skins.
