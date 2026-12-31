@@ -669,8 +669,7 @@ public class ModEnLangProvider extends LanguageProvider {
         add("guide.bentenmod.entry.alien_ditto.fact.tip",
                 "Clones draw enemies off until you recall them to heal.");
         add("guide.bentenmod.entry.alien_eyeguy.fact.tip", "The eye beam sets targets alight.");
-        add("guide.bentenmod.entry.alien_waybig.fact.tip",
-                "Needs open space. Lasts two minutes and recharges for two.");
+        add("guide.bentenmod.entry.alien_waybig.fact.tip", "Lasts 2 min. Needs room.");
         item(EntityTypesInit.CRAB_SPAWN_EGG, "Kraab Spawn Egg");
         item(EntityTypesInit.VILGAX_SPAWN_EGG, "Vilgax Spawn Egg");
         item(EntityTypesInit.VILGAX_DRONE_SPAWN_EGG, "Vilgax Drone Spawn Egg");

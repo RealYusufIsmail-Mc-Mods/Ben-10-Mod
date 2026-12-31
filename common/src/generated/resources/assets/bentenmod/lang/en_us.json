@@ -314,7 +314,7 @@
   "guide.bentenmod.entry.alien_cannonbolt.fact.tip": "%s again opens the shell.",
   "guide.bentenmod.entry.alien_ditto.fact.tip": "Clones draw enemies off until you recall them to heal.",
   "guide.bentenmod.entry.alien_eyeguy.fact.tip": "The eye beam sets targets alight.",
-  "guide.bentenmod.entry.alien_waybig.fact.tip": "Needs open space. Lasts two minutes and recharges for two.",
+  "guide.bentenmod.entry.alien_waybig.fact.tip": "Lasts 2 min. Needs room.",
   "guide.bentenmod.entry.alien_wildvine.fact.tip": "Pulls mobs to you, or swings you to blocks.",
   "guide.bentenmod.entry.at_the_wheel.fact.craft": "Missile Pod: Techadon Core, TNT, iron blocks, dispenser. Fires on %s.",
   "guide.bentenmod.entry.at_the_wheel.fact.how": "%s: lasers. Ramming on thrusters hurts.",
