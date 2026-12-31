@@ -56,6 +56,7 @@ import io.github.realyusufismail.bentenmod.client.renderer.RiftPortalRenderer;
 import io.github.realyusufismail.bentenmod.client.omnitrix.AlienPanelHud;
 import io.github.realyusufismail.bentenmod.client.omnitrix.DialAccess;
 import io.github.realyusufismail.bentenmod.client.omnitrix.OmnitrixDialScreen;
+import io.github.realyusufismail.bentenmod.client.omnitrix.OmnitrixFlashOverlay;
 import io.github.realyusufismail.bentenmod.client.omnitrix.OmnitrixGuideScreen;
 import io.github.realyusufismail.bentenmod.client.omnitrix.PortalTravelEffect;
 import io.github.realyusufismail.bentenmod.client.screen.OmnitrixCrafterScreen;
@@ -98,7 +99,6 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import org.lwjgl.glfw.GLFW;
@@ -202,12 +202,12 @@ public final class BenTenModForgeClient {
             RustbucketInventoryKey.beforeKeys(Minecraft.getInstance());
         } else {
             var client = Minecraft.getInstance();
-            if (USE_ALIEN_POWER.isDown() && client.player != null
+            if (DialAccess.pressed(USE_ALIEN_POWER) && client.player != null
                     && ClientOmnitrixState.sendsPowerKeys(client.player) && client.screen == null
                     && POWER_REPEAT.tryFire(client.level.getGameTime())) {
                 OmnitrixNetwork.requestPower();
             }
-            if (USE_ALIEN_SECONDARY_POWER.isDown() && client.player != null
+            if (DialAccess.pressed(USE_ALIEN_SECONDARY_POWER) && client.player != null
                     && ClientOmnitrixState.sendsPowerKeys(client.player) && client.screen == null
                     && SECONDARY_POWER_REPEAT.tryFire(client.level.getGameTime())) {
                 OmnitrixNetwork.requestSecondaryPower();
@@ -259,24 +259,7 @@ public final class BenTenModForgeClient {
         if (event.getOverlay() != VanillaGuiOverlay.HOTBAR.type()) {
             return;
         }
-        float alpha = OmnitrixFlash.alpha(event.getPartialTick());
-        if (alpha > 0) {
-            int width = event.getWindow().getGuiScaledWidth();
-            int height = event.getWindow().getGuiScaledHeight();
-            if (OmnitrixFlash.isTimeoutFlash()) {
-                event.getGuiGraphics()
-                    .fill(0, 0, width, height, (int) (alpha * 92) << 24 | 0xC10C12);
-            } else {
-                RenderSystem.enableBlend();
-                RenderSystem.setShaderColor(1, 1, 1, alpha);
-                event.getGuiGraphics()
-                    .blit(new net.minecraft.resources.ResourceLocation(BenTenMod.MOD_ID,
-                            "textures/misc/omnitrix_flash.png"), 0, 0, 0, 0, width, height, 256,
-                            256);
-                RenderSystem.setShaderColor(1, 1, 1, 1);
-                RenderSystem.disableBlend();
-            }
-        }
+        OmnitrixFlashOverlay.render(event.getGuiGraphics(), event.getPartialTick());
         OmnitrixHud.render(event.getGuiGraphics(), Minecraft.getInstance());
         PortalTravelEffect.render(event.getGuiGraphics(), event.getPartialTick());
     }

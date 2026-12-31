@@ -80,6 +80,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   - Entries show the advancements that belong to them as Goals, ticked off as you earn them.
 
 ### Fixed
+- The green flash when you transform fills the screen as one burst instead of repeating as small ones, and the sparks no
+  longer hang in front of your eyes in first person (#218).
+- A quick tap of a power key always counts, also when the game stutters (#220).
 - Advancement texts that did not match the game (#213): the Omnitrix Watch and both Omnitrix Apples can be found as
   well as crafted, Black Diamond and Infinitum are crafted from scrap and gold, not smelted, Ruby Ore needs Silk Touch,
   the "Ruby axe" is the Axe Slayer, and two mission texts have their full stop.
