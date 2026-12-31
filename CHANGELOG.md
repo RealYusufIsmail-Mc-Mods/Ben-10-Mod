@@ -57,9 +57,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The mod's own swords, axes, pickaxes, shovels and hoes now do the damage, swing and mine like diamond or netherite
   tools. Before, swords dealt 1 damage and pickaxes could not break stone.
 - Blocking Vilgax's slam or a mutant frog's tongue now stops you being thrown or dragged.
-- Mobs with glowing parts, such as Vilgax and the Forever Knight, are drawn a new way, to stop shader packs showing
-  them see-through. Only their glowing parts stay bright now: the rest of them gets darker at night like other mobs, and
-  flashes red when hit.
+- Changed how mobs with glowing parts, such as Vilgax and the Forever Knight, are drawn, so that shader packs don't
+  show them see-through. Their glowing parts still shine, and the rest of them now gets darker at night and flashes red
+  when hit, like other mobs.
 
 ## [1.20.1-2.2.0] - 27/12/2026
 

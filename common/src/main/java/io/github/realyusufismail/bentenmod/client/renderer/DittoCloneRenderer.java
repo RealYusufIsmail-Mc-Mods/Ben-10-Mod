@@ -22,13 +22,23 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
-/** Draws a Ditto clone with the same model, texture and animations as the Ditto alien. */
+/**
+ * Draws a Ditto clone with the Ditto alien's model and animations. Its texture is the alien's with
+ * the glowing parts darkened, for the {@link GlowLayer} on top.
+ */
 public class DittoCloneRenderer extends GeoEntityRenderer<DittoCloneEntity> {
     private static final ResourceLocation DITTO = BenTenMod.getModIdAndName("ditto");
+    private static final ResourceLocation TEXTURE =
+            AlienGeoModel.textureOf(BenTenMod.getModIdAndName("ditto_clone"));
 
     public DittoCloneRenderer(EntityRendererProvider.Context context) {
         super(context, new AlienGeoModel<>(clone -> DITTO));
         this.shadowRadius = 0.3F;
         addRenderLayer(new GlowLayer<>(this));
+    }
+
+    @Override
+    public ResourceLocation getTextureLocation(DittoCloneEntity clone) {
+        return TEXTURE;
     }
 }
