@@ -421,8 +421,7 @@ public final class OmnitrixPowerService {
         } else if (power.type().equals(PowerTypes.CANNON_ROLL.id())) {
             cannonRoll(player, now);
         } else if (power.type().equals(PowerTypes.VINE_GRAB.id())) {
-            return vineGrab(player, level, now)
-                    || refuse(player, "message.bentenmod.grab_missed");
+            return vineGrab(player, level, now) || refuse(player, "message.bentenmod.grab_missed");
         } else if (power.type().equals(PowerTypes.DITTO_SPLIT.id())) {
             return dittoSplit(player, level);
         } else if (power.type().equals(PowerTypes.EYE_BEAM.id())) {

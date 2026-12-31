@@ -155,8 +155,9 @@ public class RiftPortalEntity extends Entity {
             if (isExitGate() && !player.isShiftKeyDown()
                     && RiftSavedData.get(level).state() == RiftSavedData.State.ACTIVE) {
                 // a knock into the gate would end the fight for a lone player
-                player.displayClientMessage(Component.translatable(
-                        "message.bentenmod.rift_leave_fight", Component.keybind("key.sneak")),
+                player.displayClientMessage(
+                        Component.translatable("message.bentenmod.rift_leave_fight",
+                                Component.keybind("key.sneak")),
                         true);
                 continue;
             }
