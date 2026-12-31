@@ -14,6 +14,12 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 ## Done (newest first)
 
+### 2026-12-31: the alien at full size before it grows (#203), branch `t3/203-full-size`
+
+- `AlienMovementController` blended into every clip over 3 ticks, also into `transform`, which starts at 5% size: GeckoLib showed the new alien at full size and shrank it first. That clip now starts without a blend. Seen on a 2.3.0 build with Heatblast, Four Arms and XLR8; the fix has not been seen in a client.
+- #199 seen in a client on Fabric with Iris (five mobs, noon and midnight, shaders on and off): solid, glow right. Still to see: Forge with Oculus, the red flash when hit, a clone with shaders off.
+- The player's own aliens draw no glow; noted on #128.
+
 ### 2026-12-31: Rustbucket, build 4a, model, texture, glow mask and clips (#124), branch `t3/124-model` (on top of `t3/199-glow`)
 
 - Art only, no Java: `tools/alien-gen/rustbucket.py` (369 cubes, 1024x1024 palette texture at density 3), clips in `clips.py`, new item icon. `engine.py` gained a fixed per-cube tilt (GeckoLib cube `rotation`), and clips can be `hold_on_last_frame`.

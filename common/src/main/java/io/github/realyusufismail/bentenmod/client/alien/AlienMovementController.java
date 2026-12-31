@@ -39,6 +39,7 @@ final class AlienMovementController extends PlayerClockController {
     private static final Map<String, Double> FAST_RUNNERS = Map.of("xlr8", 0.6, "wildmutt", 0.35);
     private static final double ROLL_SPEED = 0.64;
     private static final double SMOOTHING_TICKS = 2.0;
+    private static final int BLEND_TICKS = 3;
     /** Ticks off the ground before it counts as a jump, so a step down does not. */
     private static final double JUMP_TICKS = 2.0;
     /** Ticks in the air after which another player's flyer must be flying. */
@@ -52,7 +53,7 @@ final class AlienMovementController extends PlayerClockController {
     private double lastTick = Double.NaN;
 
     AlienMovementController(AlienPlayerAnimatable animatable) {
-        super(animatable, "alien_movement", 3, state -> {
+        super(animatable, "alien_movement", BLEND_TICKS, state -> {
             AlienMovementController self = (AlienMovementController) state.getController();
             return self.choose(state);
         });
@@ -104,6 +105,8 @@ final class AlienMovementController extends PlayerClockController {
         String name = alien.getPath();
         String clip;
         this.rate = 1.0;
+        // it starts out tiny, and a blend into that would show the alien at full size first
+        setTransitionLength(this.animatable.isTransforming() ? 0 : BLEND_TICKS);
         if (this.animatable.isTransforming()) {
             return state.setAndContinue(RawAnimation.begin().thenPlay(clipName(name, "transform")));
         } else if (this.speed > 0.6 && AlienFlight.hasAnimation(alien, "roll")) {
