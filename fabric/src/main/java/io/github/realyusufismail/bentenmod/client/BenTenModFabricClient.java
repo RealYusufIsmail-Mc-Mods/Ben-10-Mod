@@ -264,6 +264,8 @@ public class BenTenModFabricClient implements ClientModInitializer {
                 DiagonTentacleRenderer::new);
         EntityRendererRegistry.register(EntityTypesInit.HITBOX_PART.get(), NoopRenderer::new);
         EntityRendererRegistry.register(EntityTypesInit.RUSTBUCKET.get(), RustbucketRenderer::new);
+        EntityRendererRegistry.register(EntityTypesInit.RUSTBUCKET_MISSILE.get(),
+                context -> new FlightRenderer<>(context, "sixsix_missile", true));
         EntityRendererRegistry.register(EntityTypesInit.RUSTBUCKET_PART.get(), NoopRenderer::new);
         EntityRendererRegistry.register(EntityTypesInit.HEART_SHRINE.get(),
                 HeartShrineRenderer::new);

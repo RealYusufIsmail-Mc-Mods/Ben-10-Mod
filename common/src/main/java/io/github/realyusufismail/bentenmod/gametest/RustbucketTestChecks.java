@@ -3654,8 +3654,7 @@ public final class RustbucketTestChecks {
         player.moveTo(spot.x, spot.y, spot.z, 0.0F, 0.0F);
     }
 
-    private static InteractionResult place(GameTestHelper helper, ServerPlayer player,
-            BlockPos feet) {
+    static InteractionResult place(GameTestHelper helper, ServerPlayer player, BlockPos feet) {
         BlockPos ground = helper.absolutePos(feet.below());
         var hit = new BlockHitResult(Vec3.atBottomCenterOf(ground).add(0, 1, 0), Direction.UP,
                 ground, false);

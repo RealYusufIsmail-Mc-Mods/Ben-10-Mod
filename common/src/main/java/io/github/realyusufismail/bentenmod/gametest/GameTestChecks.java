@@ -6851,9 +6851,14 @@ public final class GameTestChecks {
 
     /** A plain server player: unlike the loaders' fake players, it can be ticked. */
     static ServerPlayer tickablePlayer(GameTestHelper helper, String name, List<Packet<?>> sent) {
+        return tickablePlayer(helper, new GameProfile(UUID.randomUUID(), name), sent);
+    }
+
+    /** A given profile, as a player has again once he respawns. */
+    static ServerPlayer tickablePlayer(GameTestHelper helper, GameProfile profile,
+            List<Packet<?>> sent) {
         var server = helper.getLevel().getServer();
-        ServerPlayer player = new ServerPlayer(server, helper.getLevel(),
-                new GameProfile(UUID.randomUUID(), name));
+        ServerPlayer player = new ServerPlayer(server, helper.getLevel(), profile);
         // a kick goes straight to the connection, past the listener
         var connection = new net.minecraft.network.Connection(
                 net.minecraft.network.protocol.PacketFlow.CLIENTBOUND) {

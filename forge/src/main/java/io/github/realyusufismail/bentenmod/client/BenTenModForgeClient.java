@@ -377,6 +377,8 @@ public final class BenTenModForgeClient {
                 DiagonTentacleRenderer::new);
         event.registerEntityRenderer(EntityTypesInit.HITBOX_PART.get(), NoopRenderer::new);
         event.registerEntityRenderer(EntityTypesInit.RUSTBUCKET.get(), RustbucketRenderer::new);
+        event.registerEntityRenderer(EntityTypesInit.RUSTBUCKET_MISSILE.get(),
+                context -> new FlightRenderer<>(context, "sixsix_missile", true));
         event.registerEntityRenderer(EntityTypesInit.RUSTBUCKET_PART.get(), NoopRenderer::new);
         event.registerEntityRenderer(EntityTypesInit.HEART_SHRINE.get(), HeartShrineRenderer::new);
         event.registerEntityRenderer(EntityTypesInit.LUCUBRA.get(), LucubraRenderer::new);

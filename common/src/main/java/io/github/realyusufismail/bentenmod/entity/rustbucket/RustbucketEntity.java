@@ -103,7 +103,10 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
     private static final double CULLING_BELOW = 3.0;
     private static final double CULLING_ABOVE = 5.0;
 
-    /** What its beam and ram deal, the vehicle being the direct cause and its driver the other. */
+    /**
+     * What its weapons deal, the driver being the cause and the vehicle, or its missile, the direct
+     * one.
+     */
     public static final ResourceKey<DamageType> DAMAGE_TYPE =
             ResourceKey.create(Registries.DAMAGE_TYPE, BenTenMod.getModIdAndName("rustbucket"));
 
@@ -377,12 +380,11 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
                 && vehicle.wheelHolder() == player;
     }
 
-    /**
-     * The power keys of the one at the wheel: the first fires the beam, and the second has nothing
-     * to fire yet.
-     */
+    /** The power keys of the one at the wheel: the beam, and a missile from the pod. */
     public void useWeapon(ServerPlayer driver, boolean secondary) {
-        if (!secondary) {
+        if (secondary) {
+            this.weapons.launch(driver);
+        } else {
             this.weapons.fire(driver);
         }
     }
@@ -1220,7 +1222,15 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
     }
 
     boolean isThisTicksBlow(DamageSource source) {
-        return source == this.lastSource && level().getGameTime() == this.lastHurtTick;
+        return (source == this.lastSource || isSameProjectile(source))
+                && level().getGameTime() == this.lastHurtTick;
+    }
+
+    /** What a projectile deals may come as a new source for each thing that it reaches. */
+    private boolean isSameProjectile(DamageSource source) {
+        Entity direct = source.getDirectEntity();
+        return direct instanceof Projectile && this.lastSource != null
+                && direct == this.lastSource.getDirectEntity();
     }
 
     /** Out of the seat before the player is saved, so that he is saved beside the vehicle. */
@@ -1300,9 +1310,7 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
         // one explosion that reaches several boxes, or one arrow through them, counts once, at its
         // hardest. An arrow makes a new source for each box, and may take two ticks
         long now = level().getGameTime();
-        Entity direct = source.getDirectEntity();
-        boolean sameProjectile = direct instanceof Projectile && this.lastSource != null
-                && direct == this.lastSource.getDirectEntity();
+        boolean sameProjectile = isSameProjectile(source);
         float dealt = 0.0F;
         if (sameProjectile || source == this.lastSource && now == this.lastHurtTick) {
             if (amount <= this.lastAmount) {
@@ -1364,6 +1372,10 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
             if (!client) {
                 repair(player, held);
             }
+        } else if (held.is(ItemInit.MISSILE_POD.get())) {
+            if (!client) {
+                fitPod(player, held);
+            }
         } else if (hand == InteractionHand.MAIN_HAND && boardsWith(player)) {
             if (!client) {
                 board(player);
@@ -1391,7 +1403,9 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
         ItemStack off = player.getOffhandItem();
         return !main.is(ItemInit.PLUMBER_BADGE.get()) && !main.is(Items.IRON_INGOT)
                 && !main.is(Items.NAME_TAG) && !off.is(ItemInit.PLUMBER_BADGE.get())
-                && !(off.is(Items.IRON_INGOT) && health() < MAX_HEALTH);
+                && !(off.is(Items.IRON_INGOT) && health() < MAX_HEALTH)
+                && !(off.is(ItemInit.MISSILE_POD.get()) && !hasMissilePod()
+                        && isOwnerOrBypasses(player));
     }
 
     private void board(Player player) {
@@ -1426,6 +1440,20 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
         playSound(SoundEvents.IRON_GOLEM_REPAIR, 1.0F, 1.0F);
         player.displayClientMessage(Component.translatable("message.bentenmod.rustbucket_health",
                 Mth.ceil(health()), (int) MAX_HEALTH), true);
+    }
+
+    private void fitPod(Player player, ItemStack pod) {
+        if (!isOwnerOrBypasses(player)) {
+            tell(player, "message.bentenmod.rustbucket_pod_not_owner");
+        } else if (hasMissilePod()) {
+            tell(player, "message.bentenmod.rustbucket_has_pod");
+        } else {
+            setMissilePod(true);
+            if (!player.getAbilities().instabuild) {
+                pod.shrink(1);
+            }
+            playSound(SoundEvents.IRON_GOLEM_REPAIR, 1.0F, 0.8F);
+        }
     }
 
     static void tell(Player player, String key) {
@@ -1501,6 +1529,8 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
         tag.putBoolean("Wreck", isWreck());
         tag.putFloat("Energy", energy());
         tag.putBoolean("MissilePod", hasMissilePod());
+        // or packing and parking it would have the pod ready again
+        tag.putInt("MissileWait", this.weapons.missileWait());
     }
 
     /** Anything missing or unreadable is as on a new vehicle. */
@@ -1509,6 +1539,7 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
         setHealth(number(tag, "Health", MAX_HEALTH));
         setEnergy(number(tag, "Energy", MAX_ENERGY));
         setMissilePod(tag.getBoolean("MissilePod"));
+        this.weapons.setMissileWait(tag.getInt("MissileWait"));
     }
 
     private static float number(CompoundTag tag, String key, float fallback) {

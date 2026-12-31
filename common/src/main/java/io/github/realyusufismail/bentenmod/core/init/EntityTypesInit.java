@@ -54,6 +54,7 @@ import io.github.realyusufismail.bentenmod.core.item.ModSpawnEggItem;
 import io.github.realyusufismail.bentenmod.entity.part.HitboxPartEntity;
 import io.github.realyusufismail.bentenmod.entity.rustbucket.RustbucketBoxes;
 import io.github.realyusufismail.bentenmod.entity.rustbucket.RustbucketEntity;
+import io.github.realyusufismail.bentenmod.entity.rustbucket.RustbucketMissileEntity;
 import io.github.realyusufismail.bentenmod.entity.rustbucket.RustbucketPartEntity;
 import io.github.realyusufismail.bentenmod.platform.registry.RegistrationProvider;
 import io.github.realyusufismail.bentenmod.platform.registry.RegistryObject;
@@ -251,6 +252,15 @@ public class EntityTypesInit {
                         .clientTrackingRange(10)
                         .updateInterval(1)
                         .build(BenTenMod.MOD_ID + ":rustbucket"));
+    public static final RegistryObject<EntityType<RustbucketMissileEntity>> RUSTBUCKET_MISSILE =
+            ENTITY_TYPES.register("rustbucket_missile",
+                    () -> EntityType.Builder
+                        .<RustbucketMissileEntity>of(RustbucketMissileEntity::new, MobCategory.MISC)
+                        .sized(0.3F, 0.3F)
+                        .fireImmune()
+                        .clientTrackingRange(6)
+                        .updateInterval(2)
+                        .build(BenTenMod.MOD_ID + ":rustbucket_missile"));
     public static final RegistryObject<EntityType<RustbucketPartEntity>> RUSTBUCKET_PART =
             ENTITY_TYPES.register("rustbucket_part",
                     () -> EntityType.Builder
