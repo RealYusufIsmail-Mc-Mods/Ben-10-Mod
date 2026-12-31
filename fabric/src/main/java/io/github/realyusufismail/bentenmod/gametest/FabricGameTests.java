@@ -2411,6 +2411,36 @@ public class FabricGameTests implements FabricGameTest {
         RustbucketMissileTestChecks.rustbucketMissileFollowsItsFirer(helper);
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_m_wrecks_over_both_riders")
+    public void rustbucketMissileWrecksOverBothRiders(GameTestHelper helper) {
+        RustbucketMissileTestChecks.rustbucketMissileWrecksOverBothRiders(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_m_sixsix_missile_wrecks_over_both_riders")
+    public void rustbucketSixSixMissileWrecksOverBothRiders(GameTestHelper helper) {
+        RustbucketMissileTestChecks.rustbucketSixSixMissileWrecksOverBothRiders(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_m_passes_over_the_untouchable")
+    public void rustbucketMissilePassesOverTheUntouchable(GameTestHelper helper) {
+        RustbucketMissileTestChecks.rustbucketMissilePassesOverTheUntouchable(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_m_spares_mounts")
+    public void rustbucketMissileSparesMounts(GameTestHelper helper) {
+        RustbucketMissileTestChecks.rustbucketMissileSparesMounts(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_m_trips_nothing")
+    public void rustbucketMissileTripsNothing(GameTestHelper helper) {
+        RustbucketMissileTestChecks.rustbucketMissileTripsNothing(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_m_finds_its_firer_respawned")
+    public void rustbucketMissileFindsItsFirerRespawned(GameTestHelper helper) {
+        RustbucketMissileTestChecks.rustbucketMissileFindsItsFirerRespawned(helper);
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, batch = "rv_m_survives_a_save")
     public void rustbucketMissileSurvivesASave(GameTestHelper helper) {
         RustbucketMissileTestChecks.rustbucketMissileSurvivesASave(helper);

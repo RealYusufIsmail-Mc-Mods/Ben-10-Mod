@@ -25,12 +25,14 @@ import static io.github.realyusufismail.bentenmod.gametest.RustbucketWeaponTestC
 import static io.github.realyusufismail.bentenmod.gametest.RustbucketWeaponTestChecks.allowPvp;
 import static io.github.realyusufismail.bentenmod.gametest.RustbucketWeaponTestChecks.assertDamage;
 import static io.github.realyusufismail.bentenmod.gametest.RustbucketWeaponTestChecks.assertUnhurt;
+import static io.github.realyusufismail.bentenmod.gametest.RustbucketWeaponTestChecks.assertUntouched;
 import static io.github.realyusufismail.bentenmod.gametest.RustbucketWeaponTestChecks.count;
 import static io.github.realyusufismail.bentenmod.gametest.RustbucketWeaponTestChecks.dig;
 import static io.github.realyusufismail.bentenmod.gametest.RustbucketWeaponTestChecks.done;
 import static io.github.realyusufismail.bentenmod.gametest.RustbucketWeaponTestChecks.dummy;
 import static io.github.realyusufismail.bentenmod.gametest.RustbucketWeaponTestChecks.gun;
 import static io.github.realyusufismail.bentenmod.gametest.RustbucketWeaponTestChecks.lookAhead;
+import static io.github.realyusufismail.bentenmod.gametest.RustbucketWeaponTestChecks.mount;
 import static io.github.realyusufismail.bentenmod.gametest.RustbucketWeaponTestChecks.partsOf;
 import static io.github.realyusufismail.bentenmod.gametest.RustbucketWeaponTestChecks.prey;
 import static io.github.realyusufismail.bentenmod.gametest.RustbucketWeaponTestChecks.range;
@@ -46,6 +48,7 @@ import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
 import io.github.realyusufismail.bentenmod.core.init.ItemInit;
 import io.github.realyusufismail.bentenmod.entity.DiagonTentacleEntity;
 import io.github.realyusufismail.bentenmod.entity.PlumberEntity;
+import io.github.realyusufismail.bentenmod.entity.SixSixMissileEntity;
 import io.github.realyusufismail.bentenmod.entity.part.HitboxPartEntity;
 import io.github.realyusufismail.bentenmod.entity.rustbucket.RustbucketBoxes;
 import io.github.realyusufismail.bentenmod.entity.rustbucket.RustbucketEntity;
@@ -54,8 +57,11 @@ import io.github.realyusufismail.bentenmod.entity.rustbucket.RustbucketStance;
 import io.github.realyusufismail.bentenmod.gametest.RustbucketWeaponTestChecks.Gun;
 import io.github.realyusufismail.bentenmod.mission.MissionService;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixService;
+import java.lang.reflect.Field;
+import java.lang.reflect.ParameterizedType;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
@@ -64,6 +70,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.players.PlayerList;
+import net.minecraft.server.players.ServerOpListEntry;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
@@ -71,7 +79,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.animal.Wolf;
+import net.minecraft.world.entity.animal.horse.Horse;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.item.ItemStack;
@@ -79,6 +89,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -202,6 +213,13 @@ public final class RustbucketMissileTestChecks {
         use(owner, last, pod());
         helper.assertTrue(last.hasMissilePod() && owner.getMainHandItem().getCount() == 1,
                 "in creative it should fit and stay in hand");
+
+        RustbucketEntity theirOwn = park(helper, feet.offset(0, 0, 22));
+        theirOwn.setOwner(owner.getUUID());
+        ServerPlayer operator = rider(helper, "rvOperator", feet.offset(5, 0, 6), new ArrayList<>());
+        op(helper, operator);
+        use(operator, theirOwn, pod());
+        helper.assertTrue(theirOwn.hasMissilePod(), "an operator couldn't fit it");
         done(helper, feet);
     }
 
@@ -412,15 +430,10 @@ public final class RustbucketMissileTestChecks {
                 "an empty one was hurt: " + empty.health());
         empty.discard();
 
-        RustbucketEntity other = park(helper, feet.offset(0, 0, 14));
-        other.setYRot(90.0F);
-        ServerPlayer theirs = rider(helper, "rvTheirs", feet.offset(5, 0, 14), new ArrayList<>());
-        other.setOwner(theirs.getUUID());
-        board(helper, theirs, other);
-        ServerPlayer second = aboard(helper, feet, other, "rvSecond");
-        other.tick();
-        other.positionRider(theirs);
-        other.positionRider(second);
+        Crew crew = crewed(helper, feet);
+        RustbucketEntity other = crew.vehicle();
+        ServerPlayer theirs = crew.driver();
+        ServerPlayer second = crew.passenger();
         aim(gun.driver(), other.position().add(0.0, 1.5, -1.4));
         fly(helper, launch(helper, gun));
         assertUnhurt(helper, theirs, "their driver");
@@ -432,6 +445,140 @@ public final class RustbucketMissileTestChecks {
         fly(helper, launch(helper, gun));
         helper.assertTrue(other.health() == RustbucketEntity.MAX_HEALTH - MISSILE,
                 "with PvP off their vehicle was hurt: " + other.health());
+        done(helper, feet);
+    }
+
+    public static void rustbucketMissileWrecksOverBothRiders(GameTestHelper helper) {
+        BlockPos feet = clearRange(helper);
+        allowPvp(helper, true);
+        Gun gun = gun(helper, feet);
+        Crew crew = crewed(helper, feet);
+        crew.vehicle().setHealth(10.0F);
+        aim(gun.driver(), crew.vehicle().position().add(0.0, 1.5, -1.4));
+        fly(helper, launch(helper, gun));
+        helper.assertTrue(crew.vehicle().isWreck(), "one missile didn't wreck it");
+        assertUnhurt(helper, crew.driver(), "their driver");
+        assertUnhurt(helper, crew.passenger(), "their passenger");
+
+        // another in the same tick is a blow of its own, and a wreck shields nobody from it
+        fly(helper, launch(helper, gun));
+        assertDamage(helper, crew.driver(), MISSILE, "their driver, from a second");
+        assertDamage(helper, crew.passenger(), MISSILE, "their passenger, from a second");
+        done(helper, feet);
+    }
+
+    public static void rustbucketSixSixMissileWrecksOverBothRiders(GameTestHelper helper) {
+        BlockPos feet = clearRange(helper);
+        Crew crew = crewed(helper, feet);
+        // his does 6, and less on an easy server
+        crew.vehicle().setHealth(3.0F);
+        Husk shooter = dummy(helper, feet, crew.vehicle().position().add(-6.0, 0.0, -6.0));
+        Vec3 between = crew.driver()
+            .position()
+            .add(crew.passenger().position())
+            .scale(0.5)
+            .add(0.0, 1.0, 0.0);
+        rocket(helper, shooter, between, crew.driver());
+        helper.assertTrue(crew.vehicle().isWreck(), "one missile didn't wreck it");
+        assertUnhurt(helper, crew.driver(), "their driver");
+        assertUnhurt(helper, crew.passenger(), "their passenger");
+
+        rocket(helper, shooter, between, crew.driver());
+        for (ServerPlayer rider : List.of(crew.driver(), crew.passenger())) {
+            helper.assertTrue(rider.getHealth() < rider.getMaxHealth(),
+                    "a second spared " + rider.getScoreboardName());
+        }
+        done(helper, feet);
+    }
+
+    public static void rustbucketMissilePassesOverTheUntouchable(GameTestHelper helper) {
+        BlockPos feet = clearRange(helper);
+        allowPvp(helper, true);
+        Gun gun = gun(helper, feet);
+        lookAhead(gun.driver());
+        Husk foe = dummy(helper, feet, spot(gun, EYE_LEFT + 2.0, 12.0));
+        Vec3 atFoe = foe.getBoundingBox().getCenter();
+
+        ServerPlayer builder = rider(helper, "rvBuilder", feet.offset(5, 0, 8), new ArrayList<>());
+        builder.setGameMode(GameType.CREATIVE);
+        builder.setPos(spot(gun, EYE_LEFT, 12.0));
+        assertHeadsAt(helper, launch(helper, gun), atFoe, "not past a creative player");
+        builder.setPos(spot(gun, -5.0, -5.0));
+
+        Husk untouchable = dummy(helper, feet, spot(gun, EYE_LEFT, 12.0));
+        untouchable.setInvulnerable(true);
+        assertHeadsAt(helper, launch(helper, gun), atFoe, "not past an invulnerable mob");
+        untouchable.discard();
+        foe.discard();
+
+        Cow cow = GameTestChecks.still(helper, EntityType.COW, feet.offset(5, 0, -5));
+        cow.setPos(spot(gun, EYE_LEFT, 12.0));
+        assertHeadsAt(helper, launch(helper, gun), cow.getBoundingBox().getCenter(),
+                "not at an animal");
+        done(helper, feet);
+    }
+
+    public static void rustbucketMissileSparesMounts(GameTestHelper helper) {
+        BlockPos feet = clearRange(helper);
+        allowPvp(helper, false);
+        Gun gun = gun(helper, feet);
+        ServerPlayer on = rider(helper, "rvOnHorse", feet.offset(5, 0, 0), new ArrayList<>());
+
+        Horse theirs = blastBeside(helper, gun, feet, on);
+        assertUntouched(helper, theirs, "with PvP off, a player's horse");
+        assertUnhurt(helper, on, "its rider");
+        on.stopRiding();
+        theirs.discard();
+
+        helper.getLevel().getServer().setPvpAllowed(true);
+        team(helper, gun.driver(), on);
+        Horse mates = blastBeside(helper, gun, feet, on);
+        assertUntouched(helper, mates, "a team-mate's horse");
+        assertUnhurt(helper, on, "the team-mate on it");
+        on.stopRiding();
+        mates.discard();
+
+        ServerPlayer foe = rider(helper, "rvFoeOnHorse", feet.offset(5, 0, 0), new ArrayList<>());
+        Horse foes = blastBeside(helper, gun, feet, foe);
+        assertDamage(helper, foes, MISSILE, "an enemy's horse");
+        done(helper, feet);
+    }
+
+    /** Fires at the ground beside where a mounted player then comes to be. */
+    private static Horse blastBeside(GameTestHelper helper, Gun gun, BlockPos feet,
+            ServerPlayer player) {
+        Vec3 ground = spot(gun, EYE_LEFT + 1.6, 12.0);
+        aim(gun.driver(), ground);
+        RustbucketMissileEntity missile = launch(helper, gun);
+        Horse horse = mount(helper, feet, player, spot(gun, EYE_LEFT, 12.0));
+        Husk witness = dummy(helper, feet, ground.add(1.2, 0.0, 0.0));
+        fly(helper, missile);
+        assertDamage(helper, witness, MISSILE, "one beside the horse");
+        witness.discard();
+        return horse;
+    }
+
+    public static void rustbucketMissileTripsNothing(GameTestHelper helper) {
+        BlockPos feet = clearRange(helper);
+        Gun gun = gun(helper, feet);
+        List<BlockPos> triggers = new ArrayList<>();
+        for (int z = 8; z < 18; z++) {
+            BlockPos pos = feet.offset(-3, 0, z);
+            helper.setBlock(pos, z < 13 ? Blocks.OAK_PRESSURE_PLATE : Blocks.TRIPWIRE);
+            triggers.add(pos);
+        }
+        lookAhead(gun.driver());
+        RustbucketMissileEntity missile = launch(helper, gun);
+        // flat along them, low enough to be in what each of them feels for
+        missile.setPos(
+                Vec3.atBottomCenterOf(helper.absolutePos(feet.offset(-3, 0, 6))).add(0.0, 0.05, 0.0));
+        missile.setDeltaMovement(0.0, 0.0, 1.2);
+        fly(helper, missile);
+        for (BlockPos pos : triggers) {
+            BlockState state = helper.getLevel().getBlockState(helper.absolutePos(pos));
+            helper.assertFalse(state.getValue(BlockStateProperties.POWERED),
+                    "it set off " + state.getBlock() + " at " + pos);
+        }
         done(helper, feet);
     }
 
@@ -670,6 +817,30 @@ public final class RustbucketMissileTestChecks {
         done(helper, feet);
     }
 
+    public static void rustbucketMissileFindsItsFirerRespawned(GameTestHelper helper) {
+        BlockPos feet = clearRange(helper);
+        Gun gun = gun(helper, feet);
+        ServerPlayer driver = gun.driver();
+        lookAhead(driver);
+        Husk target = dummy(helper, feet, spot(gun, EYE_LEFT, 14.0));
+        RustbucketMissileEntity missile = launch(helper, gun);
+
+        // he dies and respawns in the Nether, where only the server's player list finds him
+        helper.getLevel().removePlayerImmediately(driver, Entity.RemovalReason.KILLED);
+        ServerPlayer again =
+                GameTestChecks.tickablePlayer(helper, driver.getGameProfile(), new ArrayList<>());
+        again.setGameMode(GameType.SURVIVAL);
+        helper.getLevel().addNewPlayer(again);
+        ServerLevel nether = helper.getLevel().getServer().getLevel(Level.NETHER);
+        again.teleportTo(nether, 0.5, 100.0, 0.5, 0.0F, 0.0F);
+        listById(helper, again);
+        fly(helper, missile);
+        assertDamage(helper, target, MISSILE, "one hit after he respawned elsewhere");
+        helper.assertTrue(target.getLastDamageSource().getEntity() == again,
+                "not judged for him as he is now");
+        done(helper, feet);
+    }
+
     public static void rustbucketMissileSurvivesASave(GameTestHelper helper) {
         BlockPos feet = clearRange(helper);
         Gun gun = gun(helper, feet);
@@ -753,6 +924,69 @@ public final class RustbucketMissileTestChecks {
         done(helper, feet);
     }
 
+    private record Crew(RustbucketEntity vehicle, ServerPlayer driver, ServerPlayer passenger) {
+    }
+
+    /** Another one across the way, side on, with its owner at the wheel and one more aboard. */
+    private static Crew crewed(GameTestHelper helper, BlockPos feet) {
+        RustbucketEntity other = park(helper, feet.offset(0, 0, 14));
+        other.setYRot(90.0F);
+        ServerPlayer theirs =
+                rider(helper, "rvTheirs", feet.offset(5, 0, 14), new ArrayList<>());
+        other.setOwner(theirs.getUUID());
+        board(helper, theirs, other);
+        ServerPlayer second = aboard(helper, feet, other, "rvSecond");
+        other.tick();
+        other.positionRider(theirs);
+        other.positionRider(second);
+        return new Crew(other, theirs, second);
+    }
+
+    /** One of SixSix's, set off where it starts by what it starts inside. */
+    private static void rocket(GameTestHelper helper, LivingEntity owner, Vec3 from,
+            LivingEntity target) {
+        SixSixMissileEntity missile = new SixSixMissileEntity(owner, from, target);
+        missile.launch(new Vec3(0.0, 0.0, 1.0));
+        helper.assertTrue(helper.getLevel().addFreshEntity(missile), "it wasn't added");
+        fly(helper, missile);
+    }
+
+    /** Made an operator as /op makes one, though this server's own level for them is none. */
+    private static void op(GameTestHelper helper, ServerPlayer player) {
+        var ops = helper.getLevel().getServer().getPlayerList().getOps();
+        ops.add(new ServerOpListEntry(player.getGameProfile(), 2, false));
+        GameTestChecks.atEnd(helper, () -> ops.remove(player.getGameProfile()));
+        helper.assertTrue(player.hasPermissions(2), "not an operator");
+    }
+
+    /**
+     * Puts a mock player where the server looks one up by id, and nowhere else: he is not among its
+     * players, so nothing ticks him, saves him or sends to him. The map is found by its type, as its
+     * name depends on the mappings.
+     */
+    @SuppressWarnings("unchecked")
+    private static void listById(GameTestHelper helper, ServerPlayer player) {
+        PlayerList players = helper.getLevel().getServer().getPlayerList();
+        for (Field field : PlayerList.class.getDeclaredFields()) {
+            if (Map.class.isAssignableFrom(field.getType())
+                    && field.getGenericType() instanceof ParameterizedType type
+                    && type.getActualTypeArguments()[1] == ServerPlayer.class) {
+                Map<UUID, ServerPlayer> byId;
+                try {
+                    field.setAccessible(true);
+                    byId = (Map<UUID, ServerPlayer>) field.get(players);
+                } catch (IllegalAccessException e) {
+                    throw new IllegalStateException(e);
+                }
+                byId.put(player.getUUID(), player);
+                GameTestChecks.atEnd(helper, () -> byId.remove(player.getUUID(), player));
+                helper.assertTrue(players.getPlayer(player.getUUID()) == player, "not looked up");
+                return;
+            }
+        }
+        helper.fail("no map of players by id");
+    }
+
     /** The arena, rid of whatever an earlier test left near it, which a missile would home on. */
     private static BlockPos clearRange(GameTestHelper helper) {
         BlockPos feet = range(helper);
@@ -787,14 +1021,14 @@ public final class RustbucketMissileTestChecks {
     }
 
     /** One tick of it, as the level gives. */
-    private static void step(RustbucketMissileEntity missile) {
+    private static void step(SixSixMissileEntity missile) {
         missile.setOldPosAndRot();
         missile.tickCount++;
         missile.tick();
     }
 
     /** Ticks it until it is gone, and says how many ticks that took. */
-    private static int fly(GameTestHelper helper, RustbucketMissileEntity missile) {
+    private static int fly(GameTestHelper helper, SixSixMissileEntity missile) {
         for (int tick = 1; tick <= 60; tick++) {
             step(missile);
             if (missile.isRemoved()) {

@@ -2495,6 +2495,36 @@ public class ForgeGameTests {
         RustbucketMissileTestChecks.rustbucketMissileFollowsItsFirer(helper);
     }
 
+    @GameTest(template = "empty", batch = "rv_m_wrecks_over_both_riders")
+    public static void rustbucketMissileWrecksOverBothRiders(GameTestHelper helper) {
+        RustbucketMissileTestChecks.rustbucketMissileWrecksOverBothRiders(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_m_sixsix_missile_wrecks_over_both_riders")
+    public static void rustbucketSixSixMissileWrecksOverBothRiders(GameTestHelper helper) {
+        RustbucketMissileTestChecks.rustbucketSixSixMissileWrecksOverBothRiders(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_m_passes_over_the_untouchable")
+    public static void rustbucketMissilePassesOverTheUntouchable(GameTestHelper helper) {
+        RustbucketMissileTestChecks.rustbucketMissilePassesOverTheUntouchable(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_m_spares_mounts")
+    public static void rustbucketMissileSparesMounts(GameTestHelper helper) {
+        RustbucketMissileTestChecks.rustbucketMissileSparesMounts(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_m_trips_nothing")
+    public static void rustbucketMissileTripsNothing(GameTestHelper helper) {
+        RustbucketMissileTestChecks.rustbucketMissileTripsNothing(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_m_finds_its_firer_respawned")
+    public static void rustbucketMissileFindsItsFirerRespawned(GameTestHelper helper) {
+        RustbucketMissileTestChecks.rustbucketMissileFindsItsFirerRespawned(helper);
+    }
+
     @GameTest(template = "empty", batch = "rv_m_survives_a_save")
     public static void rustbucketMissileSurvivesASave(GameTestHelper helper) {
         RustbucketMissileTestChecks.rustbucketMissileSurvivesASave(helper);

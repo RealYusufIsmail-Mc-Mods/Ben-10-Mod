@@ -1222,7 +1222,15 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
     }
 
     boolean isThisTicksBlow(DamageSource source) {
-        return source == this.lastSource && level().getGameTime() == this.lastHurtTick;
+        return (source == this.lastSource || isSameProjectile(source))
+                && level().getGameTime() == this.lastHurtTick;
+    }
+
+    /** What a projectile deals may come as a new source for each thing that it reaches. */
+    private boolean isSameProjectile(DamageSource source) {
+        Entity direct = source.getDirectEntity();
+        return direct instanceof Projectile && this.lastSource != null
+                && direct == this.lastSource.getDirectEntity();
     }
 
     /** Out of the seat before the player is saved, so that he is saved beside the vehicle. */
@@ -1302,9 +1310,7 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
         // one explosion that reaches several boxes, or one arrow through them, counts once, at its
         // hardest. An arrow makes a new source for each box, and may take two ticks
         long now = level().getGameTime();
-        Entity direct = source.getDirectEntity();
-        boolean sameProjectile = direct instanceof Projectile && this.lastSource != null
-                && direct == this.lastSource.getDirectEntity();
+        boolean sameProjectile = isSameProjectile(source);
         float dealt = 0.0F;
         if (sameProjectile || source == this.lastSource && now == this.lastHurtTick) {
             if (amount <= this.lastAmount) {

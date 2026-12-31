@@ -217,6 +217,12 @@ public final class RustbucketMissileEntity extends SixSixMissileEntity {
     @Override
     protected void onHitBlock(BlockHitResult hit) {}
 
+    /** It trips no wire and presses no plate as it passes. */
+    @Override
+    public boolean isIgnoringBlockTriggers() {
+        return true;
+    }
+
     @Override
     public boolean canChangeDimensions() {
         return false;

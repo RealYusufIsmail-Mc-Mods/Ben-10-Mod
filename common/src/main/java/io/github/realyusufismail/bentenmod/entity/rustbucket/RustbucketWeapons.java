@@ -256,7 +256,7 @@ final class RustbucketWeapons {
         List<PartSearch.Reached> boxes = new ArrayList<>();
         // turning each box down has the search offer every one, a limb as much as a body
         PartSearch.living(this.vehicle.level(), new AABB(eye, eye).inflate(HOMING_RANGE),
-                living -> living.attackable() && !living.isInvisibleTo(driver)
+                living -> living.canBeSeenAsEnemy() && living.attackable() && !living.isInvisibleTo(driver)
                         && isTarget(driver, this.vehicle.getUUID(), living),
                 reached -> {
                     boxes.add(reached);

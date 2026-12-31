@@ -1121,7 +1121,7 @@ public final class RustbucketWeaponTestChecks {
         return target.getMaxHealth() - target.getHealth();
     }
 
-    private static Horse mount(GameTestHelper helper, BlockPos feet, ServerPlayer player, Vec3 at) {
+    static Horse mount(GameTestHelper helper, BlockPos feet, ServerPlayer player, Vec3 at) {
         Horse horse = GameTestChecks.still(helper, EntityType.HORSE, feet.offset(5, 0, -5));
         horse.getAttribute(Attributes.MAX_HEALTH).setBaseValue(500.0);
         horse.setHealth(horse.getMaxHealth());
@@ -1139,7 +1139,7 @@ public final class RustbucketWeaponTestChecks {
         fire(helper, gun.driver());
     }
 
-    private static void assertUntouched(GameTestHelper helper, Horse horse, String who) {
+    static void assertUntouched(GameTestHelper helper, Horse horse, String who) {
         assertUnhurt(helper, horse, who);
         helper.assertTrue(horse.getDeltaMovement().equals(Vec3.ZERO),
                 who + " was thrown: " + horse.getDeltaMovement());
