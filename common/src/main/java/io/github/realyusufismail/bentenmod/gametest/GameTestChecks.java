@@ -6229,11 +6229,10 @@ public final class GameTestChecks {
      * lit texel.
      */
     public static void glowMasksMatchTheirTextures(GameTestHelper helper) {
-        for (String name : new String[] {"diagon_colossus", "diagon_serpent",
-                "diagon_tentacle", "esoterica", "forever_knight", "heart_shrine", "lucubra",
-                "mutant_bat", "mutant_frog", "null_guardian", "null_void_prisoner", "plumber",
-                "prison_warden", "rustbucket", "sixsix", "sixsix_missile", "techadon", "vilgax",
-                "zs_skayr"}) {
+        for (String name : new String[] {"diagon_colossus", "diagon_serpent", "diagon_tentacle",
+                "esoterica", "forever_knight", "heart_shrine", "lucubra", "mutant_bat",
+                "mutant_frog", "null_guardian", "null_void_prisoner", "plumber", "prison_warden",
+                "rustbucket", "sixsix", "sixsix_missile", "techadon", "vilgax", "zs_skayr"}) {
             assertGlowMaskMatches(helper, name);
         }
         var shipped = Aliens.DATA.all()
