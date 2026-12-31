@@ -64,12 +64,10 @@ public final class FieldGuide {
     private static final String REVERT_KEY = "key.bentenmod.revert_to_human";
     private static final String PREFIX = "guide." + BenTenMod.MOD_ID + ".";
     /** The aliens with a tip in the lang file, and the keys that tip names. */
-    private static final Map<String, List<String>> TIPS = Map.ofEntries(
-            Map.entry("cannonbolt", List.of(SECOND_KEY)),
-            Map.entry("wildvine", List.of()),
-            Map.entry("ditto", List.of()),
-            Map.entry("eyeguy", List.of()),
-            Map.entry("waybig", List.of()));
+    private static final Map<String, List<String>> TIPS =
+            Map.ofEntries(Map.entry("cannonbolt", List.of(SECOND_KEY)),
+                    Map.entry("wildvine", List.of()), Map.entry("ditto", List.of()),
+                    Map.entry("eyeguy", List.of()), Map.entry("waybig", List.of()));
 
     private FieldGuide() {}
 
@@ -89,64 +87,63 @@ public final class FieldGuide {
     }
 
     public static List<Category> categories(Map<ResourceLocation, AlienDefinition> aliens) {
-        return List.of(category("start", of(ItemInit.OMNITRIX_WATCH),
-                        List.of(entry("getting_started", of(ItemInit.OMNITRIX_WATCH),
-                                        fact("how"), fact("tip")),
-                                entry("using_the_dial", of(Items.COMPASS),
-                                        fact("keys", DIAL_KEY), fact("how"), fact("tip")),
-                                entry("your_powers", of(Items.BLAZE_POWDER),
-                                        fact("keys", POWER_KEY, SECOND_KEY), fact("how", REVERT_KEY)),
-                                entry("time_and_recharge", of(Items.CLOCK), fact("how"), fact("tip")),
-                                entry("dna", of(Items.SLIME_BALL),
-                                        fact("how", "key.sneak"), fact("where")))),
+        return List.of(category("start", of(ItemInit.OMNITRIX_WATCH), List.of(
+                entry("getting_started", of(ItemInit.OMNITRIX_WATCH), fact("how"), fact("tip")),
+                entry("using_the_dial", of(Items.COMPASS), fact("keys", DIAL_KEY), fact("how"),
+                        fact("tip")),
+                entry("your_powers", of(Items.BLAZE_POWDER), fact("keys", POWER_KEY, SECOND_KEY),
+                        fact("how", REVERT_KEY)),
+                entry("time_and_recharge", of(Items.CLOCK), fact("how"), fact("tip")),
+                entry("dna", of(Items.SLIME_BALL), fact("how", "key.sneak"), fact("where")))),
                 category("aliens", of(ItemInit.CELESTIALSAPIEN_DNA), aliens(aliens)),
-                category("items", of(BlockInit.OmnitrixCrafter),
-                        List.of(entry("finding_the_omnitrix", of(BlockInit.OMNITRIX_POD),
-                                        fact("where"), fact("how")),
-                                entry("crafting_the_omnitrix", of(ItemInit.OMNITRIX_CORE),
-                                        fact("step1"), fact("step2"), fact("step3")),
-                                entry("ores", of(ItemInit.RUBY), fact("overworld"), fact("nether")),
-                                entry("tools_and_armour", of(ItemInit.INFINITUM_PICKAXE), fact("craft")),
-                                entry("omnitrix_cows", of(ItemInit.OMNITRIX_APPLE),
-                                        fact("where"), fact("drops"), fact("tip")),
-                                entry("master_control", of(ItemInit.MASTER_CONTROL),
-                                        fact("where"), fact("how"), fact("tip")))),
+                category("items", of(BlockInit.OmnitrixCrafter), List.of(
+                        entry("finding_the_omnitrix", of(BlockInit.OMNITRIX_POD), fact("where"),
+                                fact("how")),
+                        entry("crafting_the_omnitrix", of(ItemInit.OMNITRIX_CORE), fact("step1"),
+                                fact("step2"), fact("step3")),
+                        entry("ores", of(ItemInit.RUBY), fact("overworld"), fact("nether")),
+                        entry("tools_and_armour", of(ItemInit.INFINITUM_PICKAXE), fact("craft")),
+                        entry("omnitrix_cows", of(ItemInit.OMNITRIX_APPLE), fact("where"),
+                                fact("drops"), fact("tip")),
+                        entry("master_control", of(ItemInit.MASTER_CONTROL), fact("where"),
+                                fact("how"), fact("tip")))),
                 category("enemies", of(ItemInit.FOREVER_KNIGHT_SWORD),
                         List.of(entry("forever_knights", of(ItemInit.FOREVER_KNIGHT_SWORD),
-                                        fact("beat"), fact("tip"), fact("drops")),
-                                entry("techadon", of(ItemInit.TECHADON_CORE),
-                                        fact("beat"), fact("tip"), fact("drops")),
-                                entry("mutant_frogs", of(ItemInit.ANIMO_MUTAGEN),
-                                        fact("where"), fact("beat"), fact("drops")),
-                                entry("mutant_bats", of(Items.PHANTOM_MEMBRANE),
-                                        fact("where"), fact("beat"), fact("drops")),
-                                entry("sixsix", of(ItemInit.SIXSIX_WRIST_BLADE),
-                                        fact("beat"), fact("tip"), fact("drops")))),
-                category("bosses", of(ItemInit.NULL_VOID_PROJECTOR),
-                        List.of(entry("kraab", of(ItemInit.KRAAB_CLAW),
-                                        fact("where"), fact("drops"), fact("craft")),
-                                entry("vilgax", of(ItemInit.VILGAX_CORE), fact("how"), fact("drops")),
-                                entry("null_void", of(ItemInit.NULL_VOID_PROJECTOR),
-                                        fact("craft"), fact("how"), fact("tip")),
-                                entry("zs_skayr", of(ItemInit.ECTONURITE_SHARD),
-                                        fact("where"), fact("drops")),
-                                entry("diagons_rift", of(ItemInit.RIFT_KEY),
-                                        fact("craft"), fact("how"), fact("tip")),
-                                entry("diagon", of(ItemInit.CELESTIALSAPIEN_DNA),
-                                        fact("beat"), fact("how"), fact("drops")),
-                                entry("diagons_servants", of(Items.ROTTEN_FLESH),
-                                        fact("lucubra"), fact("esoterica"), fact("tentacles")))),
+                                fact("beat"), fact("tip"), fact("drops")),
+                                entry("techadon", of(ItemInit.TECHADON_CORE), fact("beat"),
+                                        fact("tip"), fact("drops")),
+                                entry("mutant_frogs", of(ItemInit.ANIMO_MUTAGEN), fact("where"),
+                                        fact("beat"), fact("drops")),
+                                entry("mutant_bats", of(Items.PHANTOM_MEMBRANE), fact("where"),
+                                        fact("beat"), fact("drops")),
+                                entry("sixsix", of(ItemInit.SIXSIX_WRIST_BLADE), fact("beat"),
+                                        fact("tip"), fact("drops")))),
+                category("bosses", of(ItemInit.NULL_VOID_PROJECTOR), List.of(
+                        entry("kraab", of(ItemInit.KRAAB_CLAW), fact("where"), fact("drops"),
+                                fact("craft")),
+                        entry("vilgax", of(ItemInit.VILGAX_CORE), fact("how"), fact("drops")),
+                        entry("null_void", of(ItemInit.NULL_VOID_PROJECTOR), fact("craft"),
+                                fact("how"), fact("tip")),
+                        entry("zs_skayr", of(ItemInit.ECTONURITE_SHARD), fact("where"),
+                                fact("drops")),
+                        entry("diagons_rift", of(ItemInit.RIFT_KEY), fact("craft"), fact("how"),
+                                fact("tip")),
+                        entry("diagon", of(ItemInit.CELESTIALSAPIEN_DNA), fact("beat"), fact("how"),
+                                fact("drops")),
+                        entry("diagons_servants", of(Items.ROTTEN_FLESH), fact("lucubra"),
+                                fact("esoterica"), fact("tentacles")))),
                 category("rustbucket", of(ItemInit.PLUMBER_BADGE),
                         List.of(entry("plumber_missions", of(ItemInit.PLUMBER_DATA_CORE),
-                                        fact("how"), fact("tip")),
-                                entry("the_rustbucket", of(ItemInit.RUSTBUCKET),
-                                        fact("craft"), fact("how"), fact("keys", "key.sneak")),
-                                entry("at_the_wheel", of(Items.LEVER),
-                                        fact("keys", "key.sprint"), fact("how", POWER_KEY), fact("craft", SECOND_KEY)),
+                                fact("how"), fact("tip")),
+                                entry("the_rustbucket", of(ItemInit.RUSTBUCKET), fact("craft"),
+                                        fact("how"), fact("keys", "key.sneak")),
+                                entry("at_the_wheel", of(Items.LEVER), fact("keys", "key.sprint"),
+                                        fact("how", POWER_KEY), fact("craft", SECOND_KEY)),
                                 entry("locks_and_storage", of(Items.CHEST),
-                                        fact("keys", "key.sneak", "key.inventory"), fact("how"), fact("tip")),
-                                entry("repairs_and_packing", of(Items.IRON_INGOT),
-                                        fact("repair"), fact("pack", "key.sneak")))));
+                                        fact("keys", "key.sneak", "key.inventory"), fact("how"),
+                                        fact("tip")),
+                                entry("repairs_and_packing", of(Items.IRON_INGOT), fact("repair"),
+                                        fact("pack", "key.sneak")))));
     }
 
     /**
@@ -236,8 +233,8 @@ public final class FieldGuide {
     private static Entry entry(String id, Supplier<ItemStack> icon, Line... lines) {
         String key = PREFIX + "entry." + id;
         List<Fact> facts = Stream.of(lines)
-            .map(line -> new Fact(label(line.fact()), Component
-                .translatable(key + ".fact." + line.fact(), keys(line.keys()))))
+            .map(line -> new Fact(label(line.fact()),
+                    Component.translatable(key + ".fact." + line.fact(), keys(line.keys()))))
             .toList();
         return new Entry(id, icon, Component.translatable(key + ".title"),
                 Component.translatable(key + ".lead"), facts, null);

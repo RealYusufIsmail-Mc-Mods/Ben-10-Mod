@@ -168,8 +168,8 @@ public final class OmnitrixGuideScreen extends Screen {
         if (state == null || !state.equipped()) {
             return null;
         }
-        return Component.translatable(state.unlockedAlienIds().contains(alien) ? FieldGuide.UNLOCKED
-                : FieldGuide.LOCKED);
+        return Component.translatable(
+                state.unlockedAlienIds().contains(alien) ? FieldGuide.UNLOCKED : FieldGuide.LOCKED);
     }
 
     private int maxListScroll() {
@@ -329,8 +329,8 @@ public final class OmnitrixGuideScreen extends Screen {
             return;
         }
         float spin = Util.getMillis() % 14_400 / 40.0F;
-        hologram.render(graphics, alien, x + 101, y + 50,
-                AlienHologram.heightWithin(alien, 44, 48), spin, 1);
+        hologram.render(graphics, alien, x + 101, y + 50, AlienHologram.heightWithin(alien, 44, 48),
+                spin, 1);
     }
 
     private static void blit(GuiGraphics graphics, int x, int y, int u, int v, int width,

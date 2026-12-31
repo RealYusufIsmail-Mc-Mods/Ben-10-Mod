@@ -199,8 +199,8 @@ public final class FieldGuideTestChecks {
         return String.format(pattern, args);
     }
 
-    private static void fits(GameTestHelper helper, JsonObject lang, Component component,
-            int width, int lines) {
+    private static void fits(GameTestHelper helper, JsonObject lang, Component component, int width,
+            int lines) {
         String text = inEnglish(lang, component);
         List<String> wrapped = wrap(text, width);
         helper.assertTrue(

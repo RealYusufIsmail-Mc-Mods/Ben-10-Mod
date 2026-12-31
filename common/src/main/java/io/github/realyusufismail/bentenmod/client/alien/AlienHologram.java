@@ -113,8 +113,8 @@ public final class AlienHologram implements GeoAnimatable {
                 for (GeoVertex vertex : quad.vertices()) {
                     bounds[0] = Math.min(bounds[0], vertex.position().y());
                     bounds[1] = Math.max(bounds[1], vertex.position().y());
-                    bounds[2] = Math.max(bounds[2], (float) Math.hypot(vertex.position().x(),
-                            vertex.position().z()));
+                    bounds[2] = Math.max(bounds[2],
+                            (float) Math.hypot(vertex.position().x(), vertex.position().z()));
                 }
             }
         }
