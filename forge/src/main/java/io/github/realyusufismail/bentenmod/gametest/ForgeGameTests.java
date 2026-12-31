@@ -2490,6 +2490,11 @@ public class ForgeGameTests {
         RustbucketMissileTestChecks.rustbucketMissileJudgesAtTheBlast(helper);
     }
 
+    @GameTest(template = "empty", batch = "rv_m_follows_its_firer")
+    public static void rustbucketMissileFollowsItsFirer(GameTestHelper helper) {
+        RustbucketMissileTestChecks.rustbucketMissileFollowsItsFirer(helper);
+    }
+
     @GameTest(template = "empty", batch = "rv_m_survives_a_save")
     public static void rustbucketMissileSurvivesASave(GameTestHelper helper) {
         RustbucketMissileTestChecks.rustbucketMissileSurvivesASave(helper);

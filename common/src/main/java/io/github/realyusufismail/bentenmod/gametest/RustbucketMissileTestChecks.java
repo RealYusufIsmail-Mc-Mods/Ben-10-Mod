@@ -62,6 +62,7 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -75,6 +76,7 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -634,6 +636,37 @@ public final class RustbucketMissileTestChecks {
         helper.assertTrue(target.getLastDamageSource().getEntity() == again, "not his doing");
         helper.assertTrue(wolf.getHealth() == wolfHealth, "it hurt the pet of one who left");
         assertUnhurt(helper, mate, "the team-mate of one who left");
+        done(helper, feet);
+    }
+
+    public static void rustbucketMissileFollowsItsFirer(GameTestHelper helper) {
+        BlockPos feet = clearRange(helper);
+        Gun gun = gun(helper, feet);
+        ServerPlayer driver = gun.driver();
+        lookAhead(driver);
+        Vec3 mark = spot(gun, EYE_LEFT, 14.0);
+
+        // one who joins his team while it is on the way
+        Husk target = dummy(helper, feet, mark);
+        RustbucketMissileEntity missile = launch(helper, gun);
+        team(helper, driver, target);
+        fly(helper, missile);
+        assertUnhurt(helper, target, "one who joined his team in flight");
+        target.discard();
+
+        // and he goes to the Nether with another on the way
+        target = dummy(helper, feet, mark);
+        missile = launch(helper, gun);
+        Husk mate = dummy(helper, feet, mark.add(1.2, 0.0, 0.0));
+        var scoreboard = helper.getLevel().getScoreboard();
+        scoreboard.addPlayerToTeam(mate.getScoreboardName(), scoreboard.getPlayerTeam("rvTeam"));
+        ServerLevel nether = helper.getLevel().getServer().getLevel(Level.NETHER);
+        driver.teleportTo(nether, 0.5, 100.0, 0.5, 0.0F, 0.0F);
+        helper.assertTrue(driver.level() == nether, "he didn't leave");
+        fly(helper, missile);
+        assertDamage(helper, target, MISSILE, "one hit after he left for the Nether");
+        assertUnhurt(helper, mate, "his team-mate");
+        helper.assertTrue(target.getLastDamageSource().getEntity() == driver, "not his doing");
         done(helper, feet);
     }
 

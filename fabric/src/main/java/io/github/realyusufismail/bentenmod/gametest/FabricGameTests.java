@@ -2406,6 +2406,11 @@ public class FabricGameTests implements FabricGameTest {
         RustbucketMissileTestChecks.rustbucketMissileJudgesAtTheBlast(helper);
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_m_follows_its_firer")
+    public void rustbucketMissileFollowsItsFirer(GameTestHelper helper) {
+        RustbucketMissileTestChecks.rustbucketMissileFollowsItsFirer(helper);
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, batch = "rv_m_survives_a_save")
     public void rustbucketMissileSurvivesASave(GameTestHelper helper) {
         RustbucketMissileTestChecks.rustbucketMissileSurvivesASave(helper);

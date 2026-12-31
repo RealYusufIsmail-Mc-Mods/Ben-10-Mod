@@ -6,7 +6,7 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 - **Branches:** every 2.2.0 PR is merged into `1.20.1`. The release itself is `release/2.2.0` (#170).
 - **Release in progress: 2.3.0 "Diagon"**, next row.
-- **2.3.0 "Diagon":** Diagon (#122) and Plumber missions (#123) are built but not seen in a client. Second powers (#164) are built, also not seen in a client. Left, in order: Rustbucket (#124: builds 1 to 4 of 6 and 5a, beam and ram, done, not seen in a client; 5b, missiles and pod, is next), alien polish (#128). It has to ship before 3.0.0 (Alien Force, from February 2027), because Alien X needs Diagon's DNA.
+- **2.3.0 "Diagon":** Diagon (#122) and Plumber missions (#123) are built but not seen in a client. Second powers (#164) are built, also not seen in a client. Left, in order: Rustbucket (#124: builds 1 to 4 of 6 and 5a, beam and ram, and 5b, missiles and pod, done, not seen in a client; 6 is next), alien polish (#128). It has to ship before 3.0.0 (Alien Force, from February 2027), because Alien X needs Diagon's DNA.
 - **Routing (2026-12-08):** Opus plans and reviews; Sonnet writes the code; Haiku scouts and checks diffs; Gemini gives optional reviews. See skill `build-loop`. Exception: the user asked for Opus to do the #133 animation work itself.
 - **Latest release:** 2.2.0 "The Original Series" (2026-12-27; the user gave the go for CurseForge). `publishCurseForge` reads `CURSEFORGE_TOKEN` from `~/.zshenv` (run through `zsh -c`); uploads need the `Client`/`Server` game versions.
 - **Client check:** nothing in 2.2.0 has had an in-game pass, and neither have the 2.1.0 round-3 fixes. NeoForge: the Forge jar runs on a NeoForge 47.1.106 server (2026-12-27: loads, all 15 mobs spawn, Null Void, loot, clean stop). The NeoForge client is untested.
@@ -14,9 +14,27 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 ## Done (newest first)
 
+### 2026-12-31: Rustbucket, build 5b, missiles and the Missile Pod (#124), branch `t3/124-missiles`
+
+- `missile_pod` (stacks to 1, no recipe until build 6, hidden from the creative tab like the vehicle): the owner, or an operator, uses it on a Rustbucket, without sneaking, to fit it. Others, and a second pod, get a message. It already stayed with the packed vehicle (`MissilePod`).
+- Missile (second power key, `RustbucketWeapons.launch`): needs the pod, 35 energy, 100 ticks between shots. The wait is saved with the vehicle and in the packed item, so packing or reloading doesn't ready it. Refused where a block is at the launch point or between it and the driver's eye. It starts just over the roof, above the leaning pod.
+- Homing: of what the beam would hurt, attackable and not invisible to the driver, within 32 blocks and 30 degrees of the crosshair, whose box middle or top he can see: the one nearest the crosshair, then nearest him. Limbs count. Without one it flies at what the crosshair is on. Losing sight does not break the lock; ceasing to be a fair target does.
+- `RustbucketMissileEntity` extends `SixSixMissileEntity`, whose numbers, target rule, blast reach, damage source and strike are now overridable; SixSix's missile is unchanged. 14 damage once to each within 3 blocks that no block shelters, damage type `bentenmod:rustbucket`, no block is changed or told it was hit, no portal or gateway takes it, and it ends about 2 blocks short of an unloaded chunk.
+- Friends are judged at each look and at the blast, for the player who fired as he is then (respawned, elsewhere or logged out). One loaded with nobody to judge it for hurts nobody, and one more than 3 s old is dropped.
+- It goes through its own vehicle and riders and anyone spared, and goes off on anything else, including another Rustbucket, whose riders' shield then takes it once.
+- Renderer: `FlightRenderer` with SixSix's missile model on both loaders.
+- Tests: `gametest/RustbucketMissileTestChecks` (16). Missiles are ticked by hand, except in `rustbucketMissileFliesByItself`.
+- Verified on GitHub: `build`, the data run without a diff, and both suites 24 times each (Forge 471, Fabric 460). 17 guards were switched off one at a time and each failed a test. The first run found that a turn of 0.2 a tick could not hit anybody walking across; it is 0.35. Nothing has been seen in a client.
+- Check in a client, on both loaders:
+  - Fit a pod: it appears on the roof, the item goes, the icon and messages read well.
+  - The second power key at the wheel fires a missile from the pod, with the model, smoke, sound and blast; as a human and as an alien.
+  - It curves onto what is under the crosshair, on flat ground and with the body leaning; without a target it lands where aimed.
+  - It doesn't jitter or visibly clip the vehicle for the driver or an onlooker on a dedicated server with some lag.
+  - With two players: PvP on and off, a team-mate, a pet, and a death message.
+
 ### 2026-12-31: Rustbucket, build 5a, beam and ram (#124), branch `t3/124-weapons`
 
-- `entity/rustbucket/RustbucketWeapons`, one per vehicle, server side. No new packet or protocol change: `OmnitrixPowerService.use` hands the driver's power requests to it, transformed or not, and returns false. Both clients send them through `ClientOmnitrixState.sendsPowerKeys`. The second key does nothing until 5b's missiles.
+- `entity/rustbucket/RustbucketWeapons`, one per vehicle, server side. No new packet or protocol change: `OmnitrixPowerService.use` hands the driver's power requests to it, transformed or not, and returns false. Both clients send them through `ClientOmnitrixState.sendsPowerKeys`. The second key fires 5b's missiles.
 - Beam (power key): 8 damage, range 40, from the driver's eye on the leaning body along his look, stopped by collision blocks (and by a pane, which vanilla's 0.3 leniency would reach past); 8 energy, 10 ticks between shots, refused in a wreck or without energy (a message at most once a second), restarts the refill wait. It is seen leaving both emitters (`RustbucketStance.muzzles`); the driver sees the whole line, others what is within 32 blocks. It passes through other vehicles, as only blocks stop it, and ends at the first chunk that isn't loaded (`RustbucketEdges.loadedTo`).
 - The lean is the server's own: it ticks a `RustbucketStance` while somebody is at the wheel (its position, yaw and blocks) and uses it for the beam's origin and the muzzles. Seats, boxes and the look stay level. The leaning eye can come out about 0.11 outside the boxes, so where the way to it from the level eye is blocked the beam starts at the level eye.
 - Ram: only with the thrusters lit, going forwards at over 0.3 blocks a tick: 18 x speed / 0.8, each target once in 20 ticks, thrown ahead and aside. The speed is the average of the last 4 ticks of what the server let the vehicle move, rising no faster than the thrusters make it (0.03 a tick), so hopping or jittering it from rest does nothing. It falls no faster either, so one late packet costs no run-up, except below 0.3, where it drops at once. With the thrusters out it counts no more than a cruise (0.5), or what coasting has left of a run (0.012 less a tick), so driving unlit at the thrust speed and lighting them on contact does cruise damage. What it may not hurt is pushed aside as before.
