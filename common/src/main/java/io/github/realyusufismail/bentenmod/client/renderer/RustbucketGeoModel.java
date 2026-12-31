@@ -39,14 +39,15 @@ public class RustbucketGeoModel extends DefaultedEntityGeoModel<RustbucketEntity
         for (String name : RustbucketStance.WHEELS) {
             bone(name).setRotX(-wheels);
         }
-        // a wreck's clip has these
-        if (!vehicle.isWreck()) {
-            for (String name : RustbucketStance.STEERED) {
-                CoreGeoBone bone = bone(name);
-                bone.setRotX(0.0F);
-                bone.setRotY(steer);
-                bone.setRotZ(0.0F);
+        // a wreck's clip has one of them; the rest are set, or they keep another vehicle's angle
+        for (String name : RustbucketStance.STEERED) {
+            if (vehicle.isWreck() && name.equals(RustbucketStance.WRECK_STEERED)) {
+                continue;
             }
+            CoreGeoBone bone = bone(name);
+            bone.setRotX(0.0F);
+            bone.setRotY(steer);
+            bone.setRotZ(0.0F);
         }
         bone(RustbucketStance.STEERING_WHEEL).setRotZ(steer * STEERING_WHEEL_RATIO);
         bone(RustbucketStance.MISSILE_POD).setHidden(!vehicle.hasMissilePod());

@@ -34,6 +34,8 @@ public final class RustbucketStance {
     public static final List<String> WHEELS =
             List.of("wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr");
     public static final List<String> STEERED = List.of("steer_fl", "steer_fr");
+    /** The one of them that the wreck clip moves. */
+    public static final String WRECK_STEERED = "steer_fl";
     public static final String STEERING_WHEEL = "steering_wheel";
     public static final String MISSILE_POD = "missile_pod";
 

@@ -18,6 +18,7 @@ package io.github.realyusufismail.bentenmod.gametest;
 import software.bernie.geckolib.core.animation.RawAnimation;
 import net.minecraft.util.GsonHelper;
 import java.util.Map;
+import java.util.Set;
 import java.util.HashMap;
 import java.nio.charset.StandardCharsets;
 import java.io.InputStreamReader;
@@ -3800,6 +3801,14 @@ public final class RustbucketTestChecks {
             String clip = animation.getAnimationStages().get(0).animationName();
             helper.assertTrue(clips.has(clip), "there is no clip " + clip);
         }
+
+        Set<String> wrecked = clips.getAsJsonObject("animation.rustbucket.wreck")
+            .getAsJsonObject("bones")
+            .keySet();
+        List<String> moved =
+                RustbucketStance.STEERED.stream().filter(wrecked::contains).toList();
+        helper.assertTrue(moved.equals(List.of(RustbucketStance.WRECK_STEERED)),
+                "the wreck clip moves the steered bones " + moved);
 
         for (int wheel = 0; wheel < RustbucketStance.WHEELS.size(); wheel++) {
             JsonArray pivot = bones.get(RustbucketStance.WHEELS.get(wheel))
