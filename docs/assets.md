@@ -82,6 +82,8 @@ Scale: a player is 32 px tall; Vilgax is about 54 px, Zs'Skayr 48 px, the prison
 
 **Clips.** `motion.py` plants feet with IK, so walk clips are authored for one ground speed. If you change a stride or cycle length, change the speed constant in the entity too. Strikes are timed against the entity's wind-up ticks, which `test_motion.py` checks.
 
+**The Rustbucket** (`tools/alien-gen/rustbucket.py`) is a vehicle riders sit in: thin walls, open windows, the driver at -X. Code turns `wheel_*` (about X), `steer_fl`/`steer_fr` (about Y) and `steering_wheel` (about Z); `idle`, `panels_open`, `ram_out`, `thrusters_out` and `wreck` are clips. Its cubes can carry a fixed tilt (`rot`/`pivot` in `engine.py`). `preview_creatures.py --vehicle [view ...]` renders every state beside Ben, plus the driver's view in perspective (`eye_view`); `test_motion.py` checks its size, seat room and view ahead.
+
 **In the game.** Every controller extends `EntityClockController`, which uses the entity's own time; GeckoLib's shared clock is wrong while the game is paused. `LocomotionController` advances the walk by distance covered, so feet don't slide when the speed changes. `ActionController` plays triggered attacks and blends back out of them. `CreatureGeoModel` adds head tracking, leaning into turns and the flinch on top of any clip, so there are no `hurt` clips. Vilgax, the Techadon, the Forever Knight, the warden and the prisoner play a `death` clip through `DeathCollapse` and `CollapsingRenderer`; its length has to match `DEATH_TICKS` in the entity.
 
 ## Not yet verified in game

@@ -14,6 +14,12 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 ## Done (newest first)
 
+### 2026-12-31: Rustbucket, build 4a, model, texture, glow mask and clips (#124), branch `t3/124-model` (on top of `t3/199-glow`)
+
+- Art only, no Java: `tools/alien-gen/rustbucket.py` (369 cubes, 1024x1024 palette texture at density 3), clips in `clips.py`, new item icon. `engine.py` gained a fixed per-cube tilt (GeckoLib cube `rotation`), and clips can be `hold_on_last_frame`.
+- For the renderer: besides the brief's bones there is `thruster_rear_lid` (moved by `thrusters_out`). Emitters' pivots are at the muzzles (+-19.3, 28, 16), the ram's at (0, 18.5, -58.6), the pod's at (0, 47, 14), the axles at (+-18.6, 8, -41 and 32), wheel radius 8 (generator px, +X right). Entity culling needs a box as long as the model, not the middle hit box.
+- Not run: Gradle, Minecraft. Nothing has been seen in a client.
+
 ### 2026-12-31: mobs see-through with a shader pack (#199), branch `t3/199-glow`
 
 - Cause, read in GeckoLib 4.8.6 and the shipped PNGs: the glow masks held material colour in texels with alpha 0, and `GeoGlowingTextureMeta.fromExistingImage` takes any non-zero texel as part of the glow. So for every mask but Diagon's three, GeckoLib moved nearly the whole model out of the base texture into its glow pass (translucent, full bright, writes depth). Not confirmed in a client.
