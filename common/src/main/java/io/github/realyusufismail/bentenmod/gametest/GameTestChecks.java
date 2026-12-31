@@ -6223,13 +6223,13 @@ public final class GameTestChecks {
     }
 
     /**
-     * The textures of the renderers with a {@code GlowLayer}, every alien's among them, ship a mask of
-     * the same size. The mask is added to the screen whatever its alpha, so an unlit texel has to be
-     * black, and the texture under a lit one has to leave room for it: black under a fully lit
-     * texel.
+     * The textures of the renderers with a {@code GlowLayer}, every alien's among them, ship a mask
+     * of the same size. The mask is added to the screen whatever its alpha, so an unlit texel has
+     * to be black, and the texture under a lit one has to leave room for it: black under a fully
+     * lit texel.
      */
     public static void glowMasksMatchTheirTextures(GameTestHelper helper) {
-        for (String name : new String[] {"alien/ditto_clone", "diagon_colossus", "diagon_serpent",
+        for (String name : new String[] {"diagon_colossus", "diagon_serpent",
                 "diagon_tentacle", "esoterica", "forever_knight", "heart_shrine", "lucubra",
                 "mutant_bat", "mutant_frog", "null_guardian", "null_void_prisoner", "plumber",
                 "prison_warden", "rustbucket", "sixsix", "sixsix_missile", "techadon", "vilgax",
@@ -6270,12 +6270,11 @@ public final class GameTestChecks {
         var mask = new ResourceLocation("otherpack", "textures/entity/alien/plain_glowmask.png");
         helper.assertTrue(GlowMasks.find(asked -> java.util.Optional.empty(), texture).isEmpty(),
                 "a mask was found where no pack has one");
-        var found = GlowMasks.find(
-                asked -> asked.equals(mask)
-                        ? java.util.Optional.of(new net.minecraft.server.packs.resources.Resource(
-                                null, java.io.InputStream::nullInputStream))
-                        : java.util.Optional.empty(),
-                texture);
+        var found = GlowMasks
+            .find(asked -> asked.equals(mask)
+                    ? java.util.Optional.of(new net.minecraft.server.packs.resources.Resource(null,
+                            java.io.InputStream::nullInputStream))
+                    : java.util.Optional.empty(), texture);
         helper.assertTrue(found.equals(java.util.Optional.of(mask)),
                 "the mask beside the texture was not found: " + found);
         helper.succeed();

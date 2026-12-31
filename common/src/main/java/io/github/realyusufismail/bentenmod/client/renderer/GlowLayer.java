@@ -38,8 +38,8 @@ import java.util.Optional;
  * Adds a texture's {@code _glowmask.png} on top of the model, as vanilla draws spider eyes. It
  * writes no depth and leaves the base texture whole, unlike GeckoLib's {@code AutoGlowingGeoLayer},
  * which shader packs draw see-through. The mask's colour is added as it is: unlit texels have to be
- * black, and the texture under them darkened by as much as they add, so everything that draws such a
- * texture has to draw its mask too.
+ * black, and the texture under them darkened by as much as they add, so everything that draws such
+ * a texture has to draw its mask too.
  */
 public class GlowLayer<T extends GeoAnimatable> extends GeoRenderLayer<T> {
     private final Map<ResourceLocation, Mask> masks = new HashMap<>();
@@ -56,11 +56,10 @@ public class GlowLayer<T extends GeoAnimatable> extends GeoRenderLayer<T> {
         if (tint == null) {
             return;
         }
-        glowType(animatable, bakedModel)
-            .ifPresent(glow -> getRenderer().reRender(bakedModel, poseStack, bufferSource,
-                    animatable, glow, bufferSource.getBuffer(glow), partialTick,
-                    LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, tint.getRedFloat(),
-                    tint.getGreenFloat(), tint.getBlueFloat(), 1.0F));
+        glowType(animatable, bakedModel).ifPresent(glow -> getRenderer().reRender(bakedModel,
+                poseStack, bufferSource, animatable, glow, bufferSource.getBuffer(glow),
+                partialTick, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
+                tint.getRedFloat(), tint.getGreenFloat(), tint.getBlueFloat(), 1.0F));
     }
 
     /**
@@ -87,5 +86,6 @@ public class GlowLayer<T extends GeoAnimatable> extends GeoRenderLayer<T> {
         return mask.type();
     }
 
-    private record Mask(BakedGeoModel model, Optional<RenderType> type) {}
+    private record Mask(BakedGeoModel model, Optional<RenderType> type) {
+    }
 }

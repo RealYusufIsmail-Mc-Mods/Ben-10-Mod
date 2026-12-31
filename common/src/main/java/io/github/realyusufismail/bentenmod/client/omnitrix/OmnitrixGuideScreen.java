@@ -51,8 +51,8 @@ public final class OmnitrixGuideScreen extends Screen {
     protected void init() {
         pages.clear();
         for (String chapter : CHAPTERS) {
-            List<FormattedCharSequence> lines = font.split(
-                    Component.translatable("guide.bentenmod.chapter." + chapter + ".body"), 154);
+            List<FormattedCharSequence> lines = font
+                .split(Component.translatable("guide.bentenmod.chapter." + chapter + ".body"), 154);
             GuidePages.split(lines).forEach(part -> pages.add(new Page(chapter, part)));
         }
         page = Math.min(page, pages.size() - 1);
@@ -130,5 +130,6 @@ public final class OmnitrixGuideScreen extends Screen {
                 && mouseY < y + BUTTON_HEIGHT;
     }
 
-    private record Page(String chapter, List<FormattedCharSequence> lines) {}
+    private record Page(String chapter, List<FormattedCharSequence> lines) {
+    }
 }

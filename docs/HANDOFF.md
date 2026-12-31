@@ -14,6 +14,26 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 ## Done (newest first)
 
+### 2026-12-31: the player's aliens glow (#128), branch `t3/128-glow`
+
+- `GlowLayer` is on the player's replacement renderer (body and, drawn by hand, the first-person arm), on the dial's hologram and, as before, on the Ditto clone. No glow while the player is invisible; a hurt player's glow is dimmed as vanilla's red overlay dims the rest.
+- All 18 alien textures are now darkened under their masks (`under_layer=True` in `export.py`), so anything new that draws an alien texture must draw its mask too. `ditto_clone.png` is gone. Masks, geometry and animations are unchanged. Resource packs that replace an alien's texture should replace its mask as well.
+- `wiki/viewer.js` adds the mask's own colour. Before, it made the glow from the texture, which left the Rustbucket's lights dim there.
+- `GlowLayer` looks its mask up again when the baked model changes, because the player and hologram renderers outlive a resource reload. An alien with no mask has no layer.
+- `GeoObjectRenderer.preRender` moves the model on every pass, so `AlienHologram` skips it on a layer's pass.
+- With it: the alien panel drops its two power rows at a Rustbucket's wheel, and a long Field Guide chapter runs on to a second page (`GuidePages`).
+- The committed dial portraits in `gui/omnitrix.png` no longer match what the generator paints (stale before this change); left as they were.
+- Not seen in a client. Check on both loaders:
+  - Heatblast, Upgrade and Ditto at night and in a cave: lit parts shine, colours as before by day, nothing washed out or black.
+  - First-person arm (Heatblast, Upgrade), also Way Big's.
+  - With a shader pack: bodies solid.
+  - Invisibility potion (own view in third person, and a second player, also a spectator and a team-mate): no floating glow.
+  - Red hit flash, transforming and reverting (glow grows and shrinks with the body), Way Big at full size, a seated alien in the Rustbucket, the inventory's player preview.
+  - The dial's holograms: green, fading in and out, the glow on the model and not beside it.
+  - A Ditto clone beside the player's Ditto.
+  - Alien panel at the wheel and on foot again, expanded and collapsed.
+  - Field Guide: page through all chapters at several GUI scales; the long ones continue on a second page.
+
 ### 2026-12-31: Rustbucket, build 6, feel and release content (#124), branch `t3/124-release`
 
 - Inventory key from a seat: `RustbucketInventoryKey.beforeKeys` (start of the client tick, both loaders) takes the key when `RustbucketEntity.keepsOwnInventory` and opens the player's own inventory. No mixin. The client can decide: owner and sharing are synced, and it knows its own permission level. The server still refuses the storage.
