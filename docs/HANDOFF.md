@@ -14,6 +14,15 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 ## Done (newest first)
 
+### 2026-12-31: the Field Guide is an open book (#212), branch `t3/212-field-guide`
+
+- `omnitrix/FieldGuide` holds the tabs, entries, facts and goals; `client/omnitrix/OmnitrixGuideScreen` only draws them. `GuidePages` and the `chapter.*` keys are gone. Text keys are `guide.bentenmod.entry.<id>.*`, shared labels `guide.bentenmod.fact.*`.
+- Goals: an advancement goes on an entry with one line in `FieldGuide.GOALS`. Done or not comes from the client's own advancements (`ClientAdvancements.Listener`). A test fails if a `story/` advancement is on no entry.
+- Limits, tested: a lead or fact is at most 3 lines of 128 GUI pixels with the default keys, an entry's name 103.
+- `Aliens.DATA` is server data. A client with no server of its own shows `FieldGuide.shippedAliens()`, the jar's JSON, so another pack's aliens and changes are not in the book there.
+- The wiki takes its getting started, timer, Master Control and Null Void text from the new keys, and power names from `power.bentenmod.*` (Diamondhead's is now "Crystal Shards", as in game).
+- Not seen in a client. Check on both loaders: every tab and entry at GUI scales 2 to 4 and at 320 x 240; mouse, wheel, arrows, WASD, Tab, Escape and the inventory key; reopening; the page sound; the narrator; each alien's hologram (Way Big, Cannonbolt, Ripjaws) and locked or unlocked; a goal ticking while the book is open, its tooltip, and the list's tick; a rebound key; a dedicated server.
+
 ### 2026-12-31: 2.3.0 played in a real client on GitHub (#124, #128, #199, #203), branch `t3/124-client-fixes`
 
 - A script plays the dev client on GitHub's machines with key presses, on a virtual screen, both loaders, and keeps screenshots and recordings. The runs are on temporary `ci/verify-*` branches and are never merged. Two things to know: start Gradle with `env -u CI`, or Loom puts the Fabric client on a hidden screen of its own; and the prompt for a world with its own dimensions is vanilla's on Fabric (right button) and Forge's own on Forge (left button).
