@@ -535,6 +535,18 @@ public final class RustbucketWeaponTestChecks {
         assertDamage(helper, target, RAM, "claiming more than the top speed");
         target.discard();
 
+        // stopped after a run, it has nothing left of that run to hop with
+        for (int tick = 0; tick < 8; tick++) {
+            vehicle.setEnergy(RustbucketEntity.MAX_ENERGY);
+            send(helper, gun, now, TOP);
+        }
+        rest(vehicle, 5);
+        now[0] += 500_000_000L;
+        Husk stopped = dummy(helper, feet, spot(gun, 0.0, EYE_AHEAD + 1.9));
+        send(helper, gun, now, 1.9);
+        assertDamage(helper, stopped, 0.0F, "a hop after stopping");
+        stopped.discard();
+
         // at a run, one big step back and three short ones forward, which is still behind
         for (int tick = 0; tick < 8; tick++) {
             vehicle.setEnergy(RustbucketEntity.MAX_ENERGY);

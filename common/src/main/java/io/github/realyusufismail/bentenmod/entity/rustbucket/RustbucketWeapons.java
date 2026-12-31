@@ -122,7 +122,8 @@ final class RustbucketWeapons {
     /**
      * From where the server has had the vehicle. It picks up no faster than the thrusters make it,
      * so a client that hops or jitters it gets no more out of the ram than one that drives. The
-     * ramp falls no faster either, so that one late packet doesn't cost an honest driver a run-up.
+     * ramp falls no faster either, so that one late packet doesn't cost an honest driver a run-up,
+     * but all at once below the ram's speed: one that has stopped starts again from there.
      */
     private void measure() {
         Vec3 now = this.vehicle.position();
@@ -134,7 +135,8 @@ final class RustbucketWeapons {
         this.advances[this.age % SPEED_TICKS] = Math.min(this.advance, 2 * RustbucketDrive.THRUST);
         double average = Arrays.stream(this.advances).sum() / SPEED_TICKS;
         double change = RustbucketDrive.THRUST_ACCELERATION;
-        this.ramp = Mth.clamp(Mth.clamp(average, this.ramp - change, this.ramp + change), 0.0,
+        double slowest = average < RAM_SPEED ? average : this.ramp - change;
+        this.ramp = Mth.clamp(Math.min(Math.max(average, slowest), this.ramp + change), 0.0,
                 RustbucketDrive.THRUST);
         this.speed = Mth.clamp(average, 0.0, this.ramp);
     }
