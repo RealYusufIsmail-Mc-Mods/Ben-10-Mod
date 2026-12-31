@@ -19,6 +19,7 @@ import io.github.realyusufismail.bentenmod.BenTenMod;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -72,6 +73,14 @@ public class TagsInit {
             return TagKey.create(Registries.BLOCK, ResourceLocation
                 .tryParse(new ResourceLocation(BenTenMod.MOD_ID, path).toString()));
         }
+    }
+
+    public static final class DamageTypes {
+        /** What a working Rustbucket turns away from its riders, who are carried through it. */
+        public static final TagKey<DamageType> RUSTBUCKET_CABIN_KEEPS_OUT = TagKey.create(
+                Registries.DAMAGE_TYPE, BenTenMod.getModIdAndName("rustbucket_cabin_keeps_out"));
+
+        private DamageTypes() {}
     }
 
     public static final class EntityTypes {
