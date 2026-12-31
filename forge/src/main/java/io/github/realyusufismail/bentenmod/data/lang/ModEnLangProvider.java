@@ -543,8 +543,7 @@ public class ModEnLangProvider extends LanguageProvider {
         add("guide.bentenmod.entry.forever_knights.title", "Forever Knights");
         add("guide.bentenmod.entry.forever_knights.lead",
                 "Night patrols of two or three: plains, forests.");
-        add("guide.bentenmod.entry.forever_knights.fact.beat",
-                "Step back when the sword goes up.");
+        add("guide.bentenmod.entry.forever_knights.fact.beat", "Step back when the sword goes up.");
         add("guide.bentenmod.entry.forever_knights.fact.tip",
                 "A raised shield weakens front hits and arrows. Go round or wait.");
         add("guide.bentenmod.entry.forever_knights.fact.drops",
@@ -554,8 +553,7 @@ public class ModEnLangProvider extends LanguageProvider {
                 "A rare, heavy robot of deserts, badlands and the Null Void.");
         add("guide.bentenmod.entry.techadon.fact.beat",
                 "Arm raised? Get out of sight. Up close, dodge its stomp.");
-        add("guide.bentenmod.entry.techadon.fact.tip",
-                "Slow, with 120 health. Hard to push back.");
+        add("guide.bentenmod.entry.techadon.fact.tip", "Slow, with 120 health. Hard to push back.");
         add("guide.bentenmod.entry.techadon.fact.drops", "Always a Techadon Core.");
         add("guide.bentenmod.entry.mutant_frogs.title", "Mutant frogs");
         add("guide.bentenmod.entry.mutant_frogs.lead", "Animo's experiments. They roam at night.");
@@ -646,8 +644,7 @@ public class ModEnLangProvider extends LanguageProvider {
         add("guide.bentenmod.entry.the_rustbucket.fact.keys", "%s gets you out.");
         add("guide.bentenmod.entry.at_the_wheel.title", "At the wheel");
         add("guide.bentenmod.entry.at_the_wheel.lead", "The driver drives and shoots.");
-        add("guide.bentenmod.entry.at_the_wheel.fact.keys",
-                "%s: thrusters. They use energy.");
+        add("guide.bentenmod.entry.at_the_wheel.fact.keys", "%s: thrusters. They use energy.");
         add("guide.bentenmod.entry.at_the_wheel.fact.how",
                 "%s: lasers. Ramming on thrusters hurts.");
         add("guide.bentenmod.entry.at_the_wheel.fact.craft",
@@ -744,7 +741,8 @@ public class ModEnLangProvider extends LanguageProvider {
         advancement("omnitrix_ore", "Alien Metal", "Mine raw Omnitrix ore.");
         advancement("omnitrix_ingot", "Omnitrix Alloy", "Smelt an Omnitrix ingot.");
         advancement("omnitrix_block", "Solid Alloy", "Craft an Omnitrix block.");
-        advancement("omnitrix_apple", "Hero Snack", "Craft an Omnitrix Apple, or get one from an Omnitrix Cow.");
+        advancement("omnitrix_apple", "Hero Snack",
+                "Craft an Omnitrix Apple, or get one from an Omnitrix Cow.");
         advancement("enchanted_omnitrix_apple", "Ultimate Snack",
                 "Craft an Enchanted Omnitrix Apple, or get one from an Omnitrix Cow.");
         advancement("ruby_ore", "Red Gem Rush", "Mine Ruby ore with Silk Touch.");
@@ -768,7 +766,8 @@ public class ModEnLangProvider extends LanguageProvider {
         advancement("ascalon", "Ascalon Rises", "Craft the Ascalon sword.");
         advancement("knight_armour", "Armour of Legend", "Craft any piece of Knight armour.");
         advancement("infinitum_scrap", "Infinite Debris", "Collect Infinitum scrap.");
-        advancement("infinitum_ingot", "Infinitum Forged", "Craft Infinitum from 4 scrap and 4 gold ingots.");
+        advancement("infinitum_ingot", "Infinitum Forged",
+                "Craft Infinitum from 4 scrap and 4 gold ingots.");
         advancement("infinitum_block", "Infinite Mass", "Craft an Infinitum block.");
         advancement("infinitum_armour", "Infinite Defence", "Craft any piece of Infinitum armour.");
         advancement("infinitum_tools", "Infinite Toolkit", "Craft any Infinitum tool or sword.");

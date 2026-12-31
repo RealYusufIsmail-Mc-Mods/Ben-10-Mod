@@ -45,16 +45,14 @@ import net.minecraft.world.phys.Vec3;
 public final class AdvancementTestChecks {
     private AdvancementTestChecks() {}
 
-    public static void readingTheGuideDoesYourHomework(GameTestHelper helper,
-            ServerPlayer player) {
+    public static void readingTheGuideDoesYourHomework(GameTestHelper helper, ServerPlayer player) {
         ItemStack guide = new ItemStack(ItemInit.OMNITRIX_GUIDE.get());
         player.getInventory().add(guide.copy());
         CriteriaTriggers.INVENTORY_CHANGED.trigger(player, player.getInventory(), guide);
         assertNotEarned(helper, player, "read_guide", "carrying the guide");
 
         player.setItemInHand(InteractionHand.MAIN_HAND, guide);
-        ItemInit.OMNITRIX_GUIDE.get()
-            .use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+        ItemInit.OMNITRIX_GUIDE.get().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
         assertEarned(helper, player, "read_guide");
         GameTestChecks.finish(helper);
     }
@@ -113,8 +111,8 @@ public final class AdvancementTestChecks {
         // the clone lands the last blow of a fight the player joined
         Mob knight = victim(helper, EntityTypesInit.FOREVER_KNIGHT.get());
         knight.hurt(player.damageSources().playerAttack(player), 1.0F);
-        DittoCloneEntity clone =
-                GameTestChecks.still(helper, EntityTypesInit.DITTO_CLONE.get(), new BlockPos(3, 2, 1));
+        DittoCloneEntity clone = GameTestChecks.still(helper, EntityTypesInit.DITTO_CLONE.get(),
+                new BlockPos(3, 2, 1));
         clone.setOwner(player.getUUID());
         knight.invulnerableTime = 0;
         kill(helper, knight, clone.damageSources().mobAttack(clone));
@@ -210,8 +208,8 @@ public final class AdvancementTestChecks {
     private static void revoke(ServerPlayer player, String name) {
         var advancement = player.getServer()
             .getAdvancements()
-            .getAdvancement(io.github.realyusufismail.bentenmod.BenTenMod
-                .getModIdAndName("story/" + name));
+            .getAdvancement(
+                    io.github.realyusufismail.bentenmod.BenTenMod.getModIdAndName("story/" + name));
         for (String criterion : advancement.getCriteria().keySet()) {
             player.getAdvancements().revoke(advancement, criterion);
         }

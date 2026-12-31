@@ -1,0 +1,32 @@
+{
+  "parent": "bentenmod:story/root",
+  "criteria": {
+    "read": {
+      "conditions": {
+        "event": "read_guide"
+      },
+      "trigger": "bentenmod:event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.bentenmod.story.read_guide.description"
+    },
+    "frame": "task",
+    "hidden": false,
+    "icon": {
+      "item": "bentenmod:omnitrix_guide"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancements.bentenmod.story.read_guide.title"
+    }
+  },
+  "requirements": [
+    [
+      "read"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

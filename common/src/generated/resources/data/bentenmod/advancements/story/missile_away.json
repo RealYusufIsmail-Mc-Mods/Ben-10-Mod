@@ -1,0 +1,35 @@
+{
+  "parent": "bentenmod:story/road_trip",
+  "criteria": {
+    "fire": {
+      "conditions": {
+        "event": "missile_away"
+      },
+      "trigger": "bentenmod:event"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancements.bentenmod.story.missile_away.description"
+    },
+    "frame": "goal",
+    "hidden": false,
+    "icon": {
+      "item": "bentenmod:missile_pod"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancements.bentenmod.story.missile_away.title"
+    }
+  },
+  "requirements": [
+    [
+      "fire"
+    ]
+  ],
+  "rewards": {
+    "experience": 50
+  },
+  "sends_telemetry_event": true
+}

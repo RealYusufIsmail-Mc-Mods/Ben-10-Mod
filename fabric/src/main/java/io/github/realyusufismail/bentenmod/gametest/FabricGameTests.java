@@ -2383,12 +2383,14 @@ public class FabricGameTests implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "adv_guide")
     public void readingTheGuideDoesYourHomework(GameTestHelper helper) {
-        AdvancementTestChecks.readingTheGuideDoesYourHomework(helper, advancementPlayer(helper, "advGuide"));
+        AdvancementTestChecks.readingTheGuideDoesYourHomework(helper,
+                advancementPlayer(helper, "advGuide"));
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "adv_second")
     public void onlyASecondPowerThatWentOffIsDoubleTrouble(GameTestHelper helper) {
-        AdvancementTestChecks.onlyASecondPowerThatWentOffIsDoubleTrouble(helper, advancementPlayer(helper, "advSecond"));
+        AdvancementTestChecks.onlyASecondPowerThatWentOffIsDoubleTrouble(helper,
+                advancementPlayer(helper, "advSecond"));
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "adv_waybig")
@@ -2398,17 +2400,20 @@ public class FabricGameTests implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "adv_hunters")
     public void defeatingTheHuntersCounts(GameTestHelper helper) {
-        AdvancementTestChecks.defeatingTheHuntersCounts(helper, advancementPlayer(helper, "advHunters"));
+        AdvancementTestChecks.defeatingTheHuntersCounts(helper,
+                advancementPlayer(helper, "advHunters"));
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "adv_frogs")
     public void backToTheLabNeedsBothMutants(GameTestHelper helper) {
-        AdvancementTestChecks.backToTheLabNeedsBothMutants(helper, advancementPlayer(helper, "advFrogs"), advancementPlayer(helper, "advBoth"));
+        AdvancementTestChecks.backToTheLabNeedsBothMutants(helper,
+                advancementPlayer(helper, "advFrogs"), advancementPlayer(helper, "advBoth"));
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "adv_opener")
     public void insideJobNeedsTheKey(GameTestHelper helper) {
-        AdvancementTestChecks.insideJobNeedsTheKey(helper, advancementPlayer(helper, "advOpener"), advancementPlayer(helper, "advLate"));
+        AdvancementTestChecks.insideJobNeedsTheKey(helper, advancementPlayer(helper, "advOpener"),
+                advancementPlayer(helper, "advLate"));
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "adv_missile")
