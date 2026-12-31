@@ -725,7 +725,7 @@ public class ModEnLangProvider extends LanguageProvider {
         advancement("root", "Alien Tech", "Mine the metals behind the Omnitrix.");
         advancement("black_diamond_scrap", "Dark Debris", "Collect Black Diamond scrap.");
         advancement("black_diamond_ingot", "Black Diamond Forged",
-                "Smelt scrap into a Black Diamond ingot.");
+                "Craft a Black Diamond from 4 scrap and 4 gold ingots.");
         advancement("black_diamond_block", "Pitch Black Block", "Craft a Black Diamond block.");
         advancement("black_diamond_armour", "Suited in Black",
                 "Craft any piece of Black Diamond armour.");
@@ -742,14 +742,14 @@ public class ModEnLangProvider extends LanguageProvider {
         advancement("omnitrix_ore", "Alien Metal", "Mine raw Omnitrix ore.");
         advancement("omnitrix_ingot", "Omnitrix Alloy", "Smelt an Omnitrix ingot.");
         advancement("omnitrix_block", "Solid Alloy", "Craft an Omnitrix block.");
-        advancement("omnitrix_apple", "Hero Snack", "Craft an Omnitrix Apple.");
+        advancement("omnitrix_apple", "Hero Snack", "Craft an Omnitrix Apple, or get one from an Omnitrix Cow.");
         advancement("enchanted_omnitrix_apple", "Ultimate Snack",
-                "Craft an Enchanted Omnitrix Apple.");
-        advancement("ruby_ore", "Red Gem Rush", "Mine Ruby ore.");
-        advancement("ruby_ingot", "Ruby Refined", "Smelt Ruby ore into a Ruby.");
+                "Craft an Enchanted Omnitrix Apple, or get one from an Omnitrix Cow.");
+        advancement("ruby_ore", "Red Gem Rush", "Mine Ruby ore with Silk Touch.");
+        advancement("ruby_ingot", "Ruby Refined", "Get a Ruby from Ruby ore.");
         advancement("ruby_block", "Seeing Red", "Craft a Ruby block.");
         advancement("ruby_apple", "Ruby Snack", "Craft a Ruby Apple.");
-        advancement("ruby_axe", "Ruby Chopper", "Craft a Ruby axe.");
+        advancement("ruby_axe", "Ruby Chopper", "Craft the Axe Slayer.");
         advancement("imperium_ore", "Imperium Strike", "Mine raw Imperium ore.");
         advancement("imperium_ingot", "Imperium Smelted", "Smelt an Imperium ingot.");
         advancement("imperium_block", "Imperial Block", "Craft an Imperium block.");
@@ -766,7 +766,7 @@ public class ModEnLangProvider extends LanguageProvider {
         advancement("ascalon", "Ascalon Rises", "Craft the Ascalon sword.");
         advancement("knight_armour", "Armour of Legend", "Craft any piece of Knight armour.");
         advancement("infinitum_scrap", "Infinite Debris", "Collect Infinitum scrap.");
-        advancement("infinitum_ingot", "Infinitum Forged", "Smelt an Infinitum ingot.");
+        advancement("infinitum_ingot", "Infinitum Forged", "Craft Infinitum from 4 scrap and 4 gold ingots.");
         advancement("infinitum_block", "Infinite Mass", "Craft an Infinitum block.");
         advancement("infinitum_armour", "Infinite Defence", "Craft any piece of Infinitum armour.");
         advancement("infinitum_tools", "Infinite Toolkit", "Craft any Infinitum tool or sword.");
@@ -775,7 +775,7 @@ public class ModEnLangProvider extends LanguageProvider {
                 "Something strange fell from the sky. Find the Omnitrix.");
         advancement("story.road_trip", "Road Trip", "Drive the Rustbucket.");
         advancement("story.get_omnitrix", "It's Hero Time!",
-                "Craft the Omnitrix Watch at an Omnitrix Crafter.");
+                "Craft an Omnitrix Watch, or find one at a crash site.");
         advancement("story.first_transformation", "Go Hero!",
                 "Wear the Omnitrix and transform into an alien.");
         advancement("story.first_scan", "DNA Sample",
@@ -911,10 +911,10 @@ public class ModEnLangProvider extends LanguageProvider {
 
         add("advancements.bentenmod.story.first_mission.title", "Deputised");
         add("advancements.bentenmod.story.first_mission.description",
-                "Finish a mission for a Plumber");
+                "Finish a mission for a Plumber.");
         add("advancements.bentenmod.story.all_missions.title", "Officer of the Year");
         add("advancements.bentenmod.story.all_missions.description",
-                "Finish every Plumber mission");
+                "Finish every Plumber mission.");
 
     }
 }
