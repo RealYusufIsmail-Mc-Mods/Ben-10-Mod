@@ -49,6 +49,8 @@ public final class AlienPanelHud {
     private static final int TEXT = 0xFFE0E0E0;
     private static final int DIM = 0xFF9AA09A;
     private static final int MAX_PASSIVES = 4;
+    private static final int MAX_WIDTH = 170;
+    private static final int BELOW_BOSS_BAR = 20;
     private static final int MARGIN = 4;
     private static final int PADDING = 4;
     private static final int LINE = 10;
@@ -129,9 +131,6 @@ public final class AlienPanelHud {
         }
         Font font = client.font;
         int screenWidth = client.getWindow().getGuiScaledWidth();
-        // The boss bar is 182 wide, centred; stay to the right of it.
-        int available = screenWidth - (screenWidth / 2 + 92) - MARGIN;
-        int maxWidth = Math.max(70, Math.min(170, available));
         List<Row> rows;
         if (state.currentAlien() == null) {
             rows = humanRows(client, state, gameTime, shown == Mode.EXPANDED);
@@ -145,10 +144,14 @@ public final class AlienPanelHud {
         for (Row row : rows) {
             contentWidth = Math.max(contentWidth, row.width(font));
         }
-        int width = Math.min(maxWidth, contentWidth + PADDING * 2 + 2); // 2: the green edge
+        int width = Math.min(MAX_WIDTH, contentWidth + PADDING * 2 + 2); // 2: the green edge
         int height = rows.size() * LINE + PADDING * 2 - 2;
         int left = screenWidth - MARGIN - width;
         int top = topBelowEffects(client);
+        // The boss bar is 182 wide, centred. A panel too wide for the room beside it goes below.
+        if (left < screenWidth / 2 + 92) {
+            top = Math.max(top, BELOW_BOSS_BAR);
+        }
         graphics.fill(left, top, left + width, top + height, 0xB0101810);
         graphics.fill(left, top, left + 2, top + height, GREEN);
         int y = top + PADDING;

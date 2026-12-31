@@ -38,6 +38,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
@@ -58,6 +59,7 @@ public class NullVoidProjectorItem extends Item {
     private static final int ISLAND_HINT_RADIUS = 256;
     private static final int FALLBACK_Y = 100;
     private static final int LANDING_MARGIN = 2;
+    private static final int WALK_OUT = 12;
 
     public NullVoidProjectorItem(Properties properties) {
         super(properties);
@@ -150,10 +152,10 @@ public class NullVoidProjectorItem extends Item {
         var from = new OmnitrixSavedData.ReturnPoint(player.serverLevel().dimension().location(),
                 player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot());
         Services.PLATFORM.sendPortalTravelEffect(player);
+        float yaw = yawOverGround(target, BlockPos.containing(x, y, z), player.getYRot());
         // Forge reports success even when another mod cancelled the trip
-        boolean transferred =
-                player.teleportTo(target, x, y, z, Set.of(), player.getYRot(), player.getXRot())
-                        && player.serverLevel() == target;
+        boolean transferred = player.teleportTo(target, x, y, z, Set.of(), yaw, player.getXRot())
+                && player.serverLevel() == target;
         if (transferred) {
             data.setReturnPoint(player.getUUID(), from);
             if (fallbackPad != null && nearestIsland != null) {
@@ -418,6 +420,49 @@ public class NullVoidProjectorItem extends Item {
             return null;
         }
         return margin > 0 && !hasFooting(level, feet, margin) ? null : feet;
+    }
+
+    /**
+     * The direction nearest to {@code yaw} with the most ground ahead. Players walk into a portal
+     * and are still walking when they come out, so they must not come out facing a drop.
+     */
+    public static float yawOverGround(ServerLevel level, BlockPos feet, float yaw) {
+        float best = yaw;
+        int most = groundAhead(level, feet, yaw);
+        for (int turn = 45; turn <= 180 && most < WALK_OUT; turn += 45) {
+            for (int side = 1; side >= -1; side -= 2) {
+                float turned = Mth.wrapDegrees(yaw + turn * side);
+                int ground = groundAhead(level, feet, turned);
+                if (ground > most) {
+                    most = ground;
+                    best = turned;
+                }
+            }
+        }
+        return best;
+    }
+
+    /** How many blocks can be walked in this direction before a drop of two or more. */
+    private static int groundAhead(ServerLevel level, BlockPos feet, float yaw) {
+        Vec3 step = Vec3.directionFromRotation(0.0F, yaw);
+        Vec3 at = Vec3.atBottomCenterOf(feet);
+        for (int walked = 0; walked < WALK_OUT; walked++) {
+            at = at.add(step);
+            BlockPos ground = BlockPos.containing(at).below();
+            if (isSturdy(level, ground.above())) {
+                at = at.add(0.0, 1.0, 0.0);
+            } else if (!isSturdy(level, ground)) {
+                if (!isSturdy(level, ground.below())) {
+                    return walked;
+                }
+                at = at.add(0.0, -1.0, 0.0);
+            }
+        }
+        return WALK_OUT;
+    }
+
+    private static boolean isSturdy(ServerLevel level, BlockPos pos) {
+        return level.getBlockState(pos).isFaceSturdy(level, pos, Direction.UP);
     }
 
     /**
