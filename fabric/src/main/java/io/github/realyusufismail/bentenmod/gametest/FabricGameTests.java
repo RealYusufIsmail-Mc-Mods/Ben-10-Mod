@@ -1077,6 +1077,11 @@ public class FabricGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void lucubraSwarmGivesAPause(GameTestHelper helper) {
+        GameTestChecks.lucubraSwarmGivesAPause(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
     public void lucubraLatchBlockedByHelmetAndCreative(GameTestHelper helper) {
         GameTestChecks.lucubraLatchBlockedByHelmetAndCreative(helper);
     }

@@ -20,6 +20,7 @@ import io.github.realyusufismail.bentenmod.mission.MissionService;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
@@ -35,7 +36,8 @@ import java.util.Locale;
  * buttons only send a request to the server.
  */
 public class MissionScreen extends AbstractContainerScreen<MissionMenu> {
-    private static final int LIST_WIDTH = 118;
+    private static final int LIST_WIDTH = 134;
+    private static final int BUTTON_WIDTH = 54;
     private static final int ROW_HEIGHT = 24;
     private static final int VISIBLE_ROWS = 7;
     private static final int TOP = 20;
@@ -64,15 +66,15 @@ public class MissionScreen extends AbstractContainerScreen<MissionMenu> {
         int y = topPos + imageHeight - 25;
         int x = leftPos + LIST_WIDTH + 6;
         accept = button("accept", MissionMenu.ACCEPT, x, y);
-        turnIn = button("turn_in", MissionMenu.TURN_IN, x + 62, y);
-        drop = button("drop", MissionMenu.DROP, x + 124, y);
+        turnIn = button("turn_in", MissionMenu.TURN_IN, x + BUTTON_WIDTH + 2, y);
+        drop = button("drop", MissionMenu.DROP, x + 2 * (BUTTON_WIDTH + 2), y);
     }
 
     private Button button(String key, int id, int x, int y) {
         return addRenderableWidget(Button
             .builder(Component.translatable("screen.bentenmod.missions." + key),
                     pressed -> send(id))
-            .bounds(x, y, 60, 20)
+            .bounds(x, y, BUTTON_WIDTH, 20)
             .build());
     }
 
@@ -138,12 +140,31 @@ public class MissionScreen extends AbstractContainerScreen<MissionMenu> {
                         chosen ? 0xFF2F333C : 0xFF2A2D35);
             }
             graphics.renderItem(entry.icon(), x + 2, y + 4);
-            graphics.drawString(font,
-                    font.plainSubstrByWidth(entry.title().getString(), LIST_WIDTH - 28), x + 21,
+            graphics.drawString(font, shortened(entry.title().getString(), LIST_WIDTH - 29), x + 21,
                     y + 3, 0xFFFFFF, false);
             graphics.drawString(font, statusName(entry.status()), x + 21, y + 13,
                     colour(entry.status()), false);
         }
+        renderScrollbar(graphics, leftPos + LIST_WIDTH - 2, listScroll, VISIBLE_ROWS,
+                entries.size());
+    }
+
+    private String shortened(String text, int width) {
+        if (font.width(text) <= width) {
+            return text;
+        }
+        String dots = CommonComponents.ELLIPSIS.getString();
+        return font.plainSubstrByWidth(text, width - font.width(dots)).stripTrailing() + dots;
+    }
+
+    private void renderScrollbar(GuiGraphics graphics, int x, int scroll, int visible, int total) {
+        if (total <= visible) {
+            return;
+        }
+        int height = DETAIL_HEIGHT * visible / total;
+        int y = topPos + TOP + (DETAIL_HEIGHT - height) * scroll / (total - visible);
+        graphics.fill(x, topPos + TOP, x + 2, topPos + TOP + DETAIL_HEIGHT, 0xFF17191E);
+        graphics.fill(x, y, x + 2, y + height, 0xFF2FD05A);
     }
 
     private void renderDetails(GuiGraphics graphics, MissionMenu.Entry entry) {
@@ -167,6 +188,7 @@ public class MissionScreen extends AbstractContainerScreen<MissionMenu> {
             graphics.drawString(font, line.text(), x, topPos + TOP + i * LINE, line.colour(),
                     false);
         }
+        renderScrollbar(graphics, leftPos + imageWidth - 3, detailScroll, visible, detailLines);
     }
 
     private record Line(FormattedCharSequence text, int colour) {

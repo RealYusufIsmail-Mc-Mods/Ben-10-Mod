@@ -1381,6 +1381,25 @@ public final class GameTestChecks {
         });
     }
 
+    public static void lucubraSwarmGivesAPause(GameTestHelper helper) {
+        prepareArena(helper, -1, -1, 3, 4, 5);
+        var first = stillLucubra(helper, new BlockPos(1, 2, 1));
+        var second = stillLucubra(helper, new BlockPos(0, 2, 1));
+        var player = latchTarget(helper, new BlockPos(1, 2, 3));
+        first.startLeap(player);
+        helper.runAfterDelay(LEAP_LANDED, () -> {
+            helper.assertTrue(first.isLatched(), "it did not latch");
+            first.setInvulnerable(false);
+            first.hurt(player.damageSources().playerAttack(player), 1.0F);
+            helper.assertFalse(first.isLatched(), "a hit did not knock it off");
+            helper.assertTrue(second.startLeap(player), "the second one did not leap");
+        });
+        helper.runAfterDelay(LEAP_LANDED * 2, () -> {
+            helper.assertFalse(second.isLatched(), "the second one latched straight after");
+            finish(helper);
+        });
+    }
+
     public static void lucubraLatchBlockedByHelmetAndCreative(GameTestHelper helper) {
         prepareArena(helper, -1, -1, 6, 4, 5);
         var first = stillLucubra(helper, new BlockPos(1, 2, 1));
@@ -7131,7 +7150,13 @@ public final class GameTestChecks {
             player.moveTo(gates.get(0).position());
         });
 
+        helper.runAfterDelay(50, () -> {
+            helper.assertTrue(player.level() == rift, "the gate took a player who did not sneak");
+            player.setShiftKeyDown(true);
+        });
+
         helper.runAfterDelay(60, () -> {
+            player.setShiftKeyDown(false);
             assertAt(helper, player, overworld, origin, "the exit gate did not lead home");
             helper.assertTrue(player.getYRot() == 35.0F && player.getXRot() == 10.0F,
                     "the rotation was not restored");

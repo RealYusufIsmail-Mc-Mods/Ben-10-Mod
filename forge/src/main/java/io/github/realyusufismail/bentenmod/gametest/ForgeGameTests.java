@@ -1156,6 +1156,11 @@ public class ForgeGameTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 200)
+    public static void lucubraSwarmGivesAPause(GameTestHelper helper) {
+        GameTestChecks.lucubraSwarmGivesAPause(helper);
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
     public static void lucubraLatchBlockedByHelmetAndCreative(GameTestHelper helper) {
         GameTestChecks.lucubraLatchBlockedByHelmetAndCreative(helper);
     }

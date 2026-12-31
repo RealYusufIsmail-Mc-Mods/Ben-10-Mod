@@ -16,9 +16,11 @@
 package io.github.realyusufismail.bentenmod.entity;
 
 import io.github.realyusufismail.bentenmod.rift.RiftFight;
+import io.github.realyusufismail.bentenmod.rift.RiftSavedData;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -148,6 +150,14 @@ public class RiftPortalEntity extends Entity {
         for (ServerPlayer player : List.copyOf(level.players())) {
             if (!player.isAlive() || player.isSpectator()
                     || !player.getBoundingBox().intersects(getBoundingBox())) {
+                continue;
+            }
+            if (isExitGate() && !player.isShiftKeyDown()
+                    && RiftSavedData.get(level).state() == RiftSavedData.State.ACTIVE) {
+                // a knock into the gate would end the fight for a lone player
+                player.displayClientMessage(Component.translatable(
+                        "message.bentenmod.rift_leave_fight", Component.keybind("key.sneak")),
+                        true);
                 continue;
             }
             boolean ready = !player.isOnPortalCooldown();
