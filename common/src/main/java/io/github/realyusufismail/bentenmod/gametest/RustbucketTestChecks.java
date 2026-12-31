@@ -2897,19 +2897,27 @@ public final class RustbucketTestChecks {
         RustbucketEntity vehicle = park(helper, feet.offset(0, 0, -6));
         GameTestChecks.atEnd(helper, vehicle::discard);
         Wheel wheel = driverOf(helper, vehicle, "rvLander", feet, sent);
-        // a boat ahead of the nose: the server's own move stops at it, so vanilla takes the claim
-        // back once it has been accepted
-        var boat = GameTestChecks.spawn(helper, EntityType.BOAT, feet.offset(0, 0, -1));
-        GameTestChecks.atEnd(helper, boat::discard);
-        boat.setPos(vehicle.getX(), vehicle.getY(), vehicle.getZ() + 4.8);
+        // boats ahead of the nose, below and up here: the server's own move stops at the first and
+        // can't go over the second, so vanilla takes the claim back once it has been accepted
+        List<Entity> boats = new ArrayList<>();
+        for (double up : new double[] {0, 11}) {
+            var boat = GameTestChecks.spawn(helper, EntityType.BOAT, feet.offset(0, 0, -1));
+            GameTestChecks.atEnd(helper, boat::discard);
+            boat.setPos(vehicle.getX(), vehicle.getY() + up, vehicle.getZ() + 4.8);
+            boats.add(boat);
+        }
         vehicle.setPos(vehicle.getX(), vehicle.getY() + 9.5, vehicle.getZ());
         vehicle.setOnGround(false);
+        // the landing would wreck it
+        vehicle.setHealth(5.0F);
         Vec3 high = vehicle.position();
         claim(vehicle, wheel.driver, high.add(0, -9.5, 1), 0);
         assertPutBack(helper, vehicle, sent, high, "a landing through a boat");
-        assertHealth(helper, vehicle, RustbucketEntity.MAX_HEALTH);
+        assertHealth(helper, vehicle, 5.0F);
+        helper.assertTrue(!vehicle.isWreck(), "a landing that was taken back wrecked it");
 
-        boat.discard();
+        boats.forEach(Entity::discard);
+        vehicle.setHealth(RustbucketEntity.MAX_HEALTH);
         wheel.clock.pass(500);
         sent.clear();
         claim(vehicle, wheel.driver, high.add(0, -9.5, 0), 0);
