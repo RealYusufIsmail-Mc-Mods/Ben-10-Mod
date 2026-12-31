@@ -2455,4 +2455,9 @@ public class FabricGameTests implements FabricGameTest {
     public void rustbucketMissileLoadsNothing(GameTestHelper helper) {
         RustbucketMissileTestChecks.rustbucketMissileLoadsNothing(helper);
     }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_inventory_key")
+    public void rustbucketInventoryKeyPicksTheInventory(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketInventoryKeyPicksTheInventory(helper);
+    }
 }

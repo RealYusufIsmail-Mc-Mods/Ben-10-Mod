@@ -2539,4 +2539,9 @@ public class ForgeGameTests {
     public static void rustbucketMissileLoadsNothing(GameTestHelper helper) {
         RustbucketMissileTestChecks.rustbucketMissileLoadsNothing(helper);
     }
+
+    @GameTest(template = "empty", batch = "rv_inventory_key")
+    public static void rustbucketInventoryKeyPicksTheInventory(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketInventoryKeyPicksTheInventory(helper);
+    }
 }

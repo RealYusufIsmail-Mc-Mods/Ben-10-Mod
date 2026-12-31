@@ -368,6 +368,15 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
         return isShared() || isOwnerOrBypasses(player);
     }
 
+    /**
+     * Whether the inventory key opens the player's own inventory from his seat in a Rustbucket, as
+     * he may not use its storage. Asked by his client, which knows the owner, whether it is shared
+     * and its own permission level. The server judges the storage for itself.
+     */
+    public static boolean keepsOwnInventory(Player player) {
+        return player.getVehicle() instanceof RustbucketEntity vehicle && !vehicle.mayUse(player);
+    }
+
     /** Who is at the wheel. Nobody drives a wreck. */
     @Nullable
     public Player driver() {

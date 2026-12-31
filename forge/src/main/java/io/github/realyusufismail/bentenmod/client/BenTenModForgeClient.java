@@ -15,6 +15,7 @@
  */
 package io.github.realyusufismail.bentenmod.client;
 
+import io.github.realyusufismail.bentenmod.client.rustbucket.RustbucketInventoryKey;
 import io.github.realyusufismail.bentenmod.client.renderer.PlumberRenderer;
 import io.github.realyusufismail.bentenmod.client.screen.MissionScreen;
 import io.github.realyusufismail.bentenmod.BenTenMod;
@@ -196,7 +197,9 @@ public final class BenTenModForgeClient {
     }
 
     private static void onClientTick(TickEvent.ClientTickEvent event) {
-        if (event.phase == TickEvent.Phase.END) {
+        if (event.phase == TickEvent.Phase.START) {
+            RustbucketInventoryKey.beforeKeys(Minecraft.getInstance());
+        } else {
             var client = Minecraft.getInstance();
             if (USE_ALIEN_POWER.isDown() && client.player != null
                     && ClientOmnitrixState.sendsPowerKeys(client.player) && client.screen == null
