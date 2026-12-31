@@ -542,9 +542,9 @@ public class ModEnLangProvider extends LanguageProvider {
                 "No more recharge, unless the watch has to save your life.");
         add("guide.bentenmod.entry.forever_knights.title", "Forever Knights");
         add("guide.bentenmod.entry.forever_knights.lead",
-                "Armoured patrols of two or three. Plains and forests, at night.");
+                "Night patrols of two or three: plains, forests.");
         add("guide.bentenmod.entry.forever_knights.fact.beat",
-                "Step back when the sword rises after its short wind-up.");
+                "Step back when the sword goes up.");
         add("guide.bentenmod.entry.forever_knights.fact.tip",
                 "A raised shield weakens front hits and arrows. Go round or wait.");
         add("guide.bentenmod.entry.forever_knights.fact.drops",
@@ -555,7 +555,7 @@ public class ModEnLangProvider extends LanguageProvider {
         add("guide.bentenmod.entry.techadon.fact.beat",
                 "Arm raised? Get out of sight. Up close, dodge its stomp.");
         add("guide.bentenmod.entry.techadon.fact.tip",
-                "It is slow, has 120 health and barely gets knocked back.");
+                "Slow, with 120 health. Hard to push back.");
         add("guide.bentenmod.entry.techadon.fact.drops", "Always a Techadon Core.");
         add("guide.bentenmod.entry.mutant_frogs.title", "Mutant frogs");
         add("guide.bentenmod.entry.mutant_frogs.lead", "Animo's experiments. They roam at night.");
@@ -574,9 +574,9 @@ public class ModEnLangProvider extends LanguageProvider {
         add("guide.bentenmod.entry.sixsix.lead",
                 "A hunter after your Omnitrix. Under open sky, he visits every few days.");
         add("guide.bentenmod.entry.sixsix.fact.beat",
-                "When his blades slide out, sidestep: he dives where you stood.");
+                "Blades out? Sidestep: he dives where you were.");
         add("guide.bentenmod.entry.sixsix.fact.tip",
-                "When his racks tip, six missiles come. Run sideways or hide.");
+                "Racks tip: six missiles. Run sideways or hide.");
         add("guide.bentenmod.entry.sixsix.fact.drops", "Always one of his wrist blades.");
         add("guide.bentenmod.entry.kraab.title", "Kraab");
         add("guide.bentenmod.entry.kraab.lead", "A bounty hunter who can track your Omnitrix.");
@@ -647,9 +647,9 @@ public class ModEnLangProvider extends LanguageProvider {
         add("guide.bentenmod.entry.at_the_wheel.title", "At the wheel");
         add("guide.bentenmod.entry.at_the_wheel.lead", "The driver drives and shoots.");
         add("guide.bentenmod.entry.at_the_wheel.fact.keys",
-                "Move to drive. %s: thrusters, which use energy.");
+                "%s: thrusters. They use energy.");
         add("guide.bentenmod.entry.at_the_wheel.fact.how",
-                "%s fires the lasers. Ramming on thrusters hurts.");
+                "%s: lasers. Ramming on thrusters hurts.");
         add("guide.bentenmod.entry.at_the_wheel.fact.craft",
                 "Missile Pod: Techadon Core, TNT, iron blocks, dispenser. Fires on %s.");
         add("guide.bentenmod.entry.locks_and_storage.title", "Locks and storage");
