@@ -2012,10 +2012,11 @@ public final class GameTestChecks {
                 helper.assertTrue(!diagon[0].isRemoved() && ends[0] == 0, "he was gone too soon");
                 var early = helper.getLevel()
                     .getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, around);
-                helper.assertTrue(early.isEmpty(), "experience came before the end: " + early.stream()
-                    .map(orb -> "value " + orb.getValue() + " aged " + orb.tickCount + " at "
-                            + orb.position())
-                    .toList());
+                helper.assertTrue(early.isEmpty(),
+                        "experience came before the end: " + early.stream()
+                            .map(orb -> "value " + orb.getValue() + " aged " + orb.tickCount
+                                    + " at " + orb.position())
+                            .toList());
             })
             .thenExecuteAfter(15, () -> {
                 helper.assertTrue(diagon[0].isRemoved(), "the death never finished");
