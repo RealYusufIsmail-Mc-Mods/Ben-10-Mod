@@ -15,9 +15,9 @@
  */
 package io.github.realyusufismail.bentenmod.entity.rustbucket;
 
+import io.github.realyusufismail.bentenmod.BenTenMod;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
 import io.github.realyusufismail.bentenmod.core.init.ItemInit;
-import io.github.realyusufismail.bentenmod.entity.animation.ActionController;
 import io.github.realyusufismail.bentenmod.entity.animation.EntityLoopController;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixPowerService;
 import io.github.realyusufismail.bentenmod.omnitrix.PowerTargets;
@@ -29,6 +29,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.DoubleTag;
 import net.minecraft.nbt.ListTag;
@@ -39,6 +40,7 @@ import net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
@@ -54,6 +56,7 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.HasCustomInventoryScreen;
@@ -89,7 +92,6 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
             RawAnimation.begin().thenPlayAndHold("animation.rustbucket.thrusters_out");
     public static final RawAnimation WRECKED =
             RawAnimation.begin().thenPlayAndHold("animation.rustbucket.wreck");
-    /** These two are on the "weapons" controller, which nothing triggers yet. */
     public static final RawAnimation PANELS_OPEN =
             RawAnimation.begin().thenPlayAndHold("animation.rustbucket.panels_open");
     public static final RawAnimation RAM_OUT =
@@ -100,6 +102,10 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
     /** A lean on a ledge, or a climb still being eased, takes it this far under its base. */
     private static final double CULLING_BELOW = 3.0;
     private static final double CULLING_ABOVE = 5.0;
+
+    /** What its beam and ram deal, the vehicle being the direct cause and its driver the other. */
+    public static final ResourceKey<DamageType> DAMAGE_TYPE = ResourceKey
+        .create(Registries.DAMAGE_TYPE, BenTenMod.getModIdAndName("rustbucket"));
 
     public static final float MAX_HEALTH = 200.0F;
     /** A wreck works again from here. */
@@ -164,6 +170,8 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
             SynchedEntityData.defineId(RustbucketEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> THRUSTING =
             SynchedEntityData.defineId(RustbucketEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> PANELS =
+            SynchedEntityData.defineId(RustbucketEntity.class, EntityDataSerializers.BOOLEAN);
 
     // not a Container itself, or hoppers would empty a locked vehicle
     private final SimpleContainer storage = new SimpleContainer(STORAGE_SIZE) {
@@ -192,6 +200,7 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
     private int lavaWait;
     private final RustbucketJudge judge = new RustbucketJudge(this);
     final RustbucketCabin cabin = new RustbucketCabin(this);
+    private final RustbucketWeapons weapons = new RustbucketWeapons(this);
     /** Where it was when the driver's last move packet reached {@link #move}. */
     @Nullable
     private RustbucketJudge.Claim claim;
@@ -227,6 +236,7 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
         this.entityData.define(OWNER, Optional.empty());
         this.entityData.define(WHEEL, -1);
         this.entityData.define(THRUSTING, false);
+        this.entityData.define(PANELS, false);
     }
 
     @Override
@@ -235,9 +245,10 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
             .add(new EntityLoopController<>(this, "idle", 4, () -> driver() == null ? null : IDLE));
         controllers.add(new EntityLoopController<>(this, "thrusters", 0,
                 () -> isThrusting() ? THRUSTERS_OUT : null));
-        controllers.add(new ActionController<>(this, "weapons", 0)
-            .triggerableAnim("panels_open", PANELS_OPEN)
-            .triggerableAnim("ram_out", RAM_OUT));
+        controllers.add(new EntityLoopController<>(this, "panels", 0,
+                () -> arePanelsOpen() ? PANELS_OPEN : null));
+        controllers.add(new EntityLoopController<>(this, "ram", 0,
+                () -> isThrusting() ? RAM_OUT : null));
         controllers
             .add(new EntityLoopController<>(this, "wreck", 0, () -> isWreck() ? WRECKED : null));
     }
@@ -262,6 +273,15 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
     /** Whether the thrusters are burning, as the server last said. */
     public boolean isThrusting() {
         return this.entityData.get(THRUSTING);
+    }
+
+    /** Whether the side panels are out, as they are for a while after a shot. */
+    public boolean arePanelsOpen() {
+        return this.entityData.get(PANELS);
+    }
+
+    void setPanelsOpen(boolean open) {
+        this.entityData.set(PANELS, open);
     }
 
     /** How it looks on the ground, which only a client keeps up. */
@@ -297,6 +317,16 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
 
     public boolean thrustersReady() {
         return energy() > 0.0F && !this.ranDry;
+    }
+
+    /** For a weapon, which holds off the refill as the thrusters do. */
+    boolean drawEnergy(float cost) {
+        if (energy() < cost) {
+            return false;
+        }
+        setEnergy(energy() - cost);
+        this.unusedTicks = 0;
+        return true;
     }
 
     /** What moves it, in place of the entity's own motion. */
@@ -339,6 +369,22 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
     @Nullable
     public Player driver() {
         return isWreck() ? null : wheelHolder();
+    }
+
+    /** Whether the player is in the driver's seat, a wreck's included. Asked on both sides. */
+    public static boolean isAtWheel(Player player) {
+        return player.getVehicle() instanceof RustbucketEntity vehicle
+                && vehicle.wheelHolder() == player;
+    }
+
+    /**
+     * The power keys of the one at the wheel: the first fires the beam, and the second has nothing
+     * to fire yet.
+     */
+    public void useWeapon(ServerPlayer driver, boolean secondary) {
+        if (!secondary) {
+            this.weapons.fire(driver);
+        }
     }
 
     /** His client moves it, as with a boat, and the server checks what it is sent. */
@@ -423,7 +469,11 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
         // an end gateway takes whatever its root vehicle isn't cooling down, parts and riders too
         setPortalCooldown();
         checkRiders();
-        if (isRemoved() || !RustbucketEdges.areLoaded(level(), boxes())) {
+        if (isRemoved()) {
+            return;
+        }
+        this.weapons.tick();
+        if (!RustbucketEdges.areLoaded(level(), boxes())) {
             return;
         }
         burnInLava();
@@ -441,6 +491,7 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
             }
         }
         runThrusters();
+        this.weapons.ram();
         boolean moved = this.tickedPosition != null
                 && (!position().equals(this.tickedPosition) || getYRot() != this.tickedYRot);
         this.tickedPosition = position();
@@ -626,6 +677,9 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
                 continue;
             }
             if (other instanceof ServerPlayer player) {
+                if (this.weapons.hasThrown(player)) {
+                    continue;
+                }
                 // his own client moves him, so he is only given the speed
                 double speed = Math.min(shove.distance(), MOST_PLAYER_SHOVE);
                 player.setDeltaMovement(shove.aside().x * speed, player.getDeltaMovement().y,
@@ -1369,7 +1423,7 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
                 Mth.ceil(health()), (int) MAX_HEALTH), true);
     }
 
-    private static void tell(Player player, String key) {
+    static void tell(Player player, String key) {
         player.displayClientMessage(Component.translatable(key), true);
     }
 

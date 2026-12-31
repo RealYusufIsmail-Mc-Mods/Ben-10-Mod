@@ -190,6 +190,10 @@ public class ModEnLangProvider extends LanguageProvider {
         add("message.bentenmod.rustbucket_too_big", "You're too big for the Rustbucket");
         add("message.bentenmod.rustbucket_full", "No seat free");
         add("message.bentenmod.rustbucket_no_powers", "Not from in here");
+        add("message.bentenmod.rustbucket_no_energy", "Not enough energy");
+        // the second is for a driver holding a renamed item
+        add("death.attack.bentenmod.rustbucket", "%1$s was taken out by %2$s's Rustbucket");
+        add("death.attack.bentenmod.rustbucket.item", "%1$s was taken out by %2$s's Rustbucket");
         add("message.bentenmod.rustbucket_health", "Rustbucket health: %s / %s");
         add("message.bentenmod.rift_projector_refused",
                 "The Null Void Projector does not work inside the rift.");

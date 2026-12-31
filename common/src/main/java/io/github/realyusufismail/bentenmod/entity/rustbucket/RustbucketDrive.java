@@ -39,7 +39,7 @@ public final class RustbucketDrive {
     public static final double STEP_HEIGHT = 1.0;
 
     private static final double ACCELERATION = 0.02;
-    private static final double THRUST_ACCELERATION = 0.03;
+    static final double THRUST_ACCELERATION = 0.03;
     private static final double COASTING = 0.012;
     private static final double BRAKING = 0.04;
     private static final double GRAVITY = 0.04;

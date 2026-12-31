@@ -6,13 +6,29 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 - **Branches:** every 2.2.0 PR is merged into `1.20.1`. The release itself is `release/2.2.0` (#170).
 - **Release in progress: 2.3.0 "Diagon"**, next row.
-- **2.3.0 "Diagon":** Diagon (#122) and Plumber missions (#123) are built but not seen in a client. Second powers (#164) are built, also not seen in a client. Left, in order: Rustbucket (#124: builds 1 to 4 of 6 done, not seen in a client; 5, weapons, is next), alien polish (#128). It has to ship before 3.0.0 (Alien Force, from February 2027), because Alien X needs Diagon's DNA.
+- **2.3.0 "Diagon":** Diagon (#122) and Plumber missions (#123) are built but not seen in a client. Second powers (#164) are built, also not seen in a client. Left, in order: Rustbucket (#124: builds 1 to 4 of 6 and 5a, beam and ram, done, not seen in a client; 5b, missiles and pod, is next), alien polish (#128). It has to ship before 3.0.0 (Alien Force, from February 2027), because Alien X needs Diagon's DNA.
 - **Routing (2026-12-08):** Opus plans and reviews; Sonnet writes the code; Haiku scouts and checks diffs; Gemini gives optional reviews. See skill `build-loop`. Exception: the user asked for Opus to do the #133 animation work itself.
 - **Latest release:** 2.2.0 "The Original Series" (2026-12-27; the user gave the go for CurseForge). `publishCurseForge` reads `CURSEFORGE_TOKEN` from `~/.zshenv` (run through `zsh -c`); uploads need the `Client`/`Server` game versions.
 - **Client check:** nothing in 2.2.0 has had an in-game pass, and neither have the 2.1.0 round-3 fixes. NeoForge: the Forge jar runs on a NeoForge 47.1.106 server (2026-12-27: loads, all 15 mobs spawn, Null Void, loot, clean stop). The NeoForge client is untested.
 - **GitHub:** `1.20.1` is the default branch since 2026-12-27, so `Closes #N` works again. `main` is old and only has two Dependabot bumps of its own. Open issues sit in milestones 2.2.0 and 2.3.0.
 
 ## Done (newest first)
+
+### 2026-12-31: Rustbucket, build 5a, beam and ram (#124), branch `t3/124-weapons`
+
+- `entity/rustbucket/RustbucketWeapons`, one per vehicle, server side. No new packet or protocol change: `OmnitrixPowerService.use` hands the driver's power requests to it, transformed or not, and returns false. Both clients send them through `ClientOmnitrixState.sendsPowerKeys`. The second key does nothing until 5b's missiles.
+- Beam (power key): 8 damage, range 40, from the driver's server-side eye along his look, stopped by collision blocks (and by a pane, which vanilla's 0.3 leniency would reach past); 8 energy, 10 ticks between shots, refused in a wreck or without energy (a message at most once a second), restarts the refill wait. It is seen leaving both emitters (`RustbucketStance.muzzles`); the driver sees the whole line, others what is within 32 blocks. It passes through other vehicles, as only blocks stop it.
+- Ram: only with the thrusters lit, going forwards at over 0.3 blocks a tick: 18 x speed / 0.8, each target once in 20 ticks, thrown ahead and aside. The speed is the average of the last 4 ticks of what the server let the vehicle move, rising no faster than the thrusters make it (0.03 a tick), so hopping or jittering it from rest does nothing. What it may not hurt is pushed aside as before.
+- Both spare anyone aboard, spectators and what `OmnitrixPowerService.protects` covers. Riders of another Rustbucket are shielded by it, which takes the beam.
+- Damage type `bentenmod:rustbucket` (hand-written JSON): direct entity the vehicle, causing entity the driver, so kills, drops and boss credit are his and no alien's melee bonus applies. No tags: shields can block it, armour and enchantments work as usual.
+- Synced `panels` flag (not saved): out for 40 ticks after a shot, shut on a wreck or a change of driver. The `panels` and `ram` controllers (the latter follows `thrusting`) replace `weapons`.
+- Tests: `gametest/RustbucketWeaponTestChecks` (22). Nothing has been seen in a client.
+- Check in a client, on both loaders:
+  - V at the wheel fires, both as a human and as an alien (no alien power); a passenger gets "Not from in here" or nothing; on foot V and B are as before.
+  - The panels open with the shot, both beams leave the emitters and meet at the crosshair, the sound plays, the panels close two seconds after the last shot; the ram slides out with the thrusters and back.
+  - Aim on a slope: the drawn body leans and the server's eye doesn't, so the shot lands off the crosshair. Over a full one-block step the drawn eye is about 1 block below the server's with the nose down (0.4 ahead), 0.55 back with the nose up, and up to 1 block to the side and below on a roll. The beams start from the level emitters.
+  - Ram mobs at cruise (pushed, unhurt) and on thrusters (hurt, thrown), on a dedicated server with some lag; another player with PvP off is only pushed.
+  - A death message for the beam and the ram.
 
 ### 2026-12-31: Rustbucket, build 4b, both loaders draw it (#124), branch `t3/124-renderer`
 

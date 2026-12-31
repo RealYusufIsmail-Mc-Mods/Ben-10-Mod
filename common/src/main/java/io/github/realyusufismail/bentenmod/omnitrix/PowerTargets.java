@@ -18,6 +18,7 @@ package io.github.realyusufismail.bentenmod.omnitrix;
 import io.github.realyusufismail.bentenmod.core.init.TagsInit;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.AABB;
@@ -39,8 +40,13 @@ public final class PowerTargets {
      * @return false when the hit was refused, and then nothing else should happen to the target
      */
     static boolean hit(ServerPlayer player, LivingEntity target, float damage) {
+        return hit(target, player.damageSources().playerAttack(player), damage);
+    }
+
+    /** The same for damage of another kind, such as a vehicle's. */
+    public static boolean hit(LivingEntity target, DamageSource source, float damage) {
         Vec3 before = target.getDeltaMovement();
-        boolean hurt = target.hurt(player.damageSources().playerAttack(player), damage);
+        boolean hurt = target.hurt(source, damage);
         if (unshakable(target)) {
             target.setDeltaMovement(before);
         }
@@ -48,7 +54,7 @@ public final class PowerTargets {
     }
 
     /** Sets a target moving. The more it resists knockback, the more it keeps its own motion. */
-    static void shove(LivingEntity target, Vec3 velocity) {
+    public static void shove(LivingEntity target, Vec3 velocity) {
         if (unshakable(target)) {
             return;
         }
@@ -59,7 +65,7 @@ public final class PowerTargets {
     }
 
     /** The point of a box closest to {@code from}. */
-    static Vec3 nearest(AABB box, Vec3 from) {
+    public static Vec3 nearest(AABB box, Vec3 from) {
         return new Vec3(Mth.clamp(from.x, box.minX, box.maxX),
                 Mth.clamp(from.y, box.minY, box.maxY), Mth.clamp(from.z, box.minZ, box.maxZ));
     }

@@ -38,6 +38,14 @@ public final class RustbucketStance {
     public static final String WRECK_STEERED = "steer_fl";
     public static final String STEERING_WHEEL = "steering_wheel";
     public static final String MISSILE_POD = "missile_pod";
+    /** The bone whose pivot is the left beam muzzle; the right one mirrors it. */
+    public static final String EMITTER = "emitter_left";
+    /** That muzzle: how far to the side, up and ahead of the vehicle's position. */
+    public static final double EMITTER_SIDE = 19.3 / 16;
+    public static final double EMITTER_HEIGHT = 28.0 / 16;
+    public static final double EMITTER_AHEAD = -16.0 / 16;
+    /** How much further out it is once the panels are open. */
+    public static final double EMITTER_SLIDE = 1.6 / 16;
 
     public static final double WHEEL_RADIUS = 8.0 / 16;
     public static final double HALF_TRACK = 18.6 / 16;
@@ -180,6 +188,16 @@ public final class RustbucketStance {
         double fall = -Entity.collideBoundingBox(vehicle, new Vec3(0.0, -2 * reach, 0.0), probe,
                 vehicle.level(), List.of()).y;
         return fall < 2 * reach ? Mth.clamp(fall - reach, 0.0, RustbucketDrive.STEP_HEIGHT) : 0.0;
+    }
+
+    /** Where the beam is seen to leave from, on a level body with the panels open: left, right. */
+    public static List<Vec3> muzzles(Vec3 vehicle, float yRot) {
+        double side = EMITTER_SIDE + EMITTER_SLIDE;
+        return List.of(
+                RustbucketSeats.at(vehicle, yRot, EMITTER_AHEAD, -side)
+                    .add(0.0, EMITTER_HEIGHT, 0.0),
+                RustbucketSeats.at(vehicle, yRot, EMITTER_AHEAD, side)
+                    .add(0.0, EMITTER_HEIGHT, 0.0));
     }
 
     /** Where a rider sits on a leaning body: his eyes go where the seat's do. */
