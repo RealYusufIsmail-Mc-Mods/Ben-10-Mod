@@ -15,6 +15,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   - A Plumber data core item, found in outpost and prison vault chests.
   - "Deputised" and "Officer of the Year" advancements for your first mission and for all of them, and a Field
     Guide page.
+- Nine advancements that go with the Field Guide (#213): reading the guide, using a second power, turning into Way Big,
+  defeating a Forever Knight, a Techadon, SixSix and both of Animo's mutants, opening the Prison Vault, and firing a
+  Rustbucket missile. Each is shown on its page in the book. Nothing done before the update counts.
 - Second powers on the second power key (B) for six more aliens. Bosses take the damage but stay put.
   - Heatblast: Flame Jet, a stream of fire from both hands. It does not work under water.
   - Ripjaws: Tail Sweep, which knocks away everything around him, further in water.
@@ -80,6 +83,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The green flash when you transform fills the screen as one burst instead of repeating as small ones, and the sparks no
   longer hang in front of your eyes in first person (#218).
 - A quick tap of a power key always counts, also when the game stutters (#220).
+- Advancement texts that did not match the game (#213): the Omnitrix Watch and both Omnitrix Apples can be found as
+  well as crafted, Black Diamond and Infinitum are crafted from scrap and gold, not smelted, Ruby Ore needs Silk Touch,
+  the "Ruby axe" is the Axe Slayer, and two mission texts have their full stop.
 - Wildvine and Snare-oh now tell you when there is nothing to grab, instead of doing nothing without a word.
 - Your alien's glowing parts, such as Heatblast's flames, Upgrade's circuits and the Omnitrix badge, now glow in the
   dark, as Ditto's clones already did. This includes the arm you see in first person.

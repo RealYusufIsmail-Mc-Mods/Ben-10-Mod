@@ -14,6 +14,12 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 ## Done (newest first)
 
+### 2026-12-31: advancements that match the Field Guide (#213), branch `t3/213-advancements`
+
+- Nine new `story/` advancements, each on a book entry (`FieldGuide.GOALS`); wrong advancement texts corrected, ids unchanged.
+- GitHub: Forge 497 and Fabric 486 GameTests passed, three runs each; data run clean.
+- Not seen in a client: the tab's layout, the toasts, and the goal lines on the book pages.
+
 ### 2026-12-31: the Field Guide is an open book (#212), branch `t3/212-field-guide`
 
 - `omnitrix/FieldGuide` holds the tabs, entries, facts and goals; `client/omnitrix/OmnitrixGuideScreen` only draws them. `GuidePages` and the `chapter.*` keys are gone. Text keys are `guide.bentenmod.entry.<id>.*`, shared labels `guide.bentenmod.fact.*`.

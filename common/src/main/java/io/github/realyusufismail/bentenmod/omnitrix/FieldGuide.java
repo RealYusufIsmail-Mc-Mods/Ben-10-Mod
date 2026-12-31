@@ -75,23 +75,32 @@ public final class FieldGuide {
 
     /** The advancements each entry shows as its goals, by the entry's id. */
     private static final Map<String, List<String>> GOALS = Map.ofEntries(
-            Map.entry("getting_started", List.of("story/get_omnitrix")),
+            Map.entry("getting_started", List.of("story/get_omnitrix", "story/read_guide")),
+            Map.entry("your_powers", List.of("story/second_power")),
             Map.entry("using_the_dial", List.of("story/first_transformation")),
             Map.entry("time_and_recharge", List.of("story/fail_safe")),
             Map.entry("dna", List.of("story/first_scan", "story/five_aliens", "story/all_aliens")),
             Map.entry("alien_fourarms", List.of("story/haymaker", "story/thunder_clap")),
             Map.entry("alien_cannonbolt", List.of("story/cannonbolt_roll")),
+            Map.entry("alien_waybig", List.of("story/way_big")),
             Map.entry("master_control", List.of("story/master_control")),
+            Map.entry("forever_knights", List.of("story/defeat_forever_knight")),
+            Map.entry("techadon", List.of("story/defeat_techadon")),
+            Map.entry("sixsix", List.of("story/defeat_sixsix")),
+            Map.entry("mutant_frogs", List.of("story/animo_mutants")),
+            Map.entry("mutant_bats", List.of("story/animo_mutants")),
             Map.entry("kraab", List.of("story/defeat_kraab")),
             Map.entry("vilgax", List.of("story/summon_vilgax", "story/defeat_vilgax")),
             Map.entry("null_void",
                     List.of("story/enter_null_void", "story/null_void_glider",
                             "story/return_home")),
+            Map.entry("sky_prisons", List.of("story/prison_vault")),
             Map.entry("zs_skayr", List.of("story/defeat_zs_skayr")),
             Map.entry("diagons_rift", List.of("story/enter_diagon_rift")),
             Map.entry("diagon", List.of("story/defeat_diagon")),
             Map.entry("plumber_missions", List.of("story/first_mission", "story/all_missions")),
-            Map.entry("the_rustbucket", List.of("story/road_trip")));
+            Map.entry("the_rustbucket", List.of("story/road_trip")),
+            Map.entry("at_the_wheel", List.of("story/missile_away")));
 
     private FieldGuide() {}
 

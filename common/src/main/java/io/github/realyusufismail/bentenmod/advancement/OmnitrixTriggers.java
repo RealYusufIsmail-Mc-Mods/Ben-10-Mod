@@ -56,6 +56,10 @@ public final class OmnitrixTriggers {
     public static final String EVENT_MISSION_COMPLETE = "mission_complete";
     public static final String EVENT_ALL_MISSIONS = "all_missions";
     public static final String EVENT_ROAD_TRIP = "road_trip";
+    public static final String EVENT_READ_GUIDE = "read_guide";
+    public static final String EVENT_SECOND_POWER = "second_power";
+    public static final String EVENT_PRISON_VAULT = "prison_vault";
+    public static final String EVENT_MISSILE_AWAY = "missile_away";
 
     public static final IdTrigger TRANSFORMED =
             new IdTrigger(BenTenMod.getModIdAndName("transformed"), "alien");

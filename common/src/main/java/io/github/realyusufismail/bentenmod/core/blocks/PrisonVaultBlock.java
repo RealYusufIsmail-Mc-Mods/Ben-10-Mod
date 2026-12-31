@@ -15,12 +15,14 @@
  */
 package io.github.realyusufismail.bentenmod.core.blocks;
 
+import io.github.realyusufismail.bentenmod.advancement.OmnitrixTriggers;
 import io.github.realyusufismail.bentenmod.core.init.ItemInit;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -100,6 +102,9 @@ public class PrisonVaultBlock extends Block {
         ItemStack key = player.getItemInHand(hand);
         if (!player.getAbilities().instabuild) {
             key.shrink(1);
+        }
+        if (player instanceof ServerPlayer opener) {
+            OmnitrixTriggers.EVENT.trigger(opener, OmnitrixTriggers.EVENT_PRISON_VAULT);
         }
         var table = serverLevel.getServer().getLootData().getLootTable(LOOT_TABLE);
         var params = new LootParams.Builder(serverLevel)

@@ -1,0 +1,35 @@
+{
+  "parent": "bentenmod:story/enter_null_void",
+  "criteria": {
+    "open": {
+      "conditions": {
+        "event": "prison_vault"
+      },
+      "trigger": "bentenmod:event"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancements.bentenmod.story.prison_vault.description"
+    },
+    "frame": "goal",
+    "hidden": false,
+    "icon": {
+      "item": "bentenmod:cell_key"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancements.bentenmod.story.prison_vault.title"
+    }
+  },
+  "requirements": [
+    [
+      "open"
+    ]
+  ],
+  "rewards": {
+    "experience": 50
+  },
+  "sends_telemetry_event": true
+}

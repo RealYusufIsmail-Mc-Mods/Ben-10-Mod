@@ -2381,6 +2381,46 @@ public class FabricGameTests implements FabricGameTest {
         RustbucketMissileTestChecks.rustbucketMissileNeedsThePod(helper);
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, batch = "adv_guide")
+    public void readingTheGuideDoesYourHomework(GameTestHelper helper) {
+        AdvancementTestChecks.readingTheGuideDoesYourHomework(helper,
+                advancementPlayer(helper, "advGuide"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "adv_second")
+    public void onlyASecondPowerThatWentOffIsDoubleTrouble(GameTestHelper helper) {
+        AdvancementTestChecks.onlyASecondPowerThatWentOffIsDoubleTrouble(helper,
+                advancementPlayer(helper, "advSecond"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "adv_waybig")
+    public void onlyWayBigIsSkyHigh(GameTestHelper helper) {
+        AdvancementTestChecks.onlyWayBigIsSkyHigh(helper, advancementPlayer(helper, "advWayBig"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "adv_hunters")
+    public void defeatingTheHuntersCounts(GameTestHelper helper) {
+        AdvancementTestChecks.defeatingTheHuntersCounts(helper,
+                advancementPlayer(helper, "advHunters"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "adv_frogs")
+    public void backToTheLabNeedsBothMutants(GameTestHelper helper) {
+        AdvancementTestChecks.backToTheLabNeedsBothMutants(helper,
+                advancementPlayer(helper, "advFrogs"), advancementPlayer(helper, "advBoth"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "adv_opener")
+    public void insideJobNeedsTheKey(GameTestHelper helper) {
+        AdvancementTestChecks.insideJobNeedsTheKey(helper, advancementPlayer(helper, "advOpener"),
+                advancementPlayer(helper, "advLate"));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "adv_missile")
+    public void rustbucketMissileIsSpecialDelivery(GameTestHelper helper) {
+        RustbucketMissileTestChecks.rustbucketMissileIsSpecialDelivery(helper);
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, batch = "rv_m_pod_fits")
     public void rustbucketMissilePodFits(GameTestHelper helper) {
         RustbucketMissileTestChecks.rustbucketMissilePodFits(helper);
