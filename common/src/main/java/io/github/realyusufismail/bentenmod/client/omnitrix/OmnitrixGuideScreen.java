@@ -71,17 +71,17 @@ public final class OmnitrixGuideScreen extends Screen {
         graphics.blit(PAGE, x, y, 0, 0, PAGE_SIZE, PAGE_SIZE, 256, 256);
 
         Page shown = pages.get(page);
-        graphics.drawCenteredString(font,
+        drawCentred(graphics,
                 Component.translatable("guide.bentenmod.chapter." + shown.chapter() + ".title"),
-                x + PAGE_SIZE / 2, y + 17, 0x26322B);
+                y + 17, 0x26322B);
         int lineY = y + 39;
         for (FormattedCharSequence line : shown.lines()) {
             graphics.drawString(font, line, x + 19, lineY, 0x393D36, false);
             lineY += 10;
         }
-        graphics.drawCenteredString(font,
+        drawCentred(graphics,
                 Component.translatable("guide.bentenmod.page", page + 1, pages.size()),
-                x + PAGE_SIZE / 2, y + PAGE_SIZE - 15, 0x4A5549);
+                y + PAGE_SIZE - 31 + (BUTTON_HEIGHT - font.lineHeight) / 2 + 1, 0x4A5549);
 
         int buttonY = y + PAGE_SIZE - 31;
         int previousX = x + 13;
@@ -128,6 +128,11 @@ public final class OmnitrixGuideScreen extends Screen {
     private static boolean contains(double mouseX, double mouseY, int x, int y) {
         return mouseX >= x && mouseX < x + BUTTON_WIDTH && mouseY >= y
                 && mouseY < y + BUTTON_HEIGHT;
+    }
+
+    /** Without a shadow, which smudges dark text on the light page. */
+    private void drawCentred(GuiGraphics graphics, Component text, int y, int color) {
+        graphics.drawString(font, text, (width - font.width(text)) / 2, y, color, false);
     }
 
     private record Page(String chapter, List<FormattedCharSequence> lines) {

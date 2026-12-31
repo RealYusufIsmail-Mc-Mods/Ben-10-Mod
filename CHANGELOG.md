@@ -73,7 +73,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Aliens that fly can still fly, and potion effects still work, after travelling to or from the Null Void.
 - The mod's own swords, axes, pickaxes, shovels and hoes now do the damage, swing and mine like diamond or netherite
   tools. Before, swords dealt 1 damage and pickaxes could not break stone.
-- Long Field Guide chapters run on to a second page. Before, their last lines were cut off.
+- Long Field Guide chapters run on to a second page. Before, their last lines were cut off. The page number no longer
+  sits on the frame.
 - The key for turning back into a human (H) now works while the dial is open, as its hint says, and the hint shows the
   key you have set.
 - The Omnitrix no longer fills the corner of the screen while you hold it.

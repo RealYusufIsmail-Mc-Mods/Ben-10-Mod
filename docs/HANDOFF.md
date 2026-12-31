@@ -14,6 +14,13 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 ## Done (newest first)
 
+### 2026-12-31: 2.3.0 played in a real client on GitHub (#124, #128, #199, #203), branch `t3/124-client-fixes`
+
+- A script plays the dev client on GitHub's machines with key presses, on a virtual screen, both loaders, and keeps screenshots and recordings. The runs are on temporary `ci/verify-*` branches and are never merged. Two things to know: start Gradle with `env -u CI`, or Loom puts the Fabric client on a hidden screen of its own; and the prompt for a world with its own dimensions is vanilla's on Fabric (right button) and Forge's own on Forge (left button).
+- Seen on Forge and Fabric, and the same on both: the Rustbucket from every side, in and out of the seat, over ledges and leaning, beam, missiles, ram, wreck, repair and lights at night, its display at GUI scales 2 to 4; an alien at the wheel; the camera at a wall; transforming, changing alien and turning back, frame by frame (#203); the red flash on glowing mobs (#199) and on a glowing alien; glow by day and at night, in first person, in the inventory, on the dial, on Ditto's clones, on Way Big, and none while invisible.
+- Found and fixed there: the revert key did nothing while the dial was open, though the dial's hint names it; the alien panel cut off a name's last letter; the held Omnitrix filled the corner of the screen; the Field Guide's page number sat on the frame.
+- Still not seen by anybody: shader packs (Iris, Oculus), sound, a second player's view, Diagon and the missions.
+
 ### 2026-12-31: the player's aliens glow (#128), branch `t3/128-glow`
 
 - `GlowLayer` is on the player's replacement renderer (body and, drawn by hand, the first-person arm), on the dial's hologram and, as before, on the Ditto clone. No glow while the player is invisible; a hurt player's glow is dimmed as vanilla's red overlay dims the rest.

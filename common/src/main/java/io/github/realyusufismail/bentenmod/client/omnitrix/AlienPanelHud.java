@@ -130,7 +130,7 @@ public final class AlienPanelHud {
         Font font = client.font;
         int screenWidth = client.getWindow().getGuiScaledWidth();
         // The boss bar is 182 wide, centred; stay to the right of it.
-        int available = screenWidth - (screenWidth / 2 + 96) - MARGIN;
+        int available = screenWidth - (screenWidth / 2 + 92) - MARGIN;
         int maxWidth = Math.max(70, Math.min(170, available));
         List<Row> rows;
         if (state.currentAlien() == null) {
