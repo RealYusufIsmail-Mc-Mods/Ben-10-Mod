@@ -104,8 +104,8 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
     private static final double CULLING_ABOVE = 5.0;
 
     /** What its beam and ram deal, the vehicle being the direct cause and its driver the other. */
-    public static final ResourceKey<DamageType> DAMAGE_TYPE = ResourceKey
-        .create(Registries.DAMAGE_TYPE, BenTenMod.getModIdAndName("rustbucket"));
+    public static final ResourceKey<DamageType> DAMAGE_TYPE =
+            ResourceKey.create(Registries.DAMAGE_TYPE, BenTenMod.getModIdAndName("rustbucket"));
 
     public static final float MAX_HEALTH = 200.0F;
     /** A wreck works again from here. */
@@ -247,8 +247,8 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
                 () -> isThrusting() ? THRUSTERS_OUT : null));
         controllers.add(new EntityLoopController<>(this, "panels", 0,
                 () -> arePanelsOpen() ? PANELS_OPEN : null));
-        controllers.add(new EntityLoopController<>(this, "ram", 0,
-                () -> isThrusting() ? RAM_OUT : null));
+        controllers
+            .add(new EntityLoopController<>(this, "ram", 0, () -> isThrusting() ? RAM_OUT : null));
         controllers
             .add(new EntityLoopController<>(this, "wreck", 0, () -> isWreck() ? WRECKED : null));
     }

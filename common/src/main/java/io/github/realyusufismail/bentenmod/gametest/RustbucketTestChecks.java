@@ -3480,8 +3480,7 @@ public final class RustbucketTestChecks {
         return owner;
     }
 
-    static void board(GameTestHelper helper, ServerPlayer player,
-            RustbucketEntity vehicle) {
+    static void board(GameTestHelper helper, ServerPlayer player, RustbucketEntity vehicle) {
         player.interactOn(vehicle, InteractionHand.MAIN_HAND);
         helper.assertTrue(player.getVehicle() == vehicle, "he couldn't get in");
     }
@@ -3845,8 +3844,7 @@ public final class RustbucketTestChecks {
         double slide = lastKey(clips, "panels_open", RustbucketStance.EMITTER, "position", 0);
         // the file has X the other way round, in the clips as in the model
         helper.assertTrue(
-                Math.abs(muzzle.get(0).getAsDouble()
-                        - RustbucketStance.EMITTER_SIDE * 16) < 1.0E-6
+                Math.abs(muzzle.get(0).getAsDouble() - RustbucketStance.EMITTER_SIDE * 16) < 1.0E-6
                         && Math.abs(muzzle.get(1).getAsDouble()
                                 - RustbucketStance.EMITTER_HEIGHT * 16) < 1.0E-6
                         && Math.abs(muzzle.get(2).getAsDouble()

@@ -128,8 +128,7 @@ final class RustbucketWeapons {
                 : (now.x - this.last.x) * ahead.x + (now.z - this.last.z) * ahead.z;
         this.last = now;
         // only forwards is cut short, so it never counts as doing more than it did
-        this.advances[this.age % SPEED_TICKS] =
-                Math.min(this.advance, 2 * RustbucketDrive.THRUST);
+        this.advances[this.age % SPEED_TICKS] = Math.min(this.advance, 2 * RustbucketDrive.THRUST);
         double average = Arrays.stream(this.advances).sum() / SPEED_TICKS;
         this.speed = Mth.clamp(Math.min(average, this.speed + RustbucketDrive.THRUST_ACCELERATION),
                 0.0, RustbucketDrive.THRUST);
@@ -209,8 +208,8 @@ final class RustbucketWeapons {
     private static void send(ServerLevel level, ServerPlayer driver, ParticleOptions particle,
             Vec3 at, int count, double spread) {
         for (ServerPlayer viewer : level.players()) {
-            level.sendParticles(viewer, particle, viewer == driver, at.x, at.y, at.z, count,
-                    spread, spread, spread, 0.0);
+            level.sendParticles(viewer, particle, viewer == driver, at.x, at.y, at.z, count, spread,
+                    spread, spread, 0.0);
         }
     }
 

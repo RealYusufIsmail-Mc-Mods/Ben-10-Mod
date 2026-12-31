@@ -66,8 +66,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The Rustbucket's beam and ram. The vehicle faces +Z in every test, so that a spot's x is to the
- * driver's left and its z is ahead. A tick of driving is the vehicle moved on and then ticked, which
- * is what the server sees of a driver's client.
+ * driver's left and its z is ahead. A tick of driving is the vehicle moved on and then ticked,
+ * which is what the server sees of a driver's client.
  */
 public final class RustbucketWeaponTestChecks {
     private static final double TOP = 0.8;
@@ -245,7 +245,8 @@ public final class RustbucketWeaponTestChecks {
             fire(helper, gun.driver());
         }
         assertDamage(helper, target, 0.0F, "a wreck's shot");
-        helper.assertTrue(vehicle.energy() == RustbucketEntity.MAX_ENERGY && !vehicle.arePanelsOpen(),
+        helper.assertTrue(
+                vehicle.energy() == RustbucketEntity.MAX_ENERGY && !vehicle.arePanelsOpen(),
                 "a wreck spent energy or opened up");
         long refusals = count(gun.sent(), "message.bentenmod.rustbucket_wreck");
         helper.assertTrue(refusals == 1, refusals + " messages for three presses");
@@ -254,7 +255,8 @@ public final class RustbucketWeaponTestChecks {
         gun.driver().stopRiding();
         vehicle.useWeapon(gun.driver(), false);
         assertDamage(helper, target, 0.0F, "a shot with nobody at the wheel");
-        helper.assertTrue(vehicle.energy() == RustbucketEntity.MAX_ENERGY && !vehicle.arePanelsOpen(),
+        helper.assertTrue(
+                vehicle.energy() == RustbucketEntity.MAX_ENERGY && !vehicle.arePanelsOpen(),
                 "it fired with no driver");
         done(helper, feet);
     }
@@ -603,8 +605,9 @@ public final class RustbucketWeaponTestChecks {
         Vec3 stood = spot(gun, 0.0, EYE_AHEAD + TOP);
         ramInto(gun, fixed, TOP);
         assertDamage(helper, fixed, RAM, "an unshakable one");
-        helper.assertTrue(fixed.getDeltaMovement().equals(Vec3.ZERO)
-                && fixed.position().distanceTo(stood) < 1.0E-6,
+        helper.assertTrue(
+                fixed.getDeltaMovement().equals(Vec3.ZERO)
+                        && fixed.position().distanceTo(stood) < 1.0E-6,
                 "it moved: " + fixed.getDeltaMovement() + " " + fixed.position().subtract(stood));
         fixed.discard();
 
@@ -646,8 +649,7 @@ public final class RustbucketWeaponTestChecks {
         plumber.setNoAi(true);
         plumber.setPost(helper.absolutePos(post));
         var mission = BenTenMod.getModIdAndName("clear_the_landing");
-        helper.assertTrue(
-                MissionService.accept(gun.driver(), mission) == MissionService.Result.OK,
+        helper.assertTrue(MissionService.accept(gun.driver(), mission) == MissionService.Result.OK,
                 "not accepted");
 
         LivingEntity shot = prey(helper, feet, spot(gun, EYE_LEFT, 8.0));
