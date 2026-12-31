@@ -4,8 +4,8 @@ Run from the repository root: python3 tools/ui-assets/generate.py
 Writes into common/src/main/resources/assets/bentenmod/textures:
   item/omnitrix.png            16x16 creative tab / inventory icon
   item/omnitrix_guide.png      16x16 guide book icon
-  gui/omnitrix_guide.png       256x256: page 192x192 at (0,0), arrows 23x13 at (0,192) next, (0,205) prev,
-                               (23,192) next hovered, (23,205) prev hovered
+  gui/omnitrix_guide.png       512x256: the open Field Guide (288x200) at (0,0), its tabs, the
+                               alien window and the list chips to the right (see build_guide_gui)
   entity/omnitrix_wrist.png    32x32 UV atlas for OmnitrixWristLayer (see WRIST_* below)
   entity/omnitrix_wrist_glow.png  same atlas, only the hourglass lit (drawn with RenderType.eyes)
 Previews (16x upscaled icons, GUI sheet, wrist cube layout) go to tools/ui-assets/out/ (gitignored).
@@ -223,152 +223,82 @@ def build_book_icon():
 # ---------------------------------------------------------------- guide GUI
 
 
-def build_guide_gui():
-    c = Canvas(256, 256)
-    rnd = random.Random(7)
-    S = 192
-    frame = rgb("#15181b")
-    frame_hi = rgb("#2b3036")
-    trim = rgb("#35e05c")
-    trim_dim = rgb("#17803a")
-    trim_glow = rgb("#0f3d1e")
-    paper = rgb("#d9dcd5")
-    paper_edge = rgb("#b8bdb5")
+# Numbers shared with OmnitrixGuideScreen: the sheet is 512x256.
+BOOK_W, BOOK_H = 288, 200
+FOLD_X = 138
+COVER = rgb("#17381f")
+COVER_HI = rgb("#2b5c38")
+COVER_EDGE = rgb("#08150c")
+PAPER = rgb("#e8ebe1")
+PAPER_SHADE = rgb("#c3c9ba")
+SCREEN = rgb("#0d1f14")
 
-    # outer slab with chamfered corners
-    def inside(x, y, x0, y0, x1, y1, ch):
-        if not (x0 <= x <= x1 and y0 <= y <= y1):
-            return False
-        dx = min(x - x0, x1 - x)
-        dy = min(y - y0, y1 - y)
-        return dx + dy >= ch
 
-    for y in range(S):
-        for x in range(S):
-            if inside(x, y, 0, 0, S - 1, S - 1, 6):
-                # subtle top-left light edge, bottom-right dark edge
-                col = frame
-                if x < 2 or y < 2:
-                    col = frame_hi
+def rounded(c, x0, y0, x1, y1, col, cut=2):
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            if min(x - x0, x1 - x) + min(y - y0, y1 - y) >= cut:
                 c.set(x, y, col)
-    # a darker outline
-    for y in range(S):
-        for x in range(S):
-            if inside(x, y, 0, 0, S - 1, S - 1, 6) and not inside(x, y, 1, 1, S - 2, S - 2, 6):
-                c.set(x, y, K)
-    # brushed texture on the frame
-    for y in range(2, S - 2):
-        for x in range(2, S - 2):
-            if tuple(c.a[y, x][:3]) in (frame, frame_hi):
-                if rnd.random() < 0.18:
-                    c.set(x, y, shade(frame, 1.25))
-    # green glow trim: dim halo, then bright 1px line (inset 6 px)
-    t0, t1 = 6, S - 7
-    for inset, col in ((t0 - 1, trim_glow), (t1 + 1, trim_glow)):
-        pass
-    def ring(x0, y0, x1, y1, ch, col):
-        for y in range(y0, y1 + 1):
-            for x in range(x0, x1 + 1):
-                if inside(x, y, x0, y0, x1, y1, ch) and not inside(x, y, x0 + 1, y0 + 1, x1 - 1, y1 - 1, max(0, ch - 1)):
-                    c.set(x, y, col)
-    ring(t0 - 1, t0 - 1, t1 + 1, t1 + 1, 5, trim_glow)
-    ring(t0, t0, t1, t1, 4, trim)
-    ring(t0 + 1, t0 + 1, t1 - 1, t1 - 1, 3, trim_dim)
-    # page area
-    px0, py0, px1, py1 = 10, 10, S - 11, S - 11
-    for y in range(py0, py1 + 1):
-        for x in range(px0, px1 + 1):
-            c.set(x, y, paper)
-    # inner page edge shading
-    for x in range(px0, px1 + 1):
-        c.set(x, py0, paper_edge)
-        c.set(x, py1, shade(paper_edge, 0.92))
-    for y in range(py0, py1 + 1):
-        c.set(px0, y, paper_edge)
-        c.set(px1, y, shade(paper_edge, 0.92))
-    # soft vignette towards the edges (outside text area x 36..172, y 30..170)
-    for y in range(py0 + 1, py1):
-        for x in range(px0 + 1, px1):
-            d = min(x - px0, px1 - x, y - py0, py1 - y)
-            if d < 7:
-                k = 1.0 - (7 - d) * 0.012
-                c.set(x, y, shade(tuple(c.a[y, x][:3]), k))
-    # paper grain, very light so text stays readable
-    for y in range(py0 + 1, py1):
-        for x in range(px0 + 1, px1):
-            if rnd.random() < 0.07:
-                r, g, b = c.a[y, x][:3]
-                c.set(x, y, (int(r) - 5, int(g) - 5, int(b) - 5))
-    # hourglass watermark, faint, centred in the text area
-    cx, cy = 104, 100
-    half = 36
-    for i in range(-half, half + 1):
-        w = abs(i) * 0.62
-        for x in range(int(cx - w), int(cx + w) + 1):
-            for dy in (0,):
-                y = cy + i
-                r, g, b = c.a[y, x][:3]
-                c.set(x, y, (int(r) - 9, int(g) - 7, int(b) - 9))
-    # thin ring around the watermark
-    for ang in range(0, 3600):
-        a = ang / 10.0 * math.pi / 180
-        for rr in (47, 48):
-            x = int(round(cx + math.cos(a) * rr))
-            y = int(round(cy + math.sin(a) * rr))
-            r, g, b = c.a[y, x][:3]
-            c.set(x, y, (int(r) - 7, int(g) - 5, int(b) - 7))
-    # little green ticks in the page corners
-    for ox, oy, sx, sy in ((px0 + 3, py0 + 3, 1, 1), (px1 - 3, py0 + 3, -1, 1),
-                            (px0 + 3, py1 - 3, 1, -1), (px1 - 3, py1 - 3, -1, -1)):
-        for i in range(6):
-            c.set(ox + sx * i, oy, trim_dim)
-            c.set(ox, oy + sy * i, trim_dim)
 
-    # page-turn arrows 23x13
-    def arrow(x0, y0, right, hover):
-        fill = rgb("#58f27c") if hover else rgb("#1f9c45")
-        fill_d = rgb("#2dbf57") if hover else rgb("#136a2e")
-        out = rgb("#07140b")
-        base = rgb("#22262b")
-        # button plate
-        for y in range(13):
-            for x in range(23):
-                if inside(x, y, 0, 0, 22, 12, 2):
-                    c.set(x0 + x, y0 + y, base if not hover else rgb("#2f353b"))
-        for y in range(13):
-            for x in range(23):
-                if inside(x, y, 0, 0, 22, 12, 2) and not inside(x, y, 1, 1, 21, 11, 1):
-                    c.set(x0 + x, y0 + y, trim if hover else trim_dim)
-        # arrow glyph: shaft 9..., head triangle
-        mid = 6
-        pts = []
-        for y in range(13):
-            for x in range(23):
-                dx = x - 11
-                # arrow facing right in local coords: head from x=12..17, shaft x=5..12
-                if right:
-                    in_shaft = 5 <= x <= 12 and mid - 1 <= y <= mid + 1
-                    in_head = 12 <= x <= 17 and abs(y - mid) <= (17 - x)
-                else:
-                    in_shaft = 10 <= x <= 17 and mid - 1 <= y <= mid + 1
-                    in_head = 5 <= x <= 10 and abs(y - mid) <= (x - 5)
-                if in_shaft or in_head:
-                    pts.append((x, y))
-        s = set(pts)
-        for x, y in pts:
-            c.set(x0 + x, y0 + y, fill if y <= mid else fill_d)
-        for x, y in pts:
-            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                if (x + dx, y + dy) not in s:
-                    c.set(x0 + x + dx, y0 + y + dy, out)
-        # re-draw glyph fill over outline overlaps
-        for x, y in pts:
-            c.set(x0 + x, y0 + y, fill if y <= mid else fill_d)
 
-    arrow(0, 192, True, False)
-    arrow(0, 205, False, False)
-    arrow(23, 192, True, True)
-    arrow(23, 205, False, True)
+def build_book(c):
+    rounded(c, 0, 0, BOOK_W - 1, BOOK_H - 1, COVER_EDGE, 3)
+    rounded(c, 1, 1, BOOK_W - 2, BOOK_H - 2, COVER_HI, 3)
+    rounded(c, 2, 2, BOOK_W - 2, BOOK_H - 2, COVER, 3)
+    # the edges of the pages under the open ones
+    c.rect(5, 6, BOOK_W - 6, BOOK_H - 5, PAPER_SHADE)
+    c.rect(6, 6, BOOK_W - 7, BOOK_H - 7, PAPER)
+    for dist, k in enumerate((0.74, 0.84, 0.90, 0.95, 0.98)):
+        for x in (FOLD_X - dist, FOLD_X + dist):
+            c.rect(x, 6, x, BOOK_H - 7, shade(PAPER, k))
+    for cx in (3, BOOK_W - 4):
+        for cy in (3, BOOK_H - 4):
+            hourglass(c, cx, cy, 2, LIME)
+
+
+def build_tab(c, x, y):
+    """A tab that sits behind the cover: the book is drawn over its right end."""
+    rounded(c, x, y, x + 27, y + 23, COVER_EDGE, 3)
+    rounded(c, x + 1, y + 1, x + 27, y + 22, rgb("#0f2616"), 3)
+    c.rect(x + 3, y + 1, x + 21, y + 1, COVER_HI)
+
+
+def build_open_tab(c, x, y):
+    """The open tab, which runs across the cover into the left page."""
+    rounded(c, x, y, x + 31, y + 23, COVER_EDGE, 3)
+    rounded(c, x + 1, y + 1, x + 31, y + 22, PAPER, 3)
+    c.rect(x + 28, y, x + 31, y + 23, PAPER)
+    c.rect(x + 1, y + 4, x + 2, y + 19, GN_D)
+
+
+def build_screen(c, x, y, w, h):
+    """The dark window the alien's hologram stands in."""
+    rounded(c, x, y, x + w - 1, y + h - 1, COVER_EDGE, 3)
+    rounded(c, x + 1, y + 1, x + w - 2, y + h - 2, SCREEN, 3)
+    for row in range(y + 3, y + h - 2, 3):
+        c.rect(x + 2, row, x + w - 3, row, shade(SCREEN, 1.25))
+    cx, cy = x + w - 33, y + h - 7
+    for dy in range(-3, 4):
+        half = int(round(22 * math.sqrt(max(0.0, 1 - (dy / 3.5) ** 2))))
+        c.rect(cx - half, cy + dy, cx + half, cy + dy, rgb("#16402a"))
+
+
+def build_guide_gui():
+    c = Canvas(512, 256)
+    build_book(c)
+    build_tab(c, 292, 0)
+    build_open_tab(c, 324, 0)
+    build_screen(c, 292, 28, 128, 56)
+    # the chip a dial portrait sits on, and the one for an alien without a portrait
+    rounded(c, 292, 94, 305, 107, SCREEN)
+    rounded(c, 310, 94, 323, 107, SCREEN)
+    hourglass(c, 316, 100, 4, GN)
+    # a padlock for an alien not unlocked yet
+    lock = ("..###..", ".#...#.", ".#...#.", "#######", "#######", "###.###", "###.###", "#######")
+    for row, line in enumerate(lock):
+        for col, char in enumerate(line):
+            if char == "#":
+                c.set(328 + col, 94 + row, rgb("#6b7265"))
     return c
 
 
@@ -553,17 +483,7 @@ def main():
     for i, c in enumerate((icon, book)):
         slot.paste(up(c.image(), 3), (8 + i * 56, 8), up(c.image(), 3))
     slot.save(OUT / "slots.png")
-    on_checker(gui, 3).crop((0, 0, 192 * 3, 192 * 3)).save(OUT / "guide_gui_page_x3.png")
-    gui_sheet = checker(256 * 2, 256 * 2, 16)
-    gui_sheet.paste(up(gui.image(), 2), (0, 0), up(gui.image(), 2))
-    gui_sheet.save(OUT / "guide_gui_sheet_x2.png")
-    # page with sample text lines to judge readability
-    page = Image.new("RGB", (192, 192), (0, 0, 0))
-    page.paste(gui.image(), (0, 0), gui.image())
-    pd = ImageDraw.Draw(page)
-    for i in range(14):
-        pd.text((36, 30 + i * 10), "The quick brown fox jumps over", fill=(0, 0, 0))
-    up(page, 4).save(OUT / "guide_gui_text_x4.png")
+    on_checker(gui, 2).save(OUT / "guide_gui_sheet_x2.png")
     on_checker(wrist, 16).save(OUT / "wrist_atlas_x16.png")
     on_checker(glow, 16).save(OUT / "wrist_glow_x16.png")
     wrist_sketch(wrist).save(OUT / "wrist_layout.png")
