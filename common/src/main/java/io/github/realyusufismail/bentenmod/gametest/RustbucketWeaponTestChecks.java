@@ -26,6 +26,7 @@ import static io.github.realyusufismail.bentenmod.gametest.RustbucketTestChecks.
 
 import io.github.realyusufismail.bentenmod.BenTenMod;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
+import io.github.realyusufismail.bentenmod.core.init.TagsInit;
 import io.github.realyusufismail.bentenmod.entity.DiagonTentacleEntity;
 import io.github.realyusufismail.bentenmod.entity.PlumberEntity;
 import io.github.realyusufismail.bentenmod.entity.part.HitboxPartEntity;
@@ -40,18 +41,21 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Wolf;
+import net.minecraft.world.entity.animal.horse.Horse;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.SmallFireball;
@@ -97,7 +101,7 @@ public final class RustbucketWeaponTestChecks {
         helper.assertTrue(gun.vehicle().energy() == 92.0F, "energy " + gun.vehicle().energy());
         helper.assertTrue(gun.vehicle().arePanelsOpen(), "the panels stayed shut");
         for (Vec3 muzzle : RustbucketStance.muzzles(gun.vehicle().position(),
-                gun.vehicle().getYRot())) {
+                gun.vehicle().getYRot(), gun.vehicle().stance().pose(1.0F))) {
             helper.assertTrue(gun.sent()
                 .stream()
                 .anyMatch(packet -> packet instanceof ClientboundLevelParticlesPacket particles
@@ -594,8 +598,15 @@ public final class RustbucketWeaponTestChecks {
         boat.discard();
 
         ServerPlayer friend = rider(helper, "rvFriend", feet.offset(5, 0, 0), new ArrayList<>());
+        friend.setDeltaMovement(Vec3.ZERO);
         ramInto(gun, friend, TOP);
         assertUnhurt(helper, friend, "with PvP off, a player");
+        // pushed out of the way to the side, as at a cruise, and neither forwards nor up
+        Vec3 motion = friend.getDeltaMovement();
+        helper.assertTrue(
+                Math.abs(motion.x) > 0.0 && Math.abs(motion.x) <= 0.5 && motion.y <= 0.0
+                        && Math.abs(motion.z) < 1.0E-6,
+                "with PvP off he was thrown, or not pushed: " + motion);
         friend.setPos(spot(gun, 5.0, -8.0));
 
         helper.getLevel().getServer().setPvpAllowed(true);
@@ -621,8 +632,17 @@ public final class RustbucketWeaponTestChecks {
             thrown.discard();
         }
 
-        Husk fixed = dummy(helper, feet, spot(gun, 0.0, 40.0));
-        fixed.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1.0);
+        var fixed = GameTestChecks.still(helper, EntityTypesInit.CRAB_ENTITY.get(),
+                feet.offset(5, 0, -5));
+        fixed.getAttribute(Attributes.MAX_HEALTH).setBaseValue(500.0);
+        fixed.getAttribute(Attributes.ARMOR).setBaseValue(0.0);
+        // unshakable by its tag alone
+        fixed.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(0.0);
+        fixed.setHealth(fixed.getMaxHealth());
+        fixed.setPos(spot(gun, 0.0, 40.0));
+        fixed.setDeltaMovement(Vec3.ZERO);
+        helper.assertTrue(fixed.getType().is(TagsInit.EntityTypes.UNSHAKABLE),
+                "a crab is no longer unshakable");
         Vec3 stood = spot(gun, 0.0, EYE_AHEAD + TOP);
         ramInto(gun, fixed, TOP);
         assertDamage(helper, fixed, RAM, "an unshakable one");
@@ -631,6 +651,15 @@ public final class RustbucketWeaponTestChecks {
                         && fixed.position().distanceTo(stood) < 1.0E-6,
                 "it moved: " + fixed.getDeltaMovement() + " " + fixed.position().subtract(stood));
         fixed.discard();
+
+        Husk proof = dummy(helper, feet, spot(gun, 0.0, 40.0));
+        proof.setInvulnerable(true);
+        proof.setDeltaMovement(Vec3.ZERO);
+        ramInto(gun, proof, TOP);
+        assertDamage(helper, proof, 0.0F, "an invulnerable one");
+        helper.assertTrue(proof.getDeltaMovement().equals(Vec3.ZERO),
+                "thrown by a hit that was turned away: " + proof.getDeltaMovement());
+        proof.discard();
 
         ServerPlayer foe = rider(helper, "rvFoe", feet.offset(5, 0, 0), new ArrayList<>());
         ramInto(gun, foe, TOP);
@@ -694,21 +723,221 @@ public final class RustbucketWeaponTestChecks {
     public static void rustbucketWeaponsAreNoAlienPunch(GameTestHelper helper) {
         BlockPos feet = range(helper);
         Gun gun = gun(helper, feet);
+        Vec3 parked = gun.vehicle().position();
         wear(gun.driver());
         helper.assertTrue(turnInto(gun.driver(), "fourarms"), "he couldn't transform");
         gun.vehicle().positionRider(gun.driver());
-        Husk target = dummy(helper, feet, spot(gun, EYE_LEFT, 8.0));
-        aim(gun.driver(), target.position().add(0.0, 1.0, 0.0));
-        fire(helper, gun.driver());
-        assertDamage(helper, target, BEAM, "Four Arms' beam");
-        target.discard();
+        // Four Arms counts one punch a tick, and a fourth within a combo hits half as hard again,
+        // so each of the four has a tick of its own
+        helper.runAtTickTime(2, () -> {
+            Husk target = dummy(helper, feet, spot(gun, EYE_LEFT, 8.0));
+            aim(gun.driver(), target.position().add(0.0, 1.0, 0.0));
+            fire(helper, gun.driver());
+            assertDamage(helper, target, BEAM, "Four Arms' beam");
+            target.discard();
+        });
+        for (int hit = 1; hit <= 3; hit++) {
+            int number = hit;
+            helper.runAtTickTime(2 + 10 * hit, () -> {
+                gun.vehicle().setPos(parked);
+                keys(gun.driver(), 1.0F, true);
+                drive(gun, TOP, RUN_UP);
+                Husk rammed = ramNew(helper, feet, gun, TOP);
+                assertDamage(helper, rammed, RAM, "Four Arms' ram, hit " + number);
+                rammed.discard();
+            });
+        }
+        helper.runAtTickTime(40, () -> done(helper, feet));
+    }
+
+    public static void rustbucketBeamSparesMounts(GameTestHelper helper) {
+        BlockPos feet = range(helper);
+        allowPvp(helper, false);
+        Gun gun = gun(helper, feet);
+        ServerPlayer on = rider(helper, "rvOnHorse", feet.offset(5, 0, 0), new ArrayList<>());
+
+        Horse theirs = mount(helper, feet, on, spot(gun, EYE_LEFT, 12.0));
+        shootLow(helper, gun, theirs);
+        assertUntouched(helper, theirs, "with PvP off, a player's horse");
+        on.stopRiding();
+        theirs.discard();
+
+        helper.getLevel().getServer().setPvpAllowed(true);
+        team(helper, gun.driver(), on);
+        Horse mates = mount(helper, feet, on, spot(gun, EYE_LEFT, 12.0));
+        shootLow(helper, gun, mates);
+        assertUntouched(helper, mates, "a team-mate's horse");
+        on.stopRiding();
+        mates.discard();
+
+        ServerPlayer foe = rider(helper, "rvFoeOnHorse", feet.offset(5, 0, 0), new ArrayList<>());
+        Horse foes = mount(helper, feet, foe, spot(gun, EYE_LEFT, 12.0));
+        shootLow(helper, gun, foes);
+        assertDamage(helper, foes, BEAM, "an enemy's horse");
+        helper.assertTrue(!foes.getDeltaMovement().equals(Vec3.ZERO), "it felt nothing");
+        done(helper, feet);
+    }
+
+    public static void rustbucketRamSparesMounts(GameTestHelper helper) {
+        BlockPos feet = range(helper);
+        allowPvp(helper, false);
+        Gun gun = gun(helper, feet);
         keys(gun.driver(), 1.0F, true);
         drive(gun, TOP, RUN_UP);
-        for (int hit = 0; hit < 3; hit++) {
-            Husk rammed = ramNew(helper, feet, gun, TOP);
-            assertDamage(helper, rammed, RAM, "Four Arms' ram, hit " + hit);
-            rammed.discard();
+        ServerPlayer on = rider(helper, "rvOnHorse", feet.offset(5, 0, 0), new ArrayList<>());
+
+        Horse theirs = mount(helper, feet, on, spot(gun, 0.0, 40.0));
+        ramInto(gun, theirs, TOP);
+        assertUntouched(helper, theirs, "with PvP off, a player's horse");
+        on.stopRiding();
+        theirs.discard();
+
+        helper.getLevel().getServer().setPvpAllowed(true);
+        team(helper, gun.driver(), on);
+        Horse mates = mount(helper, feet, on, spot(gun, 0.0, 40.0));
+        ramInto(gun, mates, TOP);
+        assertUntouched(helper, mates, "a team-mate's horse");
+        on.stopRiding();
+        mates.discard();
+
+        ServerPlayer foe = rider(helper, "rvFoeOnHorse", feet.offset(5, 0, 0), new ArrayList<>());
+        Horse foes = mount(helper, feet, foe, spot(gun, 0.0, 40.0));
+        ramInto(gun, foes, TOP);
+        assertDamage(helper, foes, RAM, "an enemy's horse");
+        Vec3 motion = foes.getDeltaMovement();
+        helper.assertTrue(motion.z > TOP && motion.y > 0.0, "it wasn't thrown: " + motion);
+        done(helper, feet);
+    }
+
+    public static void rustbucketBeamPassesSparedPlayers(GameTestHelper helper) {
+        BlockPos feet = range(helper);
+        allowPvp(helper, false);
+        Gun gun = gun(helper, feet);
+        ServerPlayer between = rider(helper, "rvBetween", feet.offset(5, 0, 0), new ArrayList<>());
+        between.setPos(spot(gun, EYE_LEFT, 8.0));
+        Husk behind = dummy(helper, feet, spot(gun, EYE_LEFT, 12.0));
+        Vec3 chest = behind.position().add(0.0, 1.0, 0.0);
+        helper.assertTrue(
+                between.getBoundingBox().clip(gun.driver().getEyePosition(), chest).isPresent(),
+                "he isn't in the way");
+        aim(gun.driver(), chest);
+        fire(helper, gun.driver());
+        assertUnhurt(helper, between, "with PvP off, a player");
+        assertDamage(helper, behind, BEAM, "the mob behind him");
+        done(helper, feet);
+    }
+
+    public static void rustbucketRamNeedsItsRunLit(GameTestHelper helper) {
+        BlockPos feet = range(helper);
+        Gun gun = gun(helper, feet);
+        Vec3 parked = gun.vehicle().position();
+        // as a client that drives at the top speed for nothing, and lights them to hit
+        keys(gun.driver(), 1.0F, false);
+        drive(gun, TOP, RUN_UP);
+        keys(gun.driver(), 1.0F, true);
+        // a cruise, and the one tick of the thrusters on top of it
+        assertDamage(helper, ramNew(helper, feet, gun, TOP), (float) (RAM * 0.53 / TOP),
+                "a run lit only at the end");
+
+        gun.vehicle().setPos(parked);
+        drive(gun, TOP, RUN_UP);
+        assertDamage(helper, ramNew(helper, feet, gun, TOP), RAM, "a lit run");
+
+        // letting go for two ticks costs what coasting does, and no more
+        keys(gun.driver(), 1.0F, false);
+        drive(gun, TOP - 0.012, 1);
+        drive(gun, TOP - 0.024, 1);
+        keys(gun.driver(), 1.0F, true);
+        float dealt = lost(ramNew(helper, feet, gun, TOP - 0.012));
+        helper.assertTrue(dealt >= RAM * (TOP - 0.024) / TOP - 0.01,
+                "letting go cost too much: " + dealt);
+        done(helper, feet);
+    }
+
+    public static void rustbucketBeamFollowsTheLeanNoseUp(GameTestHelper helper) {
+        BlockPos feet = range(helper);
+        Gun gun = gun(helper, feet);
+        dig(helper, gun, -2.0, 2.0, -2.5, -1.5);
+        rest(gun.vehicle(), 12);
+        helper.assertTrue(gun.vehicle().stance().pose(1.0F).pitch() > 0.1F, "its nose isn't up");
+        assertLeaningShot(helper, feet, gun);
+        done(helper, feet);
+    }
+
+    public static void rustbucketBeamFollowsTheLeanNoseDown(GameTestHelper helper) {
+        BlockPos feet = range(helper);
+        Gun gun = gun(helper, feet);
+        dig(helper, gun, -2.0, 2.0, 2.0, 3.0);
+        rest(gun.vehicle(), 12);
+        helper.assertTrue(gun.vehicle().stance().pose(1.0F).pitch() < -0.1F,
+                "its nose isn't down");
+        assertLeaningShot(helper, feet, gun);
+        done(helper, feet);
+    }
+
+    public static void rustbucketBeamFollowsTheLeanOnItsSide(GameTestHelper helper) {
+        BlockPos feet = range(helper);
+        Gun gun = gun(helper, feet);
+        dig(helper, gun, 1.0, 1.3, -2.5, 3.0);
+        rest(gun.vehicle(), 12);
+        helper.assertTrue(gun.vehicle().stance().pose(1.0F).roll() > 0.1F, "it isn't rolled");
+        assertLeaningShot(helper, feet, gun);
+        done(helper, feet);
+    }
+
+    public static void rustbucketBeamFiresBesideAWall(GameTestHelper helper) {
+        BlockPos feet = range(helper);
+        Gun gun = gun(helper, feet);
+        RustbucketEntity vehicle = gun.vehicle();
+        // its side just short of a block, which the eye of a body rolled that way goes into
+        vehicle.setPos(Math.floor(vehicle.getX()) + 0.55, vehicle.getY(), vehicle.getZ());
+        int wall = (int) Math.floor(vehicle.getX() + 1.45 + 0.5);
+        for (int y = 0; y < 4; y++) {
+            for (int z = -3; z <= 5; z++) {
+                helper.getLevel()
+                    .setBlockAndUpdate(BlockPos.containing(wall, vehicle.getY() + y,
+                            vehicle.getZ() + z), Blocks.STONE.defaultBlockState());
+            }
         }
+        dig(helper, gun, 1.0, 1.3, -2.5, 3.0);
+        rest(vehicle, 12);
+        vehicle.positionRider(gun.driver());
+        Vec3 level = gun.driver().getEyePosition();
+        Vec3 leaning = leaningEye(gun);
+        helper.assertTrue(level.x < wall && leaning.x > wall,
+                "the eye doesn't lean into the wall: " + leaning.x + " by " + wall);
+
+        Husk target = dummy(helper, feet, new Vec3(level.x, level.y - 1.0, level.z + 10.0));
+        lookAhead(gun.driver());
+        fire(helper, gun.driver());
+        assertDamage(helper, target, BEAM, "beside a wall");
+        done(helper, feet);
+    }
+
+    public static void rustbucketBeamLoadsNothing(GameTestHelper helper) {
+        BlockPos feet = range(helper);
+        Gun gun = gun(helper, feet);
+        RustbucketEntity vehicle = gun.vehicle();
+        var chunks = helper.getLevel().getChunkSource();
+        int z = SectionPos.blockToSectionCoord(Mth.floor(vehicle.getZ() + EYE_AHEAD));
+        int away = SectionPos.blockToSectionCoord(Mth.floor(vehicle.getX()));
+        for (int step = 0; step < 100 && chunks.hasChunk(away, z); step++) {
+            away++;
+        }
+        helper.assertFalse(chunks.hasChunk(away, z), "every chunk that way is loaded");
+        double edge = SectionPos.sectionToBlockCoord(away);
+        Vec3 home = vehicle.position();
+        // twenty blocks short of the chunk that isn't there, looking at it
+        vehicle.setPos(edge - 20.0, home.y, home.z);
+        vehicle.positionRider(gun.driver());
+        gun.driver().setYRot(-90.0F);
+        gun.driver().setYHeadRot(-90.0F);
+        gun.driver().setXRot(0.0F);
+        gun.sent().clear();
+        fire(helper, gun.driver());
+        helper.assertTrue(vehicle.arePanelsOpen(), "no shot");
+        helper.assertFalse(chunks.hasChunk(away, z), "the beam loaded a chunk");
+        vehicle.setPos(home);
         done(helper, feet);
     }
 
@@ -886,6 +1115,91 @@ public final class RustbucketWeaponTestChecks {
         helper.assertTrue(gun.vehicle().position().distanceTo(to) < 1.0E-6,
                 "the server refused " + ahead);
         gun.vehicle().tick();
+    }
+
+    private static float lost(LivingEntity target) {
+        return target.getMaxHealth() - target.getHealth();
+    }
+
+    private static Horse mount(GameTestHelper helper, BlockPos feet, ServerPlayer player,
+            Vec3 at) {
+        Horse horse = GameTestChecks.still(helper, EntityType.HORSE, feet.offset(5, 0, -5));
+        horse.getAttribute(Attributes.MAX_HEALTH).setBaseValue(500.0);
+        horse.setHealth(horse.getMaxHealth());
+        horse.setPos(at);
+        helper.assertTrue(player.startRiding(horse, true), "he couldn't mount");
+        horse.positionRider(player);
+        horse.setDeltaMovement(Vec3.ZERO);
+        return horse;
+    }
+
+    /** At its legs, under whoever sits on it. */
+    private static void shootLow(GameTestHelper helper, Gun gun, Horse horse) {
+        cool(gun.vehicle());
+        aim(gun.driver(), horse.position().add(0.0, 0.2, 0.0));
+        fire(helper, gun.driver());
+    }
+
+    private static void assertUntouched(GameTestHelper helper, Horse horse, String who) {
+        assertUnhurt(helper, horse, who);
+        helper.assertTrue(horse.getDeltaMovement().equals(Vec3.ZERO),
+                who + " was thrown: " + horse.getDeltaMovement());
+    }
+
+    /** A drop of one block under part of it, in the vehicle's own blocks to its left and ahead. */
+    private static void dig(GameTestHelper helper, Gun gun, double left, double toLeft,
+            double ahead, double toAhead) {
+        Vec3 at = gun.vehicle().position();
+        for (double x = left; x <= toLeft; x += 0.1) {
+            for (double z = ahead; z <= toAhead; z += 0.1) {
+                BlockPos floor = BlockPos.containing(at.x + x, at.y - 0.5, at.z + z);
+                helper.getLevel().setBlockAndUpdate(floor, Blocks.AIR.defaultBlockState());
+                helper.getLevel()
+                    .setBlockAndUpdate(floor.below(), Blocks.STONE.defaultBlockState());
+            }
+        }
+    }
+
+    private static Vec3 leaningEye(Gun gun) {
+        RustbucketEntity vehicle = gun.vehicle();
+        return RustbucketStance.seat(vehicle.position(), vehicle.getYRot(),
+                vehicle.seatOf(gun.driver()), 0.0F, vehicle.stance().pose(1.0F));
+    }
+
+    private static void lookAhead(ServerPlayer player) {
+        player.setYRot(0.0F);
+        player.setYHeadRot(0.0F);
+        player.setXRot(0.0F);
+    }
+
+    /**
+     * A level shot at one that the eye of the leaning body sees, and the eye of a level one looks
+     * over or past.
+     */
+    private static void assertLeaningShot(GameTestHelper helper, BlockPos feet, Gun gun) {
+        gun.vehicle().positionRider(gun.driver());
+        Vec3 level = gun.driver().getEyePosition();
+        Vec3 leaning = leaningEye(gun);
+        helper.assertTrue(level.y - leaning.y > 0.05, "the eyes are as high: " + leaning.y);
+        // a ray takes 0.3 more than the box, a husk being 1.95 high and 0.6 wide
+        double aside = leaning.x - level.x;
+        double height = Math.abs(aside) < 0.5 ? (level.y + leaning.y) / 2 - 2.25
+                : leaning.y - 1.0;
+        double x = Math.abs(aside) < 0.5 ? leaning.x : leaning.x + Math.signum(aside) * 0.2;
+        Husk target = dummy(helper, feet, new Vec3(x, height, level.z + 10.0));
+        lookAhead(gun.driver());
+        gun.sent().clear();
+        fire(helper, gun.driver());
+        assertDamage(helper, target, BEAM, "the one the leaning eye sees");
+        for (Vec3 muzzle : RustbucketStance.muzzles(gun.vehicle().position(),
+                gun.vehicle().getYRot(), gun.vehicle().stance().pose(1.0F))) {
+            helper.assertTrue(gun.sent()
+                .stream()
+                .anyMatch(packet -> packet instanceof ClientboundLevelParticlesPacket particles
+                        && muzzle.distanceTo(new Vec3(particles.getX(), particles.getY(),
+                                particles.getZ())) < 1.0E-6),
+                    "no beam from the leaning muzzle");
+        }
     }
 
     private static void assertDamage(GameTestHelper helper, LivingEntity target, float damage,

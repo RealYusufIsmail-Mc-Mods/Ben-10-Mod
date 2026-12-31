@@ -2300,4 +2300,49 @@ public class FabricGameTests implements FabricGameTest {
     public void rustbucketWeaponsBreakNothing(GameTestHelper helper) {
         RustbucketWeaponTestChecks.rustbucketWeaponsBreakNothing(helper);
     }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_w_beam_spares_mounts")
+    public void rustbucketBeamSparesMounts(GameTestHelper helper) {
+        RustbucketWeaponTestChecks.rustbucketBeamSparesMounts(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_w_ram_spares_mounts")
+    public void rustbucketRamSparesMounts(GameTestHelper helper) {
+        RustbucketWeaponTestChecks.rustbucketRamSparesMounts(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_w_beam_passes_spared_players")
+    public void rustbucketBeamPassesSparedPlayers(GameTestHelper helper) {
+        RustbucketWeaponTestChecks.rustbucketBeamPassesSparedPlayers(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_w_ram_needs_its_run_lit")
+    public void rustbucketRamNeedsItsRunLit(GameTestHelper helper) {
+        RustbucketWeaponTestChecks.rustbucketRamNeedsItsRunLit(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_w_beam_follows_the_lean_nose_up")
+    public void rustbucketBeamFollowsTheLeanNoseUp(GameTestHelper helper) {
+        RustbucketWeaponTestChecks.rustbucketBeamFollowsTheLeanNoseUp(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_w_beam_follows_the_lean_nose_down")
+    public void rustbucketBeamFollowsTheLeanNoseDown(GameTestHelper helper) {
+        RustbucketWeaponTestChecks.rustbucketBeamFollowsTheLeanNoseDown(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_w_beam_follows_the_lean_on_its_side")
+    public void rustbucketBeamFollowsTheLeanOnItsSide(GameTestHelper helper) {
+        RustbucketWeaponTestChecks.rustbucketBeamFollowsTheLeanOnItsSide(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_w_beam_fires_beside_a_wall")
+    public void rustbucketBeamFiresBesideAWall(GameTestHelper helper) {
+        RustbucketWeaponTestChecks.rustbucketBeamFiresBesideAWall(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_w_beam_loads_nothing")
+    public void rustbucketBeamLoadsNothing(GameTestHelper helper) {
+        RustbucketWeaponTestChecks.rustbucketBeamLoadsNothing(helper);
+    }
 }

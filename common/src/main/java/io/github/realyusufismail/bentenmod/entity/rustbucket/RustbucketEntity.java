@@ -284,7 +284,7 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
         this.entityData.set(PANELS, open);
     }
 
-    /** How it looks on the ground, which only a client keeps up. */
+    /** How it lies on the ground, which the server keeps up only while somebody is at the wheel. */
     public RustbucketStance stance() {
         return this.stance;
     }
@@ -498,6 +498,11 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
         this.tickedYRot = getYRot();
         if (moved) {
             shoveAside();
+        }
+        if (driver() != null) {
+            this.stance.tick(this);
+        } else {
+            this.stance.reset();
         }
         resyncFormerDriver(moved);
         setDeltaMovement(Vec3.ZERO);

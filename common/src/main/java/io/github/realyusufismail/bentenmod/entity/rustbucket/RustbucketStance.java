@@ -26,8 +26,9 @@ import org.joml.Vector3f;
 
 /**
  * How a {@link RustbucketEntity} looks on the ground: the body leans to the plane through what is
- * under its wheels, which roll and steer. A client keeps one for each vehicle and ticks it; the
- * server's boxes, position and seats take no notice of any of it.
+ * under its wheels, which roll and steer. A client keeps one for each vehicle and ticks it. The
+ * server ticks its own while somebody is at the wheel, for where the beam leaves from; its boxes,
+ * position and seats take no notice of any of it.
  */
 public final class RustbucketStance {
     /** Wheel bones, the front two first and the left of each pair first. */
@@ -91,6 +92,13 @@ public final class RustbucketStance {
     private float wheels;
     private float previousSteer;
     private float steer;
+
+    /** So that the next tick takes the ground as it finds it, without easing from what it had. */
+    void reset() {
+        this.position = null;
+        this.previous = Pose.LEVEL;
+        this.current = Pose.LEVEL;
+    }
 
     public Pose pose(float partialTick) {
         return this.previous.towards(this.current, partialTick);
@@ -190,22 +198,26 @@ public final class RustbucketStance {
         return fall < 2 * reach ? Mth.clamp(fall - reach, 0.0, RustbucketDrive.STEP_HEIGHT) : 0.0;
     }
 
-    /** Where the beam is seen to leave from, on a level body with the panels open: left, right. */
-    public static List<Vec3> muzzles(Vec3 vehicle, float yRot) {
+    /** Where the beam is seen to leave from, with the panels open: left, right. */
+    public static List<Vec3> muzzles(Vec3 vehicle, float yRot, Pose pose) {
         double side = EMITTER_SIDE + EMITTER_SLIDE;
-        return List.of(
-                RustbucketSeats.at(vehicle, yRot, EMITTER_AHEAD, -side)
-                    .add(0.0, EMITTER_HEIGHT, 0.0),
-                RustbucketSeats.at(vehicle, yRot, EMITTER_AHEAD, side)
-                    .add(0.0, EMITTER_HEIGHT, 0.0));
+        return List.of(leaning(vehicle, yRot, -side, EMITTER_HEIGHT, EMITTER_AHEAD, pose),
+                leaning(vehicle, yRot, side, EMITTER_HEIGHT, EMITTER_AHEAD, pose));
     }
 
     /** Where a rider sits on a leaning body: his eyes go where the seat's do. */
     public static Vec3 seat(Vec3 vehicle, float yRot, int seat, float eyeHeight, Pose pose) {
-        Vector3f eyes = pose.rotation()
-            .transform(new Vector3f((float) RustbucketSeats.side(seat),
-                    (float) RustbucketSeats.EYE_HEIGHT, (float) -RustbucketSeats.row(seat)));
-        return RustbucketSeats.at(vehicle, yRot, -eyes.z, eyes.x)
-            .add(0.0, eyes.y + pose.height - eyeHeight, 0.0);
+        return leaning(vehicle, yRot, RustbucketSeats.side(seat), RustbucketSeats.EYE_HEIGHT,
+                RustbucketSeats.row(seat), pose)
+            .add(0.0, -eyeHeight, 0.0);
+    }
+
+    /** Where a place on the level body, so far right, up and ahead, is on a leaning one. */
+    private static Vec3 leaning(Vec3 vehicle, float yRot, double right, double up, double ahead,
+            Pose pose) {
+        Vector3f place = pose.rotation()
+            .transform(new Vector3f((float) right, (float) up, (float) -ahead));
+        return RustbucketSeats.at(vehicle, yRot, -place.z, place.x)
+            .add(0.0, place.y + pose.height, 0.0);
     }
 }

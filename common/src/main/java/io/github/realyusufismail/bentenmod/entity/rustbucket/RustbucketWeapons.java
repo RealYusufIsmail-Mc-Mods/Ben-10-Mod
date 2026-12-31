@@ -109,7 +109,6 @@ final class RustbucketWeapons {
                 && (--this.panelsLeft == 0 || this.vehicle.driver() != this.shooter)) {
             closePanels();
         }
-        measure();
         this.rams.values().removeIf(ram -> this.age - ram.at() >= RAM_WAIT);
     }
 
@@ -123,7 +122,9 @@ final class RustbucketWeapons {
      * From where the server has had the vehicle. It picks up no faster than the thrusters make it,
      * so a client that hops or jitters it gets no more out of the ram than one that drives. The
      * ramp falls no faster either, so that one late packet doesn't cost an honest driver a run-up,
-     * but all at once below the ram's speed: one that has stopped starts again from there.
+     * but all at once below the ram's speed: one that has stopped starts again from there. With the
+     * thrusters out it is never counted as doing more than a cruise, or than coasting down from
+     * what it was, as a client may drive as fast unlit and light them only to hit.
      */
     private void measure() {
         Vec3 now = this.vehicle.position();
@@ -136,8 +137,9 @@ final class RustbucketWeapons {
         double average = Arrays.stream(this.advances).sum() / SPEED_TICKS;
         double change = RustbucketDrive.THRUST_ACCELERATION;
         double slowest = average < RAM_SPEED ? average : this.ramp - change;
-        this.ramp = Mth.clamp(Math.min(Math.max(average, slowest), this.ramp + change), 0.0,
-                RustbucketDrive.THRUST);
+        double most = this.vehicle.isThrusting() ? RustbucketDrive.THRUST
+                : Math.max(RustbucketDrive.CRUISE, this.ramp - RustbucketDrive.COASTING);
+        this.ramp = Mth.clamp(Math.min(Math.max(average, slowest), this.ramp + change), 0.0, most);
         this.speed = Mth.clamp(average, 0.0, this.ramp);
     }
 
@@ -173,8 +175,10 @@ final class RustbucketWeapons {
 
     private void shoot(ServerPlayer driver) {
         ServerLevel level = driver.serverLevel();
-        Vec3 eye = driver.getEyePosition();
-        Vec3 end = eye.add(driver.getLookAngle().scale(BEAM_RANGE));
+        RustbucketStance.Pose pose = this.vehicle.stance().pose(1.0F);
+        Vec3 eye = eye(driver, pose);
+        Vec3 end = RustbucketEdges.loadedTo(level, eye,
+                eye.add(driver.getLookAngle().scale(BEAM_RANGE)));
         BlockHitResult wall = clip(driver, eye, end);
         Vec3 limit = wall.getType() == HitResult.Type.MISS ? end : wall.getLocation();
         PartSearch.Struck struck =
@@ -186,7 +190,7 @@ final class RustbucketWeapons {
         }
         Vec3 impact = struck == null ? limit : struck.point();
         for (Vec3 muzzle : RustbucketStance.muzzles(this.vehicle.position(),
-                this.vehicle.getYRot())) {
+                this.vehicle.getYRot(), pose)) {
             line(level, driver, muzzle, impact);
             level.playSound(null, muzzle.x, muzzle.y, muzzle.z, SoundEvents.SHULKER_SHOOT,
                     SoundSource.NEUTRAL, 1.0F, 1.6F);
@@ -197,10 +201,22 @@ final class RustbucketWeapons {
         }
     }
 
+    /**
+     * Where his eyes are on the body as it leans, which is where his own screen has them. Beside a
+     * wall that can be inside a block, and then they are where they are on a level one.
+     */
+    private Vec3 eye(ServerPlayer driver, RustbucketStance.Pose pose) {
+        Vec3 level = driver.getEyePosition();
+        Vec3 leaning = RustbucketStance.seat(this.vehicle.position(), this.vehicle.getYRot(),
+                this.vehicle.seatOf(driver), 0.0F, pose);
+        return clip(driver, level, leaning).getType() == HitResult.Type.MISS ? leaning : level;
+    }
+
+    /** As far as the chunks are loaded, since a ray would load the ones it went into. */
     private static BlockHitResult clip(ServerPlayer driver, Vec3 from, Vec3 to) {
         return driver.level()
-            .clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
-                    driver));
+            .clip(new ClipContext(from, RustbucketEdges.loadedTo(driver.level(), from, to),
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, driver));
     }
 
     private static void line(ServerLevel level, ServerPlayer driver, Vec3 from, Vec3 to) {
@@ -221,10 +237,11 @@ final class RustbucketWeapons {
     }
 
     /**
-     * Hurts what the front box has run into. Called after the thrusters, and before what is in the
-     * way is pushed aside.
+     * Hurts what the front box has run into. Called every tick after the thrusters, so that the
+     * speed is judged by whether they are lit now, and before what is in the way is pushed aside.
      */
     void ram() {
+        measure();
         if (!this.vehicle.isThrusting() || this.advance <= 0.0 || this.speed <= RAM_SPEED
                 || !(this.vehicle.driver() instanceof ServerPlayer driver)) {
             return;
@@ -257,10 +274,27 @@ final class RustbucketWeapons {
         return ram != null && ram.thrown() && this.age - ram.at() < THROWN_TICKS;
     }
 
-    /** Never anyone aboard, nor what the driver's own powers would spare. */
+    /**
+     * Never anyone aboard, nor what is spared, nor what carries one who is: a blow to a mount
+     * would throw its rider with it.
+     */
     private boolean isTarget(ServerPlayer driver, LivingEntity living) {
-        return living.isAlive() && !living.isSpectator() && living.getVehicle() != this.vehicle
-                && !OmnitrixPowerService.protects(driver, living);
+        if (!living.isAlive() || living.isSpectator() || living.getVehicle() == this.vehicle
+                || isSpared(driver, living)) {
+            return false;
+        }
+        for (Entity rider : living.getIndirectPassengers()) {
+            if (isSpared(driver, rider)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** What the driver's own powers would spare, and players the PvP rules do. */
+    private static boolean isSpared(ServerPlayer driver, Entity entity) {
+        return OmnitrixPowerService.protects(driver, entity)
+                || entity instanceof Player player && !driver.canHarmPlayer(player);
     }
 
     private DamageSource source(ServerPlayer driver) {
