@@ -69,7 +69,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 - The Omnitrix Field Guide is rebuilt as an open book (#212). Six tabs down the side (Start here, Aliens, Items and
-  crafting, Enemies, Bosses and places, Plumbers and Rustbucket), a list on the left page and one entry on the right,
+  crafting, Enemies, Bosses and places, Plumbers & Rustbucket), a list on the left page and one entry on the right,
   with short labelled facts instead of blocks of text.
   - Every alien has its own entry: the turning alien, both powers with your own keys, where its DNA comes from and
     whether you have unlocked it. On a server you have joined, the book shows the aliens that come with the mod.

@@ -446,7 +446,7 @@ public class ModEnLangProvider extends LanguageProvider {
         add("guide.bentenmod.category.items", "Items and crafting");
         add("guide.bentenmod.category.enemies", "Enemies");
         add("guide.bentenmod.category.bosses", "Bosses and places");
-        add("guide.bentenmod.category.rustbucket", "Plumbers and Rustbucket");
+        add("guide.bentenmod.category.rustbucket", "Plumbers & Rustbucket");
         add("guide.bentenmod.fact.power", "Power");
         add("guide.bentenmod.fact.second_power", "Second power");
         add("guide.bentenmod.fact.dna", "DNA");
@@ -543,7 +543,7 @@ public class ModEnLangProvider extends LanguageProvider {
                 "No more recharge, unless the watch has to save your life.");
         add("guide.bentenmod.entry.forever_knights.title", "Forever Knights");
         add("guide.bentenmod.entry.forever_knights.lead",
-                "Armoured, in twos or threes with a leader. Plains, forests, night.");
+                "Armoured patrols of two or three. Plains and forests, at night.");
         add("guide.bentenmod.entry.forever_knights.fact.beat",
                 "Step back when the sword rises after its short wind-up.");
         add("guide.bentenmod.entry.forever_knights.fact.tip",
@@ -554,7 +554,7 @@ public class ModEnLangProvider extends LanguageProvider {
         add("guide.bentenmod.entry.techadon.lead",
                 "A rare, heavy robot of deserts, badlands and the Null Void.");
         add("guide.bentenmod.entry.techadon.fact.beat",
-                "Arm up: get out of sight. Within four blocks: dodge its stomp.");
+                "Arm raised? Get out of sight. Up close, dodge its stomp.");
         add("guide.bentenmod.entry.techadon.fact.tip",
                 "It is slow, has 120 health and barely gets knocked back.");
         add("guide.bentenmod.entry.techadon.fact.drops", "Always a Techadon Core.");
@@ -575,9 +575,9 @@ public class ModEnLangProvider extends LanguageProvider {
         add("guide.bentenmod.entry.sixsix.lead",
                 "A hunter after your Omnitrix. Under open sky, he visits every few days.");
         add("guide.bentenmod.entry.sixsix.fact.beat",
-                "Blades out: he dives where you stood. Sidestep.");
+                "When his blades slide out, sidestep: he dives where you stood.");
         add("guide.bentenmod.entry.sixsix.fact.tip",
-                "Racks tip: missiles in three pairs. Run sideways or use a wall.");
+                "When his racks tip, six missiles come. Run sideways or hide.");
         add("guide.bentenmod.entry.sixsix.fact.drops", "Always one of his wrist blades.");
         add("guide.bentenmod.entry.kraab.title", "Kraab");
         add("guide.bentenmod.entry.kraab.lead", "A bounty hunter who can track your Omnitrix.");
@@ -663,7 +663,7 @@ public class ModEnLangProvider extends LanguageProvider {
         add("guide.bentenmod.entry.repairs_and_packing.fact.repair",
                 "Use iron ingots on it. It runs again at 50 health.");
         add("guide.bentenmod.entry.repairs_and_packing.fact.pack",
-                "Empty it, everyone out. %s and hit it, hand empty.");
+                "Empty it, get everyone out, then hold %s and punch it.");
         add("guide.bentenmod.entry.alien_cannonbolt.fact.tip",
                 "Bowls mobs over. Press %s again to open the shell early.");
         add("guide.bentenmod.entry.alien_wildvine.fact.tip",
