@@ -74,6 +74,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The mod's own swords, axes, pickaxes, shovels and hoes now do the damage, swing and mine like diamond or netherite
   tools. Before, swords dealt 1 damage and pickaxes could not break stone.
 - Long Field Guide chapters run on to a second page. Before, their last lines were cut off.
+- The key for turning back into a human (H) now works while the dial is open, as its hint says, and the hint shows the
+  key you have set.
 - Blocking Vilgax's slam or a mutant frog's tongue now stops you being thrown or dragged.
 - Fixed the alien showing at full size for a moment before it grows when you transform.
 - Changed how mobs with glowing parts, such as Vilgax and the Forever Knight, are drawn, so that shader packs don't
