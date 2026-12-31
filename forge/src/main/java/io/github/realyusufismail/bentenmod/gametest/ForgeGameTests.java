@@ -969,6 +969,11 @@ public class ForgeGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void guideChaptersAreShownWhole(GameTestHelper helper) {
+        GameTestChecks.guideChaptersAreShownWhole(helper);
+    }
+
+    @GameTest(template = "empty")
     public static void advancementsHaveText(GameTestHelper helper) {
         GameTestChecks.advancementsHaveText(helper);
     }
