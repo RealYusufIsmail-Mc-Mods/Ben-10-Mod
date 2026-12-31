@@ -85,7 +85,8 @@ public final class FieldGuide {
             Map.entry("kraab", List.of("story/defeat_kraab")),
             Map.entry("vilgax", List.of("story/summon_vilgax", "story/defeat_vilgax")),
             Map.entry("null_void",
-                    List.of("story/enter_null_void", "story/null_void_glider", "story/return_home")),
+                    List.of("story/enter_null_void", "story/null_void_glider",
+                            "story/return_home")),
             Map.entry("zs_skayr", List.of("story/defeat_zs_skayr")),
             Map.entry("diagons_rift", List.of("story/enter_diagon_rift")),
             Map.entry("diagon", List.of("story/defeat_diagon")),
@@ -272,8 +273,7 @@ public final class FieldGuide {
     private static List<Goal> goals(String entry) {
         return GOALS.getOrDefault(entry, List.of()).stream().map(path -> {
             String key = "advancements." + BenTenMod.MOD_ID + "." + path.replace('/', '.');
-            return new Goal(BenTenMod.getModIdAndName(path),
-                    Component.translatable(key + ".title"),
+            return new Goal(BenTenMod.getModIdAndName(path), Component.translatable(key + ".title"),
                     Component.translatable(key + ".description"));
         }).toList();
     }

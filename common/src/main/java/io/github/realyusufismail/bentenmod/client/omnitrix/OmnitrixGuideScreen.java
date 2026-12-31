@@ -119,8 +119,7 @@ public final class OmnitrixGuideScreen extends Screen implements ClientAdvanceme
     }
 
     @Override
-    public void onUpdateAdvancementProgress(Advancement advancement,
-            AdvancementProgress progress) {
+    public void onUpdateAdvancementProgress(Advancement advancement, AdvancementProgress progress) {
         if (progress.isDone()) {
             done.add(advancement.getId());
         } else {
