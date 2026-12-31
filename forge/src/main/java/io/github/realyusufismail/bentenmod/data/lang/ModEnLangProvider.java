@@ -316,7 +316,6 @@ public class ModEnLangProvider extends LanguageProvider {
         add("screen.bentenmod.omnitrix", "Omnitrix Dial");
         add("screen.bentenmod.guide", "Omnitrix Field Guide");
         add("screen.bentenmod.recharging", "Recharging %s");
-        add("guide.bentenmod.page", "%s / %s");
         add("screen.bentenmod.revert", "Revert");
         add("screen.bentenmod.no_dna", "No alien DNA");
         add("message.bentenmod.omnitrix_not_equipped", "Equip an Omnitrix first: right-click it.");
@@ -433,84 +432,242 @@ public class ModEnLangProvider extends LanguageProvider {
                 "Security response active. Prisoners, contain them.");
         add("dialogue.bentenmod.warden.death.1", "Containment has failed. The prison will endure.");
         add("dialogue.bentenmod.warden.death.2", "Security unit offline. The cells remain sealed.");
-        add("guide.bentenmod.chapter.getting_started.title", "Getting started");
-        add("guide.bentenmod.chapter.getting_started.body",
-                "The Omnitrix transforms you into an alien. Find or craft the watch, then right-click it once to equip it. Your first forms are Heatblast, Four Arms and XLR8.");
-        add("guide.bentenmod.chapter.finding_the_omnitrix.title", "Finding the Omnitrix");
-        add("guide.bentenmod.chapter.finding_the_omnitrix.body",
-                "Search for a crash site and break its pod to get the watch. Or use the Omnitrix Crafter: make Legendary Casing from Legendary ingots and iron, and a Black Diamond Lens from glass and Black Diamond. Combine both with Omnitrix ingots for an Omnitrix Core, then craft the watch from the core, leather and iron nuggets.");
-        add("guide.bentenmod.chapter.equipping_the_dial.title", "Equipping and the dial");
-        add("guide.bentenmod.chapter.equipping_the_dial.body",
-                "Right-click the watch once to bind it permanently. Press G to open the dial, or right-click the air with both hands empty while you are human. It shows ten aliens at a time: Up and Down change section. Turn the wheel and select a form. Press H to revert to human, or V to use your alien's active power. Every alien also has a second power on B.");
-        add("guide.bentenmod.chapter.aliens_and_dna.title", "Aliens and DNA");
-        add("guide.bentenmod.chapter.aliens_and_dna.body",
-                "Heatblast: Fireball and Flame Jet, starter. Four Arms: Ground Slam and Thunder Clap, starter. XLR8: Dash and Tornado Spin, starter. Diamondhead: Crystal Shard Volley and Crystal Wall, budding amethyst. Stinkfly: Slime Spit and Dive, bee. Wildmutt: Pounce and Scent Track, wolf. Ripjaws: Lunge Bite and Tail Sweep, guardian. Upgrade: EMP Pulse and Take Over, iron golem. Ghostfreak: Phase and Scare, phantom. Grey Matter: Analyse and Climb and Hide, frog.");
-        add("guide.bentenmod.chapter.more_aliens.title", "More aliens");
-        add("guide.bentenmod.chapter.more_aliens.body",
-                "Cannonbolt: Cannon Roll and Shell Guard, turtle. Wildvine: Vine Grab and Seed Bombs, vines or flowering azalea. Ditto: Split and Recall, slime. Eye Guy: Eye Beam and Ice Beam, spider. Cannonbolt bowls mobs over, Wildvine pulls mobs or swings to blocks, Ditto's clones draw enemies off until he recalls them to heal, and Eye Guy's beam sets targets alight. Press B again to open Cannonbolt's shell early.");
-        add("guide.bentenmod.chapter.giants_and_monsters.title", "Giants and monsters");
-        add("guide.bentenmod.chapter.giants_and_monsters.body",
-                "Way Big: Cosmic Ray and Stomp, warden. Blitzwolfer: Sonic Howl and Leap, fox. Snare-oh: Bandage Grab and Slip Past, husk. Frankenstrike: Lightning Strike and Magnetic Pull, zombie villager or lightning rod. Way Big needs open space to transform and recharges for two minutes.");
-        add("guide.bentenmod.chapter.timeout_and_recharge.title", "Timeout and recharge");
-        add("guide.bentenmod.chapter.timeout_and_recharge.body",
-                "A normal transformation lasts five minutes. The countdown appears near your hotbar and warns you during the final ten seconds. When time runs out, the watch reverts and recharges for one minute. Reverting early avoids recharge. Master Control removes both limits.");
-        add("guide.bentenmod.chapter.ores_and_armour.title", "Ores and armour");
-        add("guide.bentenmod.chapter.ores_and_armour.body",
-                "Mine Speed, Ruby, Black Diamond, Imperium, Omnitrix and Legendary ores in the Overworld. Fire and Infinitum ores are in the Nether. Smelt ores into ingots, then use the Crafter for Ben 10 tools, the Omnitrix parts and alien armour sets.");
-        add("guide.bentenmod.chapter.omnitrix_cow.title", "Omnitrix cows");
-        add("guide.bentenmod.chapter.omnitrix_cow.body",
-                "Green and black Omnitrix cows graze in plains, sunflower plains and meadows. They are gentle, give milk for a bucket and breed with wheat. Each one drops up to two Omnitrix Apples, and very rarely an Enchanted Omnitrix Apple. Looting raises both.");
-        add("guide.bentenmod.chapter.forever_knights.title", "Forever Knights");
-        add("guide.bentenmod.chapter.forever_knights.body",
-                "Armoured knights patrol plains and forests at night in groups of two or three, led by one of them. They slash after a short wind-up, so step back when the sword rises. Now and then a knight raises its shield and takes far less frontal damage from blows and arrows: hit from the side or wait for the shield to drop. They drop iron and, rarely, a Forever Knight Sword.");
-        add("guide.bentenmod.chapter.techadon.title", "Techadon");
-        add("guide.bentenmod.chapter.techadon.body",
-                "A heavy robot, rare in deserts, badlands and the Null Void. Techadon is slow but has 120 health and shrugs off knockback. Its arm cannon charges for a moment before it fires, so break line of sight when the arm rises. Get within four blocks and it lifts a foot to stomp: step out of the shockwave before the foot lands. It always drops a Techadon Core.");
-        add("guide.bentenmod.chapter.animos_mutants.title", "Animo's Mutants");
-        add("guide.bentenmod.chapter.animos_mutants.body",
-                "Animo's experiments roam at night. Mutant frogs live in swamps and mangrove swamps. A frog crouches before it leaps, so move sideways while it crouches. Its tongue also winds up before it pulls you in. Mutant bats hide in dark forests, old-growth taigas and caves. A bat hovers before it dives, and its screech slows nearby players, so keep moving. Both can drop an Animo Mutagen.");
-        add("guide.bentenmod.chapter.sixsix.title", "SixSix");
-        add("guide.bentenmod.chapter.sixsix.body",
-                "SixSix hunts whoever wears the Omnitrix. He flies in every few days while you are under open sky. When he rears back and his wrist blades slide out, a dive follows: he goes where you were standing, so sidestep. When the racks tip over his shoulders, six missiles follow in pairs: run across their path or put a wall in between. He always drops one of his wrist blades.");
-        add("guide.bentenmod.chapter.bosses.title", "Bosses");
-        add("guide.bentenmod.chapter.bosses.body",
-                "Kraab is a bounty hunter that can track an equipped Omnitrix. Defeat him for a claw. Craft the Vilgax Beacon from the claw and rare materials to summon Vilgax; his second phase calls in drones.");
-        add("guide.bentenmod.chapter.null_void.title", "The Null Void");
-        add("guide.bentenmod.chapter.null_void.body",
-                "Defeat Vilgax for a Vilgax Core. The Omnitrix Crafter combines it with Infinitum into a Null Void Projector. Use the projector to open a portal to the Null Void; use it again there to open a portal home. Search its rare fortress for Zs'Skayr. Floating prisons hold loot chests, and the warden's Cell Key opens the Prison Vault.");
-        add("guide.bentenmod.chapter.master_control.title", "Master Control");
-        add("guide.bentenmod.chapter.master_control.body",
-                "Zs'Skayr drops Master Control. Equip the Omnitrix, then right-click the item. Master Control unlocks every alien and permanently removes transformation timeout and recharge.");
-        add("guide.bentenmod.chapter.rift.title", "Diagon's rift");
-        add("guide.bentenmod.chapter.rift.body",
-                "Craft a Rift Key from a Vilgax Core, an Ectonurite Shard, Infinitum and a Null Crystal in the Omnitrix Crafter, then use it to open a way to Diagon. A gate on the arrival platform leads home. If everyone leaves or dies, the next visit starts the fight over.");
-        add("guide.bentenmod.chapter.diagon.title", "Diagon");
-        add("guide.bentenmod.chapter.diagon.body",
-                "Four heart shrines heal the colossus, so break them. At half health he becomes a serpent that bites, blinks and rains acid: take cover under a tower. Hold Ascalon and raise a shield to send his lightning back. He drops DNA for each player.");
-        add("guide.bentenmod.chapter.diagon_minions.title", "Diagon's servants");
-        add("guide.bentenmod.chapter.diagon_minions.body",
-                "Lucubra climb walls and leap onto your head unless you wear a helmet. Esoterica step behind you to strike. Tentacles burst up, mark a strip and slam it: hit one while it lies there. Cutting one off staggers Diagon.");
-        add("guide.bentenmod.chapter.rustbucket.title", "The Rustbucket");
-        add("guide.bentenmod.chapter.rustbucket.body",
-                "Grandpa Max's RV. Craft it in the Omnitrix Crafter from iron blocks, glass, "
-                        + "coal blocks, a blast furnace and Legendary Casing. Right-click the "
-                        + "ground to park it, then right-click it to get in. Sneak to get out. "
-                        + "It seats four.");
-        add("guide.bentenmod.chapter.rustbucket_driving.title", "At the wheel");
-        add("guide.bentenmod.chapter.rustbucket_driving.body",
-                "Drive with your movement keys and sprint for thrusters, which use energy. "
-                        + "V fires the lasers, and ramming on thrusters hurts. A Missile Pod "
-                        + "(Techadon Core, TNT, iron blocks, dispenser) adds a missile on B.");
-        add("guide.bentenmod.chapter.rustbucket_sharing.title", "Locks and storage");
-        add("guide.bentenmod.chapter.rustbucket_sharing.body",
-                "Guests may ride a locked one, but only you may drive it. Right-click it "
-                        + "with a Plumber Badge to share or lock it. For its 54 storage slots, sneak "
-                        + "and right-click it, or press E in a seat.");
-        add("guide.bentenmod.chapter.rustbucket_repairs.title", "Repairs and packing");
-        add("guide.bentenmod.chapter.rustbucket_repairs.body",
-                "At zero health it is a wreck. Iron ingots repair it, and it runs again at "
-                        + "50 health. To pack it, empty the storage, let everyone out, then sneak and "
-                        + "hit it with an empty hand.");
+        add("guide.bentenmod.unlocked", "Unlocked");
+        add("guide.bentenmod.locked", "Not unlocked yet");
+        add("guide.bentenmod.power_line", "%s (%s)");
+        add("guide.bentenmod.dna_start", "Yours from the start");
+        add("guide.bentenmod.dna_or", "%s or %s");
+        add("guide.bentenmod.dna_none", "No DNA to scan");
+        add("guide.bentenmod.category.start", "Start here");
+        add("guide.bentenmod.category.aliens", "Aliens");
+        add("guide.bentenmod.category.items", "Items and crafting");
+        add("guide.bentenmod.category.enemies", "Enemies");
+        add("guide.bentenmod.category.bosses", "Bosses and places");
+        add("guide.bentenmod.category.rustbucket", "Plumbers and Rustbucket");
+        add("guide.bentenmod.fact.power", "Power");
+        add("guide.bentenmod.fact.second_power", "Second power");
+        add("guide.bentenmod.fact.dna", "DNA");
+        add("guide.bentenmod.fact.tip", "Tip");
+        add("guide.bentenmod.fact.how", "How");
+        add("guide.bentenmod.fact.keys", "Keys");
+        add("guide.bentenmod.fact.where", "Where");
+        add("guide.bentenmod.fact.step1", "Step 1");
+        add("guide.bentenmod.fact.step2", "Step 2");
+        add("guide.bentenmod.fact.step3", "Step 3");
+        add("guide.bentenmod.fact.overworld", "Overworld");
+        add("guide.bentenmod.fact.nether", "Nether");
+        add("guide.bentenmod.fact.craft", "Craft it");
+        add("guide.bentenmod.fact.drops", "Drops");
+        add("guide.bentenmod.fact.beat", "Beat it");
+        add("guide.bentenmod.fact.lucubra", "Lucubra");
+        add("guide.bentenmod.fact.esoterica", "Esoterica");
+        add("guide.bentenmod.fact.tentacles", "Tentacles");
+        add("guide.bentenmod.fact.repair", "Repair");
+        add("guide.bentenmod.fact.pack", "Pack it up");
+        add("guide.bentenmod.entry.getting_started.title", "Getting started");
+        add("guide.bentenmod.entry.getting_started.lead",
+                "The Omnitrix is a watch that turns you into an alien.");
+        add("guide.bentenmod.entry.getting_started.fact.how",
+                "Find or craft one. Right-click it once and it is yours for good.");
+        add("guide.bentenmod.entry.getting_started.fact.tip",
+                "You start with Heatblast, Four Arms and XLR8.");
+        add("guide.bentenmod.entry.using_the_dial.title", "Using the dial");
+        add("guide.bentenmod.entry.using_the_dial.lead", "Pick your alien on the dial.");
+        add("guide.bentenmod.entry.using_the_dial.fact.keys",
+                "Press %s, or right-click the air with empty hands, as a human.");
+        add("guide.bentenmod.entry.using_the_dial.fact.how",
+                "Turn the wheel, pick an alien and click it.");
+        add("guide.bentenmod.entry.using_the_dial.fact.tip",
+                "Ten aliens show at once. Up and Down change section.");
+        add("guide.bentenmod.entry.your_powers.title", "Your powers");
+        add("guide.bentenmod.entry.your_powers.lead", "Every alien has two powers of its own.");
+        add("guide.bentenmod.entry.your_powers.fact.keys",
+                "%s uses the first power. %s uses the second.");
+        add("guide.bentenmod.entry.your_powers.fact.how", "Press %s to turn back into a human.");
+        add("guide.bentenmod.entry.time_and_recharge.title", "Time and recharge");
+        add("guide.bentenmod.entry.time_and_recharge.lead",
+                "Most aliens last five minutes. A countdown sits by your hotbar.");
+        add("guide.bentenmod.entry.time_and_recharge.fact.how",
+                "It warns you for the last ten seconds, then recharges for a minute.");
+        add("guide.bentenmod.entry.time_and_recharge.fact.tip",
+                "Turn back early to skip the wait. Master Control ends the limit.");
+        add("guide.bentenmod.entry.dna.title", "DNA and new aliens");
+        add("guide.bentenmod.entry.dna.lead", "New aliens come from the DNA of mobs and blocks.");
+        add("guide.bentenmod.entry.dna.fact.how",
+                "Hold %s and right-click one with an empty hand, as a human.");
+        add("guide.bentenmod.entry.dna.fact.where", "Each alien's page says whose DNA it needs.");
+        add("guide.bentenmod.entry.finding_the_omnitrix.title", "Finding the Omnitrix");
+        add("guide.bentenmod.entry.finding_the_omnitrix.lead",
+                "Watches fall from space. Look for a crash site.");
+        add("guide.bentenmod.entry.finding_the_omnitrix.fact.where",
+                "Forests, plains, taigas and savannas.");
+        add("guide.bentenmod.entry.finding_the_omnitrix.fact.how",
+                "Break the pod at the crash site to get the watch.");
+        add("guide.bentenmod.entry.crafting_the_omnitrix.title", "Crafting the Omnitrix");
+        add("guide.bentenmod.entry.crafting_the_omnitrix.lead",
+                "Build it in the Omnitrix Crafter.");
+        add("guide.bentenmod.entry.crafting_the_omnitrix.fact.step1",
+                "Casing: Legendary ingots and iron. Lens: glass and Black Diamond.");
+        add("guide.bentenmod.entry.crafting_the_omnitrix.fact.step2",
+                "Casing, lens and Omnitrix ingots make an Omnitrix Core.");
+        add("guide.bentenmod.entry.crafting_the_omnitrix.fact.step3",
+                "Core, leather and iron nuggets make the watch.");
+        add("guide.bentenmod.entry.ores.title", "Ores");
+        add("guide.bentenmod.entry.ores.lead", "Dig up new ores and smelt them into ingots.");
+        add("guide.bentenmod.entry.ores.fact.overworld",
+                "Speed, Ruby, Black Diamond, Imperium, Omnitrix, Legendary.");
+        add("guide.bentenmod.entry.ores.fact.nether", "Fire and Infinitum.");
+        add("guide.bentenmod.entry.tools_and_armour.title", "Tools and armour");
+        add("guide.bentenmod.entry.tools_and_armour.lead", "Turn your ingots into Ben 10 gear.");
+        add("guide.bentenmod.entry.tools_and_armour.fact.craft",
+                "Tools, Omnitrix parts and alien armour sets, in the Omnitrix Crafter.");
+        add("guide.bentenmod.entry.omnitrix_cows.title", "Omnitrix cows");
+        add("guide.bentenmod.entry.omnitrix_cows.lead",
+                "Gentle green and black cows. Milk them, or breed them with wheat.");
+        add("guide.bentenmod.entry.omnitrix_cows.fact.where",
+                "Plains, sunflower plains and meadows.");
+        add("guide.bentenmod.entry.omnitrix_cows.fact.drops",
+                "Up to two Omnitrix Apples. Very rarely an Enchanted one.");
+        add("guide.bentenmod.entry.omnitrix_cows.fact.tip", "Looting gets you more of both.");
+        add("guide.bentenmod.entry.master_control.title", "Master Control");
+        add("guide.bentenmod.entry.master_control.lead",
+                "Unlocks every alien and ends the time limit.");
+        add("guide.bentenmod.entry.master_control.fact.where", "Zs'Skayr drops it.");
+        add("guide.bentenmod.entry.master_control.fact.how",
+                "Wear the Omnitrix, then right-click the item.");
+        add("guide.bentenmod.entry.master_control.fact.tip",
+                "No more recharge, unless the watch has to save your life.");
+        add("guide.bentenmod.entry.forever_knights.title", "Forever Knights");
+        add("guide.bentenmod.entry.forever_knights.lead",
+                "Armoured, in twos or threes with a leader. Plains, forests, night.");
+        add("guide.bentenmod.entry.forever_knights.fact.beat",
+                "Step back when the sword rises after its short wind-up.");
+        add("guide.bentenmod.entry.forever_knights.fact.tip",
+                "A raised shield weakens front hits and arrows. Go round or wait.");
+        add("guide.bentenmod.entry.forever_knights.fact.drops",
+                "Iron, and rarely a Forever Knight Sword.");
+        add("guide.bentenmod.entry.techadon.title", "Techadon");
+        add("guide.bentenmod.entry.techadon.lead",
+                "A rare, heavy robot of deserts, badlands and the Null Void.");
+        add("guide.bentenmod.entry.techadon.fact.beat",
+                "Arm up: get out of sight. Within four blocks: dodge its stomp.");
+        add("guide.bentenmod.entry.techadon.fact.tip",
+                "It is slow, has 120 health and barely gets knocked back.");
+        add("guide.bentenmod.entry.techadon.fact.drops", "Always a Techadon Core.");
+        add("guide.bentenmod.entry.mutant_frogs.title", "Mutant frogs");
+        add("guide.bentenmod.entry.mutant_frogs.lead", "Animo's experiments. They roam at night.");
+        add("guide.bentenmod.entry.mutant_frogs.fact.where", "Swamps and mangrove swamps.");
+        add("guide.bentenmod.entry.mutant_frogs.fact.beat",
+                "Move sideways when it crouches. Its tongue winds up, then pulls.");
+        add("guide.bentenmod.entry.mutant_frogs.fact.drops", "Sometimes an Animo Mutagen.");
+        add("guide.bentenmod.entry.mutant_bats.title", "Mutant bats");
+        add("guide.bentenmod.entry.mutant_bats.lead", "More of Animo's experiments, out at night.");
+        add("guide.bentenmod.entry.mutant_bats.fact.where",
+                "Dark forests, old-growth taigas and caves.");
+        add("guide.bentenmod.entry.mutant_bats.fact.beat",
+                "It hovers before it dives. Its screech slows you, so keep moving.");
+        add("guide.bentenmod.entry.mutant_bats.fact.drops", "Sometimes an Animo Mutagen.");
+        add("guide.bentenmod.entry.sixsix.title", "SixSix");
+        add("guide.bentenmod.entry.sixsix.lead",
+                "A hunter after your Omnitrix. Under open sky, he visits every few days.");
+        add("guide.bentenmod.entry.sixsix.fact.beat",
+                "Blades out: he dives where you stood. Sidestep.");
+        add("guide.bentenmod.entry.sixsix.fact.tip",
+                "Racks tip: missiles in three pairs. Run sideways or use a wall.");
+        add("guide.bentenmod.entry.sixsix.fact.drops", "Always one of his wrist blades.");
+        add("guide.bentenmod.entry.kraab.title", "Kraab");
+        add("guide.bentenmod.entry.kraab.lead", "A bounty hunter who can track your Omnitrix.");
+        add("guide.bentenmod.entry.kraab.fact.where", "He comes for you once you wear the watch.");
+        add("guide.bentenmod.entry.kraab.fact.drops", "Kraab Claw.");
+        add("guide.bentenmod.entry.kraab.fact.craft",
+                "The claw and rare materials make a Vilgax Beacon.");
+        add("guide.bentenmod.entry.vilgax.title", "Vilgax");
+        add("guide.bentenmod.entry.vilgax.lead",
+                "A warlord. In his second phase he calls in drones.");
+        add("guide.bentenmod.entry.vilgax.fact.how", "Summon him with a Vilgax Beacon.");
+        add("guide.bentenmod.entry.vilgax.fact.drops", "Vilgax Core.");
+        add("guide.bentenmod.entry.null_void.title", "The Null Void");
+        add("guide.bentenmod.entry.null_void.lead", "Floating islands and a rare fortress.");
+        add("guide.bentenmod.entry.null_void.fact.craft",
+                "Null Void Projector: a Vilgax Core and Infinitum, in the Omnitrix Crafter.");
+        add("guide.bentenmod.entry.null_void.fact.how",
+                "Use the Projector to open a portal. Use it there again to go home.");
+        add("guide.bentenmod.entry.null_void.fact.tip",
+                "Sky prisons hold loot. The warden's key opens the Prison Vault.");
+        add("guide.bentenmod.entry.zs_skayr.title", "Zs'Skayr");
+        add("guide.bentenmod.entry.zs_skayr.lead", "The dark ghost who rules the fortress.");
+        add("guide.bentenmod.entry.zs_skayr.fact.where", "The rare fortress in the Null Void.");
+        add("guide.bentenmod.entry.zs_skayr.fact.drops", "Master Control.");
+        add("guide.bentenmod.entry.diagons_rift.title", "Diagon's rift");
+        add("guide.bentenmod.entry.diagons_rift.lead",
+                "A Rift Key from the Omnitrix Crafter opens the way to Diagon.");
+        add("guide.bentenmod.entry.diagons_rift.fact.craft",
+                "Vilgax Core, Ectonurite Shard, Infinitum and a Null Crystal.");
+        add("guide.bentenmod.entry.diagons_rift.fact.how", "A gate on the arrival pad leads home.");
+        add("guide.bentenmod.entry.diagons_rift.fact.tip",
+                "If everyone leaves or dies, the fight starts over.");
+        add("guide.bentenmod.entry.diagon.title", "Diagon");
+        add("guide.bentenmod.entry.diagon.lead",
+                "At half health this giant turns serpent: bites, blinks, acid rain.");
+        add("guide.bentenmod.entry.diagon.fact.beat",
+                "Break his four heart shrines. Hide under a tower from acid.");
+        add("guide.bentenmod.entry.diagon.fact.how",
+                "Hold Ascalon and raise a shield to send his lightning back.");
+        add("guide.bentenmod.entry.diagon.fact.drops", "Celestialsapien DNA for each player.");
+        add("guide.bentenmod.entry.diagons_servants.title", "Diagon's servants");
+        add("guide.bentenmod.entry.diagons_servants.lead", "Creatures that fight for Diagon.");
+        add("guide.bentenmod.entry.diagons_servants.fact.lucubra",
+                "They climb walls and leap onto your head. Wear a helmet.");
+        add("guide.bentenmod.entry.diagons_servants.fact.esoterica",
+                "They step behind you to strike.");
+        add("guide.bentenmod.entry.diagons_servants.fact.tentacles",
+                "They slam a marked strip. Hit them there: cut one, stagger Diagon.");
+        add("guide.bentenmod.entry.plumber_missions.title", "Plumber missions");
+        add("guide.bentenmod.entry.plumber_missions.lead",
+                "A Plumber guards each wrecked outpost.");
+        add("guide.bentenmod.entry.plumber_missions.fact.how",
+                "Right-click him to take up to 3 missions, then go back to turn them in.");
+        add("guide.bentenmod.entry.plumber_missions.fact.tip",
+                "A Plumber Badge shows progress anywhere. Some repeat.");
+        add("guide.bentenmod.entry.the_rustbucket.title", "The Rustbucket");
+        add("guide.bentenmod.entry.the_rustbucket.lead",
+                "Grandpa Max's RV for four. Made in the Omnitrix Crafter.");
+        add("guide.bentenmod.entry.the_rustbucket.fact.craft",
+                "Iron and coal blocks, glass, blast furnace, Legendary Casing.");
+        add("guide.bentenmod.entry.the_rustbucket.fact.how",
+                "Right-click the ground to park it, then right-click it to get in.");
+        add("guide.bentenmod.entry.the_rustbucket.fact.keys", "%s gets you out.");
+        add("guide.bentenmod.entry.at_the_wheel.title", "At the wheel");
+        add("guide.bentenmod.entry.at_the_wheel.lead", "The driver drives and shoots.");
+        add("guide.bentenmod.entry.at_the_wheel.fact.keys",
+                "Move to drive. %s: thrusters, which use energy.");
+        add("guide.bentenmod.entry.at_the_wheel.fact.how",
+                "%s fires the lasers. Ramming on thrusters hurts.");
+        add("guide.bentenmod.entry.at_the_wheel.fact.craft",
+                "Missile Pod: Techadon Core, TNT, iron blocks, dispenser. Fires on %s.");
+        add("guide.bentenmod.entry.locks_and_storage.title", "Locks and storage");
+        add("guide.bentenmod.entry.locks_and_storage.lead", "It has 54 storage slots.");
+        add("guide.bentenmod.entry.locks_and_storage.fact.keys",
+                "%s and right-click it, or press %s in a seat.");
+        add("guide.bentenmod.entry.locks_and_storage.fact.how",
+                "Right-click it with a Plumber Badge to share or lock it.");
+        add("guide.bentenmod.entry.locks_and_storage.fact.tip",
+                "Guests may ride a locked one, but only you may drive it.");
+        add("guide.bentenmod.entry.repairs_and_packing.title", "Repairs and packing");
+        add("guide.bentenmod.entry.repairs_and_packing.lead", "At zero health it is a wreck.");
+        add("guide.bentenmod.entry.repairs_and_packing.fact.repair",
+                "Use iron ingots on it. It runs again at 50 health.");
+        add("guide.bentenmod.entry.repairs_and_packing.fact.pack",
+                "Empty it, everyone out. %s and hit it, hand empty.");
+        add("guide.bentenmod.entry.alien_cannonbolt.fact.tip",
+                "Bowls mobs over. Press %s again to open the shell early.");
+        add("guide.bentenmod.entry.alien_wildvine.fact.tip",
+                "Pulls mobs to you, or swings you to blocks.");
+        add("guide.bentenmod.entry.alien_ditto.fact.tip",
+                "Clones draw enemies off until you recall them to heal.");
+        add("guide.bentenmod.entry.alien_eyeguy.fact.tip", "The eye beam sets targets alight.");
+        add("guide.bentenmod.entry.alien_waybig.fact.tip",
+                "Needs open space. Lasts two minutes and recharges for two.");
         item(EntityTypesInit.CRAB_SPAWN_EGG, "Kraab Spawn Egg");
         item(EntityTypesInit.VILGAX_SPAWN_EGG, "Vilgax Spawn Egg");
         item(EntityTypesInit.VILGAX_DRONE_SPAWN_EGG, "Vilgax Drone Spawn Egg");
@@ -754,8 +911,5 @@ public class ModEnLangProvider extends LanguageProvider {
         add("advancements.bentenmod.story.all_missions.description",
                 "Finish every Plumber mission");
 
-        add("guide.bentenmod.chapter.missions.title", "Plumber missions");
-        add("guide.bentenmod.chapter.missions.body",
-                "A Plumber guards each wrecked outpost. Right-click him to take up to 3 missions, then return to turn them in. Use your Plumber Badge to check progress anywhere. Some missions can be repeated.");
     }
 }
