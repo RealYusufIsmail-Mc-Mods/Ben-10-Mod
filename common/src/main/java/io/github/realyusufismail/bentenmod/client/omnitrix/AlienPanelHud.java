@@ -15,6 +15,7 @@
  */
 package io.github.realyusufismail.bentenmod.client.omnitrix;
 
+import io.github.realyusufismail.bentenmod.entity.rustbucket.RustbucketEntity;
 import io.github.realyusufismail.bentenmod.omnitrix.AlienHud;
 import io.github.realyusufismail.bentenmod.omnitrix.ClientOmnitrixState;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixHud;
@@ -135,8 +136,10 @@ public final class AlienPanelHud {
         if (state.currentAlien() == null) {
             rows = humanRows(client, state, gameTime, shown == Mode.EXPANDED);
         } else {
-            rows = shown == Mode.EXPANDED ? expandedRows(state, gameTime)
-                    : collapsedRows(state, gameTime);
+            // at a Rustbucket's wheel the power keys fire its weapons
+            boolean powerKeys = !RustbucketEntity.isAtWheel(client.player);
+            rows = shown == Mode.EXPANDED ? expandedRows(state, gameTime, powerKeys)
+                    : collapsedRows(state, gameTime, powerKeys);
         }
         int contentWidth = 0;
         for (Row row : rows) {
@@ -192,11 +195,12 @@ public final class AlienPanelHud {
                 Row.text(Component.translatable("hud.bentenmod.open_dial_empty_hand"), DIM));
     }
 
-    private static List<Row> collapsedRows(OmnitrixSnapshot state, long gameTime) {
+    private static List<Row> collapsedRows(OmnitrixSnapshot state, long gameTime,
+            boolean powerKeys) {
         List<Row> rows = new ArrayList<>();
         Component name = alienName(state.currentAlien());
         AlienHud hud = state.hud();
-        if (hud.power() == null) {
+        if (!powerKeys || hud.power() == null) {
             rows.add(Row.text(name.copy(), GREEN));
             return rows;
         }
@@ -207,7 +211,8 @@ public final class AlienPanelHud {
         return rows;
     }
 
-    private static List<Row> expandedRows(OmnitrixSnapshot state, long gameTime) {
+    private static List<Row> expandedRows(OmnitrixSnapshot state, long gameTime,
+            boolean powerKeys) {
         List<Row> rows = new ArrayList<>();
         AlienHud hud = state.hud();
         rows.add(Row.text(alienName(state.currentAlien()).copy(), GREEN));
@@ -218,11 +223,11 @@ public final class AlienPanelHud {
             }
             rows.add(Row.text(passiveLine(line), TEXT));
         }
-        if (hud.power() != null) {
+        if (powerKeys && hud.power() != null) {
             rows.add(
                     powerRow(powerKey, hud.power(), status(state.powerCooldownUntil() - gameTime)));
         }
-        if (hud.secondaryPower() != null) {
+        if (powerKeys && hud.secondaryPower() != null) {
             long running = state.secondPowerUntil() - gameTime;
             rows.add(powerRow(secondaryKey, hud.secondaryPower(), running > 0 ? active(running)
                     : status(state.secondaryCooldownUntil() - gameTime)));
