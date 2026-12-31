@@ -26,8 +26,11 @@ import io.github.realyusufismail.bentenmod.omnitrix.DialSections;
 import io.github.realyusufismail.bentenmod.omnitrix.FieldGuide;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixSnapshot;
 import net.minecraft.Util;
+import net.minecraft.advancements.Advancement;
+import net.minecraft.advancements.AdvancementProgress;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.multiplayer.ClientAdvancements;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -35,15 +38,18 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
+import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** Draws the {@link FieldGuide} as an open book: tabs, the tab's entries and the chosen one. */
-public final class OmnitrixGuideScreen extends Screen {
+public final class OmnitrixGuideScreen extends Screen implements ClientAdvancements.Listener {
     private static final ResourceLocation SHEET =
             new ResourceLocation(BenTenMod.MOD_ID, "textures/gui/omnitrix_guide.png");
     private static final ResourceLocation PORTRAITS =
@@ -65,6 +71,7 @@ public final class OmnitrixGuideScreen extends Screen {
     private static final int FOLD = 138;
     private static final int WINDOW_HEIGHT = 56;
     private static final int SCROLL_STEP = 10;
+    private static final int GOAL_ROW = 11;
 
     private static final int TEXT = 0x1E241C;
     private static final int LABEL = 0x1B6830;
@@ -78,6 +85,9 @@ public final class OmnitrixGuideScreen extends Screen {
 
     private final AlienHologram hologram = new AlienHologram();
     private final List<Line> lines = new ArrayList<>();
+    private final List<GoalRow> goalRows = new ArrayList<>();
+    /** The advancements the server has said are done. */
+    private final Set<ResourceLocation> done = new HashSet<>();
     private List<FieldGuide.Category> categories = List.of();
     private int left;
     private int top;
@@ -97,7 +107,50 @@ public final class OmnitrixGuideScreen extends Screen {
         top = Math.max(0, Math.min((height - BOOK_HEIGHT) / 2, height - BOOK_HEIGHT - 23));
         openCategory = Mth.clamp(openCategory, 0, categories.size() - 1);
         show();
+        // replays what the client already knows, then reports each change
+        minecraft.getConnection().getAdvancements().setListener(this);
     }
+
+    @Override
+    public void removed() {
+        if (minecraft.getConnection() != null) {
+            minecraft.getConnection().getAdvancements().setListener(null);
+        }
+    }
+
+    @Override
+    public void onUpdateAdvancementProgress(Advancement advancement,
+            AdvancementProgress progress) {
+        if (progress.isDone()) {
+            done.add(advancement.getId());
+        } else {
+            done.remove(advancement.getId());
+        }
+    }
+
+    @Override
+    public void onRemoveAdvancementRoot(Advancement advancement) {
+        done.remove(advancement.getId());
+    }
+
+    @Override
+    public void onRemoveAdvancementTask(Advancement advancement) {
+        done.remove(advancement.getId());
+    }
+
+    @Override
+    public void onAdvancementsCleared() {
+        done.clear();
+    }
+
+    @Override
+    public void onAddAdvancementRoot(Advancement advancement) {}
+
+    @Override
+    public void onAddAdvancementTask(Advancement advancement) {}
+
+    @Override
+    public void onSelectedTabChanged(@Nullable Advancement advancement) {}
 
     /** Only a game that runs its own server has the aliens' data. */
     private Map<ResourceLocation, AlienDefinition> aliens() {
@@ -124,6 +177,7 @@ public final class OmnitrixGuideScreen extends Screen {
         listScroll = Mth.clamp(listScroll, 0, maxListScroll());
         textScroll = 0;
         lines.clear();
+        goalRows.clear();
         textHeight = 0;
         FieldGuide.Entry entry = entry();
         if (entry == null) {
@@ -150,6 +204,16 @@ public final class OmnitrixGuideScreen extends Screen {
             // a label is shown only where its first line of text fits under it
             lines.add(new Line(fact.label().getVisualOrderText(), 0, y, LABEL, 19));
             y = wrap(fact.text(), y + 10, TEXT);
+        }
+        if (!entry.goals().isEmpty()) {
+            y += entry.alien() == null ? 5 : 4;
+            Component label = Component.translatable(FieldGuide.GOALS_LABEL);
+            lines.add(new Line(label.getVisualOrderText(), 0, y, LABEL, 19));
+            y += 10;
+            for (FieldGuide.Goal goal : entry.goals()) {
+                goalRows.add(new GoalRow(goal, goal.title().getVisualOrderText(), y));
+                y += GOAL_ROW;
+            }
         }
         textHeight = y;
     }
@@ -216,6 +280,7 @@ public final class OmnitrixGuideScreen extends Screen {
             said.add(entry.lead());
         }
         entry.facts().forEach(fact -> said.addAll(List.of(fact.label(), fact.text())));
+        entry.goals().forEach(goal -> said.addAll(List.of(goal.title(), goal.description())));
         return CommonComponents.joinForNarration(said.toArray(Component[]::new));
     }
 
@@ -231,8 +296,11 @@ public final class OmnitrixGuideScreen extends Screen {
         drawList(graphics, mouseX, mouseY);
         drawEntry(graphics);
         int tab = tabAt(mouseX, mouseY);
+        FieldGuide.Goal goal = goalAt(mouseX, mouseY);
         if (tab >= 0) {
             graphics.renderTooltip(font, categories.get(tab).title(), mouseX, mouseY);
+        } else if (goal != null) {
+            graphics.renderTooltip(font, font.split(goal.description(), 170), mouseX, mouseY);
         }
     }
 
@@ -271,10 +339,17 @@ public final class OmnitrixGuideScreen extends Screen {
             } else {
                 drawPortrait(graphics, entry.alien(), x + 4, y + 1);
             }
-            int room = entry.alien() == null ? FieldGuide.ROW_TEXT_WIDTH
-                    : FieldGuide.ROW_TEXT_WIDTH - 12;
+            boolean finished = !entry.goals().isEmpty()
+                    && entry.goals().stream().allMatch(goal -> done.contains(goal.id()));
+            boolean marked = finished || entry.alien() != null;
+            int room = FieldGuide.ROW_TEXT_WIDTH - (marked ? 12 : 0);
             graphics.drawString(font, font.plainSubstrByWidth(entry.title().getString(), room),
                     x + 21, y + 4, chosen ? SELECTED_TEXT : TEXT, false);
+            // an alien's padlock has this place while it is locked
+            if (finished && (entry.alien() == null || !locked(entry.alien()))) {
+                RenderSystem.enableBlend();
+                blit(graphics, x + LIST_WIDTH - 10, y + 4, chosen ? 362 : 354, 94, 7, 7);
+            }
         }
         drawScrollbar(graphics, left + 133, top + LIST_TOP, ROWS * ROW, listScroll * ROW,
                 entries.size() * ROW);
@@ -292,10 +367,14 @@ public final class OmnitrixGuideScreen extends Screen {
             graphics.blit(PORTRAITS, x, y, 14, 14, cell % 8 * 32, 128 + cell / 8 * 32, 32, 32, 256,
                     256);
         }
-        OmnitrixSnapshot state = ClientOmnitrixState.get(minecraft.player.getUUID());
-        if (state != null && state.equipped() && !state.unlockedAlienIds().contains(alien)) {
+        if (locked(alien)) {
             blit(graphics, left + LIST_LEFT + LIST_WIDTH - 10, y + 3, 328, 94, 7, 8);
         }
+    }
+
+    private boolean locked(ResourceLocation alien) {
+        OmnitrixSnapshot state = ClientOmnitrixState.get(minecraft.player.getUUID());
+        return state != null && state.equipped() && !state.unlockedAlienIds().contains(alien);
     }
 
     private void drawEntry(GuiGraphics graphics) {
@@ -315,6 +394,14 @@ public final class OmnitrixGuideScreen extends Screen {
             if (lineY >= 0 && lineY + line.needs() <= PAGE_HEIGHT) {
                 graphics.drawString(font, line.text(), x + line.x(), y + lineY, line.color(),
                         false);
+            }
+        }
+        for (GoalRow row : goalRows) {
+            int rowY = row.y() - textScroll;
+            if (shown(rowY)) {
+                RenderSystem.enableBlend();
+                blit(graphics, x, y + rowY, done.contains(row.goal().id()) ? 346 : 338, 94, 7, 7);
+                graphics.drawString(font, row.title(), x + 11, y + rowY, TEXT, false);
             }
         }
         graphics.disableScissor();
@@ -375,6 +462,24 @@ public final class OmnitrixGuideScreen extends Screen {
         return row < category().entries().size() ? row : -1;
     }
 
+    private static boolean shown(int rowY) {
+        return rowY >= 0 && rowY + 9 <= PAGE_HEIGHT;
+    }
+
+    /** The goal whose row is under the pointer, or null. */
+    private FieldGuide.Goal goalAt(double mouseX, double mouseY) {
+        int x = left + PAGE_LEFT;
+        for (GoalRow row : goalRows) {
+            int rowY = row.y() - textScroll;
+            double below = mouseY - (top + PAGE_TOP + rowY);
+            if (shown(rowY) && mouseX >= x && mouseX < x + FieldGuide.TEXT_WIDTH && below >= 0
+                    && below < GOAL_ROW) {
+                return row.goal();
+            }
+        }
+        return null;
+    }
+
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
@@ -420,6 +525,9 @@ public final class OmnitrixGuideScreen extends Screen {
             }
         }
         return true;
+    }
+
+    private record GoalRow(FieldGuide.Goal goal, FormattedCharSequence title, int y) {
     }
 
     /**

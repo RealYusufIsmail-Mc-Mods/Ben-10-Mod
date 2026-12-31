@@ -56,7 +56,8 @@ public final class FieldGuideTestChecks {
 
     public static void guideEntriesHaveTheirText(GameTestHelper helper) {
         JsonObject lang = english(helper);
-        Set<String> used = new HashSet<>(List.of(FieldGuide.UNLOCKED, FieldGuide.LOCKED));
+        Set<String> used = new HashSet<>(
+                List.of(FieldGuide.UNLOCKED, FieldGuide.LOCKED, FieldGuide.GOALS_LABEL));
         Set<String> ids = new HashSet<>();
         List<FieldGuide.Category> categories = FieldGuide.categories(withStranger());
         for (FieldGuide.Category category : categories) {
@@ -130,6 +131,32 @@ public final class FieldGuideTestChecks {
         helper.succeed();
     }
 
+    public static void guideGoalsAreTheAdvancements(GameTestHelper helper) {
+        var advancements = helper.getLevel().getServer().getAdvancements();
+        Set<ResourceLocation> named = new HashSet<>();
+        for (FieldGuide.Category category : FieldGuide.categories(Aliens.DATA.all())) {
+            for (FieldGuide.Entry entry : category.entries()) {
+                for (FieldGuide.Goal goal : entry.goals()) {
+                    var advancement = advancements.getAdvancement(goal.id());
+                    helper.assertTrue(advancement != null,
+                            entry.id() + " names " + goal.id() + ", which is no advancement");
+                    helper.assertTrue(
+                            key(advancement.getDisplay().getTitle()).equals(key(goal.title())),
+                            goal.id() + " is shown under another title");
+                    named.add(goal.id());
+                }
+            }
+        }
+        for (var advancement : advancements.getAllAdvancements()) {
+            ResourceLocation id = advancement.getId();
+            if (id.getNamespace().equals(BenTenMod.MOD_ID) && id.getPath().startsWith("story/")
+                    && !id.getPath().equals("story/root")) {
+                helper.assertTrue(named.contains(id), "no entry has " + id + " as a goal");
+            }
+        }
+        helper.succeed();
+    }
+
     public static void guideTextFitsThePages(GameTestHelper helper) {
         JsonObject lang = english(helper);
         for (FieldGuide.Category category : FieldGuide.categories(Aliens.DATA.all())) {
@@ -142,6 +169,9 @@ public final class FieldGuideTestChecks {
                 for (FieldGuide.Fact fact : entry.facts()) {
                     fits(helper, lang, fact.label(), FieldGuide.TEXT_WIDTH, 1);
                     fits(helper, lang, fact.text(), FieldGuide.TEXT_WIDTH, FieldGuide.TEXT_LINES);
+                }
+                for (FieldGuide.Goal goal : entry.goals()) {
+                    fits(helper, lang, goal.title(), FieldGuide.GOAL_TEXT_WIDTH, 1);
                 }
             }
         }

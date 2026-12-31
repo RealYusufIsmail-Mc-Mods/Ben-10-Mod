@@ -57,6 +57,10 @@ public final class FieldGuide {
     public static final int ROW_TEXT_WIDTH = 103;
     public static final String UNLOCKED = "guide.bentenmod.unlocked";
     public static final String LOCKED = "guide.bentenmod.locked";
+    /** The label above an entry's goals. */
+    public static final String GOALS_LABEL = "guide.bentenmod.fact.goals";
+    /** The room for a goal's title beside its box, in GUI pixels. */
+    public static final int GOAL_TEXT_WIDTH = TEXT_WIDTH - 11;
 
     private static final String DIAL_KEY = "key.bentenmod.omnitrix";
     private static final String POWER_KEY = "key.bentenmod.use_alien_power";
@@ -69,9 +73,32 @@ public final class FieldGuide {
                     Map.entry("wildvine", List.of()), Map.entry("ditto", List.of()),
                     Map.entry("eyeguy", List.of()), Map.entry("waybig", List.of()));
 
+    /** The advancements each entry shows as its goals, by the entry's id. */
+    private static final Map<String, List<String>> GOALS = Map.ofEntries(
+            Map.entry("getting_started", List.of("story/get_omnitrix")),
+            Map.entry("using_the_dial", List.of("story/first_transformation")),
+            Map.entry("time_and_recharge", List.of("story/fail_safe")),
+            Map.entry("dna", List.of("story/first_scan", "story/five_aliens", "story/all_aliens")),
+            Map.entry("alien_fourarms", List.of("story/haymaker", "story/thunder_clap")),
+            Map.entry("alien_cannonbolt", List.of("story/cannonbolt_roll")),
+            Map.entry("master_control", List.of("story/master_control")),
+            Map.entry("kraab", List.of("story/defeat_kraab")),
+            Map.entry("vilgax", List.of("story/summon_vilgax", "story/defeat_vilgax")),
+            Map.entry("null_void",
+                    List.of("story/enter_null_void", "story/null_void_glider", "story/return_home")),
+            Map.entry("zs_skayr", List.of("story/defeat_zs_skayr")),
+            Map.entry("diagons_rift", List.of("story/enter_diagon_rift")),
+            Map.entry("diagon", List.of("story/defeat_diagon")),
+            Map.entry("plumber_missions", List.of("story/first_mission", "story/all_missions")),
+            Map.entry("the_rustbucket", List.of("story/road_trip")));
+
     private FieldGuide() {}
 
     public record Fact(Component label, Component text) {
+    }
+
+    /** An advancement an entry names, with the lang keys of its own title and description. */
+    public record Goal(ResourceLocation id, Component title, Component description) {
     }
 
     /**
@@ -79,7 +106,8 @@ public final class FieldGuide {
      * @param alien the alien the entry is about, null for every other entry
      */
     public record Entry(String id, Supplier<ItemStack> icon, Component title,
-            @Nullable Component lead, List<Fact> facts, @Nullable ResourceLocation alien) {
+            @Nullable Component lead, List<Fact> facts, List<Goal> goals,
+            @Nullable ResourceLocation alien) {
     }
 
     public record Category(String id, Supplier<ItemStack> icon, Component title,
@@ -190,7 +218,8 @@ public final class FieldGuide {
                 .translatable(PREFIX + "entry." + entry + ".fact.tip", keys(tipKeys))));
         }
         return new Entry(entry, of(ItemInit.CELESTIALSAPIEN_DNA),
-                Component.translatable(id.toLanguageKey("alien")), null, List.copyOf(facts), id);
+                Component.translatable(id.toLanguageKey("alien")), null, List.copyOf(facts),
+                goals(entry), id);
     }
 
     private static Fact power(String fact, AlienPower power, String key) {
@@ -237,7 +266,16 @@ public final class FieldGuide {
                     Component.translatable(key + ".fact." + line.fact(), keys(line.keys()))))
             .toList();
         return new Entry(id, icon, Component.translatable(key + ".title"),
-                Component.translatable(key + ".lead"), facts, null);
+                Component.translatable(key + ".lead"), facts, goals(id), null);
+    }
+
+    private static List<Goal> goals(String entry) {
+        return GOALS.getOrDefault(entry, List.of()).stream().map(path -> {
+            String key = "advancements." + BenTenMod.MOD_ID + "." + path.replace('/', '.');
+            return new Goal(BenTenMod.getModIdAndName(path),
+                    Component.translatable(key + ".title"),
+                    Component.translatable(key + ".description"));
+        }).toList();
     }
 
     private static Line fact(String fact, String... keys) {

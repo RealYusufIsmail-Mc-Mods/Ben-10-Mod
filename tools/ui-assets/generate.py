@@ -299,6 +299,19 @@ def build_guide_gui():
         for col, char in enumerate(line):
             if char == "#":
                 c.set(328 + col, 94 + row, rgb("#6b7265"))
+    # a goal's box, empty and ticked, and the tick beside a finished entry on paper and on the dark row
+    tick = ((5, 1), (4, 2), (3, 3), (2, 4), (1, 3))
+    for x, filled in ((338, False), (346, True)):
+        c.rect(x, 94, x + 6, 100, rgb("#1b6830" if filled else "#6b7265"))
+        if not filled:
+            c.rect(x + 1, 95, x + 5, 99, PAPER)
+        else:
+            for dx, dy in tick:
+                c.set(x + dx, 94 + dy, PAPER)
+    for x, colour in ((354, rgb("#1b6830")), (362, LIME)):
+        for dx, dy in tick:
+            c.set(x + dx, 94 + dy, colour)
+            c.set(x + dx, 95 + dy, colour)
     return c
 
 

@@ -920,6 +920,11 @@ public class FabricGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void guideGoalsAreTheAdvancements(GameTestHelper helper) {
+        FieldGuideTestChecks.guideGoalsAreTheAdvancements(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void advancementsHaveText(GameTestHelper helper) {
         GameTestChecks.advancementsHaveText(helper);
     }

@@ -984,6 +984,11 @@ public class ForgeGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void guideGoalsAreTheAdvancements(GameTestHelper helper) {
+        FieldGuideTestChecks.guideGoalsAreTheAdvancements(helper);
+    }
+
+    @GameTest(template = "empty")
     public static void advancementsHaveText(GameTestHelper helper) {
         GameTestChecks.advancementsHaveText(helper);
     }

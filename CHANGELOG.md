@@ -74,6 +74,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   - Every alien has its own entry: the turning alien, both powers with your own keys, where its DNA comes from and
     whether you have unlocked it. On a server you have joined, the book shows the aliens that come with the mod.
   - Click, use the mouse wheel, or use the arrow keys or WASD. The book reopens where you left it.
+  - Entries show the advancements that belong to them as Goals, ticked off as you earn them.
 
 ### Fixed
 - Your alien's glowing parts, such as Heatblast's flames, Upgrade's circuits and the Omnitrix badge, now glow in the

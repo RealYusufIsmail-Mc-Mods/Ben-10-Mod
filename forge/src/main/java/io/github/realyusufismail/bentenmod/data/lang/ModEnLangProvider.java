@@ -448,6 +448,7 @@ public class ModEnLangProvider extends LanguageProvider {
         add("guide.bentenmod.fact.second_power", "Second power");
         add("guide.bentenmod.fact.dna", "DNA");
         add("guide.bentenmod.fact.tip", "Tip");
+        add("guide.bentenmod.fact.goals", "Goals");
         add("guide.bentenmod.fact.how", "How");
         add("guide.bentenmod.fact.keys", "Keys");
         add("guide.bentenmod.fact.where", "Where");
