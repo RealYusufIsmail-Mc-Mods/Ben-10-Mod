@@ -110,6 +110,9 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
     public static final ResourceKey<DamageType> DAMAGE_TYPE =
             ResourceKey.create(Registries.DAMAGE_TYPE, BenTenMod.getModIdAndName("rustbucket"));
 
+    /** Extra blocks the third-person camera sits back for whoever is aboard. */
+    public static final double CAMERA_EXTRA = 6.0;
+
     public static final float MAX_HEALTH = 200.0F;
     /** A wreck works again from here. */
     public static final float WORKING_HEALTH = 50.0F;
@@ -176,6 +179,10 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
     private static final EntityDataAccessor<Boolean> PANELS =
             SynchedEntityData.defineId(RustbucketEntity.class, EntityDataSerializers.BOOLEAN);
 
+    // the wait is the server's, and whole seconds change seldom enough to send
+    private static final EntityDataAccessor<Integer> MISSILE_SECONDS =
+            SynchedEntityData.defineId(RustbucketEntity.class, EntityDataSerializers.INT);
+
     // not a Container itself, or hoppers would empty a locked vehicle
     private final SimpleContainer storage = new SimpleContainer(STORAGE_SIZE) {
         @Override
@@ -240,6 +247,7 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
         this.entityData.define(WHEEL, -1);
         this.entityData.define(THRUSTING, false);
         this.entityData.define(PANELS, false);
+        this.entityData.define(MISSILE_SECONDS, 0);
     }
 
     @Override
@@ -335,6 +343,20 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
     /** What moves it, in place of the entity's own motion. */
     public Vec3 velocity() {
         return this.velocity;
+    }
+
+    /** Seconds until the pod can fire again, rounded up, as the server last said. */
+    public int missileSeconds() {
+        return this.entityData.get(MISSILE_SECONDS);
+    }
+
+    void setMissileSeconds(int seconds) {
+        this.entityData.set(MISSILE_SECONDS, seconds);
+    }
+
+    /** How far along the ground it went in the last tick, on whichever side this is asked. */
+    public double groundSpeed() {
+        return Math.hypot(getX() - this.xOld, getZ() - this.zOld);
     }
 
     public boolean hasMissilePod() {

@@ -2460,4 +2460,24 @@ public class FabricGameTests implements FabricGameTest {
     public void rustbucketInventoryKeyPicksTheInventory(GameTestHelper helper) {
         RustbucketTestChecks.rustbucketInventoryKeyPicksTheInventory(helper);
     }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_feel_hud_reads")
+    public void rustbucketHudReadsTheVehicle(GameTestHelper helper) {
+        RustbucketFeelTestChecks.rustbucketHudReadsTheVehicle(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_feel_hud_clear")
+    public void rustbucketHudKeepsClear(GameTestHelper helper) {
+        RustbucketFeelTestChecks.rustbucketHudKeepsClear(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_feel_loops")
+    public void rustbucketLoopsPlayOnlyWhenDriven(GameTestHelper helper) {
+        RustbucketFeelTestChecks.rustbucketLoopsPlayOnlyWhenDriven(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_feel_camera")
+    public void rustbucketCameraSitsBack(GameTestHelper helper) {
+        RustbucketFeelTestChecks.rustbucketCameraSitsBack(helper);
+    }
 }

@@ -2544,4 +2544,24 @@ public class ForgeGameTests {
     public static void rustbucketInventoryKeyPicksTheInventory(GameTestHelper helper) {
         RustbucketTestChecks.rustbucketInventoryKeyPicksTheInventory(helper);
     }
+
+    @GameTest(template = "empty", batch = "rv_feel_hud_reads")
+    public static void rustbucketHudReadsTheVehicle(GameTestHelper helper) {
+        RustbucketFeelTestChecks.rustbucketHudReadsTheVehicle(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_feel_hud_clear")
+    public static void rustbucketHudKeepsClear(GameTestHelper helper) {
+        RustbucketFeelTestChecks.rustbucketHudKeepsClear(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_feel_loops")
+    public static void rustbucketLoopsPlayOnlyWhenDriven(GameTestHelper helper) {
+        RustbucketFeelTestChecks.rustbucketLoopsPlayOnlyWhenDriven(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_feel_camera")
+    public static void rustbucketCameraSitsBack(GameTestHelper helper) {
+        RustbucketFeelTestChecks.rustbucketCameraSitsBack(helper);
+    }
 }

@@ -15,6 +15,7 @@
  */
 package io.github.realyusufismail.bentenmod.client;
 
+import io.github.realyusufismail.bentenmod.util.CameraDistance;
 import io.github.realyusufismail.bentenmod.client.rustbucket.RustbucketInventoryKey;
 import io.github.realyusufismail.bentenmod.client.renderer.PlumberRenderer;
 import io.github.realyusufismail.bentenmod.client.screen.MissionScreen;
@@ -59,7 +60,6 @@ import io.github.realyusufismail.bentenmod.client.omnitrix.OmnitrixGuideScreen;
 import io.github.realyusufismail.bentenmod.client.omnitrix.PortalTravelEffect;
 import io.github.realyusufismail.bentenmod.client.screen.OmnitrixCrafterScreen;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
-import io.github.realyusufismail.bentenmod.omnitrix.GiantForm;
 import net.minecraft.client.Camera;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.client.event.ViewportEvent;
@@ -110,6 +110,7 @@ import org.lwjgl.glfw.GLFW;
 @Mod.EventBusSubscriber(modid = BenTenMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD,
         value = Dist.CLIENT)
 public final class BenTenModForgeClient {
+    private static final double VANILLA_CAMERA_DISTANCE = 4.0;
     private static final Method CAMERA_MAX_ZOOM =
             ObfuscationReflectionHelper.findMethod(Camera.class, "m_90566_", double.class);
     private static final Method CAMERA_MOVE = ObfuscationReflectionHelper.findMethod(Camera.class,
@@ -310,17 +311,25 @@ public final class BenTenModForgeClient {
     }
 
     /**
-     * Moves the third-person camera further back for a giant. Camera's zoom methods aren't public
-     * and Forge has no event for the distance, hence the reflection by SRG name.
+     * Moves the third-person camera further back for a giant and aboard a Rustbucket. Camera's zoom
+     * methods aren't public and Forge has no event for the distance, hence the reflection by SRG
+     * name. It goes back to the eye first, so that walls are looked for along the whole way.
      */
     private static void onCameraSetup(ViewportEvent.ComputeCameraAngles event) {
         Camera camera = event.getCamera();
-        if (!camera.isDetached() || !(camera.getEntity() instanceof Player player)
-                || !GiantForm.isGiant(player)) {
+        if (!camera.isDetached() || !(camera.getEntity() instanceof Player player)) {
             return;
         }
+        double extra = CameraDistance.extraBehind(player);
+        if (extra <= 0) {
+            return;
+        }
+        double behind = camera.getPosition()
+            .distanceTo(player.getEyePosition((float) event.getPartialTick()));
         try {
-            double room = (double) CAMERA_MAX_ZOOM.invoke(camera, GiantForm.CAMERA_EXTRA);
+            CAMERA_MOVE.invoke(camera, behind, 0.0, 0.0);
+            double room = (double) CAMERA_MAX_ZOOM.invoke(camera,
+                    Math.max(VANILLA_CAMERA_DISTANCE, behind) + extra);
             CAMERA_MOVE.invoke(camera, -room, 0.0, 0.0);
         } catch (ReflectiveOperationException exception) {
             throw new IllegalStateException("Cannot move the camera", exception);

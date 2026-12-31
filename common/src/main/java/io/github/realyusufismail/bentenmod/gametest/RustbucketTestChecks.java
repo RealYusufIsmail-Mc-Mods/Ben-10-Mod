@@ -3503,7 +3503,7 @@ public final class RustbucketTestChecks {
         return player;
     }
 
-    private static ServerPlayer seatedOwner(GameTestHelper helper, RustbucketEntity vehicle,
+    static ServerPlayer seatedOwner(GameTestHelper helper, RustbucketEntity vehicle,
             BlockPos feet) {
         ServerPlayer owner = rider(helper, "rvOwner", feet.offset(3, 0, 0), new ArrayList<>());
         vehicle.setOwner(owner.getUUID());
@@ -3634,7 +3634,7 @@ public final class RustbucketTestChecks {
         done(helper, feet);
     }
 
-    private static BlockPos arena(GameTestHelper helper) {
+    static BlockPos arena(GameTestHelper helper) {
         BlockPos feet = SecondPowerTestChecks.arena(helper, 6, 8, 8, 6);
         GameTestChecks.atEnd(helper, () -> clear(helper, feet));
         return feet;
@@ -3789,7 +3789,7 @@ public final class RustbucketTestChecks {
                     entity -> entity.getItem().is(item));
     }
 
-    private static void done(GameTestHelper helper, BlockPos feet) {
+    static void done(GameTestHelper helper, BlockPos feet) {
         clear(helper, feet);
         GameTestChecks.finish(helper);
     }

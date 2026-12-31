@@ -200,6 +200,15 @@ public class ModEnLangProvider extends LanguageProvider {
         add("death.attack.bentenmod.rustbucket", "%1$s was taken out by %2$s's Rustbucket");
         add("death.attack.bentenmod.rustbucket.item", "%1$s was taken out by %2$s's Rustbucket");
         add("message.bentenmod.rustbucket_health", "Rustbucket health: %s / %s");
+        add("hud.bentenmod.rustbucket.health", "HP");
+        add("hud.bentenmod.rustbucket.energy", "EN");
+        add("hud.bentenmod.rustbucket.speed", "SPD");
+        add("hud.bentenmod.rustbucket.missile", "MSL");
+        add("hud.bentenmod.rustbucket.blocks_a_second", "%sm/s");
+        add("hud.bentenmod.rustbucket.seconds", "%ss");
+        add("hud.bentenmod.rustbucket.ready", "READY");
+        add("hud.bentenmod.rustbucket.low", "LOW");
+        add("hud.bentenmod.rustbucket.wreck", "WRECK");
         add("message.bentenmod.rift_projector_refused",
                 "The Null Void Projector does not work inside the rift.");
         add("message.bentenmod.rift_beacon_refused",
