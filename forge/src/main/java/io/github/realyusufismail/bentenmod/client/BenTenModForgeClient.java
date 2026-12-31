@@ -202,12 +202,12 @@ public final class BenTenModForgeClient {
             RustbucketInventoryKey.beforeKeys(Minecraft.getInstance());
         } else {
             var client = Minecraft.getInstance();
-            if (USE_ALIEN_POWER.isDown() && client.player != null
+            if (DialAccess.pressed(USE_ALIEN_POWER) && client.player != null
                     && ClientOmnitrixState.sendsPowerKeys(client.player) && client.screen == null
                     && POWER_REPEAT.tryFire(client.level.getGameTime())) {
                 OmnitrixNetwork.requestPower();
             }
-            if (USE_ALIEN_SECONDARY_POWER.isDown() && client.player != null
+            if (DialAccess.pressed(USE_ALIEN_SECONDARY_POWER) && client.player != null
                     && ClientOmnitrixState.sendsPowerKeys(client.player) && client.screen == null
                     && SECONDARY_POWER_REPEAT.tryFire(client.level.getGameTime())) {
                 OmnitrixNetwork.requestSecondaryPower();

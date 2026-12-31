@@ -31,6 +31,18 @@ public final class DialAccess {
     private DialAccess() {}
 
     /**
+     * Whether a power key is held or was tapped since the last tick. Ask every tick, also as a
+     * human, so an old tap can't go off later.
+     */
+    public static boolean pressed(KeyMapping key) {
+        boolean tapped = false;
+        while (key.consumeClick()) {
+            tapped = true;
+        }
+        return tapped || key.isDown();
+    }
+
+    /**
      * The game is about to handle a press of the use key. The loaders report it from there because
      * a quick click in a slow frame is already released by the end of the tick, and because an item
      * the click uses up would leave the hand looking empty.

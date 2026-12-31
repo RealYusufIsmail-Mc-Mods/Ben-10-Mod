@@ -161,12 +161,12 @@ public class BenTenModFabricClient implements ClientModInitializer {
                 handler, buffer, responseSender) -> client.execute(PortalTravelEffect::trigger));
         ClientTickEvents.START_CLIENT_TICK.register(RustbucketInventoryKey::beforeKeys);
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            if (USE_ALIEN_POWER.isDown() && client.player != null
+            if (DialAccess.pressed(USE_ALIEN_POWER) && client.player != null
                     && ClientOmnitrixState.sendsPowerKeys(client.player) && client.screen == null
                     && POWER_REPEAT.tryFire(client.level.getGameTime())) {
                 sendPowerRequest(false);
             }
-            if (USE_ALIEN_SECONDARY_POWER.isDown() && client.player != null
+            if (DialAccess.pressed(USE_ALIEN_SECONDARY_POWER) && client.player != null
                     && ClientOmnitrixState.sendsPowerKeys(client.player) && client.screen == null
                     && SECONDARY_POWER_REPEAT.tryFire(client.level.getGameTime())) {
                 sendPowerRequest(true);
