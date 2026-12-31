@@ -15,12 +15,17 @@
  */
 package io.github.realyusufismail.bentenmod.omnitrix;
 
+import io.github.realyusufismail.bentenmod.entity.rustbucket.RustbucketEntity;
 import io.github.realyusufismail.bentenmod.advancement.OmnitrixTriggers;
 import io.github.realyusufismail.bentenmod.alien.AlienDefinition;
 import io.github.realyusufismail.bentenmod.alien.power.AlienPower;
 import io.github.realyusufismail.bentenmod.alien.power.PowerType;
 import io.github.realyusufismail.bentenmod.alien.power.PowerTypes;
+import io.github.realyusufismail.bentenmod.entity.part.HitboxPartEntity;
+import io.github.realyusufismail.bentenmod.entity.part.PartSearch;
+import io.github.realyusufismail.bentenmod.entity.part.PartedMob;
 import io.github.realyusufismail.bentenmod.platform.Services;
+import javax.annotation.Nullable;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -31,7 +36,6 @@ import java.util.Comparator;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
 import io.github.realyusufismail.bentenmod.entity.CrystalShardEntity;
 import io.github.realyusufismail.bentenmod.entity.DittoCloneEntity;
-import io.github.realyusufismail.bentenmod.entity.PrisonWardenEntity;
 import io.github.realyusufismail.bentenmod.entity.SlimeSpitEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -43,11 +47,8 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.AbstractGolem;
 import net.minecraft.world.entity.monster.Monster;
-import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.entity.projectile.SmallFireball;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.GameRules;
@@ -61,6 +62,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.Map;
 import java.util.Locale;
@@ -73,7 +75,15 @@ public final class OmnitrixPowerService {
     private static final Map<UUID, Long> COOLDOWNS = new HashMap<>();
     private static final Map<UUID, Long> SECONDARY_COOLDOWNS = new HashMap<>();
     private static final Map<UUID, Long> LAST_READY_MESSAGE = new HashMap<>();
+    /** When the second power key last asked: a held key asks every two ticks. */
+    private static final Map<UUID, Long> LAST_SECOND_REQUEST = new HashMap<>();
+    /** Requests closer together than this are one press still held down. */
+    private static final int KEY_HELD_TICKS = 5;
+    /** Players still holding the press that opened the shell. */
+    private static final Set<UUID> OPENING_PRESS = new HashSet<>();
     private static final Map<UUID, Long> FALL_PROTECTION = new HashMap<>();
+    /** Leaps not yet come down, and until when they are waited for. */
+    private static final Map<UUID, Long> LEAP_FALLS = new HashMap<>();
     private static final Map<UUID, Long> PHASE_UNTIL = new HashMap<>();
     private static final Map<UUID, Long> ROLL_UNTIL = new HashMap<>();
     private static final Map<UUID, Vec3> ROLL_DIRECTION = new HashMap<>();
@@ -100,6 +110,28 @@ public final class OmnitrixPowerService {
     public static final int ACTION_VINE_GRAB = 24;
     public static final int ACTION_SPLIT = 25;
     public static final int ACTION_EYE_BEAM = 26;
+    public static final int ACTION_FLAME_JET = 27;
+    public static final int ACTION_TAIL_SWEEP = 28;
+    public static final int ACTION_STOMP = 29;
+    public static final int ACTION_ICE_BEAM = 30;
+    public static final int ACTION_SEED_BOMBS = 31;
+    public static final int ACTION_TORNADO_SPIN = 32;
+    /** No clip: it only shakes the stomper's screen as the foot lands. */
+    public static final int ACTION_STOMP_LAND = 33;
+    public static final int ACTION_LEAP = 34;
+    public static final int ACTION_DIVE = 35;
+    public static final int ACTION_SHELL_GUARD = 36;
+    public static final int ACTION_CLIMB_AND_HIDE = 37;
+    public static final int ACTION_SLIP_PAST = 38;
+    public static final int ACTION_MAGNETIC_PULL = 39;
+    public static final int ACTION_LEAP_LAND = 40;
+    /** Ends the clip of a lasting power that stopped before its clip did. */
+    public static final int ACTION_STOP = 41;
+    public static final int ACTION_CRYSTAL_WALL = 42;
+    public static final int ACTION_SCENT_TRACK = 43;
+    public static final int ACTION_SCARE = 44;
+    public static final int ACTION_TAKE_OVER = 45;
+    public static final int ACTION_RECALL_CLONES = 46;
     /** The clip each power plays as it goes off. Powers that wind up send their own action. */
     private static final Map<ResourceLocation, Integer> POWER_ACTIONS =
             Map.ofEntries(Map.entry(PowerTypes.FIREBALL.id(), ACTION_FIREBALL),
@@ -114,7 +146,25 @@ public final class OmnitrixPowerService {
                     Map.entry(PowerTypes.ANALYSE.id(), ACTION_ANALYSE),
                     Map.entry(PowerTypes.VINE_GRAB.id(), ACTION_VINE_GRAB),
                     Map.entry(PowerTypes.DITTO_SPLIT.id(), ACTION_SPLIT),
-                    Map.entry(PowerTypes.EYE_BEAM.id(), ACTION_EYE_BEAM));
+                    Map.entry(PowerTypes.EYE_BEAM.id(), ACTION_EYE_BEAM),
+                    Map.entry(PowerTypes.THUNDER_CLAP.id(), FourArmsMoves.ACTION_CLAP),
+                    Map.entry(PowerTypes.FLAME_JET.id(), ACTION_FLAME_JET),
+                    Map.entry(PowerTypes.TAIL_SWEEP.id(), ACTION_TAIL_SWEEP),
+                    Map.entry(PowerTypes.STOMP.id(), ACTION_STOMP),
+                    Map.entry(PowerTypes.ICE_BEAM.id(), ACTION_ICE_BEAM),
+                    Map.entry(PowerTypes.SEED_BOMBS.id(), ACTION_SEED_BOMBS),
+                    Map.entry(PowerTypes.TORNADO_SPIN.id(), ACTION_TORNADO_SPIN),
+                    Map.entry(PowerTypes.LEAP.id(), ACTION_LEAP),
+                    Map.entry(PowerTypes.DIVE.id(), ACTION_DIVE),
+                    Map.entry(PowerTypes.SHELL_GUARD.id(), ACTION_SHELL_GUARD),
+                    Map.entry(PowerTypes.CLIMB_AND_HIDE.id(), ACTION_CLIMB_AND_HIDE),
+                    Map.entry(PowerTypes.SLIP_PAST.id(), ACTION_SLIP_PAST),
+                    Map.entry(PowerTypes.MAGNETIC_PULL.id(), ACTION_MAGNETIC_PULL),
+                    Map.entry(PowerTypes.CRYSTAL_WALL.id(), ACTION_CRYSTAL_WALL),
+                    Map.entry(PowerTypes.SCENT_TRACK.id(), ACTION_SCENT_TRACK),
+                    Map.entry(PowerTypes.SCARE.id(), ACTION_SCARE),
+                    Map.entry(PowerTypes.TAKE_OVER.id(), ACTION_TAKE_OVER),
+                    Map.entry(PowerTypes.RECALL_CLONES.id(), ACTION_RECALL_CLONES));
     /** Way Big's arms stay crossed for a second before the ray leaves. */
     public static final int COSMIC_CHARGE_TICKS = 20;
     public static final double COSMIC_RAY_RANGE = 48.0;
@@ -128,6 +178,9 @@ public final class OmnitrixPowerService {
     private static final double ROLL_SPEED = 1.35;
     /** Wildvine's tendril reach in blocks. */
     public static final double VINE_RANGE = 16.0;
+    /** How far Ditto's clones are looked for, and the health a whole one gives back. */
+    private static final double CLONE_RANGE = 64.0;
+    private static final float CLONE_HEALTH = 3.0F;
     /** Eye Guy's beam reach in blocks. */
     public static final double EYE_BEAM_RANGE = 24.0;
 
@@ -142,6 +195,12 @@ public final class OmnitrixPowerService {
         if (!player.isAlive() || player.isSpectator()) {
             return false;
         }
+        // at a Rustbucket's wheel the keys work its weapons, and no Omnitrix state changes
+        if (player.getVehicle() instanceof RustbucketEntity vehicle
+                && RustbucketEntity.isAtWheel(player)) {
+            vehicle.useWeapon(player, secondary);
+            return false;
+        }
         AlienDefinition definition = OmnitrixService.activeDefinition(player).orElse(null);
         if (definition == null) {
             return false;
@@ -150,9 +209,32 @@ public final class OmnitrixPowerService {
         if (chosen.isEmpty()) {
             return false;
         }
+        if (player.getVehicle() instanceof RustbucketEntity) {
+            player.displayClientMessage(net.minecraft.network.chat.Component
+                .translatable("message.bentenmod.rustbucket_no_powers"), true);
+            return false;
+        }
         Map<UUID, Long> cooldowns = secondary ? SECONDARY_COOLDOWNS : COOLDOWNS;
         AlienPower power = chosen.orElseThrow();
         long now = player.serverLevel().getServer().overworld().getGameTime();
+        if (secondary) {
+            Long last = LAST_SECOND_REQUEST.put(player.getUUID(), now);
+            boolean held = last != null && now - last <= KEY_HELD_TICKS;
+            if (!held) {
+                OPENING_PRESS.remove(player.getUUID());
+            }
+            // pressed again, the key opens the shell early, at no further cost
+            if (LastingPowers.isRunning(player, PowerTypes.SHELL_GUARD)) {
+                if (!held) {
+                    LastingPowers.stop(player, true);
+                    OPENING_PRESS.add(player.getUUID());
+                }
+                return false;
+            }
+            if (OPENING_PRESS.contains(player.getUUID())) {
+                return false;
+            }
+        }
         long cooldownUntil = cooldowns.getOrDefault(player.getUUID(), 0L);
         if (cooldownUntil > now) {
             long remaining = cooldownUntil - now;
@@ -180,6 +262,9 @@ public final class OmnitrixPowerService {
         cooldowns.put(player.getUUID(), now + power.cooldownTicks());
         LAST_READY_MESSAGE.remove(player.getUUID());
         OmnitrixTriggers.POWER_USED.trigger(player, power.type());
+        if (secondary) {
+            OmnitrixTriggers.EVENT.trigger(player, OmnitrixTriggers.EVENT_SECOND_POWER);
+        }
         return true;
     }
 
@@ -191,8 +276,37 @@ public final class OmnitrixPowerService {
         return COOLDOWNS.getOrDefault(player.getUUID(), 0L);
     }
 
+    /** When the running second power ends, for the client; 0 when there is none to tell of. */
+    public static long secondPowerUntil(ServerPlayer player) {
+        return LastingPowers.until(player);
+    }
+
+    static void protectFall(ServerPlayer player, int ticks) {
+        long now = player.serverLevel().getServer().overworld().getGameTime();
+        FALL_PROTECTION.merge(player.getUUID(), now + ticks, Math::max);
+    }
+
+    static void protectLeap(ServerPlayer player, int maxTicks) {
+        long now = player.serverLevel().getServer().overworld().getGameTime();
+        LEAP_FALLS.put(player.getUUID(), now + maxTicks);
+    }
+
+    static boolean isLeapFalling(ServerPlayer player) {
+        return LEAP_FALLS.containsKey(player.getUUID());
+    }
+
     public static void tick(ServerPlayer player, long now) {
         UUID playerId = player.getUUID();
+        LastingPowers.tick(player);
+        Long leapUntil = LEAP_FALLS.get(playerId);
+        // a leap that ran out of time may still be on its way down
+        if (leapUntil != null && !LastingPowers.isRunning(player, PowerTypes.LEAP)) {
+            if (now < leapUntil && !AirPowers.isDown(player)) {
+                player.resetFallDistance();
+            } else {
+                LEAP_FALLS.remove(playerId);
+            }
+        }
         Long fallUntil = FALL_PROTECTION.get(playerId);
         if (fallUntil != null) {
             if (now < fallUntil) {
@@ -236,10 +350,14 @@ public final class OmnitrixPowerService {
 
     public static void forget(ServerPlayer player) {
         UUID playerId = player.getUUID();
+        LastingPowers.stop(player, false);
         COOLDOWNS.remove(playerId);
         SECONDARY_COOLDOWNS.remove(playerId);
         LAST_READY_MESSAGE.remove(playerId);
+        LAST_SECOND_REQUEST.remove(playerId);
+        OPENING_PRESS.remove(playerId);
         FALL_PROTECTION.remove(playerId);
+        LEAP_FALLS.remove(playerId);
         PHASE_UNTIL.remove(playerId);
         ROLL_UNTIL.remove(playerId);
         ROLL_DIRECTION.remove(playerId);
@@ -248,14 +366,27 @@ public final class OmnitrixPowerService {
     }
 
     /**
-     * Ends a roll or a charging ray early (revert, timeout, fail-safe, death, respawn). Safe when
-     * neither is running.
+     * Ends a roll, a charging ray or a lasting second power early (revert, timeout, fail-safe,
+     * death, respawn, another dimension). Safe when none is running.
      */
     public static void cancelOngoing(ServerPlayer player) {
+        LastingPowers.stop(player, true);
+        LEAP_FALLS.remove(player.getUUID());
         COSMIC_FIRES_AT.remove(player.getUUID());
         if (ROLL_UNTIL.containsKey(player.getUUID())) {
             endRoll(player);
         }
+    }
+
+    /** Whether a second power that lasts is still going, or still winding up. */
+    public static boolean isSecondPowerRunning(ServerPlayer player) {
+        return LastingPowers.isRunning(player);
+    }
+
+    /** The clip action sent as a power is used, or null when the power sends its own. */
+    @Nullable
+    public static Integer actionFor(ResourceLocation power) {
+        return POWER_ACTIONS.get(power);
     }
 
     /** Whether Way Big is charging the ray. */
@@ -293,7 +424,7 @@ public final class OmnitrixPowerService {
         } else if (power.type().equals(PowerTypes.CANNON_ROLL.id())) {
             cannonRoll(player, now);
         } else if (power.type().equals(PowerTypes.VINE_GRAB.id())) {
-            return vineGrab(player, level, now);
+            return vineGrab(player, level, now) || refuse(player, "message.bentenmod.grab_missed");
         } else if (power.type().equals(PowerTypes.DITTO_SPLIT.id())) {
             return dittoSplit(player, level);
         } else if (power.type().equals(PowerTypes.EYE_BEAM.id())) {
@@ -305,9 +436,53 @@ public final class OmnitrixPowerService {
         } else if (power.type().equals(PowerTypes.HOWL.id())) {
             howl(player, level);
         } else if (power.type().equals(PowerTypes.BANDAGE_GRAB.id())) {
-            return bandageGrab(player, level);
+            if (!bandageGrab(player, level)) {
+                return refuse(player, "message.bentenmod.grab_missed");
+            }
+            // reaching out pulls him back together
+            if (LastingPowers.isRunning(player, PowerTypes.SLIP_PAST)) {
+                LastingPowers.stop(player, true);
+            }
         } else if (power.type().equals(PowerTypes.LIGHTNING_STRIKE.id())) {
             return lightningStrike(player, level);
+        } else if (power.type().equals(PowerTypes.FLAME_JET.id())) {
+            return ElementMoves.flameJet(player);
+        } else if (power.type().equals(PowerTypes.TAIL_SWEEP.id())) {
+            StrikeMoves.tailSweep(player);
+        } else if (power.type().equals(PowerTypes.STOMP.id())) {
+            return StrikeMoves.stomp(player);
+        } else if (power.type().equals(PowerTypes.ICE_BEAM.id())) {
+            ElementMoves.iceBeam(player);
+        } else if (power.type().equals(PowerTypes.SEED_BOMBS.id())) {
+            ElementMoves.seedBombs(player);
+        } else if (power.type().equals(PowerTypes.TORNADO_SPIN.id())) {
+            StrikeMoves.tornadoSpin(player);
+        } else if (power.type().equals(PowerTypes.LEAP.id())) {
+            return AirPowers.leap(player);
+        } else if (power.type().equals(PowerTypes.DIVE.id())) {
+            return AirPowers.dive(player);
+        } else if (power.type().equals(PowerTypes.SHELL_GUARD.id())) {
+            if (ROLL_UNTIL.containsKey(player.getUUID())) {
+                endRoll(player);
+            }
+            BodyPowers.shellGuard(player);
+        } else if (power.type().equals(PowerTypes.CLIMB_AND_HIDE.id())) {
+            BodyPowers.climbAndHide(player);
+        } else if (power.type().equals(PowerTypes.SLIP_PAST.id())) {
+            BodyPowers.slipPast(player);
+        } else if (power.type().equals(PowerTypes.MAGNETIC_PULL.id())) {
+            return MagneticPull.pulse(player);
+        } else if (power.type().equals(PowerTypes.CRYSTAL_WALL.id())) {
+            return CrystalWall.raise(player);
+        } else if (power.type().equals(PowerTypes.SCENT_TRACK.id())) {
+            return SenseMoves.scentTrack(player);
+        } else if (power.type().equals(PowerTypes.SCARE.id())) {
+            return SenseMoves.scare(player);
+        } else if (power.type().equals(PowerTypes.TAKE_OVER.id())) {
+            return TakeOver.use(player);
+        } else if (power.type().equals(PowerTypes.RECALL_CLONES.id())) {
+            return recallClones(player, player.serverLevel())
+                    || refuse(player, "message.bentenmod.recall_no_clones");
         } else {
             return false;
         }
@@ -315,7 +490,7 @@ public final class OmnitrixPowerService {
     }
 
     /** Where a shot starts, and the direction that takes it to the crosshair. */
-    private record Aim(Vec3 from, Vec3 direction) {
+    record Aim(Vec3 from, Vec3 direction) {
     }
 
     /**
@@ -324,7 +499,7 @@ public final class OmnitrixPowerService {
      * @param side blocks to the right of the eyes, on a player of normal height
      * @param down blocks below the eyes, likewise
      */
-    private static Aim aimFrom(ServerPlayer player, double side, double down) {
+    static Aim aimFrom(ServerPlayer player, double side, double down) {
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getLookAngle();
         double size = player.getBbHeight() / 1.8;
@@ -336,8 +511,8 @@ public final class OmnitrixPowerService {
         ServerLevel level = player.serverLevel();
         BlockHitResult wall = level.clip(new ClipContext(eye, eye.add(look.scale(AIM_RANGE)),
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
-        EntityHitResult entity = rayEntity(player, level, eye, wall.getLocation());
-        Vec3 target = entity == null ? wall.getLocation() : entity.getLocation();
+        PartSearch.Struck struck = rayEntity(player, eye, wall.getLocation());
+        Vec3 target = struck == null ? wall.getLocation() : struck.point();
         boolean blocked = level
             .clip(new ClipContext(eye, from, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
                     player))
@@ -362,8 +537,9 @@ public final class OmnitrixPowerService {
 
     private static void groundSlam(ServerPlayer player, ServerLevel level) {
         AABB bounds = player.getBoundingBox().inflate(4.5);
-        for (var target : level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,
-                bounds, entity -> entity.isAlive() && !protects(player, entity))) {
+        for (var reached : PartSearch.living(level, bounds,
+                entity -> entity.isAlive() && !protects(player, entity))) {
+            LivingEntity target = reached.target();
             FourArmsMoves.hurtWithoutCombo(target, player.damageSources().playerAttack(player),
                     24.0F);
             double pushX = player.getX() - target.getX();
@@ -391,10 +567,11 @@ public final class OmnitrixPowerService {
 
     public static void applyFireballHit(ServerPlayer owner, SmallFireball projectile,
             Entity target) {
-        if (protects(owner, target) || !(target instanceof LivingEntity living)) {
+        LivingEntity living = HitboxPartEntity.livingBehind(target);
+        if (living == null || protects(owner, target)) {
             return;
         }
-        if (living.hurt(owner.damageSources().mobProjectile(projectile, owner), 6.0F)
+        if (target.hurt(owner.damageSources().mobProjectile(projectile, owner), 6.0F)
                 && !living.fireImmune()) {
             living.setSecondsOnFire(4);
         }
@@ -426,10 +603,9 @@ public final class OmnitrixPowerService {
         Vec3 look = player.getLookAngle();
         player.setDeltaMovement(look.scale(1.35).add(0, 0.52, 0));
         player.hurtMarked = true;
-        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class,
-                player.getBoundingBox().inflate(2.0),
+        for (var reached : PartSearch.living(level, player.getBoundingBox().inflate(2.0),
                 entity -> entity.isAlive() && !protects(player, entity))) {
-            target.hurt(player.damageSources().playerAttack(player), 18.0F);
+            reached.target().hurt(player.damageSources().playerAttack(player), 18.0F);
         }
         for (Mob mob : level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(12),
                 Mob::isAlive)) {
@@ -441,21 +617,16 @@ public final class OmnitrixPowerService {
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getLookAngle();
         AABB bounds = player.getBoundingBox().expandTowards(look.scale(4.5)).inflate(1.2);
-        var target = level
-            .getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, bounds,
-                    entity -> entity.isAlive() && !protects(player, entity))
+        LivingEntity target = PartSearch.living(level, bounds,
+                entity -> entity.isAlive() && !protects(player, entity), reached -> {
+                    Vec3 toward = reached.centre().subtract(eye);
+                    return toward.lengthSqr() <= 20.25 && toward.normalize().dot(look) >= 0.78
+                            && sees(player, eye, reached.centre());
+                })
             .stream()
-            .filter(entity -> {
-                Vec3 center = entity.getBoundingBox().getCenter();
-                Vec3 toward = center.subtract(eye);
-                return toward.lengthSqr() <= 20.25 && toward.normalize().dot(look) >= 0.78
-                        && level
-                            .clip(new ClipContext(eye, center, ClipContext.Block.COLLIDER,
-                                    ClipContext.Fluid.NONE, player))
-                            .getType() == HitResult.Type.MISS;
-            })
-            .min((first, second) -> Double.compare(first.distanceToSqr(player),
-                    second.distanceToSqr(player)))
+            .min(Comparator
+                .comparingDouble(reached -> reached.position().distanceToSqr(player.position())))
+            .map(PartSearch.Reached::target)
             .orElse(null);
         player.setDeltaMovement(look.scale(player.isInWater() ? 1.0 : 0.75).add(0, 0.12, 0));
         player.hurtMarked = true;
@@ -467,12 +638,14 @@ public final class OmnitrixPowerService {
 
     private static void empPulse(ServerPlayer player, ServerLevel level) {
         AABB bounds = player.getBoundingBox().inflate(12);
-        for (Mob mob : level.getEntitiesOfClass(Mob.class, bounds,
-                target -> (target instanceof Monster || target instanceof AbstractGolem)
+        for (var reached : PartSearch.living(level, bounds,
+                target -> (target instanceof Monster || target instanceof AbstractGolem
+                        || target instanceof PartedMob && target instanceof Enemy)
                         && !protects(player, target))) {
-            mob.hurt(player.damageSources().playerAttack(player), 14.0F);
-            mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 3), player);
-            mob.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100), player);
+            LivingEntity target = reached.target();
+            target.hurt(player.damageSources().playerAttack(player), 14.0F);
+            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 3), player);
+            target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100), player);
         }
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, player.getX(), player.getY() + 0.8,
                 player.getZ(), 48, 4, 1.0, 4, 0.08);
@@ -494,6 +667,9 @@ public final class OmnitrixPowerService {
 
     /** Curls up and launches forward for {@link #ROLL_TICKS}; {@link #rollStep} does the rest. */
     private static void cannonRoll(ServerPlayer player, long now) {
+        if (LastingPowers.isRunning(player, PowerTypes.SHELL_GUARD)) {
+            LastingPowers.stop(player, true);
+        }
         UUID playerId = player.getUUID();
         Vec3 look = player.getLookAngle();
         Vec3 direction = new Vec3(look.x, 0, look.z);
@@ -531,8 +707,9 @@ public final class OmnitrixPowerService {
         ServerLevel level = player.serverLevel();
         Set<Integer> alreadyHit = ROLL_HIT.computeIfAbsent(playerId, id -> new HashSet<>());
         AABB reach = player.getBoundingBox().inflate(0.5, 0.1, 0.5).move(direction.scale(0.4));
-        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, reach,
+        for (var reached : PartSearch.living(level, reach,
                 entity -> entity.isAlive() && !protects(player, entity))) {
+            LivingEntity target = reached.target();
             if (alreadyHit.add(target.getId())) {
                 if (target.hurt(player.damageSources().playerAttack(player), 14.0F)) {
                     target.knockback(1.6, -direction.x, -direction.z);
@@ -568,6 +745,13 @@ public final class OmnitrixPowerService {
         }
     }
 
+    /** Says why nothing happened; always false, so the power costs no cooldown. */
+    private static boolean refuse(ServerPlayer player, String message) {
+        player.displayClientMessage(net.minecraft.network.chat.Component.translatable(message),
+                true);
+        return false;
+    }
+
     /** Wildvine: pulls a mob in the crosshair to the player, or the player to a block. */
     private static boolean vineGrab(ServerPlayer player, ServerLevel level, long now) {
         Vec3 eye = player.getEyePosition();
@@ -576,9 +760,10 @@ public final class OmnitrixPowerService {
                 ClipContext.Fluid.NONE, player));
         boolean hitBlock = block.getType() == HitResult.Type.BLOCK;
         Vec3 limit = hitBlock ? block.getLocation() : end;
-        EntityHitResult entityHit = rayEntity(player, level, eye, limit);
+        PartSearch.Struck struck = rayEntity(player, eye, limit);
         Vec3 start = eye.add(player.getLookAngle().scale(0.5)).add(0, -0.25, 0);
-        if (entityHit != null && entityHit.getEntity() instanceof LivingEntity target) {
+        if (struck != null) {
+            LivingEntity target = struck.target();
             if (!canPull(player, target)) {
                 return false; // refused: no cooldown
             }
@@ -591,7 +776,7 @@ public final class OmnitrixPowerService {
             target.setDeltaMovement(pull.x, pull.y + 0.25, pull.z);
             target.hurtMarked = true;
             target.fallDistance = 0;
-            particleLine(level, start, entityHit.getLocation(), ParticleTypes.HAPPY_VILLAGER);
+            particleLine(level, start, struck.point(), ParticleTypes.HAPPY_VILLAGER);
             return true;
         }
         if (hitBlock) {
@@ -610,14 +795,8 @@ public final class OmnitrixPowerService {
     }
 
     /** Bosses and heavy mobs resist the vine; other players only when PvP allows it. */
-    private static boolean canPull(ServerPlayer owner, LivingEntity target) {
-        if (protects(owner, target)) {
-            return false;
-        }
-        if (target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) >= 1.0
-                || target instanceof PrisonWardenEntity || target.getType() == EntityType.WITHER
-                || target.getType() == EntityType.ENDER_DRAGON
-                || target.getType() == EntityType.WARDEN) {
+    static boolean canPull(ServerPlayer owner, LivingEntity target) {
+        if (protects(owner, target) || PowerTargets.unshakable(target)) {
             return false;
         }
         return !(target instanceof ServerPlayer other) || owner.canHarmPlayer(other);
@@ -625,11 +804,7 @@ public final class OmnitrixPowerService {
 
     /** Ditto: two short-lived clones that draw hostile mobs away from the player. */
     private static boolean dittoSplit(ServerPlayer player, ServerLevel level) {
-        for (DittoCloneEntity old : level.getEntitiesOfClass(DittoCloneEntity.class,
-                player.getBoundingBox().inflate(64),
-                clone -> player.getUUID().equals(clone.getOwnerUUID()))) {
-            old.discard();
-        }
+        clones(player, level).forEach(Entity::discard);
         Vec3 look = player.getLookAngle();
         Vec3 right = new Vec3(-look.z, 0, look.x);
         right = right.lengthSqr() < 1.0e-4 ? new Vec3(1, 0, 0) : right.normalize();
@@ -653,6 +828,34 @@ public final class OmnitrixPowerService {
         return spawned > 0;
     }
 
+    private static List<DittoCloneEntity> clones(ServerPlayer player, ServerLevel level) {
+        return level.getEntitiesOfClass(DittoCloneEntity.class,
+                player.getBoundingBox().inflate(CLONE_RANGE),
+                clone -> clone.isAlive() && player.getUUID().equals(clone.getOwnerUUID()));
+    }
+
+    /** Ditto: the clones come back into him, each giving back health as much as it has left. */
+    private static boolean recallClones(ServerPlayer player, ServerLevel level) {
+        List<DittoCloneEntity> clones = clones(player, level);
+        if (clones.isEmpty()) {
+            return false;
+        }
+        float health = 0;
+        Vec3 chest = player.getBoundingBox().getCenter();
+        for (DittoCloneEntity clone : clones) {
+            health += CLONE_HEALTH * clone.getHealth() / clone.getMaxHealth();
+            Vec3 from = clone.getBoundingBox().getCenter();
+            particleLine(level, from, chest, ParticleTypes.HAPPY_VILLAGER);
+            level.sendParticles(ParticleTypes.POOF, from.x, from.y, from.z, 10, 0.25, 0.4, 0.25,
+                    0.02);
+            clone.discard();
+        }
+        player.heal(health);
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.SLIME_SQUISH,
+                SoundSource.PLAYERS, 1.0F, 1.5F);
+        return true;
+    }
+
     /** Eye Guy: a hitscan beam from the chest eye that damages and ignites its target. */
     private static void eyeBeam(ServerPlayer player, ServerLevel level) {
         Vec3 eye = player.getEyePosition();
@@ -661,11 +864,12 @@ public final class OmnitrixPowerService {
         BlockHitResult block = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER,
                 ClipContext.Fluid.NONE, player));
         Vec3 limit = block.getType() == HitResult.Type.MISS ? end : block.getLocation();
-        EntityHitResult entityHit = rayEntity(player, level, eye, limit);
-        Vec3 impact = entityHit != null ? entityHit.getLocation() : limit;
+        PartSearch.Struck struck = rayEntity(player, eye, limit);
+        Vec3 impact = struck != null ? struck.point() : limit;
         particleLine(level, eye.add(look.scale(0.4)).add(0, -0.4, 0), impact,
                 net.minecraft.core.particles.DustParticleOptions.REDSTONE);
-        if (entityHit != null && entityHit.getEntity() instanceof LivingEntity target) {
+        if (struck != null) {
+            LivingEntity target = struck.target();
             if (target.hurt(player.damageSources().playerAttack(player), 12.0F)
                     && !target.fireImmune()) {
                 target.setSecondsOnFire(5);
@@ -675,7 +879,7 @@ public final class OmnitrixPowerService {
                 0.02);
     }
 
-    private static boolean hasPower(ServerPlayer player, PowerType type) {
+    static boolean hasPower(ServerPlayer player, PowerType type) {
         return OmnitrixService.activeDefinition(player)
             .filter(alien -> Stream.of(alien.power(), alien.secondaryPower())
                 .flatMap(Optional::stream)
@@ -683,14 +887,14 @@ public final class OmnitrixPowerService {
             .isPresent();
     }
 
-    private static void action(ServerPlayer player, int action) {
+    static void action(ServerPlayer player, int action) {
         Services.PLATFORM.sendFourArmsAction(player, action);
     }
 
-    private static boolean sees(ServerPlayer player, Vec3 from, LivingEntity target) {
+    static boolean sees(ServerPlayer player, Vec3 from, Vec3 to) {
         return player.level()
-            .clip(new ClipContext(from, target.getBoundingBox().getCenter(),
-                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player))
+            .clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
+                    player))
             .getType() == HitResult.Type.MISS;
     }
 
@@ -731,20 +935,18 @@ public final class OmnitrixPowerService {
         BlockHitResult block = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER,
                 ClipContext.Fluid.NONE, player));
         Vec3 limit = block.getType() == HitResult.Type.MISS ? end : block.getLocation();
-        EntityHitResult hit = rayEntity(player, level, eye, limit);
-        Vec3 impact = hit != null ? hit.getLocation() : limit;
-        Entity direct = hit == null ? null : hit.getEntity();
-        if (direct instanceof LivingEntity target) {
-            target.hurt(player.damageSources().playerAttack(player), 20.0F);
+        PartSearch.Struck struck = rayEntity(player, eye, limit);
+        Vec3 impact = struck != null ? struck.point() : limit;
+        LivingEntity direct = struck == null ? null : struck.target();
+        if (direct != null) {
+            direct.hurt(player.damageSources().playerAttack(player), 20.0F);
         }
         // the splash is measured from just short of the surface, so it can't reach through it
         Vec3 burst = impact.subtract(look.scale(0.1));
-        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class,
-                new AABB(burst, burst).inflate(3.0),
-                entity -> entity != direct && entity.isAlive() && !protects(player, entity))) {
-            if (sees(player, burst, target)) {
-                target.hurt(player.damageSources().playerAttack(player), 8.0F);
-            }
+        for (var reached : PartSearch.living(level, new AABB(burst, burst).inflate(3.0),
+                entity -> entity != direct && entity.isAlive() && !protects(player, entity),
+                reached -> sees(player, burst, reached.centre()))) {
+            reached.target().hurt(player.damageSources().playerAttack(player), 8.0F);
         }
         Vec3 from = cosmicRayOrigin(player);
         Vec3 beam = impact.subtract(from);
@@ -767,14 +969,14 @@ public final class OmnitrixPowerService {
     private static void howl(ServerPlayer player, ServerLevel level) {
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getLookAngle();
-        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class,
-                player.getBoundingBox().inflate(HOWL_RANGE),
-                entity -> entity.isAlive() && !protects(player, entity))) {
-            Vec3 toward = target.getBoundingBox().getCenter().subtract(eye);
-            if (toward.length() > HOWL_RANGE || toward.normalize().dot(look) < 0.8
-                    || !sees(player, eye, target)) {
-                continue;
-            }
+        for (var reached : PartSearch.living(level, player.getBoundingBox().inflate(HOWL_RANGE),
+                entity -> entity.isAlive() && !protects(player, entity), reached -> {
+                    Vec3 toward = reached.centre().subtract(eye);
+                    return toward.length() <= HOWL_RANGE && toward.normalize().dot(look) >= 0.8
+                            && sees(player, eye, reached.centre());
+                })) {
+            LivingEntity target = reached.target();
+            Vec3 toward = reached.centre().subtract(eye);
             if (target.hurt(player.damageSources().playerAttack(player), 6.0F)) {
                 target.knockback(2.0, -toward.x, -toward.z);
                 target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 2),
@@ -798,9 +1000,9 @@ public final class OmnitrixPowerService {
         BlockHitResult block = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER,
                 ClipContext.Fluid.NONE, player));
         Vec3 limit = block.getType() == HitResult.Type.MISS ? end : block.getLocation();
-        EntityHitResult hit = rayEntity(player, level, eye, limit);
-        if (hit == null || !(hit.getEntity() instanceof LivingEntity target)
-                || !canPull(player, target)
+        PartSearch.Struck struck = rayEntity(player, eye, limit);
+        LivingEntity target = struck == null ? null : struck.target();
+        if (target == null || !canPull(player, target)
                 || !target.hurt(player.damageSources().playerAttack(player), 4.0F)) {
             return false; // nothing caught: no cooldown
         }
@@ -812,7 +1014,7 @@ public final class OmnitrixPowerService {
         target.hurtMarked = true;
         target.fallDistance = 0;
         target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 6), player);
-        particleLine(level, eye.add(0, -0.4, 0), hit.getLocation(),
+        particleLine(level, eye.add(0, -0.4, 0), struck.point(),
                 new DustParticleOptions(new Vector3f(0.85F, 0.78F, 0.6F), 1.2F));
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.ARMOR_EQUIP_LEATHER, SoundSource.PLAYERS, 1.5F, 0.7F);
@@ -827,34 +1029,34 @@ public final class OmnitrixPowerService {
         BlockHitResult block = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER,
                 ClipContext.Fluid.NONE, player));
         Vec3 limit = block.getType() == HitResult.Type.MISS ? end : block.getLocation();
-        EntityHitResult hit = rayEntity(player, level, eye, limit);
-        if (hit == null || !(hit.getEntity() instanceof LivingEntity first)
-                || !first.hurt(player.damageSources().playerAttack(player), 8.0F)) {
+        PartSearch.Struck hit = rayEntity(player, eye, limit);
+        if (hit == null || !hit.target().hurt(player.damageSources().playerAttack(player), 8.0F)) {
             return false;
         }
-        spark(level, eye.add(0, -0.3, 0), first.getBoundingBox().getCenter());
+        LivingEntity first = hit.target();
+        PartSearch.Reached from = new PartSearch.Reached(first, hit.box());
+        spark(level, eye.add(0, -0.3, 0), from.centre());
         Set<LivingEntity> struck = new HashSet<>();
         struck.add(first);
-        LivingEntity from = first;
         for (float damage : new float[] {6.0F, 4.0F, 3.0F}) {
-            LivingEntity source = from;
-            Vec3 centre = source.getBoundingBox().getCenter();
-            LivingEntity next = level
-                .getEntitiesOfClass(LivingEntity.class,
-                        source.getBoundingBox().inflate(LIGHTNING_CHAIN_RANGE),
+            PartSearch.Reached source = from;
+            PartSearch.Reached next = PartSearch
+                .living(level, source.box().inflate(LIGHTNING_CHAIN_RANGE),
                         entity -> entity instanceof Enemy && entity.isAlive()
-                                && !struck.contains(entity) && !protects(player, entity)
-                                && entity.distanceTo(source) <= LIGHTNING_CHAIN_RANGE
-                                && sees(player, centre, entity))
+                                && !struck.contains(entity) && !protects(player, entity),
+                        reached -> reached.position()
+                            .distanceTo(source.position()) <= LIGHTNING_CHAIN_RANGE
+                                && sees(player, source.centre(), reached.centre()))
                 .stream()
-                .min(Comparator.comparingDouble(entity -> entity.distanceToSqr(source)))
+                .min(Comparator.comparingDouble(
+                        reached -> reached.position().distanceToSqr(source.position())))
                 .orElse(null);
             if (next == null) {
                 break;
             }
-            struck.add(next);
-            if (next.hurt(player.damageSources().playerAttack(player), damage)) {
-                spark(level, centre, next.getBoundingBox().getCenter());
+            struck.add(next.target());
+            if (next.target().hurt(player.damageSources().playerAttack(player), damage)) {
+                spark(level, source.centre(), next.centre());
             }
             from = next;
         }
@@ -869,23 +1071,13 @@ public final class OmnitrixPowerService {
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, to.x, to.y, to.z, 12, 0.3, 0.4, 0.3, 0.1);
     }
 
-    /** The nearest living, targetable entity on the segment, or null. */
-    private static EntityHitResult rayEntity(ServerPlayer player, ServerLevel level, Vec3 from,
-            Vec3 to) {
-        AABB bounds = player.getBoundingBox().expandTowards(to.subtract(from)).inflate(1.0);
-        EntityHitResult hit = ProjectileUtil.getEntityHitResult(level, player, from, to, bounds,
-                entity -> entity instanceof LivingEntity && entity.isAlive() && entity.isPickable()
-                        && !protects(player, entity));
-        if (hit == null) {
-            return null;
-        }
-        // vanilla reports the entity's feet as the place it was hit
-        AABB box = hit.getEntity().getBoundingBox();
-        return new EntityHitResult(hit.getEntity(),
-                box.inflate(0.3).clip(from, to).orElse(box.getCenter()));
+    /** The nearest living, targetable thing on the segment, or null. */
+    @Nullable
+    static PartSearch.Struck rayEntity(ServerPlayer player, Vec3 from, Vec3 to) {
+        return PartSearch.ray(player, from, to, entity -> !protects(player, entity));
     }
 
-    private static void particleLine(ServerLevel level, Vec3 from, Vec3 to,
+    static void particleLine(ServerLevel level, Vec3 from, Vec3 to,
             net.minecraft.core.particles.ParticleOptions particle) {
         Vec3 step = to.subtract(from);
         double length = step.length();
@@ -900,7 +1092,10 @@ public final class OmnitrixPowerService {
     }
 
     public static boolean protects(ServerPlayer player, Entity entity) {
-        if (entity == player || entity.isAlliedTo(player)) {
+        if (entity instanceof HitboxPartEntity part && part.owner() != null) {
+            return protects(player, part.owner());
+        }
+        if (entity == player || entity.isAlliedTo(player) || TakeOver.controls(player, entity)) {
             return true;
         }
         return entity instanceof OwnableEntity ownable
@@ -962,10 +1157,11 @@ public final class OmnitrixPowerService {
                 discard();
                 return;
             }
-            if (owner instanceof ServerPlayer player && result
-                .getEntity() instanceof net.minecraft.world.entity.LivingEntity target) {
+            LivingEntity target = HitboxPartEntity.livingBehind(result.getEntity());
+            if (owner instanceof ServerPlayer player && target != null) {
                 // refused when PvP is off
-                if (target.hurt(level().damageSources().mobProjectile(this, player), 12.0F)) {
+                if (result.getEntity()
+                    .hurt(level().damageSources().mobProjectile(this, player), 12.0F)) {
                     target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 1),
                             player);
                     target.addEffect(new MobEffectInstance(MobEffects.POISON, 80), player);

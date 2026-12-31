@@ -1359,9 +1359,954 @@ def sixsix_missile():
     return {"idle": spin.spec()}
 
 
+# ------------------------------------------------------------------ Diagon's Heart Shrine
+def heart_shrine():
+    rig = Rig.of(creatures.heart_shrine())
+
+    def beat(length):
+        """Lub-dub: a hard squeeze, a softer one, then rest. The claws flex with each."""
+        c = Clip(rig, length, True)
+        k = [(0, 0.0), (0.08, -0.35), (0.17, 1.0), (0.27, 0.0), (0.36, 0.65), (0.5, 0.0), (0.75, 0.0), (1.0, 0.0)]
+        ts = [t * length for t, _ in k]
+        c.keys("heart", [(t, (1 + 0.1 * v, 1 + 0.07 * v, 1 + 0.13 * v)) for t, (_, v) in zip(ts, k)], "scl")
+        c.keys("heart", [(t, (0, 0.7 * v, 0)) for t, (_, v) in zip(ts, k)], "pos")
+        for i, (sx, sz) in enumerate(creatures.SHRINE_CLAWS):
+            c.keys(f"claw_{i}", [(t, (-1.6 * v * sz, 0, 1.6 * v * sx)) for t, (_, v) in zip(ts, k)])
+        return c
+
+    idle = beat(1.5)
+    frantic = beat(0.9)
+    frantic.fn("heart", lambda u: (0, 0, 2.2 * wave(u, 3)))
+    # Death (30 ticks): the heart strains, swells, bursts at tick 12 and the claws fall open.
+    death = Clip(rig, 1.5)
+    death.keys("heart", [(0, (1, 1, 1)), (0.2, (0.86, 0.9, 0.86)), (0.45, (1.2, 1.12, 1.24)), (0.55, (1.42, 1.3, 1.45)),
+                         (0.62, (0.9, 0.55, 0.9)), (0.8, (1.05, 0.34, 1.05)), (1.5, (1.0, 0.3, 1.0))], "scl")
+    death.keys("heart", [(0, (0, 0, 0)), (0.55, (0, 1.6, 0)), (0.95, (0, -17.0, 0)), (1.05, (0, -15.5, 0)),
+                         (1.15, (0, -17.0, 0)), (1.5, (0, -17.0, 0))], "pos")
+    death.keys("heart", [(0, (0, 0, 0)), (0.55, (0, 0, -5)), (0.95, (8, 0, 14)), (1.5, (8, 0, 14))])
+    tremor(death, "heart", 0.1, 0.56, 5.0, 11.0, axis=2)
+    for i, (sx, sz) in enumerate(creatures.SHRINE_CLAWS):
+        d = 0.04 * i
+        out = lambda deg, sx=sx, sz=sz: (deg * sz * 0.7, 0, -deg * sx * 0.7)
+        death.keys(f"claw_{i}", [(0, (0, 0, 0)), (0.5, out(-4)), (0.72 + d, out(24)), (0.9 + d, out(17)), (1.5, out(22))])
+        death.keys(f"claw_{i}_b", [(0, (0, 0, 0)), (0.55, out(-5)), (0.8 + d, out(30)), (1.0 + d, out(20)), (1.5, out(26))])
+    return {"idle": idle.spec(), "frantic": frantic.spec(), "death": death.spec()}
+
+
+# ------------------------------------------------------------------ Lucubra
+def lucubra():
+    model = creatures.lucubra()
+    rig = Rig.of(model)
+    legs = [Leg(rig, s, 2.0, -2.9, pair=p, bend=b) for s in ("right", "left")
+            for p, b in (("_front", 1), ("_hind", -1))]
+    names = [n for n, _, _ in creatures.LUCUBRA_TENTACLES]
+
+    def tentacles(c, cycles, amp, base=0.0, phase=0.0):
+        """Each tentacle ripples a little behind the one before it."""
+        for i, (n, _, lean) in enumerate(creatures.LUCUBRA_TENTACLES):
+            p = phase + i / 3
+            c.fn(f"tentacle_{n}", lambda u, p=p, lean=lean: (base + amp * wave(u, cycles, p), lean * 6 * wave(u, cycles, p + 0.3), 0))
+            c.fn(f"tentacle_{n}_b", lambda u, p=p: (base * 0.5 + 1.5 * amp * wave(u, cycles, p - 0.18), 0, 0))
+        return c
+
+    idle = Clip(rig, 3.0, True)
+    idle.fn("body", lambda u: (0, -0.55 + 0.35 * wave(u, 2), 0), "pos")
+    idle.fn("body", lambda u: (1.0 * wave(u, 2, -0.1), 0, 0.9 * wave(u, 1)))
+    idle.fn("body", lambda u: (1 + 0.025 * wave(u, 2, 0.5), 1 + 0.045 * wave(u, 2), 1 + 0.025 * wave(u, 2, 0.5)), "scl")
+    idle.keys("head", [(0, (0, 0, 0)), (0.7, (2, 0, 0)), (1.1, (-4, 14, 5)), (1.9, (-3, 12, 5)), (2.3, (3, -10, -4)),
+                       (2.75, (0, 0, 0)), (3.0, (0, 0, 0))])
+    tentacles(idle, 2, 9)
+    idle.stand(legs, root="body")
+    # A scuttling trot at 0.19 blocks per tick: diagonal pairs move together.
+    W = 0.24
+    walk = Clip(rig, W, True, 50)
+    walk.fn("body", lambda u: (0, -0.4 + 0.35 * wave(u, 2, 0.1), 0), "pos")
+    walk.fn("body", lambda u: (1.5 * wave(u, 2, 0.3), 3.0 * wave(u, 1), 2.0 * wave(u, 1, 0.2)))
+    walk.fn("head", lambda u: (3 + 2.5 * wave(u, 2), -3.0 * wave(u, 1), -2.0 * wave(u, 1, 0.2)))
+    tentacles(walk, 1, 14, base=-6)
+    feet = {}
+    for leg in legs:
+        ph = {"right_front": 0.0, "left_hind": 0.0, "left_front": 0.5, "right_hind": 0.5}[leg.key]
+        f = foot_track(leg, W, 0.19 * 320, 0.5, 2.0, 0, 10, 6.8, 0.0, 0)
+        feet[leg.key] = tuple(np.array(k) for k in zip(*[f(u - ph) for u in walk.u]))
+    walk.plant(legs, feet, "body")
+
+    def pair(front, hind, front_foot=(0, 0, 0), hind_foot=(0, 0, 0)):
+        out = {}
+        for s, k in (("right", 1), ("left", -1)):
+            for end, (leg, shin), foot in (("front", front, front_foot), ("hind", hind, hind_foot)):
+                out[f"{s}_{end}_leg"] = (leg[0], 0, k * leg[1])
+                out[f"{s}_{end}_shin"] = (shin, 0, 0)
+                out[f"{s}_{end}_foot"] = (foot[0], 0, 0)
+        return out
+
+    curl = lambda a, b: {**{f"tentacle_{n}": (a, 0, 0) for n in names}, **{f"tentacle_{n}_b": (b, 0, 0) for n in names}}
+    # Leap (12 + 16 ticks): squashes down and draws its tentacles back, springs with them thrown forward.
+    leap = Clip(rig, 1.45).poses({}, [
+        (0.34, {"body": (8, 0, 0), "body@": (0, -2.6, 2.0), "head": (-16, 0, 0), **curl(-30, -20),
+                **pair(((-30, 14), 56), ((30, 14), -56), (-26, 0, 0), (26, 0, 0))}),
+        (0.53, {"body": (10, 0, 0), "body@": (0, -3.0, 2.6), "head": (-20, 0, 0), **curl(-42, -30),
+                **pair(((-34, 16), 64), ((34, 16), -64), (-30, 0, 0), (30, 0, 0))}),
+        (0.63, {"body": (-22, 0, 0), "body@": (0, 2.0, -2.6), "head": (-4, 0, 0), **curl(16, 34),
+                **pair(((-62, 12), 14), ((48, 8), -14), (20, 0, 0), (20, 0, 0))}),
+        (0.79, {"body": (-8, 0, 0), "body@": (0, 2.2, -2.2), "head": (6, 0, 0), **curl(24, 46),
+                **pair(((-46, 20), 30), ((40, 16), -20), (10, 0, 0), (16, 0, 0))}),
+        (1.07, {"body": (6, 0, 0), "body@": (0, -1.6, 0), "head": (8, 0, 0), **curl(10, 20),
+               **pair(((-16, 14), 30), ((16, 14), -30), (-14, 0, 0), (14, 0, 0))}),
+        (1.25, {"body": (-2, 0, 0), "body@": (0, 0.3, 0), "head": (-2, 0, 0), **curl(-4, -4)}),
+    ], pos=("body",))
+    leap.keys("body", [(0, (1, 1, 1)), (0.52, (1.12, 0.82, 1.08)), (0.64, (0.9, 1.06, 1.18)), (0.92, (1, 1, 1)),
+                       (1.09, (1.1, 0.86, 1.08)), (1.27, (1, 1, 1)), (1.45, (1, 1, 1))], "scl")
+    # Latched: clamped round a head, legs wrapped down it, tentacles digging in and pulsing.
+    latched = Clip(rig, 1.0, True)
+    latched.fn("body", lambda u: (0, 0.5 * wave(u, 1), 0), "pos")
+    latched.fn("body", lambda u: (4 * wave(u, 1, 0.2), 0, 3 * wave(u, 2)))
+    latched.fn("body", lambda u: (1 - 0.04 * wave(u, 1), 1 + 0.08 * wave(u, 1), 1 - 0.04 * wave(u, 1)), "scl")
+    latched.fn("head", lambda u: (26 + 4 * wave(u, 2, 0.1), 0, 0))
+    for s, k in (("right", 1), ("left", -1)):
+        for end, way in (("front", -1), ("hind", 1)):
+            latched.fn(f"{s}_{end}_leg", lambda u, k=k, way=way: (way * (16 + 3 * wave(u, 2)), 0, -k * 4))
+            latched.fn(f"{s}_{end}_shin", lambda u, k=k: (0, 0, -k * (26 + 5 * wave(u, 2, 0.15))))
+            latched.fn(f"{s}_{end}_foot", lambda u, k=k: (0, 0, -k * 14))
+    tentacles(latched, 2, 8, base=46)
+    # Death (24 ticks): rears, then slumps into a flat puddle with its legs splayed.
+    death = Clip(rig, 1.2)
+    death.keys("body", [(0, (0, 0, 0)), (0.2, (-16, 0, 6)), (0.55, (8, 0, -4)), (0.75, (2, 0, 0)), (1.2, (2, 0, 0))])
+    death.keys("body", [(0, (0, 0, 0)), (0.2, (0, 1.4, 1.0)), (0.55, (0, -5.6, 0)), (0.75, (0, -5.0, 0)), (0.95, (0, -5.6, 0)),
+                        (1.2, (0, -5.6, 0))], "pos")
+    death.keys("body", [(0, (1, 1, 1)), (0.2, (0.94, 1.1, 0.96)), (0.55, (1.22, 0.62, 1.16)), (0.75, (1.1, 0.74, 1.08)),
+                        (1.0, (1.26, 0.54, 1.2)), (1.2, (1.28, 0.52, 1.22))], "scl")
+    death.keys("head", [(0, (0, 0, 0)), (0.2, (-22, -8, 0)), (0.55, (20, 6, 14)), (1.2, (18, 8, 16))])
+    for n in names:
+        death.keys(f"tentacle_{n}", [(0, (0, 0, 0)), (0.2, (-40, 0, 0)), (0.55, (30, 0, 0)), (1.2, (24, 0, 0))])
+        death.keys(f"tentacle_{n}_b", [(0, (0, 0, 0)), (0.3, (-30, 0, 0)), (0.7, (26, 0, 0)), (1.2, (16, 0, 0))])
+    for s, k in (("right", 1), ("left", -1)):
+        for end, way in (("front", -1), ("hind", 1)):
+            death.keys(f"{s}_{end}_leg", [(0, (0, 0, 0)), (0.2, (way * 10, 0, k * 6)), (0.55, (way * 24, 0, k * 66)), (1.2, (way * 24, 0, k * 70))])
+            death.keys(f"{s}_{end}_shin", [(0, (0, 0, 0)), (0.55, (0, 0, k * 16)), (1.2, (0, 0, k * 16))])
+    # keep the puddle resting on the floor: lift whatever would sink into it
+    solid = corners(model)
+    for c in (leap, death):
+        c.pos.setdefault("root", np.zeros((c.n + 1, 3)))
+        lift = np.zeros(c.n + 1)
+        for i in range(c.n + 1):
+            w = c.rig.fk({b: v[i] for b, v in c.rot.items()}, {b: v[i] for b, v in c.pos.items()})
+            low = min((v @ w[b][0].T + w[b][1])[:, 1].min() for b, v in solid.items() if not b.startswith("tentacle"))
+            lift[i] = max(0.0, -low)
+        c.pos["root"][:, 1] += np.convolve(np.pad(lift, 2, mode="edge"), (0.1, 0.2, 0.4, 0.2, 0.1), "valid")
+    return {"idle": idle.spec(), "walk": walk.spec(), "leap": leap.spec(0.1), "latched": latched.spec(),
+            "death": death.spec(0.1)}
+
+
+# ------------------------------------------------------------------ Esoterica
+def esoterica():
+    model = creatures.esoterica()
+    rig = Rig.of(model)
+    legs = [Leg(rig, s, 2.6, -2.8) for s in ("right", "left")]
+    lead = 0.1
+    stance = {"right": ((0.5, 0, 1.4), 14.0), "left": ((-0.4, 0, -1.2), -6.0)}
+    # hunched a little, head bowed, dagger held low and forward
+    base = base_of({"pelvis@": (0, -0.5, 0), "pelvis": (1, 6, 0), "body": (6, 2, 0), "head": (7, -8, 0), "dagger": (20, 0, 0)},
+                   {"right_arm": (-10, 0, 7), "left_arm": (-6, 0, -7), "right_forearm": (-30, 0, 0), "left_forearm": (-18, 0, 0)})
+    gone = (0.001, 0.001, 0.001)
+
+    def robes(c, wind=0.0):
+        c.dangle([["robe_front"], ["robe_back"]], [(0, -9, 0)] * 2, gravity=400, stiff=0.0015, drag=0.02, follow=0.4,
+                 wind=(0, 0, wind))
+        thighs = np.stack([c.rot["right_leg"][:, 0], c.rot["left_leg"][:, 0]])
+        c.rot["robe_front"][:, 0] = np.minimum(np.minimum(c.rot["robe_front"][:, 0], 0), thighs.min(0) * 0.9)
+        c.rot["robe_back"][:, 0] = np.maximum(np.maximum(c.rot["robe_back"][:, 0], 0), thighs.max(0) * 0.9)
+        c.rot["robe_front"][:, 1:] *= 0.3
+        c.rot["robe_back"][:, 1:] *= 0.3
+        return c
+
+    def empty(c):
+        c.fn("charge", lambda u: gone, "scl")
+        return c
+
+    L = 4.0
+    idle = Clip(rig, L, True)
+    idle.fn("pelvis", lambda u: (0.4 * wave(u, 1), -0.5 + 0.12 * wave(u, 2), 0), "pos")
+    idle.fn("pelvis", lambda u: (1, 6 + 2 * wave(u, 1), 0.8 * wave(u, 1)))
+    idle.fn("body", lambda u: (6 - 1.4 * wave(u, 2), 2 - 1.5 * wave(u, 1, -0.05), -0.8 * wave(u, 1)))
+    idle.keys("head", [(0, (7, -8, 0)), (1.0, (9, -8, 0)), (1.5, (5, 18, -4)), (2.4, (6, 16, -4)), (3.0, (8, -22, 3)),
+                       (3.5, (7, -8, 0)), (L, (7, -8, 0))])
+    for s, k in (("right", 1), ("left", -1)):
+        idle.fn(f"{s}_arm", lambda u, s=s, k=k: (base[f"{s}_arm"][0] + 2 * wave(u, 1, -0.12), 0, base[f"{s}_arm"][2] + k * 1.2 * wave(u, 2)))
+        idle.fn(f"{s}_forearm", lambda u, s=s: (base[f"{s}_forearm"][0] - 3 * wave(u, 1, -0.2), 0, 0))
+    idle.fn("dagger", lambda u: (20 + 5 * wave(u, 2, -0.25), 0, 0))
+    robes(empty(idle.stand(legs, stance=stance)))
+    # a gliding, deliberate walk at 0.13 blocks per tick
+    walk = gait(rig, legs, 0.68, 0.13, duty=0.6, lift=1.6, strike=12, push=26, width=1.9, bias=0.4, toe_out=6, lean=8,
+                crouch=0.4, bob=0.25, sway=0.5, turn=5, chest=5, tilt=1.5, jolt=0.3, arms=18, elbow=(24, 10), spread=7)
+    walk.fn("dagger", lambda u: (20 + 3 * wave(u, 2), 0, 0))
+    walk.fn("head", lambda u: (10, 0, 0))
+    robes(empty(walk), 0.13 * 640)
+    order = {"pelvis": -0.04, "body": -0.02, "left_forearm": 0.015, "right_forearm": 0.012, "dagger": 0.02}
+    # Bolt (16 + 10 ticks): gathers the energy at the hip while turning away, then thrusts the hand out.
+    bolt = Clip(rig, 1.45).poses(base, [
+        (0.40, {"pelvis@": (-0.6, -1.4, 0.8), "pelvis": (3, -20, 0), "body": (8, -24, -2), "head": (2, 36, 0),
+                "left_arm": (14, 0, -26), "left_forearm": (-70, 0, 0), "right_arm": (-34, 0, 20), "right_forearm": (-46, 0, 0)}),
+        (0.72, {"pelvis@": (-0.9, -1.8, 1.4), "pelvis": (2, -28, 0), "body": (2, -34, -3), "head": (2, 52, 0),
+                "left_arm": (34, 0, -30), "left_forearm": (-92, 0, 0), "right_arm": (-46, 0, 20), "right_forearm": (-52, 0, 0)}),
+        (0.86, {"pelvis@": (0.3, -1.6, -2.2), "pelvis": (5, 16, 0), "body": (13, 20, 2), "head": (-6, -32, 0),
+                "left_arm": (-96, 0, 6), "left_forearm": (-4, 0, 0), "right_arm": (16, 0, 14), "right_forearm": (-34, 0, 0)}),
+        (1.08, {"pelvis@": (0.3, -1.4, -1.8), "pelvis": (4, 13, 0), "body": (11, 16, 2), "head": (-4, -26, 0),
+                "left_arm": (-88, 0, 4), "left_forearm": (-8, 0, 0), "right_arm": (12, 0, 14), "right_forearm": (-34, 0, 0)}),
+    ], order)
+    bolt.keys("charge", [(0, gone), (0.2, (0.3, 0.3, 0.3)), (0.5, (0.9, 0.9, 0.9)), (0.72, (1.15, 1.15, 1.15)),
+                         (0.84, (1.6, 1.6, 1.6)), (0.9, (0.5, 0.5, 0.5)), (0.98, gone), (1.45, gone)], "scl")
+    bolt.stand(legs, stance=stance)
+    # Dagger (10 + 10 ticks): the blade goes up by the hood, then stabs down and forward with a lunge.
+    stab = Clip(rig, 1.08).poses(base, [
+        (0.28, {"pelvis@": (0.6, -1.2, 1.4), "pelvis": (0, 22, 0), "body": (-2, 20, 2), "head": (8, -38, 0),
+                "right_arm": (-126, 0, 22), "right_forearm": (-70, 0, 0), "dagger": (34, 0, 0),
+                "left_arm": (-44, 0, -8), "left_forearm": (-30, 0, 0)}),
+        (0.42, {"pelvis@": (0.8, -1.0, 1.8), "pelvis": (-2, 26, 0), "body": (-8, 24, 3), "head": (12, -46, 0),
+                "right_arm": (-148, 0, 20), "right_forearm": (-62, 0, 0), "dagger": (42, 0, 0),
+                "left_arm": (-52, 0, -8), "left_forearm": (-26, 0, 0)}),
+        (0.57, {"pelvis@": (-0.4, -2.6, -3.0), "pelvis": (8, -14, 0), "body": (24, -18, -3), "head": (-18, 28, 0),
+                "right_arm": (-62, 0, -6), "right_forearm": (-12, 0, 0), "dagger": (26, 0, 0),
+                "left_arm": (20, 0, -22), "left_forearm": (-30, 0, 0)}),
+        (0.74, {"pelvis@": (-0.4, -2.4, -2.6), "pelvis": (7, -10, 0), "body": (20, -14, -2), "head": (-14, 22, 0),
+                "right_arm": (-44, 0, -8), "right_forearm": (-20, 0, 0), "dagger": (30, 0, 0),
+                "left_arm": (10, 0, -18), "left_forearm": (-34, 0, 0)}),
+    ], order)
+    stab.stand(legs, {"left": [(0.32, (-0.4, 0, -1.2), 0, -6), (0.44, (-0.4, 1.6, -3.0), 4, -4), (0.55, (-0.4, 0, -5.0), 0, -3),
+                               (0.78, (-0.4, 0, -5.0), 0, -3), (0.88, (-0.4, 1.0, -2.6), 6, -4), (0.98, (-0.4, 0, -1.2), 0, -6)],
+                      "right": [(0.46, (0.5, 0, 1.4), 0, 14), (0.58, (0.5, 0, 1.4), 28, 10), (0.78, (0.5, 0, 1.4), 22, 12),
+                                (0.98, (0.5, 0, 1.4), 0, 14)]}, stance)
+    death = collapse(model, rig, legs, base, stance, 1.5, 6.0, skip=("dagger", "charge", "robe"),
+                     lying={"dagger": ((0, 0, 0), (86, 0, 0))})
+    empty(stab)
+    robes(bolt)
+    robes(stab)
+    robes(empty(death))
+    for b, keys in (("robe_front", ((0.3, -16), (0.55, -68), (0.66, -76), (0.76, -66), (0.9, -4), (1.05, 6))),
+                    ("robe_back", ((0.3, 14), (0.55, 68), (0.7, 74), (0.9, 40), (1.1, 0)))):
+        # spread on the floor as they kneel, flat against the legs once they are down
+        death.rot[b] = np.zeros((death.n + 1, 3))
+        death.keys(b, [(0, (0, 0, 0)), *((t, (a, 0, 0)) for t, a in keys), (1.5, (keys[-1][1], 0, 0))])
+    return {"idle": idle.spec(), "walk": walk.spec(), "bolt": bolt.spec(lead), "dagger": stab.spec(lead),
+            "death": death.spec(lead)}
+
+
+# ------------------------------------------------------------------ Diagon's tentacle
+TENTACLE_STATES = creatures.TENTACLE_ARC["states"]
+
+
+def tentacle_pose(state, tick):
+    """(bend of the eight segments, sink in px) at a tick of a state; TentacleArc.java does the same."""
+    keys = TENTACLE_STATES[state]
+    ticks = [k["tick"] for k in keys]
+    bend = [float(np.interp(tick, ticks, [k["bend"][i] for k in keys])) for i in range(8)]
+    return bend, float(np.interp(tick, ticks, [k["sink"] for k in keys]))
+
+
+def tentacle_joints(bend, sink):
+    """(forward, up) in px of the base of each segment, then of the claw's root."""
+    seg, at = creatures.TENTACLE_SEGMENT, (0.0, creatures.TENTACLE_BASE - sink)
+    out = [at]
+    for a in bend:
+        at = (at[0] + seg * math.sin(math.radians(a)), at[1] + seg * math.cos(math.radians(a)))
+        out.append(at)
+    return out
+
+
+def diagon_tentacle():
+    rig = Rig.of(creatures.diagon_tentacle())
+    segs = [f"seg_{i}" for i in range(8)]
+
+    upright = tentacle_pose("idle", 0)[0]
+    # a lazy sideways curl while it stands; it straightens out as the tentacle bends to strike
+    curl = (3.0, 6.0, 8.0, 5.0, 0.0, -6.0, -9.0, -6.0)
+
+    def arc(state, ticks, loop=False):
+        """A clip that follows the arc the hit boxes use, one bone per segment."""
+        c = Clip(rig, ticks / 20, loop, 60)
+        poses = [tentacle_pose(state, u * ticks) for u in c.u]
+        for i, b in enumerate(segs):
+            rel = np.array([p[0][i] - (p[0][i - 1] if i else 0.0) for p in poses])
+            side = np.array([np.clip(1 - np.abs(np.subtract(p[0], upright)).max() / 45, 0, 1) for p in poses])
+            c.rot[b] = np.stack([rel, np.zeros_like(rel), side * (curl[i] - (curl[i - 1] if i else 0.0))], 1)
+        sink = np.array([p[1] for p in poses])
+        c.pos["root"] = np.stack([np.zeros_like(sink), -sink, np.zeros_like(sink)], 1)
+        return c
+
+    def wave_out(c, amp, grow, cycles, lag, env=lambda u: 1.0, axis=2):
+        """A wave that leaves the base and travels to the tip, growing as it goes."""
+        for i, b in enumerate(segs):
+            def f(u, i=i):
+                v = [0.0, 0.0, 0.0]
+                v[axis] = (amp + grow * i) * env(u) * (math.sin(2 * math.pi * (cycles * u - lag * i))
+                                                       - math.sin(2 * math.pi * -lag * i))
+                return v
+            c.fn(b, f)
+
+    def claw(c, pairs):
+        c.keys("tip", [(t / 20, (v, 0, 0)) for t, v in pairs])
+
+    idle = arc("idle", 80, True)
+    wave_out(idle, 1.0, 0.4, 2, 0.11)
+    wave_out(idle, 0.7, 0.3, 1, 0.13, axis=0)
+    idle.fn("tip", lambda u: (9 * wave(u, 2, -0.9) - 9 * math.sin(2 * math.pi * -0.9), 0, 6 * wave(u, 1)))
+
+    lead = 0.1
+    emerge = arc("emerge", 20)
+    wave_out(emerge, 1.0, 0.35, 2, 0.1, env=lambda u: float(smooth((1 - u) / 0.45)))
+    claw(emerge, ((0, 40), (7, -30), (12, 26), (16, -10), (20, 0)))
+
+    slam = arc("slam", 27)
+    # the strain of holding it back, running out to the claw
+    wave_out(slam, 0.15, 0.13, 7, 0.09, env=lambda u: float(smooth((u * 27 - 10) / 6) * smooth((24 - u * 27) / 3)))
+    claw(slam, ((0, 0), (6, 14), (18, -26), (24, -42), (25, -30), (26, -20), (27, -44)))
+
+    stuck = arc("stuck", 40)
+    for t0, amp in ((0.0, 2.6), (0.75, 1.7), (1.35, 1.2)):
+        for i, b in enumerate(segs):
+            tremor(stuck, b, t0 + 0.035 * i, t0 + 0.45 + 0.035 * i, amp * (0.2 + 0.07 * i), 5.0, axis=2)
+    # the tip lifts and flops twice while it heaves
+    for i, b in enumerate(segs[5:]):
+        stuck.keys(b, [(0, (0, 0, 0)), (0.55 + 0.05 * i, (0, 0, 0)), (0.8 + 0.05 * i, (-3 - 2 * i, 0, 0)),
+                       (1.0 + 0.05 * i, (1.0, 0, 0)), (1.45 + 0.05 * i, (-2 - i, 0, 0)), (1.75, (0, 0, 0)),
+                       (2.0, (0, 0, 0))])
+    claw(stuck, ((0, -44), (3, -62), (7, -40), (12, -46), (18, -70), (23, -38), (29, -58), (36, -46), (40, -46)))
+
+    rise = arc("rise", 14)
+    wave_out(rise, 0.3, 0.2, 1, 0.1, env=lambda u: float(math.sin(math.pi * u)))
+    claw(rise, ((0, -46), (2, -46), (6, 30), (10, 18), (12, -20), (14, 0)))
+
+    submerge = arc("submerge", 20)
+    wave_out(submerge, 0.8, 0.3, 2, 0.1, env=lambda u: float(math.sin(math.pi * u)))
+    claw(submerge, ((0, 0), (6, -28), (12, 30), (20, 10)))
+
+    # death (30 ticks): it goes limp, thrashes once right out to the tip, then shrivels into the floor
+    death = Clip(rig, 1.5, False, 60)
+    poses = ((0.0, upright, curl),
+             (0.18, [4, 8, 12, 18, 28, 40, 54, 66], [0] * 8),
+             (0.42, [-22, -36, -48, -56, -52, -36, -12, 18], [10, 17, 22, 22, 14, 2, -12, -26]),
+             (0.64, [28, 50, 66, 68, 52, 22, -14, -44], [-14, -23, -30, -28, -18, 2, 24, 42]),
+             (0.95, [10, 22, 40, 62, 86, 108, 128, 144], [4, 6, 8, 8, 6, 2, -4, -8]),
+             (1.5, [18, 44, 74, 104, 128, 148, 164, 172], [0] * 8))
+    for i, b in enumerate(segs):
+        ks = []
+        for t, bend, sway_ in poses:
+            ks.append((min(1.5, t + (0.03 * i if 0.0 < t < 1.5 else 0.0)),
+                       (bend[i] - (bend[i - 1] if i else 0), 0, sway_[i] - (sway_[i - 1] if i else 0))))
+        death.keys(b, ks)
+    claw(death, ((0, 0), (6, -30), (10, 40), (16, -35), (22, 30), (30, 36)))
+    death.keys("root", [(0, (0, 0, 0)), (0.9, (0, -4, 0)), (1.2, (0, -34, 0)), (1.5, (0, -140, 0))], "pos")
+    death.keys("root", [(0, (1, 1, 1)), (0.8, (1, 1, 1)), (1.2, (0.82, 1.0, 0.82)), (1.5, (0.4, 0.72, 0.4))], "scl")
+
+    return {"idle": idle.spec(), "emerge": emerge.spec(), "slam": slam.spec(lead), "stuck": stuck.spec(lead),
+            "rise": rise.spec(lead), "submerge": submerge.spec(lead), "death": death.spec(lead)}
+
+
+# ------------------------------------------------------------------ Diagon himself
+# Server ticks of each attack's wind-up and recovery, as in DiagonEntity.AttackKind.
+DIAGON_ATTACKS = {"slam": (24, 24), "lightning": (30, 20), "wave": (20, 20), "bite": (10, 12),
+                  "rain": (40, 20), "blink": (10, 10)}
+DIAGON_LEAD = 0.1  # the attack controller's 2 tick transition
+CRACK_TICKS, EMERGE_TICKS, DIAGON_DEATH_TICKS = 60, 20, 120
+
+
+def ticks(c, bone, pairs, ch="rot"):
+    """Keys given in server ticks."""
+    return c.keys(bone, [(t / 20, v) for t, v in pairs], ch)
+
+
+def pair(c, name, pairs, ch="rot"):
+    """The same keys for both sides of a pair, mirrored; name has {} where "right" or "left" goes."""
+    for side, m in (("right", 1), ("left", -1)):
+        flip = (lambda v: (v[0], m * v[1], m * v[2])) if ch == "rot" else (lambda v: (m * v[0], v[1], v[2]))
+        ticks(c, name.format(side), [(t, flip(v)) for t, v in pairs], ch)
+
+
+def swell(u, cycles=1, phase=0.0):
+    """A sine that starts a loop or a clip at zero."""
+    return math.sin(2 * math.pi * (cycles * u + phase)) - math.sin(2 * math.pi * phase)
+
+
+def lag_behind(c, parents, chains, lag=0.09, gain=0.55, hang=0.55):
+    """Follow-through: tentacles hang as their root tips, and each link trails the root's motion later."""
+    pitch = sum((c.rot[b][:, 0] for b in parents if b in c.rot), np.zeros(c.n + 1))
+    for chain in chains:
+        for j, b in enumerate(chain):
+            late = np.interp(c.t - lag * (j + 1), c.t, pitch)
+            v = np.zeros((c.n + 1, 3))
+            v[:, 0] = gain * (late - pitch) * (1 + 0.25 * j) - (hang * pitch if j == 0 else 0.0)
+            c.rot[b] = c.rot[b] + v if b in c.rot else v
+
+
+def ripple(c, chains, amp, cycles=1, lag=0.13, env=lambda u: 1.0, phases=None, speeds=None):
+    """A wave running down each chain, every chain on its own beat: side to side and fore and aft."""
+    for k, chain in enumerate(chains):
+        n = cycles * (speeds[k % len(speeds)] if speeds else 1)
+        ph = (k * 0.37) % 1 if phases is None else phases[k % len(phases)]
+        for j, b in enumerate(chain):
+            def f(u, j=j, n=n, ph=ph):
+                a = amp * (0.6 + 0.45 * j) * env(u)
+                return (a * 0.8 * swell(u, n, ph + 0.3 - lag * j), 0.0, a * swell(u, n, ph - lag * j))
+            c.fn(b, f)
+
+
+def flare(c, chains, keys):
+    """Splay the chains out and forward; keys are (tick, amount 0..1)."""
+    mid = (len(chains) - 1) / 2
+    for k, chain in enumerate(chains):
+        side = (k - mid) / max(1.0, mid)
+        for j, b in enumerate(chain):
+            ticks(c, b, [(t, (-v * (16 - 3 * j) * (1.15 - 0.3 * abs(side)), 0.0, v * side * (20 - 4 * j)))
+                         for t, v in keys])
+
+
+C_FEELERS = [[f"c_feeler_{k}_{j}" for j in range(creatures.COLOSSUS_FEELER_LINKS)]
+             for k in range(creatures.COLOSSUS_FEELERS)]
+S_FEELERS = [[f"feeler_{k}_{j}" for j in range(creatures.SERPENT_FEELER_LINKS)]
+             for k in range(creatures.SERPENT_FEELERS)]
+SPINE = [f"spine_{i}" for i in range(6)]
+LEGS_S = [[f"leg{k}_{j}" for j in range(5)] for k in range(3)]
+
+
+def blink_lids(c, lids, at, drop):
+    """Eyelids that shut at the given ticks."""
+    for b in lids:
+        ticks(c, b, [(0, (0, 0, 0))] + [k for t in at for k in ((t - 2, (0, 0, 0)), (t, (0, -drop, 0)),
+                                                                 (t + 3, (0, 0, 0)))]
+              + [(c.length * 20, (0, 0, 0))], "pos")
+
+
+def diagon_colossus():
+    rig = Rig.of(creatures.diagon_colossus())
+    lids = ("c_eyelid_r", "c_eyelid_l")
+    head_chain = ("c_trunk", "c_chest", "c_head")
+
+    def clip(kind):
+        wind, rec = DIAGON_ATTACKS[kind]
+        return Clip(rig, (wind + rec) / 20), wind, wind + rec
+
+    # idle: slow breathing, a heavy sway, and every face tentacle to its own beat
+    idle = Clip(rig, 4.8, True)
+    idle.fn("c_chest", lambda u: (1.6 * swell(u, 2), 1.2 * swell(u, 1, 0.1), 0.8 * swell(u, 1, 0.3)))
+    idle.fn("c_chest", lambda u: (1 + 0.018 * swell(u, 2, 0.05), 1 + 0.008 * swell(u, 2), 1 + 0.03 * swell(u, 2)),
+            "scl")
+    idle.fn("c_head", lambda u: (2.4 * swell(u, 2, -0.12), 3.5 * swell(u, 1, -0.05), 1.5 * swell(u, 1, 0.2)))
+    idle.fn("c_mantle", lambda u: (1 + 0.05 * swell(u, 2, -0.2), 1 + 0.035 * swell(u, 2, -0.25),
+                                   1 + 0.07 * swell(u, 2, -0.2)), "scl")
+    idle.fn("c_jaw", lambda u: (3.5 * swell(u, 2, -0.1) + 1.5 * swell(u, 3), 0, 0))
+    for side, m in (("right", 1), ("left", -1)):
+        idle.fn(f"c_{side}_arm", lambda u, m=m: (2.5 * swell(u, 1, 0.15 * m), 0, m * 2.0 * swell(u, 2, -0.15)))
+        idle.fn(f"c_{side}_forearm", lambda u, m=m: (3.5 * swell(u, 1, 0.15 * m - 0.12), 0, 0))
+        idle.fn(f"c_{side}_hand", lambda u, m=m: (6.0 * swell(u, 2, 0.2 * m), 0, m * 3.0 * swell(u, 1, 0.4)))
+        idle.fn(f"c_hook_{side[0]}", lambda u, m=m: (0, 0, m * 1.4 * swell(u, 2, -0.3)))
+        idle.fn(f"c_pauldron_{side[0]}", lambda u, m=m: (0, 0, m * 1.2 * swell(u, 2, 0.1)))
+    ripple(idle, C_FEELERS, 4.2, 1, 0.14, speeds=(2, 1, 2, 1, 2, 1, 2))
+    blink_lids(idle, lids, (31, 78), 8)
+
+    # slam: both fists hauled high over the head, held a beat, then driven into the floor
+    slam, hit, end = clip("slam")
+    ticks(slam, "c_chest", [(0, (0, 0, 0)), (6, (3, 0, 0)), (17, (-13, 0, 0)), (hit - 4, (-16, 0, 0)),
+                            (hit, (31, 0, 0)), (hit + 2, (27, 0, 0)), (hit + 6, (30, 0, 0)), (end, (0, 0, 0))])
+    ticks(slam, "c_trunk", [(0, (0, 0, 0)), (hit - 4, (-3, 0, 0)), (hit, (6, 0, 0)), (hit + 8, (5, 0, 0)),
+                            (end, (0, 0, 0))])
+    ticks(slam, "c_head", [(0, (0, 0, 0)), (19, (-14, 0, 0)), (hit - 3, (-16, 0, 0)), (hit + 1, (14, 0, 0)),
+                           (hit + 5, (2, 0, 0)), (end, (0, 0, 0))])
+    pair(slam, "c_{}_arm", [(0, (0, 0, 0)), (5, (16, 0, 10)), (17, (-146, 0, -34)), (hit - 4, (-156, 0, -30)),
+                            (hit, (-40, 0, 17)), (hit + 3, (-34, 0, 17)), (hit + 9, (-40, 0, 17)), (end, (0, 0, 0))])
+    pair(slam, "c_{}_forearm", [(0, (0, 0, 0)), (17, (-26, 0, 0)), (hit - 4, (-40, 0, 0)), (hit, (6, 0, 0)),
+                                (hit + 3, (-8, 0, 0)), (hit + 9, (-2, 0, 0)), (end, (0, 0, 0))])
+    pair(slam, "c_{}_hand", [(0, (0, 0, 0)), (17, (-25, 0, 0)), (hit - 3, (-34, 0, 0)), (hit + 1, (26, 0, 0)),
+                             (hit + 5, (6, 0, 0)), (end, (0, 0, 0))])
+    ticks(slam, "c_jaw", [(0, (0, 0, 0)), (16, (24, 0, 0)), (hit - 3, (32, 0, 0)), (hit + 1, (-4, 0, 0)),
+                          (hit + 8, (10, 0, 0)), (end, (0, 0, 0))])
+    lag_behind(slam, head_chain, C_FEELERS, 0.1, 0.7)
+    flare(slam, C_FEELERS, [(0, 0), (18, 1.0), (hit - 2, 0.8), (hit + 2, -0.2), (hit + 9, 0.25), (end, 0)])
+    for b in ("c_chest", "c_head"):
+        tremor(slam, b, hit / 20, hit / 20 + 0.5, 2.2, 7.0, axis=2)
+
+    # lightning: he draws himself up, arms spread to the sky while the charge builds, then points it down
+    bolt, hit, end = clip("lightning")
+    ticks(bolt, "c_chest", [(0, (0, 0, 0)), (7, (6, 0, 0)), (22, (-14, 0, 0)), (hit - 3, (-16, 0, 0)),
+                            (hit + 1, (13, 0, 0)), (hit + 8, (8, 0, 0)), (end, (0, 0, 0))])
+    ticks(bolt, "c_head", [(0, (0, 0, 0)), (7, (8, 0, 0)), (22, (-24, 0, 0)), (hit - 3, (-28, 0, 0)),
+                           (hit + 1, (10, 0, 0)), (hit + 8, (6, 0, 0)), (end, (0, 0, 0))])
+    pair(bolt, "c_{}_arm", [(0, (0, 0, 0)), (7, (10, 0, 4)), (21, (-8, 0, 100)), (hit - 3, (-4, 0, 110)),
+                            (hit + 1, (-92, 0, 14)), (hit + 9, (-86, 0, 16)), (end, (0, 0, 0))])
+    pair(bolt, "c_{}_forearm", [(0, (0, 0, 0)), (21, (-10, 0, 40)), (hit - 3, (-14, 0, 52)), (hit + 1, (4, 0, 0)),
+                                (hit + 9, (-6, 0, 0)), (end, (0, 0, 0))])
+    pair(bolt, "c_{}_hand", [(0, (0, 0, 0)), (21, (-30, 0, 10)), (hit - 3, (-40, 0, 16)), (hit + 1, (-20, 0, 0)),
+                             (hit + 9, (8, 0, 0)), (end, (0, 0, 0))])
+    ticks(bolt, "c_jaw", [(0, (0, 0, 0)), (20, (30, 0, 0)), (hit - 2, (38, 0, 0)), (hit + 3, (12, 0, 0)),
+                          (end, (0, 0, 0))])
+    for side, m in (("r", 1), ("l", -1)):
+        ticks(bolt, f"c_hook_{side}", [(0, (0, 0, 0)), (20, (-8, 0, m * 10)), (hit - 2, (-10, 0, m * 12)),
+                                       (hit + 2, (10, 0, -m * 3)), (end, (0, 0, 0))])
+    for b in ("c_chest", "c_head", "c_right_hand", "c_left_hand"):
+        tremor(bolt, b, 0.6, hit / 20 - 0.1, 2.0, 8.0, axis=2)
+    lag_behind(bolt, head_chain, C_FEELERS, 0.1, 0.5)
+    flare(bolt, C_FEELERS, [(0, 0), (20, 1.1), (hit - 2, 1.3), (hit + 3, -0.3), (hit + 10, 0.2), (end, 0)])
+
+    # wave: the right arm winds far out and sweeps low across the whole front
+    sweep, hit, end = clip("wave")
+    ticks(sweep, "c_chest", [(0, (0, 0, 0)), (5, (2, -6, 0)), (13, (6, 30, 0)), (hit - 4, (8, 34, 0)),
+                              (hit + 3, (20, -32, 0)), (hit + 9, (14, -26, 0)), (end, (0, 0, 0))])
+    ticks(sweep, "c_head", [(0, (0, 0, 0)), (13, (4, -16, 0)), (hit - 4, (5, -18, 0)), (hit + 3, (4, 12, 0)),
+                             (end, (0, 0, 0))])
+    ticks(sweep, "c_right_arm", [(0, (0, 0, 0)), (5, (-20, 40, 6)), (13, (-70, 100, 0)), (hit - 4, (-72, 108, 0)),
+                                 (hit, (-62, 14, 0)), (hit + 4, (-58, -52, 0)), (hit + 10, (-44, -46, 0)),
+                                 (end, (0, 0, 0))])
+    ticks(sweep, "c_right_forearm", [(0, (0, 0, 0)), (13, (-30, 0, 0)), (hit - 4, (-34, 0, 0)), (hit, (4, 0, 0)),
+                                     (hit + 8, (-16, 0, 0)), (end, (0, 0, 0))])
+    ticks(sweep, "c_right_hand", [(0, (0, 0, 0)), (hit - 4, (-20, 0, 24)), (hit + 3, (16, 0, -18)), (end, (0, 0, 0))])
+    ticks(sweep, "c_left_arm", [(0, (0, 0, 0)), (hit - 4, (-34, 0, -18)), (hit + 3, (18, 0, -34)),
+                                 (end, (0, 0, 0))])
+    ticks(sweep, "c_left_forearm", [(0, (0, 0, 0)), (hit - 4, (-40, 0, 0)), (hit + 3, (-12, 0, 0)), (end, (0, 0, 0))])
+    ticks(sweep, "c_jaw", [(0, (0, 0, 0)), (hit - 4, (18, 0, 0)), (hit + 3, (28, 0, 0)), (end, (0, 0, 0))])
+    yaw = sweep.rot["c_chest"][:, 1]
+    for chain in C_FEELERS:  # they trail the turn of the body
+        for j, b in enumerate(chain):
+            late = np.interp(sweep.t - 0.08 * (j + 1), sweep.t, yaw)
+            v = np.zeros((sweep.n + 1, 3))
+            v[:, 2] = (late - yaw) * (0.5 + 0.15 * j)
+            sweep.rot[b] = v
+    flare(sweep, C_FEELERS, [(0, 0), (hit - 4, 0.3), (hit + 4, 0.9), (end, 0)])
+
+    # crack: the shell splits, the serpent claws up through the wreck and the colossus falls in on itself
+    crack = Clip(rig, CRACK_TICKS / 20)
+    cracks = (("c_crack_chest", 2), ("c_crack_head", 8), ("c_crack_trunk", 13), ("c_crack_chest_2", 17),
+              ("c_crack_head_2", 21), ("c_crack_chest_3", 24), ("c_crack_trunk_2", 27))
+    for b, t in cracks:
+        ticks(crack, b, [(0, (0, 0, 0)), (t, (0, 0, 0)), (t + 3, (1.25, 1.1, 1.9)), (t + 7, (1, 1, 1.2)),
+                         (36, (1.6, 1.0, 2.2)), (CRACK_TICKS, (1.6, 1.0, 2.2))], "scl")
+    ticks(crack, "c_chest", [(0, (0, 0, 0)), (6, (-12, 0, 0)), (16, (8, 8, 4)), (24, (-10, -7, -5)),
+                             (34, (-22, 0, 0)), (46, (-20, 4, 6)), (CRACK_TICKS, (-30, 8, 10))])
+    ticks(crack, "c_trunk", [(0, (0, 0, 0)), (34, (-4, 0, 0)), (46, (-6, 0, 2)), (CRACK_TICKS, (-10, 0, 5))])
+    ticks(crack, "c_head", [(0, (0, 0, 0)), (6, (-22, 0, 0)), (14, (-8, -16, -8)), (22, (-18, 14, 8)),
+                            (32, (-38, 0, 0)), (40, (-30, 0, 6)), (50, (-34, 10, 18)), (CRACK_TICKS, (-40, 16, 28))])
+    ticks(crack, "c_jaw", [(0, (0, 0, 0)), (6, (40, 0, 0)), (18, (24, 0, 0)), (32, (48, 0, 0)), (CRACK_TICKS, (44, 0, 0))])
+    pair(crack, "c_{}_arm", [(0, (0, 0, 0)), (7, (-36, 0, 52)), (16, (-70, 0, 34)), (24, (-40, 0, 70)),
+                             (34, (-52, 0, 108)), (44, (-8, 0, 60)), (CRACK_TICKS, (-18, 0, 70))])
+    pair(crack, "c_{}_forearm", [(0, (0, 0, 0)), (7, (-60, 0, 0)), (24, (-30, 0, 0)), (34, (-44, 0, 20)),
+                                 (CRACK_TICKS, (-10, 0, 0))])
+    for side, m in (("r", 1), ("l", -1)):
+        ticks(crack, f"c_plate_{side}", [(0, (0, 0, 0)), (26, (0, 0, 0)), (33, (0, m * 34, -m * 8)),
+                                         (44, (10, m * 52, -m * 26)), (CRACK_TICKS, (30, m * 56, -m * 48))])
+        ticks(crack, f"c_plate_{side}", [(0, (0, 0, 0)), (26, (0, 0, 0)), (33, (m * 14, 0, -10)),
+                                         (CRACK_TICKS, (m * 40, -52, -22))], "pos")
+        ticks(crack, f"c_pauldron_{side}", [(0, (0, 0, 0)), (28, (0, 0, 0)), (36, (0, 0, m * 18)),
+                                            (50, (14, 0, m * 70)), (CRACK_TICKS, (30, 0, m * 96))])
+        ticks(crack, f"c_pauldron_{side}", [(0, (0, 0, 0)), (28, (0, 0, 0)), (36, (m * 8, 10, 0)),
+                                            (CRACK_TICKS, (m * 26, -110, 6))], "pos")
+        ticks(crack, f"c_hook_{side}", [(0, (0, 0, 0)), (30, (0, 0, 0)), (40, (-6, 0, m * 24)),
+                                        (CRACK_TICKS, (20, 0, m * 70))])
+        ticks(crack, f"c_eyelid_{side}", [(0, (0, 0, 0)), (44, (0, 0, 0)), (54, (0, -9, 0)),
+                                          (CRACK_TICKS, (0, -12, 0))], "pos")
+    for b in ("c_hulk", "c_chest", "c_head"):
+        tremor(crack, b, 0.1, 2.0, 2.4, 9.0, axis=2)
+    tremor(crack, "c_hulk", 0.2, 2.2, 2.0, 11.0, axis=0, ch="pos")
+    # the wreck slumps back and sinks: gone by the time the models swap
+    ticks(crack, "c_hulk", [(0, (0, 0, 0)), (34, (0, 0, 0)), (48, (0, 0, 30)), (CRACK_TICKS, (0, -8, 40))], "pos")
+    ticks(crack, "c_hulk", [(0, (1, 1, 1)), (34, (1, 1, 1)), (40, (1.05, 0.96, 1.05)), (48, (1.0, 0.66, 1.0)),
+                            (55, (0.82, 0.24, 0.82)), (58, (0.5, 0.06, 0.5)), (CRACK_TICKS, (0.0, 0.0, 0.0))], "scl")
+    lag_behind(crack, head_chain, C_FEELERS, 0.12, 0.45, 0.4)
+    ripple(crack, C_FEELERS, 11.0, 4, 0.16, env=lambda u: float(smooth(u / 0.15) * (1 - 0.6 * smooth((u - 0.6) / 0.3))))
+    flare(crack, C_FEELERS, [(0, 0), (8, 1.2), (20, 0.5), (32, 1.5), (46, 0.6), (CRACK_TICKS, -0.4)])
+    # the serpent within: he bursts up out of the chest, drops to the floor in front, and ends exactly where
+    # the first frame of "emerge" begins
+    ticks(crack, "core", [(0, (0, -40, 0)), (31, (0, -30, 0)), (38, (0, 46, -30)), (45, (0, 108, -52)),
+                          (50, (0, 84, -50)), (56, (0, 8, -8)), (58, (0, 0, 0)), (CRACK_TICKS, (0, 0, 0))], "pos")
+    ticks(crack, "core", [(0, (0.6, 0.6, 0.6)), (33, (0.6, 0.6, 0.6)), (44, (1.0, 1.08, 1.0)),
+                          (55, (0.98, 1.04, 0.98)), (58, (1.1, 0.86, 1.1)), (CRACK_TICKS, (1, 1, 1))], "scl")
+    for b, v in serpent_crouch().items():
+        name, ch = (b[:-1], "pos") if b.endswith("@") else (b, "rot")
+        ticks(crack, f"core_{name}", [(0, v), (CRACK_TICKS, v)], ch)
+
+    return {"idle": idle.spec(), "slam": slam.spec(DIAGON_LEAD), "lightning": bolt.spec(DIAGON_LEAD),
+            "wave": sweep.spec(DIAGON_LEAD), "crack": crack.spec()}
+
+
+def leg_lift(k):
+    """The clip rotation per degree that raises serpent tentacle k (lowers it when negative)."""
+    a = math.radians(creatures.SERPENT_LEG_ANGLES[k])
+    return np.array((-math.cos(a), 0.0, math.sin(a)))
+
+
+def lift_needed(rig, solid, rot, pos, k, floor=-1.0):
+    """How far tentacle k must swing up, in degrees, for none of it to be under the floor."""
+    rot = {b: np.array(v, float) for b, v in rot.items()}
+    for deg in range(0, 71, 2):
+        w = rig.fk(rot, pos)
+        if min((solid[b] @ w[b][0].T + w[b][1])[:, 1].min() for b in LEGS_S[k]) >= floor:
+            break
+        rot[LEGS_S[k][0]] = rot.get(LEGS_S[k][0], 0.0) + 2 * leg_lift(k)
+    return deg
+
+
+def stay_on_floor(c, solid):
+    """Swing each tentacle up just far enough on the frames where the body or the step would bury it."""
+    for k in range(3):
+        need = np.array([lift_needed(c.rig, solid, *c.frame(i), k) for i in range(c.n + 1)], float)
+        if not need.any():
+            continue
+        pad = (lambda v: np.concatenate([v[-4:-1], v, v[1:4]])) if c.loop else (lambda v: np.pad(v, 3, mode="edge"))
+        wide = pad(need)
+        wide = np.array([wide[i:i + 7].max() for i in range(c.n + 1)])
+        ease = np.convolve(pad(wide), np.hanning(9)[1:-1] / np.hanning(9)[1:-1].sum(), "valid")
+        root = LEGS_S[k][0]
+        c.rot[root] = c.rot.get(root, np.zeros((c.n + 1, 3))) + ease[:, None] * leg_lift(k)
+    return c
+
+
+def serpent_crouch():
+    """The pose he breaks out in: coiled low, arms drawn across the chest, head down. "@" marks a position."""
+    pose = {"hips@": (0, -7, 0), "spine_0": (10, 0, 0), "spine_1": (12, 0, 3), "spine_2": (9, 0, -3),
+            "spine_3": (8, 0, -3), "spine_4": (6, 0, 2), "spine_5": (8, 0, 0), "head": (26, 0, 0),
+            "jaw": (4, 0, 0)}
+    pose.update(sym("arm", (-44, 30, 8)))
+    pose.update(sym("forearm", (-84, 24, 0)))
+    pose.update(sym("hand", (-20, 0, 0)))
+    for k in range(3):
+        pose[f"feeler_{k + 1}_0"] = (-14, 0, 0)
+    model = creatures.diagon_serpent()
+    rig, solid = Rig.of(model), corners(model)
+    for k in range(3):
+        deg = lift_needed(rig, solid, {}, {"hips": (0, -7, 0)}, k)
+        pose[LEGS_S[k][0]] = tuple(deg * leg_lift(k) + 0.0)
+    return pose
+
+
+def diagon_serpent():
+    model = creatures.diagon_serpent()
+    rig, solid = Rig.of(model), corners(model)
+    lids = ("eyelid_r", "eyelid_l")
+    head_chain = (*SPINE, "head")
+
+    def clip(kind):
+        wind, rec = DIAGON_ATTACKS[kind]
+        return Clip(rig, (wind + rec) / 20), wind, wind + rec
+
+    def spine(c, keys, ch="rot"):
+        """(tick, bend forward, turn, lean) shared out along the spine, the top following a touch later."""
+        share = (0.12, 0.16, 0.18, 0.2, 0.18, 0.16)
+        for i, b in enumerate(SPINE):
+            late = max(0, i - 3) * 0.6
+            ticks(c, b, [(t if t in (0, c.length * 20) else min(c.length * 20 - 0.5, t + late),
+                          (x * share[i], y * share[i], z * share[i])) for t, x, y, z in keys])
+
+    def legs_brace(c, keys):
+        """(tick, amount): the tentacles spread and flatten to take the weight of a blow."""
+        for k, leg in enumerate(LEGS_S):
+            for j, amp in ((0, -9), (1, 7), (3, 8), (4, 18)):
+                ticks(c, leg[j], [(t, tuple(amp * v * leg_lift(k))) for t, v in keys])
+
+    def leg_tips(c, amp, cycles, env=lambda u: 1.0):
+        for k, leg in enumerate(LEGS_S):
+            for j in (3, 4):
+                c.fn(leg[j], lambda u, k=k, j=j: (amp * (j - 2) * env(u) * swell(u, cycles, k / 3 - 0.1 * j),
+                                                  amp * 0.8 * env(u) * swell(u, cycles, k / 3 + 0.2 - 0.1 * j), 0.0))
+
+    # idle: the body sways like a charmed snake, head held level against it
+    idle = Clip(rig, 4.0, True)
+    for i, b in enumerate(SPINE):
+        idle.fn(b, lambda u, i=i: (2.0 * swell(u, 2, -0.08 * i), 2.2 * swell(u, 1, -0.07 * i),
+                                   3.4 * swell(u, 1, 0.25 - 0.12 * i)))
+    idle.fn("head", lambda u: (-4.0 * swell(u, 2, -0.55), -5.0 * swell(u, 1, -0.5), -5.0 * swell(u, 1, -0.45)))
+    idle.fn("hips", lambda u: (0, 0.7 * swell(u, 2, 0.2), 0), "pos")
+    idle.fn("mantle", lambda u: (1 + 0.06 * swell(u, 2), 1 + 0.04 * swell(u, 2, -0.1), 1 + 0.09 * swell(u, 2)), "scl")
+    idle.fn("jaw", lambda u: (5 * swell(u, 2, -0.2) + 2 * swell(u, 3), 0, 0))
+    for side, m in (("right", 1), ("left", -1)):
+        idle.fn(f"{side}_arm", lambda u, m=m: (7 * swell(u, 1, 0.2 * m), 0, m * 4 * swell(u, 2, -0.1)))
+        idle.fn(f"{side}_forearm", lambda u, m=m: (-10 * swell(u, 1, 0.2 * m - 0.12), 0, 0))
+        idle.fn(f"{side}_hand", lambda u, m=m: (12 * swell(u, 2, 0.3 * m), m * 8 * swell(u, 1), 0))
+        idle.fn(f"hook_{side[0]}", lambda u, m=m: (0, 0, m * 1.5 * swell(u, 2, -0.25)))
+    ripple(idle, S_FEELERS, 6.5, 1, 0.16, speeds=(2, 1, 2, 1, 2))
+    leg_tips(idle, 5.0, 1)
+    blink_lids(idle, lids, (26, 63), 2.0)
+
+    # glide: leaning into it, the three tentacles drawing him along one after another
+    glide = Clip(rig, 1.2, True)
+    lean = (5, 4, 3, 1, -2, -3)
+    for i, b in enumerate(SPINE):
+        glide.fn(b, lambda u, i=i: (lean[i] + 1.6 * math.sin(2 * math.pi * (2 * u - 0.1 * i)),
+                                    3.0 * math.sin(2 * math.pi * (u - 0.08 * i)),
+                                    4.0 * math.sin(2 * math.pi * (u - 0.14 * i))))
+    glide.fn("head", lambda u: (-8 - 2 * math.sin(2 * math.pi * (2 * u - 0.7)), -4 * math.sin(2 * math.pi * (u - 0.6)),
+                                -5 * math.sin(2 * math.pi * (u - 0.8))))
+    glide.fn("hips", lambda u: (1.2 * math.sin(2 * math.pi * u), 1.6 * abs(math.sin(2 * math.pi * 1.5 * u)), 0), "pos")
+    for k, leg in enumerate(LEGS_S):
+        for j, b in enumerate(leg):
+            def f(u, j=j, k=k):
+                # the reach: lift and swing forward, then plant and push back, running down the limb
+                p = 2 * math.pi * (u - k / 3 - 0.09 * j)
+                lift = max(0.0, math.sin(p)) * (14, -2, -6, 4, 16)[j] * leg_lift(k)
+                return (lift[0], math.cos(p) * (10, 6, 3, 4, 6)[j], lift[2])
+            glide.fn(b, f)
+    for side, m in (("right", 1), ("left", -1)):
+        glide.fn(f"{side}_arm", lambda u, m=m: (26 + 9 * math.sin(2 * math.pi * (u + 0.25 * m)), 0, m * 16))
+        glide.fn(f"{side}_forearm", lambda u, m=m: (-18 + 10 * math.sin(2 * math.pi * (u + 0.25 * m - 0.15)), 0, 0))
+        glide.fn(f"{side}_hand", lambda u, m=m: (8 * math.sin(2 * math.pi * (u + 0.25 * m - 0.3)), 0, 0))
+    for k, chain in enumerate(S_FEELERS):  # streaming back in the rush
+        for j, b in enumerate(chain):
+            glide.fn(b, lambda u, k=k, j=j: ((8, 9, 10)[j] + 7 * math.sin(2 * math.pi * (2 * u - 0.17 * j + 0.23 * k)),
+                                             0.0, 5 * math.sin(2 * math.pi * (u - 0.2 * j + 0.31 * k))))
+
+    # emerge: out of the crouch, rearing up into a roar, and settling
+    emerge = Clip(rig, EMERGE_TICKS / 20)
+    crouch = serpent_crouch()
+    roar = {"hips@": (0, 2.5, 0), "spine_0": (-4, 0, 0), "spine_1": (-6, 0, 0), "spine_2": (-7, 0, 0),
+            "spine_3": (-6, 0, 0), "spine_4": (-5, 0, 0), "spine_5": (-4, 0, 0), "head": (-10, 0, 0),
+            "jaw": (44, 0, 0), **sym("arm", (-12, 0, 58)), **sym("forearm", (-12, 0, 30)),
+            **sym("hand", (-26, 0, 0))}
+    for b in dict.fromkeys([*crouch, *roar]):
+        name, ch = (b[:-1], "pos") if b.endswith("@") else (b, "rot")
+        a, z = crouch.get(b, (0, 0, 0)), roar.get(b, (0, 0, 0))
+        ticks(emerge, name, [(0, a), (3, tuple(v * 1.08 for v in a)), (9, z), (13, tuple(v * 0.88 for v in z)),
+                             (EMERGE_TICKS, (0, 0, 0))], ch)
+    for b in ("spine_3", "head"):
+        tremor(emerge, b, 0.4, 0.75, 3.0, 9.0, axis=2)
+    flare(emerge, S_FEELERS, [(0, 0), (9, 1.0), (14, 0.7), (EMERGE_TICKS, 0)])
+    leg_tips(emerge, 8.0, 2, env=lambda u: float(math.sin(math.pi * u)))
+
+    # bite: the neck coils back, then the whole body whips the face forward
+    bite, hit, end = clip("bite")
+    spine(bite, [(0, 0, 0, 0), (6, -30, 6, 0), (hit - 3, -34, 8, 0), (hit + 1, 66, -4, 0), (hit + 4, 58, -3, 0),
+                 (end, 0, 0, 0)])
+    ticks(bite, "head", [(0, (0, 0, 0)), (6, (16, -6, 0)), (hit - 3, (18, -8, 0)), (hit + 1, (-36, 4, 0)),
+                         (hit + 4, (-28, 3, 0)), (end, (0, 0, 0))])
+    ticks(bite, "hips", [(0, (0, 0, 0)), (hit - 3, (0, -1, 3)), (hit + 1, (0, -3, -8)), (hit + 4, (0, -2, -6)),
+                         (end, (0, 0, 0))], "pos")
+    ticks(bite, "jaw", [(0, (0, 0, 0)), (5, (34, 0, 0)), (hit - 1, (50, 0, 0)), (hit + 1, (-6, 0, 0)),
+                        (hit + 4, (6, 0, 0)), (end, (0, 0, 0))])
+    pair(bite, "{}_arm", [(0, (0, 0, 0)), (hit - 4, (-30, 0, 44)), (hit + 1, (30, 0, 36)), (end, (0, 0, 0))])
+    pair(bite, "{}_forearm", [(0, (0, 0, 0)), (hit - 4, (-50, 0, 0)), (hit + 1, (-14, 0, 0)), (end, (0, 0, 0))])
+    legs_brace(bite, [(0, 0), (hit - 4, -0.3), (hit + 1, 1.0), (end, 0)])
+    lag_behind(bite, head_chain, S_FEELERS, 0.06, 0.5, 0.45)
+    flare(bite, S_FEELERS, [(0, 0), (hit - 3, 1.4), (hit + 2, -0.3), (end, 0)])
+
+    # lightning: arms to the sky while it gathers, then both claws thrust at the target
+    bolt, hit, end = clip("lightning")
+    spine(bolt, [(0, 0, 0, 0), (7, 18, 0, 0), (21, -34, 0, 0), (hit - 3, -40, 0, 0), (hit + 1, 34, 0, 0),
+                 (hit + 8, 22, 0, 0), (end, 0, 0, 0)])
+    ticks(bolt, "head", [(0, (0, 0, 0)), (7, (14, 0, 0)), (21, (-26, 0, 0)), (hit - 3, (-30, 0, 0)),
+                         (hit + 1, (2, 0, 0)), (end, (0, 0, 0))])
+    pair(bolt, "{}_arm", [(0, (0, 0, 0)), (7, (14, 0, 12)), (21, (-8, 0, 92)), (hit - 3, (-4, 0, 104)),
+                          (hit + 1, (-96, 0, 8)), (hit + 9, (-88, 0, 10)), (end, (0, 0, 0))])
+    pair(bolt, "{}_forearm", [(0, (0, 0, 0)), (21, (-8, 0, 40)), (hit - 3, (-12, 0, 52)), (hit + 1, (6, 0, -4)),
+                              (hit + 9, (-6, 0, 0)), (end, (0, 0, 0))])
+    pair(bolt, "{}_hand", [(0, (0, 0, 0)), (hit - 3, (-30, 0, 0)), (hit + 1, (-44, 0, 0)), (end, (0, 0, 0))])
+    ticks(bolt, "jaw", [(0, (0, 0, 0)), (20, (30, 0, 0)), (hit - 2, (44, 0, 0)), (hit + 4, (20, 0, 0)), (end, (0, 0, 0))])
+    ticks(bolt, "hips", [(0, (0, 0, 0)), (21, (0, 2, 0)), (hit - 3, (0, 3, 0)), (hit + 1, (0, -3, -3)), (end, (0, 0, 0))],
+          "pos")
+    for b in ("spine_3", "head", "right_hand", "left_hand"):
+        tremor(bolt, b, 0.6, hit / 20 - 0.1, 3.5, 8.0, axis=2)
+    legs_brace(bolt, [(0, 0), (21, -0.3), (hit + 1, 0.9), (end, 0)])
+    lag_behind(bolt, head_chain, S_FEELERS, 0.07, 0.45, 0.4)
+    flare(bolt, S_FEELERS, [(0, 0), (21, 1.1), (hit - 2, 1.4), (hit + 3, -0.2), (end, 0)])
+
+    # rain: he weaves the clouds with both arms, rising on his tentacles, then drags the sky down
+    rain, hit, end = clip("rain")
+    spine(rain, [(0, 0, 0, 0), (10, 12, 14, 8), (20, -12, -18, -10), (29, -24, 14, 8), (hit - 4, -36, 0, 0),
+                 (hit + 2, 46, 0, 0), (hit + 9, 30, 0, 0), (end, 0, 0, 0)])
+    ticks(rain, "head", [(0, (0, 0, 0)), (20, (-20, 8, 0)), (hit - 4, (-34, 0, 0)), (hit + 2, (14, 0, 0)), (end, (0, 0, 0))])
+    ticks(rain, "right_arm", [(0, (0, 0, 0)), (10, (-50, -20, 70)), (20, (-138, 0, -46)), (29, (-96, 24, 44)),
+                              (hit - 4, (-156, 0, -40)), (hit + 1, (-24, 0, 30)), (hit + 8, (-20, 0, 34)),
+                              (end, (0, 0, 0))])
+    ticks(rain, "left_arm", [(0, (0, 0, 0)), (10, (-138, 0, 46)), (20, (-60, 20, -70)), (29, (-142, 0, 50)),
+                             (hit - 4, (-156, 0, 40)), (hit + 1, (-24, 0, -30)), (hit + 8, (-20, 0, -34)),
+                             (end, (0, 0, 0))])
+    pair(rain, "{}_forearm", [(0, (0, 0, 0)), (10, (-50, 0, 0)), (20, (-24, 0, 0)), (29, (-46, 0, 0)),
+                              (hit - 4, (-20, 0, 0)), (hit + 2, (-40, 0, 0)), (end, (0, 0, 0))])
+    pair(rain, "{}_hand", [(0, (0, 0, 0)), (20, (-30, 0, 0)), (hit - 4, (-36, 0, 0)), (hit + 2, (30, 0, 0)), (end, (0, 0, 0))])
+    ticks(rain, "jaw", [(0, (0, 0, 0)), (20, (16, 0, 0)), (hit - 3, (42, 0, 0)), (hit + 6, (26, 0, 0)), (end, (0, 0, 0))])
+    ticks(rain, "hips", [(0, (0, 0, 0)), (20, (0, 2, 0)), (hit - 4, (0, 4.5, 0)), (hit + 2, (0, -4, 0)),
+                         (hit + 9, (0, -2.5, 0)), (end, (0, 0, 0))], "pos")
+    legs_brace(rain, [(0, 0), (hit - 5, -0.5), (hit + 2, 1.0), (end, 0)])
+    lag_behind(rain, head_chain, S_FEELERS, 0.09, 0.55, 0.4)
+    ripple(rain, S_FEELERS, 8.0, 3, 0.16, env=lambda u: float(math.sin(math.pi * u)))
+    flare(rain, S_FEELERS, [(0, 0), (hit - 4, 1.2), (hit + 3, -0.2), (end, 0)])
+
+    # blink: he folds into himself, is drawn out to a thread, and springs back
+    blink, hit, end = clip("blink")
+    spine(blink, [(0, 0, 0, 0), (hit - 4, 54, -20, 0), (hit + 1, -18, 26, 0), (hit + 5, 10, -6, 0), (end, 0, 0, 0)])
+    pair(blink, "{}_arm", [(0, (0, 0, 0)), (hit - 4, (-60, 30, 16)), (hit + 1, (16, -10, 4)), (end, (0, 0, 0))])
+    pair(blink, "{}_forearm", [(0, (0, 0, 0)), (hit - 4, (-90, 20, 0)), (hit + 1, (0, 0, 0)), (end, (0, 0, 0))])
+    ticks(blink, "head", [(0, (0, 0, 0)), (hit - 4, (24, 0, 0)), (hit + 1, (-22, 0, 0)), (end, (0, 0, 0))])
+    ticks(blink, "hips", [(0, (0, 0, 0)), (hit - 3, (0, -8, 0)), (hit + 1, (0, 9, 0)), (hit + 6, (0, -2, 0)),
+                          (end, (0, 0, 0))], "pos")
+    ticks(blink, "root", [(0, (1, 1, 1)), (hit - 4, (1.2, 0.72, 1.2)), (hit, (0.12, 1.5, 0.12)),
+                          (hit + 2, (0.1, 1.55, 0.1)), (hit + 7, (1.14, 0.9, 1.14)), (end, (1, 1, 1))], "scl")
+    lag_behind(blink, head_chain, S_FEELERS, 0.05, 0.6, 0.4)
+
+    # death: struck, he thrashes, his tentacles give way, he crashes on his face and dissolves into the floor
+    death = Clip(rig, DIAGON_DEATH_TICKS / 20)
+    spine(death, [(0, 0, 0, 0), (7, -46, 18, 8), (18, 30, -30, -16), (30, -52, 26, 18), (44, -20, -34, -20),
+                  (58, 26, 8, 4), (70, 20, 0, 0), (80, 80, 8, 10), (86, 74, 8, 10), (93, 82, 8, 10),
+                  (DIAGON_DEATH_TICKS, 84, 8, 10)])
+    ticks(death, "head", [(0, (0, 0, 0)), (7, (-34, 16, 0)), (18, (12, -30, -12)), (30, (-44, 24, 14)),
+                          (44, (-30, -20, -16)), (58, (30, 0, 6)), (70, (38, 0, 0)), (81, (-44, 26, 8)),
+                          (88, (-30, 26, 8)), (DIAGON_DEATH_TICKS, (-28, 28, 8))])
+    ticks(death, "jaw", [(0, (0, 0, 0)), (6, (48, 0, 0)), (18, (18, 0, 0)), (30, (52, 0, 0)), (44, (40, 0, 0)),
+                         (60, (10, 0, 0)), (82, (34, 0, 0)), (DIAGON_DEATH_TICKS, (26, 0, 0))])
+    ticks(death, "right_arm", [(0, (0, 0, 0)), (7, (-40, 0, 90)), (18, (-90, -30, 20)), (30, (-150, 0, 60)),
+                               (44, (-100, 30, 30)), (58, (-20, 0, 14)), (70, (-10, 0, 10)), (81, (-118, 0, 46)),
+                               (DIAGON_DEATH_TICKS, (-122, 0, 52))])
+    ticks(death, "left_arm", [(0, (0, 0, 0)), (7, (10, 0, -110)), (18, (-130, 20, -50)), (30, (-40, -20, -100)),
+                              (44, (-140, 0, -20)), (58, (-30, 0, -16)), (70, (-14, 0, -12)), (81, (-96, 0, -60)),
+                              (DIAGON_DEATH_TICKS, (-100, 0, -66))])
+    pair(death, "{}_forearm", [(0, (0, 0, 0)), (7, (-60, 0, 0)), (18, (-90, 0, 0)), (30, (-20, 0, 0)),
+                               (44, (-70, 0, 0)), (70, (-30, 0, 0)), (81, (-6, 0, 0)), (DIAGON_DEATH_TICKS, (-4, 0, 0))])
+    pair(death, "{}_hand", [(0, (0, 0, 0)), (18, (-40, 0, 0)), (30, (30, 0, 0)), (44, (-30, 0, 0)),
+                            (81, (20, 0, 0)), (DIAGON_DEATH_TICKS, (16, 0, 0))])
+    ticks(death, "hips", [(0, (0, 0, 0)), (30, (0, 1, 0)), (50, (0, -3, 0)), (66, (0, -20, 0)), (70, (0, -18, 0)),
+                          (80, (0, -22, -3)), (DIAGON_DEATH_TICKS, (0, -23, -3))], "pos")
+    # the tentacles buckle and splay flat as the hips come down
+    for k, leg in enumerate(LEGS_S):
+        for j, b in enumerate(leg):
+            flat = (18, 36, 8, -54, -10)[j]
+            jerk = (-12, 14, -10, 22, -30)[j] * (1 if k % 2 else -1)
+            ticks(death, b, [(t, tuple(v * leg_lift(k) + (0, side, 0))) for t, v, side in (
+                (0, 0, 0), (14 + 3 * k, abs(jerk) * 0.7, jerk * 0.4), (34 + 3 * k, -abs(jerk) * 0.2, -jerk * 0.4),
+                (50, flat * 0.1, 0), (68, flat, 0), (DIAGON_DEATH_TICKS, flat, 0))])
+    lag_behind(death, head_chain, S_FEELERS, 0.12, 0.35, 0.75)
+    ripple(death, S_FEELERS, 13.0, 7, 0.16, env=lambda u: float(1 - smooth((u - 0.3) / 0.3)))
+    for b in lids:
+        ticks(death, b, [(0, (0, 0, 0)), (84, (0, 0, 0)), (100, (0, -3.4, 0)), (DIAGON_DEATH_TICKS, (0, -3.4, 0))],
+              "pos")
+    for b in ("spine_2", "head"):
+        tremor(death, b, 0.3, 2.8, 4.0, 8.0, axis=2)
+    ticks(death, "root", [(0, (0, 0, 0)), (96, (0, 0, 0)), (108, (0, -5, 0)), (DIAGON_DEATH_TICKS, (0, -22, 0))], "pos")
+    ticks(death, "root", [(0, (1, 1, 1)), (94, (1, 1, 1)), (106, (1.12, 0.6, 1.12)), (DIAGON_DEATH_TICKS, (1.25, 0.08, 1.25))],
+          "scl")
+
+    for c in (idle, glide, emerge, bite, bolt, rain, blink):
+        stay_on_floor(c, solid)
+
+    return {"idle": idle.spec(), "glide": glide.spec(), "emerge": emerge.spec(), "bite": bite.spec(DIAGON_LEAD),
+            "lightning": bolt.spec(DIAGON_LEAD), "rain": rain.spec(DIAGON_LEAD), "blink": blink.spec(DIAGON_LEAD),
+            "death": death.spec(0.15)}
+
+
+# ------------------------------------------------------------------ the Plumber officer (#123)
+def plumber():
+    model = creatures.plumber()
+    rig = Rig.of(model)
+    legs = [Leg(rig, s, 2.2, -3.5) for s in ("right", "left")]
+    stance = {"right": ((0.4, 0, 0.3), 9.0), "left": ((-0.4, 0, -0.3), -9.0)}
+    base = base_of({"pelvis@": (0, -0.25, 0), "body": (-1, 0, 0), "head": (0, 0, 0)},
+                   sym("arm", (0, 0, 7)), sym("forearm", (-9, 0, 0)))
+
+    # an officer on watch: breathes, shifts his weight and looks over both shoulders
+    L = 6.0
+    idle = Clip(rig, L, True)
+    idle.fn("pelvis", lambda u: (0.55 * wave(u, 1), -0.3 + 0.12 * wave(u, 3), 0.0), "pos")
+    idle.fn("pelvis", lambda u: (0, 2.0 * wave(u, 1, 0.1), 1.4 * wave(u, 1)))
+    idle.fn("body", lambda u: (-1 - 1.6 * wave(u, 2, -0.05), -1.5 * wave(u, 1, 0.05), -1.3 * wave(u, 1)))
+    idle.keys("head", [(0, (0, 0, 0)), (1.0, (1, 0, 0)), (1.6, (-1, 22, 0)), (2.6, (0, 24, 1)), (3.2, (2, 0, 0)),
+                       (4.0, (0, -18, 0)), (4.9, (1, -20, -1)), (5.5, (0, 0, 0)), (L, (0, 0, 0))])
+    for s, k in (("right", 1), ("left", -1)):
+        idle.fn(f"{s}_arm", lambda u, k=k: (1.8 * k * wave(u, 1, -0.1), 0, k * (7 + 1.4 * wave(u, 2, -0.1))))
+        idle.fn(f"{s}_forearm", lambda u: (-9 - 3 * wave(u, 2, -0.22), 0, 0))
+    idle.stand(legs, stance=stance)
+
+    walk = gait(rig, legs, 0.96, 0.09, duty=0.62, lift=1.9, strike=18, push=28, toe_out=7, width=2.2, lean=3,
+                crouch=0.35, bob=0.4, sway=0.55, turn=5, chest=6, tilt=2.0, jolt=0.35, arms=26, elbow=(14, 18),
+                spread=6)
+
+    order = {"pelvis": -0.04, "body": -0.02, "right_forearm": 0.04, "left_forearm": 0.06}
+    # talking: the right hand comes up and makes the point twice while he nods
+    up = {"body": (2, 5, 0), "head": (6, -4, 2), "right_arm": (-30, 8, 14), "right_forearm": (-72, 0, 0),
+          "left_arm": (-6, 0, -9), "left_forearm": (-22, 0, 0), "pelvis@": (0.3, -0.35, -0.3)}
+    talk = Clip(rig, 2.0).poses(base, [
+        (0.30, up),
+        (0.55, dict(up, **{"head": (-3, -2, 0), "right_arm": (-22, 4, 18), "right_forearm": (-50, 0, 0)})),
+        (0.85, dict(up, **{"head": (8, 5, -2), "right_arm": (-36, 10, 12), "right_forearm": (-80, 0, 0)})),
+        (1.15, dict(up, **{"head": (-2, 6, 0), "right_arm": (-24, 6, 20), "right_forearm": (-48, 0, 0),
+                           "body": (0, 2, 0)})),
+        (1.45, dict(up, **{"head": (7, 0, 0), "right_arm": (-26, 6, 16), "right_forearm": (-62, 0, 0)})),
+    ], order)
+    talk.stand(legs, stance=stance)
+
+    # salute: heels together, chest out, the glove to the brim; held, then snapped down
+    at = {"body": (-5, 0, 0), "head": (-3, 0, 0), "right_arm": (-59, 31, 111), "right_forearm": (-60, 38, 0),
+          "left_arm": (2, 0, -4), "left_forearm": (-3, 0, 0), "pelvis@": (0, 0.0, 0)}
+    salute = Clip(rig, 1.8).poses(base, [
+        (0.12, {"right_arm": (-40, 16, 50), "right_forearm": (-60, 0, 0), "body": (0, 0, 0), "head": (3, 0, 0)}),
+        (0.34, at),
+        (0.44, dict(at, **{"right_forearm": (-57, 38, 0)})),
+        (1.25, at),
+        (1.42, {"right_arm": (-40, 16, 40), "right_forearm": (-62, 0, 0), "body": (-2, 0, 0)}),
+    ], {"right_forearm": 0.03})
+    together = {s: [(0.3, (-0.15 * k, 0, 0), 0, 9.0 * k), (1.35, (-0.15 * k, 0, 0), 0, 9.0 * k)]
+                for s, k in (("right", 1), ("left", -1))}
+    salute.stand(legs, together, stance)
+    return {"idle": idle.spec(), "walk": walk.spec(), "talk": talk.spec(), "salute": salute.spec()}
+
+
+# ------------------------------------------------------------------ the Rustbucket (#124)
+def held(clip):
+    """Plays once and stays in its last pose."""
+    length, _, bones = clip.spec()
+    return length, "hold_on_last_frame", bones
+
+
+def rustbucket():
+    """A vehicle: the wheels, steering and steering wheel are turned in code."""
+    rig = Rig.of(creatures.rustbucket())
+
+    idle = Clip(rig, 6.0, True)
+    idle.fn("body", lambda u: (0, 0.22 * wave(u, 30) + 0.08 * wave(u, 48), 0), "pos")
+    idle.fn("antenna_a", lambda u: (1.6 * wave(u, 2, 0.2), 0, 3.0 * wave(u, 3)))
+    idle.fn("antenna_b", lambda u: (2.0 * wave(u, 3, 0.55), 0, 2.4 * wave(u, 2, 0.3)))
+    idle.fn("dish_a", lambda u: (0, 360.0 * u, 0))
+
+    def ease(clip, bone, value, ch="rot", over=0.0, start=0.0, end=1.0):
+        """From rest to value between start and end (fractions of the clip), overshooting by `over`."""
+        def f(u):
+            p = float(smooth((u - start) / (end - start)))
+            k = p + over * math.sin(math.pi * p) * p
+            return tuple(k * v for v in value)
+        clip.fn(bone, f, ch)
+
+    panels = Clip(rig, 0.55)
+    ease(panels, "panel_left", (0, 0, -104), over=0.12)
+    ease(panels, "panel_right", (0, 0, 104), over=0.12)
+    ease(panels, "emitter_left", (-1.6, 0, 0), "pos", start=0.45)
+    ease(panels, "emitter_right", (1.6, 0, 0), "pos", start=0.45)
+
+    ram = Clip(rig, 0.4)
+    ease(ram, "ram", (0, 0, -6.5), "pos", over=0.18)
+
+    thrusters = Clip(rig, 0.6)
+    ease(thrusters, "thruster_left", (-6.0, 0, 0), "pos", over=0.08)
+    ease(thrusters, "thruster_right", (6.0, 0, 0), "pos", over=0.08)
+    ease(thrusters, "thruster_rear_lid", (112, 0, 0), over=0.08, end=0.55)
+    ease(thrusters, "thruster_rear", (0, 0, 8.0), "pos", start=0.35)
+
+    # sunk on the driver's front tyre: a hatch hanging off, an antenna folded over, a dish nodding
+    wreck = Clip(rig, 0.6)
+    fall = dict(start=0.0, end=0.7, over=0.1)
+    ease(wreck, "body", (3.4, 0, 5.0), **fall)
+    ease(wreck, "body", (0, -1.0, 0), "pos", **fall)
+    ease(wreck, "steer_fl", (0, 17, 11), **fall)
+    ease(wreck, "steer_fl", (0, -0.24, 0), "scl", end=0.6)
+    ease(wreck, "steer_fl", (-0.6, -1.9, 0), "pos", end=0.6)
+    ease(wreck, "panel_right", (14, 0, 46), start=0.2, over=0.25)
+    ease(wreck, "panel_left", (-14, 0, -13), start=0.35, over=0.3)
+    ease(wreck, "antenna_a", (20, 0, 82), start=0.3, over=0.1)
+    ease(wreck, "antenna_b", (-28, 0, -20), start=0.4)
+    ease(wreck, "dish_a", (38, 25, 34), start=0.25, over=0.2)
+    wreck.scl["steer_fl"] = wreck.scl["steer_fl"] + 1.0
+
+    return {"idle": idle.spec(), "panels_open": held(panels), "ram_out": held(ram),
+            "thrusters_out": held(thrusters), "wreck": held(wreck)}
+
+
 ANIMATIONS = {"vilgax": vilgax, "vilgax_drone": vilgax_drone, "zs_skayr": zs_skayr, "kraab": kraab_clips,
               "null_void_prisoner": null_void_prisoner, "null_guardian": null_guardian, "lepidopterran": lepidopterran,
               "prison_warden": prison_warden, "omnitrix_cow": omnitrix_cow, "forever_knight": forever_knight,
-              "techadon": techadon, "mutant_frog": mutant_frog, "mutant_bat": mutant_bat, "sixsix": sixsix,
+              "plumber": plumber, "techadon": techadon, "mutant_frog": mutant_frog, "mutant_bat": mutant_bat, "sixsix": sixsix,
               "sixsix_missile": sixsix_missile,
-              "crystal_shard": crystal_shard}
+              "crystal_shard": crystal_shard, "heart_shrine": heart_shrine, "lucubra": lucubra,
+              "esoterica": esoterica, "diagon_tentacle": diagon_tentacle,
+              "diagon_colossus": diagon_colossus, "diagon_serpent": diagon_serpent,
+              "rustbucket": rustbucket}

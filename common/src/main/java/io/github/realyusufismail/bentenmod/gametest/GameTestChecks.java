@@ -15,10 +15,27 @@
  */
 package io.github.realyusufismail.bentenmod.gametest;
 
+import io.github.realyusufismail.bentenmod.client.renderer.GlowMasks;
+import net.minecraft.gametest.framework.GameTestListener;
+import net.minecraft.gametest.framework.GameTestInfo;
+import java.lang.reflect.Field;
+import net.minecraft.world.phys.AABB;
+import com.mojang.authlib.GameProfile;
+import io.github.realyusufismail.bentenmod.entity.DiagonEntity;
+import io.github.realyusufismail.bentenmod.entity.HeartShrineEntity;
+import io.github.realyusufismail.bentenmod.entity.DiagonAttacks;
+import io.github.realyusufismail.bentenmod.entity.DiagonTentacleEntity;
+import io.github.realyusufismail.bentenmod.entity.EsotericBoltEntity;
+import io.github.realyusufismail.bentenmod.entity.part.HitboxPartEntity;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundPlayerAbilitiesPacket;
+import net.minecraft.network.protocol.game.ClientboundUpdateMobEffectPacket;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.animal.Cow;
@@ -38,6 +55,8 @@ import io.github.realyusufismail.bentenmod.entity.CrystalShardEntity;
 import io.github.realyusufismail.bentenmod.entity.DittoCloneEntity;
 import io.github.realyusufismail.bentenmod.entity.CrabBoltEntity;
 import io.github.realyusufismail.bentenmod.entity.CrabEntity;
+import io.github.realyusufismail.bentenmod.entity.LucubraEntity;
+import io.github.realyusufismail.bentenmod.entity.EsotericaEntity;
 import io.github.realyusufismail.bentenmod.entity.VilgaxDroneEntity;
 import io.github.realyusufismail.bentenmod.entity.VilgaxEntity;
 import io.github.realyusufismail.bentenmod.entity.ZsSkayrEntity;
@@ -74,7 +93,21 @@ import io.github.realyusufismail.bentenmod.worldgen.ModOrePlacements;
 import io.github.realyusufismail.bentenmod.worldgen.OmnitrixCrashSiteWorldgen;
 import io.github.realyusufismail.bentenmod.worldgen.NullVoidRescue;
 import io.github.realyusufismail.bentenmod.worldgen.NullVoidWorldgen;
+import io.github.realyusufismail.bentenmod.core.blocks.bententable.OmnitrixCrafterContainer;
+import io.github.realyusufismail.bentenmod.entity.RiftPortalEntity;
+import io.github.realyusufismail.bentenmod.rift.RiftFight;
+import io.github.realyusufismail.bentenmod.rift.RiftMob;
+import io.github.realyusufismail.bentenmod.rift.RiftArena;
+import io.github.realyusufismail.bentenmod.rift.RiftSavedData;
+import io.github.realyusufismail.bentenmod.worldgen.RiftWorldgen;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.FlatLevelSource;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.RegistryAccess;
@@ -101,11 +134,15 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.animal.Wolf;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.PickaxeItem;
+import net.minecraft.world.item.TieredItem;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -326,6 +363,91 @@ public final class GameTestChecks {
                 "held glider did not grant Slow Falling while descending");
         helper.assertTrue(player.fallDistance == 0.0F, "glider did not reset fall distance");
         helper.succeed();
+    }
+
+    /** A tool's tooltip numbers, and how fast it breaks the block it is made for. */
+    private record ToolStats(RegistryObject<? extends Item> tool, double damage, double speed,
+            Block block, float miningSpeed) {
+    }
+
+    /**
+     * Every mod tool hits, swings and mines like the vanilla tool of its level. Swords have no tier
+     * mining speed, so they are checked against cobweb.
+     */
+    public static void toolsHaveVanillaStats(GameTestHelper helper, ServerPlayer player) {
+        Block stone = Blocks.STONE;
+        Block log = Blocks.OAK_LOG;
+        Block dirt = Blocks.DIRT;
+        Block hay = Blocks.HAY_BLOCK;
+        Block web = Blocks.COBWEB;
+        List<ToolStats> tools = List.of(new ToolStats(ItemInit.SWORD, 7, 1.6, web, 15),
+                new ToolStats(ItemInit.HEATBLAST_SWORD, 7, 1.6, web, 15),
+                new ToolStats(ItemInit.BLACK_DIAMOND_SWORD, 7, 1.6, web, 15),
+                new ToolStats(ItemInit.INFINITUM_SWORD, 8, 1.6, web, 15),
+                new ToolStats(ItemInit.IMPERIUM_SWORD, 8, 1.6, web, 15),
+                new ToolStats(ItemInit.FOREVER_KNIGHT_SWORD, 6, 1.8, web, 15),
+                new ToolStats(ItemInit.SIXSIX_WRIST_BLADE, 6, 2.2, web, 15),
+                new ToolStats(ItemInit.AXE, 9, 1.0, log, 8),
+                new ToolStats(ItemInit.BLACK_DIAMOND_AXE, 9, 1.0, log, 8),
+                new ToolStats(ItemInit.INFINITUM_AXE, 10, 1.0, log, 9),
+                new ToolStats(ItemInit.IMPERIUM_AXE, 10, 1.0, log, 9),
+                new ToolStats(ItemInit.BLACK_DIAMOND_PICKAXE, 5, 1.2, stone, 8),
+                new ToolStats(ItemInit.INFINITUM_PICKAXE, 6, 1.2, stone, 9),
+                new ToolStats(ItemInit.IMPERIUM_PICKAXE, 6, 1.2, stone, 9),
+                new ToolStats(ItemInit.IMPERIUM_PICKAXE_UPGRADED, 6, 1.2, stone, 10),
+                new ToolStats(ItemInit.BLACK_DIAMOND_SHOVEL, 5.5, 1.0, dirt, 8),
+                new ToolStats(ItemInit.INFINITUM_SHOVEL, 6.5, 1.0, dirt, 9),
+                new ToolStats(ItemInit.BLACK_DIAMOND_HOE, 1, 4.0, hay, 8),
+                new ToolStats(ItemInit.INFINITUM_HOE, 1, 4.0, hay, 9));
+
+        List<String> wrong = new ArrayList<>();
+        var listed = tools.stream().map(stats -> (Item) stats.tool().get()).toList();
+        ItemInit.ITEMS.getEntries()
+            .stream()
+            .filter(item -> item.get() instanceof TieredItem && !listed.contains(item.get()))
+            .forEach(item -> wrong.add(item.getId().getPath() + " has no expected stats"));
+
+        reset(player);
+        player.setGameMode(GameType.SURVIVAL);
+        BlockPos pos = new BlockPos(1, 2, 1);
+        for (ToolStats stats : tools) {
+            String name = stats.tool().getId().getPath();
+            ItemStack stack = new ItemStack(stats.tool().get());
+            // A player's bare hand is 1 damage at 4 swings a second; the item adds to that.
+            double damage = 1 + mainHandTotal(stack, Attributes.ATTACK_DAMAGE);
+            double speed = 4 + mainHandTotal(stack, Attributes.ATTACK_SPEED);
+            float mining = stack.getDestroySpeed(stats.block().defaultBlockState());
+            if (Math.abs(damage - stats.damage()) > 0.001) {
+                wrong.add(name + " damage " + damage + ", want " + stats.damage());
+            }
+            if (Math.abs(speed - stats.speed()) > 0.001) {
+                wrong.add(name + " attack speed " + speed + ", want " + stats.speed());
+            }
+            if (mining != stats.miningSpeed()) {
+                wrong.add(name + " mining speed " + mining + ", want " + stats.miningSpeed());
+            }
+            if (stack.getItem() instanceof PickaxeItem) {
+                helper.setBlock(pos, stone);
+                player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+                float progress = helper.getBlockState(pos)
+                    .getDestroyProgress(player, helper.getLevel(), helper.absolutePos(pos));
+                if (!(progress > 0)) {
+                    wrong.add(name + " cannot break stone");
+                }
+            }
+        }
+        reset(player);
+        helper.assertTrue(wrong.isEmpty(), "wrong tool stats: " + String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    private static double mainHandTotal(ItemStack stack, Attribute attribute) {
+        return stack.getItem()
+            .getDefaultAttributeModifiers(EquipmentSlot.MAINHAND)
+            .get(attribute)
+            .stream()
+            .mapToDouble(AttributeModifier::getAmount)
+            .sum();
     }
 
     public static void plumberBlasterRecipeLoads(GameTestHelper helper) {
@@ -819,34 +941,49 @@ public final class GameTestChecks {
     /** Blocks per tick of a sprinting player, whom SixSix has to be able to catch. */
     private static final double SPRINT_SPEED = 0.28;
 
-    /**
-     * With his own brain on: he takes off, keeps above the target and picks an attack himself. His
-     * turns and attacks are random, so he gets 240 ticks.
-     */
+    /** With his own brain on: he takes off, keeps above the target and picks an attack himself. */
     public static void sixsixCirclesThenAttacks(GameTestHelper helper) {
         var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
         var hunter = mobAndDummy(helper, EntityTypesInit.SIXSIX.get(), 5, dummyBox);
         var dummy = dummyBox[0];
         var start = hunter.position();
-        double[] travelled = {0.0, 0.0, 0.0};
+        double[] travelled = {0.0, 0.0};
         hunter.setNoAi(false);
         hunter.setTarget(dummy);
         helper.onEachTick(() -> {
             travelled[0] = Math.max(travelled[0], hunter.position().distanceTo(start));
             travelled[1] = Math.max(travelled[1], hunter.getY() - dummy.getY());
-            if (!hunter.isAttacking()) {
-                travelled[2] =
-                        Math.max(travelled[2], hunter.getDeltaMovement().horizontalDistance());
-            }
-            if (hunter.isAttacking() && travelled[0] > 2.0 && travelled[1] > 1.5
-                    && travelled[2] > SPRINT_SPEED) {
+            if (hunter.isAttacking() && travelled[0] > 2.0 && travelled[1] > 1.5) {
                 finish(helper); // before a missile can reach a neighbouring test
             }
         });
-        helper.runAfterDelay(235,
-                () -> helper
-                    .fail("SixSix never flew and attacked: moved " + travelled[0] + " blocks, "
-                            + travelled[1] + " above the target, top speed " + travelled[2]));
+        helper.runAfterDelay(235, () -> helper.fail("SixSix never flew and attacked: moved "
+                + travelled[0] + " blocks, " + travelled[1] + " above the target"));
+    }
+
+    /**
+     * Chasing a far target in the open sky, he outruns a sprinting player. Circling a near target
+     * is no measure of speed: how fast he gets there depends on his random turns.
+     */
+    public static void sixsixOutrunsASprintingPlayer(GameTestHelper helper) {
+        // the test area can lie deep underground, where a chase would start inside stone
+        int sky = 250 - helper.absolutePos(BlockPos.ZERO).getY();
+        var hunter = spawn(helper, EntityTypesInit.SIXSIX.get(), new BlockPos(1, sky, 1));
+        var mark = spawn(helper, EntityType.IRON_GOLEM, new BlockPos(1, sky, 21));
+        mark.setNoAi(true);
+        mark.setNoGravity(true);
+        hunter.setTarget(mark);
+        double[] fastest = {0.0};
+        helper.onEachTick(() -> {
+            if (!hunter.isAttacking()) {
+                fastest[0] = Math.max(fastest[0], hunter.getDeltaMovement().horizontalDistance());
+            }
+            if (fastest[0] > SPRINT_SPEED) {
+                finish(helper);
+            }
+        });
+        helper.runAfterDelay(75, () -> helper
+            .fail("SixSix can't catch a sprinting player, top speed " + fastest[0]));
     }
 
     public static void sixsixLootAlwaysDropsBlade(GameTestHelper helper) {
@@ -1069,6 +1206,1863 @@ public final class GameTestChecks {
         helper.getLevel().addFreshEntity(player);
         SPAWNED.computeIfAbsent(helper, h -> new java.util.ArrayList<>()).add(player);
         return player;
+    }
+
+    /**
+     * A fresh ServerPlayer ignores damage for its first 3 seconds; that timer is found by value.
+     */
+    static void skipSpawnProtection(ServerPlayer player) {
+        try {
+            for (var field : ServerPlayer.class.getDeclaredFields()) {
+                if (field.getType() == int.class
+                        && !java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
+                    field.setAccessible(true);
+                    if (field.getInt(player) == 60) {
+                        field.setInt(player, 0);
+                    }
+                }
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    // ------------------------------------------------------------------ Diagon's mobs (#122)
+
+    public static void diagonMobsHaveAttributes(GameTestHelper helper) {
+        prepareArena(helper, -1, -1, 6, 3, 5);
+        var shrine = spawn(helper, EntityTypesInit.HEART_SHRINE.get(), new BlockPos(1, 2, 1));
+        var lucubra = spawn(helper, EntityTypesInit.LUCUBRA.get(), new BlockPos(3, 2, 1));
+        var cultist = spawn(helper, EntityTypesInit.ESOTERICA.get(), new BlockPos(5, 2, 1));
+        helper.assertTrue(shrine.getMaxHealth() == 40.0F, "the shrine should have 40 health");
+        helper.assertTrue(shrine.getAttributeValue(Attributes.ARMOR) > 0.0,
+                "the shrine should have armour");
+        helper.assertTrue(shrine.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) == 1.0,
+                "the shrine should resist all knockback");
+        helper.assertTrue(shrine.fireImmune() && shrine.canBreatheUnderwater(),
+                "the shrine should not burn or drown");
+        helper.assertTrue(shrine.isBeating(), "a living heart beats");
+        helper.assertTrue(lucubra.getMaxHealth() == 24.0F, "the Lucubra should have 24 health");
+        helper.assertTrue(cultist.getMaxHealth() == 30.0F, "the Esoterica should have 30 health");
+        helper.assertTrue(
+                Math.abs(lucubra.getBbWidth() - 1.2F) < 0.01F
+                        && Math.abs(cultist.getBbHeight() - 1.95F) < 0.01F,
+                "the hitboxes are wrong");
+        finish(helper);
+    }
+
+    public static void diagonMobLootDrops(GameTestHelper helper) {
+        prepareArena(helper, -1, -1, 6, 3, 5);
+        var lucubra = spawn(helper, EntityTypesInit.LUCUBRA.get(), new BlockPos(1, 2, 1));
+        var cultist = spawn(helper, EntityTypesInit.ESOTERICA.get(), new BlockPos(3, 2, 1));
+        var shrine = spawn(helper, EntityTypesInit.HEART_SHRINE.get(), new BlockPos(5, 2, 1));
+        assertLootExists(helper, "entities/lucubra", lucubra, Items.SLIME_BALL, 100);
+        assertLootExists(helper, "entities/lucubra", lucubra, Items.ROTTEN_FLESH, 100);
+        assertLootExists(helper, "entities/esoterica", cultist, Items.GOLD_NUGGET, 100);
+        assertLootExists(helper, "entities/esoterica", cultist, Items.GOLD_INGOT, 3000);
+        helper.assertTrue(helper.getLevel()
+            .getServer()
+            .getLootData()
+            .getLootTable(shrine.getType()
+                .getDefaultLootTable()) == net.minecraft.world.level.storage.loot.LootTable.EMPTY,
+                "the shrine has a loot table");
+        finish(helper);
+    }
+
+    public static void esotericaBoltHurtsOnlyAfterWindUp(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        var cultist = mobAndDummy(helper, EntityTypesInit.ESOTERICA.get(), 5, dummyBox);
+        helper.assertTrue(cultist.startBolt(dummyBox[0]), "no bolt was started");
+        helper.assertFalse(cultist.startDagger(dummyBox[0]), "it stabbed mid-throw");
+        assertHurtOnlyAfterWindUp(helper, dummyBox[0], EsotericaEntity.AttackKind.BOLT.windUpTicks,
+                16, "the dark bolt");
+    }
+
+    public static void esotericaDaggerHurtsOnlyAfterWindUp(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        var cultist = mobAndDummy(helper, EntityTypesInit.ESOTERICA.get(), 2, dummyBox);
+        helper.assertTrue(cultist.startDagger(dummyBox[0]), "no stab was started");
+        assertHurtOnlyAfterWindUp(helper, dummyBox[0],
+                EsotericaEntity.AttackKind.DAGGER.windUpTicks, 3, "the dagger");
+    }
+
+    public static void lucubraLeapBitesOnlyAfterWindUp(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        var lucubra = mobAndDummy(helper, EntityTypesInit.LUCUBRA.get(), 3, dummyBox);
+        helper.assertTrue(lucubra.startLeap(dummyBox[0]), "no leap was started");
+        assertHurtOnlyAfterWindUp(helper, dummyBox[0], LucubraEntity.LEAP_WIND_UP_TICKS, 4,
+                "the bite");
+    }
+
+    /**
+     * A survival player that damage and effects really apply to. It is not added to the level, so
+     * nothing but the test and the Lucubra changes it.
+     */
+    private static ServerPlayer latchTarget(GameTestHelper helper, BlockPos pos) {
+        var level = helper.getLevel();
+        ServerPlayer player = new ServerPlayer(level.getServer(), level,
+                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "lucubraHost"));
+        new net.minecraft.server.network.ServerGamePacketListenerImpl(level.getServer(),
+                new net.minecraft.network.Connection(
+                        net.minecraft.network.protocol.PacketFlow.SERVERBOUND),
+                player);
+        player.setGameMode(GameType.SURVIVAL);
+        skipSpawnProtection(player);
+        BlockPos feet = helper.absolutePos(pos);
+        player.setPos(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5);
+        return player;
+    }
+
+    private static LucubraEntity stillLucubra(GameTestHelper helper, BlockPos pos) {
+        LucubraEntity lucubra = spawn(helper, EntityTypesInit.LUCUBRA.get(), pos);
+        lucubra.setNoAi(true);
+        // a neighbouring test's area attack would knock it off
+        lucubra.setInvulnerable(true);
+        return lucubra;
+    }
+
+    private static boolean isClean(ServerPlayer player) {
+        return !player.hasEffect(MobEffects.MOVEMENT_SLOWDOWN)
+                && !player.hasEffect(MobEffects.DARKNESS);
+    }
+
+    /** Ticks after a leap starts by which it has landed. */
+    private static final int LEAP_LANDED = LucubraEntity.LEAP_WIND_UP_TICKS + 3;
+
+    public static void lucubraLatchHurtsAndTimesOut(GameTestHelper helper) {
+        prepareArena(helper, -1, -1, 3, 4, 5);
+        var lucubra = stillLucubra(helper, new BlockPos(1, 2, 1));
+        var player = latchTarget(helper, new BlockPos(1, 2, 3));
+        float full = player.getHealth();
+        helper.assertTrue(lucubra.startLeap(player), "no leap was started");
+        helper.runAfterDelay(LucubraEntity.LEAP_WIND_UP_TICKS - 3,
+                () -> helper.assertTrue(!lucubra.isLatched() && isClean(player),
+                        "it latched before the wind-up ended"));
+        helper.runAfterDelay(LEAP_LANDED, () -> {
+            helper.assertTrue(lucubra.getHost() == player, "it did not latch");
+            helper.assertTrue(
+                    player.hasEffect(MobEffects.MOVEMENT_SLOWDOWN)
+                            && player.hasEffect(MobEffects.DARKNESS),
+                    "the latch gives Slowness and Darkness");
+            helper.assertTrue(lucubra.getY() > player.getY() + 1.0, "it is not on the head");
+        });
+        helper.runAfterDelay(LEAP_LANDED + 24,
+                () -> helper.assertTrue(Math.abs(full - player.getHealth() - 1.0F) < 0.01F,
+                        "about a second of latch should cost 1 health, cost "
+                                + (full - player.getHealth())));
+        helper.runAfterDelay(LEAP_LANDED + LucubraEntity.LATCH_TICKS, () -> {
+            helper.assertFalse(lucubra.isLatched(), "the latch never timed out");
+            helper.assertTrue(isClean(player), "the player was not left clean");
+            finish(helper);
+        });
+    }
+
+    public static void lucubraLatchBreaksWhenHit(GameTestHelper helper) {
+        prepareArena(helper, -1, -1, 3, 4, 5);
+        var lucubra = stillLucubra(helper, new BlockPos(1, 2, 1));
+        var player = latchTarget(helper, new BlockPos(1, 2, 3));
+        lucubra.startLeap(player);
+        helper.runAfterDelay(LEAP_LANDED, () -> {
+            helper.assertTrue(lucubra.isLatched(), "it did not latch");
+            // the host can knock it off too
+            lucubra.setInvulnerable(false);
+            lucubra.hurt(player.damageSources().playerAttack(player), 1.0F);
+            helper.assertFalse(lucubra.isLatched(), "a hit did not knock it off");
+            helper.assertTrue(isClean(player), "the player was not left clean");
+        });
+        helper.runAfterDelay(LEAP_LANDED + 20, () -> {
+            lucubra.setPos(player.getX(), player.getY(), player.getZ() - 1.5);
+            helper.assertTrue(lucubra.startLeap(player), "no second leap was started");
+        });
+        helper.runAfterDelay(LEAP_LANDED * 2 + 20, () -> {
+            helper.assertFalse(lucubra.isLatched(), "it latched again within 100 ticks");
+            finish(helper);
+        });
+    }
+
+    public static void lucubraSwarmGivesAPause(GameTestHelper helper) {
+        prepareArena(helper, -1, -1, 3, 4, 5);
+        var first = stillLucubra(helper, new BlockPos(1, 2, 1));
+        var second = stillLucubra(helper, new BlockPos(0, 2, 1));
+        var player = latchTarget(helper, new BlockPos(1, 2, 3));
+        first.startLeap(player);
+        helper.runAfterDelay(LEAP_LANDED, () -> {
+            helper.assertTrue(first.isLatched(), "it did not latch");
+            first.setInvulnerable(false);
+            first.hurt(player.damageSources().playerAttack(player), 1.0F);
+            helper.assertFalse(first.isLatched(), "a hit did not knock it off");
+            helper.assertTrue(second.startLeap(player), "the second one did not leap");
+        });
+        helper.runAfterDelay(LEAP_LANDED * 2, () -> {
+            helper.assertFalse(second.isLatched(), "the second one latched straight after");
+            finish(helper);
+        });
+    }
+
+    public static void lucubraLatchBlockedByHelmetAndCreative(GameTestHelper helper) {
+        prepareArena(helper, -1, -1, 6, 4, 5);
+        var first = stillLucubra(helper, new BlockPos(1, 2, 1));
+        var helmeted = latchTarget(helper, new BlockPos(1, 2, 3));
+        helmeted.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
+        float full = helmeted.getHealth();
+        var second = stillLucubra(helper, new BlockPos(5, 2, 1));
+        var creative = latchTarget(helper, new BlockPos(5, 2, 3));
+        creative.setGameMode(GameType.CREATIVE);
+        helper.assertTrue(first.startLeap(helmeted), "no leap was started");
+        second.startLeap(creative);
+        helper.runAfterDelay(LEAP_LANDED, () -> {
+            helper.assertFalse(first.isLatched(), "it latched through a helmet");
+            helper.assertTrue(isClean(helmeted) && helmeted.getHealth() == full,
+                    "bouncing off a helmet should do nothing to the player");
+            helper.assertTrue(first.getDeltaMovement().z < 0, "it did not bounce off");
+            helper.assertFalse(second.isLatched(), "it latched onto a creative player");
+            finish(helper);
+        });
+    }
+
+    public static void lucubraLatchNeverSticks(GameTestHelper helper) {
+        prepareArena(helper, -1, -1, 6, 4, 5);
+        var first = stillLucubra(helper, new BlockPos(1, 2, 1));
+        var second = stillLucubra(helper, new BlockPos(2, 2, 1));
+        var player = latchTarget(helper, new BlockPos(1, 2, 3));
+        var third = stillLucubra(helper, new BlockPos(5, 2, 1));
+        var leaver = latchTarget(helper, new BlockPos(5, 2, 3));
+        first.startLeap(player);
+        third.startLeap(leaver);
+        helper.runAfterDelay(LEAP_LANDED, () -> {
+            helper.assertTrue(first.isLatched() && third.isLatched(), "they did not latch");
+            float before = player.getHealth();
+            player.invulnerableTime = 0;
+            second.startLeap(player);
+            leaver.discard();
+            helper.runAfterDelay(LEAP_LANDED, () -> {
+                helper.assertFalse(second.isLatched(), "a second one latched onto the same head");
+                helper.assertTrue(player.getHealth() < before, "the second one did not bite");
+                helper.assertFalse(third.isLatched(), "it stayed on a player who left");
+                first.discard();
+                helper.assertFalse(first.isLatched(), "removing it did not end the latch");
+                helper.assertTrue(isClean(player), "the player was not left clean");
+                finish(helper);
+            });
+        });
+    }
+
+    /** A husk (it does not burn) facing +Z, for an Esoterica to get behind. */
+    private static net.minecraft.world.entity.monster.Husk dodgedHusk(GameTestHelper helper) {
+        var husk = spawn(helper, EntityType.HUSK, new BlockPos(3, 2, 5));
+        husk.setNoAi(true);
+        husk.setYRot(0.0F);
+        husk.setYHeadRot(0.0F);
+        return husk;
+    }
+
+    private static EsotericaEntity stillEsoterica(GameTestHelper helper) {
+        EsotericaEntity cultist =
+                spawn(helper, EntityTypesInit.ESOTERICA.get(), new BlockPos(3, 2, 8));
+        cultist.setNoAi(true);
+        return cultist;
+    }
+
+    public static void esotericaDodgesBehindAttacker(GameTestHelper helper) {
+        prepareArena(helper, -1, -1, 7, 10, 4);
+        var cultist = stillEsoterica(helper);
+        var husk = dodgedHusk(helper);
+        cultist.hurt(cultist.damageSources().mobAttack(husk), 1.0F);
+        helper.assertTrue(cultist.isFaded() && cultist.isInvisible(), "it did not fade out");
+        helper.assertFalse(cultist.hurt(cultist.damageSources().mobAttack(husk), 5.0F),
+                "it was hurt while faded");
+        helper.assertFalse(cultist.startDagger(husk), "it attacked while faded");
+        helper.runAfterDelay(EsotericaEntity.FADE_TICKS + 3, () -> {
+            helper.assertFalse(cultist.isFaded() || cultist.isInvisible(), "it never came back");
+            double behind = husk.getZ() - cultist.getZ();
+            double away = Math.hypot(cultist.getX() - husk.getX(), behind);
+            helper.assertTrue(behind > 1.5, "it is not behind the attacker: " + behind);
+            helper.assertTrue(away > 1.9 && away < 3.1, "it is " + away + " blocks away");
+            BlockPos ground = cultist.blockPosition().below();
+            helper.assertTrue(
+                    helper.getLevel()
+                        .getBlockState(ground)
+                        .isFaceSturdy(helper.getLevel(), ground, net.minecraft.core.Direction.UP),
+                    "it is not on solid ground");
+            cultist.invulnerableTime = 0;
+            cultist.hurt(cultist.damageSources().mobAttack(husk), 1.0F);
+            helper.assertFalse(cultist.isFaded(), "it dodged again within its cooldown");
+            finish(helper);
+        });
+    }
+
+    public static void esotericaDodgesProjectiles(GameTestHelper helper) {
+        prepareArena(helper, -1, -1, 7, 10, 4);
+        var cultist = stillEsoterica(helper);
+        var husk = dodgedHusk(helper);
+        var arrow = new net.minecraft.world.entity.projectile.Arrow(helper.getLevel(), husk);
+        Vec3 from = helper.absoluteVec(new Vec3(3.5, 3.0, 6.0));
+        arrow.setPos(from.x, from.y, from.z);
+        arrow.shoot(0.0, 0.05, 1.0, 0.5F, 0.0F);
+        helper.getLevel().addFreshEntity(arrow);
+        SPAWNED.get(helper).add(arrow);
+        float full = cultist.getHealth();
+        helper.runAfterDelay(3,
+                () -> helper.assertTrue(cultist.isFaded(), "it did not dodge the arrow"));
+        helper.runAfterDelay(EsotericaEntity.FADE_TICKS + 4, () -> {
+            helper.assertTrue(cultist.getHealth() == full, "the arrow hit it");
+            helper.assertTrue(cultist.getZ() < husk.getZ(), "it is not behind the shooter");
+            finish(helper);
+        });
+    }
+
+    public static void esotericaDoesNotDodgeWithoutRoom(GameTestHelper helper) {
+        prepareArena(helper, -1, -1, 7, 10, 5);
+        for (int x = 0; x <= 6; x++) {
+            for (int z = 0; z <= 3; z++) {
+                for (int y = 2; y <= 6; y++) {
+                    helper.setBlock(new BlockPos(x, y, z), Blocks.STONE);
+                }
+            }
+        }
+        var cultist = stillEsoterica(helper);
+        var husk = dodgedHusk(helper);
+        Vec3 before = cultist.position();
+        helper.assertTrue(cultist.hurt(cultist.damageSources().mobAttack(husk), 1.0F),
+                "the hit did not land");
+        helper.assertFalse(cultist.isFaded() || cultist.isInvisible(),
+                "it faded with nowhere to go");
+        helper.runAfterDelay(EsotericaEntity.FADE_TICKS + 3, () -> {
+            helper.assertTrue(cultist.position().distanceTo(before) < 0.5, "it moved anyway");
+            finish(helper);
+        });
+    }
+
+    public static void staleRiftMobsRemoveThemselves(GameTestHelper helper) {
+        prepareArena(helper, -1, -1, 9, 5, 5);
+        int stale = RiftSavedData.get(helper.getLevel()).fightId() + 1000;
+        var types = List.of(EntityTypesInit.HEART_SHRINE.get(), EntityTypesInit.LUCUBRA.get(),
+                EntityTypesInit.ESOTERICA.get());
+        var old = new java.util.ArrayList<net.minecraft.world.entity.Mob>();
+        var free = new java.util.ArrayList<net.minecraft.world.entity.Mob>();
+        for (int i = 0; i < types.size(); i++) {
+            var leftover = spawn(helper, types.get(i), new BlockPos(1 + 3 * i, 2, 1));
+            ((RiftMob) leftover).setFightId(stale);
+            old.add(leftover);
+            free.add(spawn(helper, types.get(i), new BlockPos(1 + 3 * i, 2, 4)));
+
+            var tag = leftover.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+            var loaded = types.get(i).create(helper.getLevel());
+            loaded.load(tag);
+            helper.assertTrue(((RiftMob) loaded).getFightId() == stale,
+                    "the fight id was not saved");
+        }
+        helper.runAfterDelay(3, () -> {
+            old.forEach(mob -> helper.assertTrue(mob.isRemoved(),
+                    "a stale " + mob.getType().toShortString() + " stayed"));
+            free.forEach(mob -> helper.assertTrue(mob.isAlive(),
+                    "a " + mob.getType().toShortString() + " with no fight left"));
+            helper.assertTrue(helper.getLevel()
+                .getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                        old.get(0).getBoundingBox().inflate(2.0))
+                .isEmpty(), "removal dropped something");
+            // one that becomes stale later, as a mob lured past a new fight's reach would
+            ((RiftMob) free.get(1)).setFightId(stale);
+        });
+        helper.runAfterDelay(30, () -> {
+            helper.assertTrue(free.get(1).isRemoved(), "a mob that became stale stayed");
+            helper.assertTrue(free.get(0).isAlive(), "a shrine with no fight left");
+            finish(helper);
+        });
+    }
+
+    public static void riftMobsSpareEachOther(GameTestHelper helper) {
+        var dummyBox = new net.minecraft.world.entity.animal.IronGolem[1];
+        var cultist = mobAndDummy(helper, EntityTypesInit.ESOTERICA.get(), 6, dummyBox);
+        var lucubra = stillLucubra(helper, new BlockPos(1, 2, 3));
+        prepareArena(helper, 3, 2, 6, 4, 4);
+        var shrine = spawn(helper, EntityTypesInit.HEART_SHRINE.get(), new BlockPos(4, 2, 3));
+        helper.assertFalse(
+                cultist.canAttack(lucubra) || cultist.canAttack(shrine)
+                        || lucubra.canAttack(cultist) || lucubra.canAttack(shrine),
+                "a minion would target a rift mob");
+        helper.assertFalse(lucubra.startLeap(cultist), "the Lucubra leapt at an Esoterica");
+        helper.assertFalse(cultist.startDagger(shrine), "the Esoterica stabbed the shrine");
+        helper.assertFalse(
+                shrine.hurt(cultist.damageSources().mobAttack(lucubra), 5.0F)
+                        || lucubra.hurt(cultist.damageSources().mobAttack(cultist), 5.0F)
+                        || cultist.hurt(cultist.damageSources().mobAttack(lucubra), 5.0F),
+                "a rift mob hurt another");
+        // the Lucubra stands right between the thrower and its target
+        helper.assertTrue(cultist.startBolt(dummyBox[0]), "no bolt was started");
+        float full = dummyBox[0].getHealth();
+        helper.runAfterDelay(EsotericaEntity.AttackKind.BOLT.windUpTicks + 16, () -> {
+            helper.assertTrue(dummyBox[0].getHealth() < full, "the bolt did not pass over it");
+            helper.assertTrue(lucubra.getHealth() == lucubra.getMaxHealth(),
+                    "the bolt hurt a rift mob");
+            finish(helper);
+        });
+    }
+
+    public static void heartShrineStaysPutAndDies(GameTestHelper helper) {
+        prepareArena(helper, -1, -1, 5, 5, 5);
+        var shrine = spawn(helper, EntityTypesInit.HEART_SHRINE.get(), new BlockPos(2, 3, 2));
+        Vec3 spot = shrine.position();
+        var golem = spawn(helper, EntityType.IRON_GOLEM, new BlockPos(2, 2, 3));
+        var boat = spawn(helper, EntityType.BOAT, new BlockPos(4, 2, 2));
+        var player = helper.makeMockPlayer();
+        shrine.push(1.0, 0.5, 1.0);
+        shrine.push(golem);
+        shrine.knockback(2.0, 1.0, 1.0);
+        shrine.setDeltaMovement(0.5, 0.5, 0.5);
+        helper.assertFalse(shrine.isPushable() || shrine.canBeLeashed(player),
+                "the shrine can be pushed or leashed");
+        helper.assertFalse(shrine.startRiding(boat), "the shrine got into a boat");
+        helper.runAfterDelay(10, () -> {
+            helper.assertTrue(shrine.position().distanceTo(spot) < 1.0E-6, "the shrine moved");
+            shrine.hurt(shrine.damageSources().playerAttack(player), 1000.0F);
+            helper.assertTrue(shrine.isDeadOrDying(), "a player could not kill the shrine");
+            helper.assertFalse(shrine.isBeating(), "a dead heart still beats");
+            finish(helper);
+        });
+    }
+
+    // ------------------------------------------------------------------ hit box parts (#122)
+
+    public static void tentaclePartsPassDamageOnOnce(GameTestHelper helper) {
+        DiagonTentacleEntity tentacle = testTentacle(helper);
+        helper.startSequence().thenIdle(25).thenExecute(() -> {
+            var parts = partsOf(helper, tentacle);
+            helper.assertTrue(parts.size() == 4, "expected 4 parts, found " + parts.size());
+            var source = tentacle.damageSources().explosion(null, null);
+            float health = tentacle.getHealth();
+            helper.assertTrue(parts.get(1).hurt(source, 10.0F), "a part passed nothing on");
+            float once = health - tentacle.getHealth();
+            helper.assertTrue(once > 0.0F, "a hit on a part did not hurt the tentacle");
+            // without the guard, lost invulnerable frames would let one blast count per box
+            tentacle.invulnerableTime = 0;
+            for (var part : parts) {
+                part.hurt(source, 10.0F);
+            }
+            tentacle.hurt(source, 10.0F);
+            helper.assertTrue(health - tentacle.getHealth() == once,
+                    "one source that reached several boxes counted more than once");
+            tentacle.invulnerableTime = 0;
+            parts.get(2).push(1.0, 1.0, 1.0);
+            parts.get(2).setSecondsOnFire(5);
+            helper.assertFalse(tentacle.isOnFire(), "the tentacle caught fire");
+            helper.assertFalse(parts.get(2).isPushable() || parts.get(2).canBeCollidedWith(),
+                    "a part collides");
+            finish(helper);
+        });
+    }
+
+    public static void swordHitOnPartWorksLikeAHitOnTheMob(GameTestHelper helper,
+            ServerPlayer player) {
+        DiagonTentacleEntity tentacle = testTentacle(helper);
+        BlockPos feet = helper.absolutePos(new BlockPos(2, 2, -2));
+        player.moveTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, 0.0F, 0.0F);
+        player.getAbilities().instabuild = false;
+        // a test player is never ticked, so no attack would charge up or pick up the sword's damage
+        player.getAttribute(Attributes.ATTACK_SPEED).setBaseValue(1024.0);
+        ItemStack sword = new ItemStack(net.minecraft.world.item.Items.DIAMOND_SWORD);
+        sword.enchant(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS, 5);
+        player.setItemInHand(InteractionHand.MAIN_HAND, sword);
+        player.getAttributes()
+            .addTransientAttributeModifiers(
+                    sword.getAttributeModifiers(net.minecraft.world.entity.EquipmentSlot.MAINHAND));
+        helper.startSequence().thenIdle(25).thenExecute(() -> {
+            var part = partsOf(helper, tentacle).get(0);
+            float onPart = swing(tentacle, player, part);
+            helper.assertTrue(sword.getDamageValue() == 1,
+                    "a hit on a part cost no durability: " + sword.getDamageValue());
+            float onMob = swing(tentacle, player, tentacle);
+            helper.assertTrue(Math.abs(onPart - onMob) < 0.01F,
+                    "a part took " + onPart + ", the mob itself " + onMob);
+            helper.assertTrue(onPart > 8.0F, "sharpness was lost on a part: " + onPart);
+            player.fallDistance = 1.0F;
+            float falling = swing(tentacle, player, part);
+            helper.assertTrue(falling > onPart * 1.2F, "no critical hit on a part: " + falling);
+            player.fallDistance = 0.0F;
+            finish(helper);
+        });
+    }
+
+    private static float swing(DiagonTentacleEntity tentacle, ServerPlayer player,
+            net.minecraft.world.entity.Entity target) {
+        tentacle.invulnerableTime = 0;
+        tentacle.setHealth(tentacle.getMaxHealth());
+        player.attack(target);
+        return tentacle.getMaxHealth() - tentacle.getHealth();
+    }
+
+    public static void shotsOnPartsHurtTheOwner(GameTestHelper helper, ServerPlayer player) {
+        DiagonTentacleEntity tentacle = testTentacle(helper);
+        BlockPos feet = helper.absolutePos(new BlockPos(2, 2, -3));
+        player.moveTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, 0.0F, 0.0F);
+        helper.startSequence().thenIdle(25).thenExecute(() -> {
+            var parts = partsOf(helper, tentacle);
+            // high above the mob's own box, so only a part can be in the way
+            Vec3 at = parts.get(2).getBoundingBox().getCenter();
+            Vec3 from = at.add(0.0, 0.0, -2.0);
+            var level = helper.getLevel();
+
+            var arrow =
+                    new net.minecraft.world.entity.projectile.Arrow(level, from.x, from.y, from.z);
+            arrow.shoot(0.0, 0.0, 1.0, 2.0F, 0.0F);
+            assertShotHurts(helper, tentacle, arrow, "an arrow");
+
+            var shard = new CrystalShardEntity(player, from);
+            shard.shoot(0.0, 0.0, 1.0, 1.8F, 0.0F);
+            assertShotHurts(helper, tentacle, shard, "a crystal shard");
+
+            tentacle.invulnerableTime = 0;
+            float health = tentacle.getHealth();
+            var fireball = new net.minecraft.world.entity.projectile.SmallFireball(level, player,
+                    0.0, 0.0, 1.0);
+            OmnitrixPowerService.applyFireballHit(player, fireball, parts.get(2));
+            helper.assertTrue(tentacle.getHealth() < health, "a fireball did nothing to a part");
+
+            var dark = new EsotericBoltEntity(level,
+                    spawn(helper, EntityTypesInit.ESOTERICA.get(), new BlockPos(6, 2, -3)));
+            dark.setPos(from);
+            dark.shoot(0.0, 0.0, 1.0, 1.8F, 0.0F);
+            tentacle.invulnerableTime = 0;
+            health = tentacle.getHealth();
+            flyFor(dark, 4);
+            helper.assertTrue(tentacle.getHealth() == health && !dark.isRemoved(),
+                    "a rift mob's bolt stopped at a tentacle");
+            dark.discard();
+            finish(helper);
+        });
+    }
+
+    private static void flyFor(net.minecraft.world.entity.projectile.Projectile shot, int ticks) {
+        for (int tick = 0; tick < ticks && !shot.isRemoved(); tick++) {
+            shot.tick();
+        }
+    }
+
+    private static void assertShotHurts(GameTestHelper helper, DiagonTentacleEntity tentacle,
+            net.minecraft.world.entity.projectile.Projectile shot, String what) {
+        tentacle.invulnerableTime = 0;
+        float health = tentacle.getHealth();
+        flyFor(shot, 6);
+        helper.assertTrue(tentacle.getHealth() < health, what + " did nothing to a part");
+        shot.discard();
+    }
+
+    public static void partsGoWithTheirOwner(GameTestHelper helper) {
+        DiagonTentacleEntity tentacle = testTentacle(helper);
+        DiagonTentacleEntity other =
+                spawn(helper, EntityTypesInit.DIAGON_TENTACLE.get(), new BlockPos(6, 2, 8));
+        other.setControlled(true);
+        List<HitboxPartEntity> first = new ArrayList<>();
+        List<HitboxPartEntity> second = new ArrayList<>();
+        helper.startSequence().thenIdle(25).thenExecute(() -> {
+            first.addAll(partsOf(helper, tentacle));
+            second.addAll(partsOf(helper, other));
+            helper.assertTrue(first.size() == 4 && second.size() == 4, "parts are missing");
+            var part = first.get(0);
+            helper.assertFalse(part.saveAsPassenger(new net.minecraft.nbt.CompoundTag()),
+                    "a part would be saved");
+            helper.assertFalse(part.getType().canSummon(), "a part can be summoned");
+            helper.assertTrue(part.getPickResult() == null, "a part can be picked");
+            tentacle.discard();
+            other.kill();
+        }).thenExecuteAfter(3, () -> {
+            helper.assertTrue(first.stream().allMatch(HitboxPartEntity::isRemoved),
+                    "parts outlived a removed owner");
+            helper.assertTrue(second.stream().allMatch(HitboxPartEntity::isRemoved),
+                    "parts outlived a dead owner");
+            finish(helper);
+        });
+    }
+
+    // ------------------------------------------------------------------ Diagon (#122)
+
+    public static void diagonHasAttributes(GameTestHelper helper) {
+        DiagonEntity diagon = testDiagon(helper);
+        var sources = diagon.damageSources();
+        helper.assertTrue(
+                diagon.getMaxHealth() == 800.0F
+                        && diagon.getAttributeValue(Attributes.ARMOR) == 14.0
+                        && diagon.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) == 1.0
+                        && diagon.getAttributeValue(Attributes.FOLLOW_RANGE) == 64.0,
+                "wrong attributes");
+        helper.assertTrue(diagon.getBbWidth() == 3.0F && diagon.getBbHeight() == 4.0F,
+                "the colossus's own box is " + diagon.getBbWidth() + " by " + diagon.getBbHeight());
+        helper.assertTrue(
+                diagon.fireImmune() && !diagon.removeWhenFarAway(1000.0)
+                        && !diagon.canChangeDimensions() && !diagon.isPushable(),
+                "he can burn, despawn, change dimension or be pushed");
+        for (var source : List.of(sources.fall(), sources.drown(), sources.inWall(),
+                sources.cramming())) {
+            helper.assertTrue(diagon.isInvulnerableTo(source),
+                    "he can be hurt by " + source.getMsgId());
+        }
+        helper.assertTrue(diagon.getPhase() == 1 && !diagon.isTransitioning(),
+                "he does not start as the colossus");
+        Vec3 spot = diagon.position();
+        helper.startSequence().thenIdle(3).thenExecute(() -> {
+            helper.assertTrue(diagon.getArenaCentre().equals(diagon.blockPosition()),
+                    "a spawned Diagon should be rooted where he stands");
+            diagon.push(1.0, 1.0, 1.0);
+            diagon.setDeltaMovement(1.0, 1.0, 1.0);
+            diagon.move(net.minecraft.world.entity.MoverType.PISTON, new Vec3(1.0, 0.0, 0.0));
+        }).thenExecuteAfter(3, () -> {
+            helper.assertTrue(diagon.position().equals(spot), "something moved him");
+            finishDiagon(helper);
+        });
+    }
+
+    public static void diagonChangesOnceAtHalfHealth(GameTestHelper helper) {
+        DiagonEntity diagon = testDiagon(helper);
+        var generic = diagon.damageSources().generic();
+        helper.startSequence().thenIdle(3).thenExecute(() -> {
+            diagon.hurt(generic, 1000.0F);
+            helper.assertTrue(diagon.getHealth() == 760.0F && !diagon.isTransitioning(),
+                    "one huge hit should take 40 and no more: " + diagon.getHealth());
+            diagon.setHealth(410.0F);
+            diagon.invulnerableTime = 0;
+            diagon.hurt(diagon.damageSources().magic(), 1000.0F);
+            helper.assertTrue(diagon.getHealth() == 400.0F,
+                    "he should stop at exactly half: " + diagon.getHealth());
+            helper.assertTrue(diagon.isTransitioning() && diagon.getPhase() == 1,
+                    "the change did not begin");
+        }).thenExecuteAfter(DiagonEntity.TRANSITION_TICKS - 5, () -> {
+            helper.assertTrue(diagon.isTransitioning() && diagon.getPhase() == 1,
+                    "the change ended early");
+        }).thenExecuteAfter(7, () -> {
+            helper.assertTrue(!diagon.isTransitioning() && diagon.getPhase() == 2,
+                    "he did not become the serpent");
+            helper.assertTrue(diagon.getBbWidth() == 2.4F && diagon.getBbHeight() == 5.0F,
+                    "the serpent's box is " + diagon.getBbWidth() + " by " + diagon.getBbHeight());
+            diagon.invulnerableTime = 0;
+            diagon.hurt(generic, 30.0F);
+        }).thenExecuteAfter(5, () -> {
+            helper.assertTrue(diagon.getHealth() == 370.0F && !diagon.isTransitioning()
+                    && diagon.getPhase() == 2, "the change happened twice");
+            finishDiagon(helper);
+        });
+    }
+
+    public static void diagonHasPartsOnlyAsTheColossus(GameTestHelper helper) {
+        DiagonEntity diagon = testDiagon(helper);
+        List<HitboxPartEntity> colossus = new ArrayList<>();
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            colossus.addAll(diagonParts(helper, diagon));
+            helper.assertTrue(colossus.size() == 5, "expected 5 parts, found " + colossus.size());
+            var low = colossus.get(DiagonEntity.TORSO_LOW).getBoundingBox();
+            helper.assertTrue(Math.abs(low.minY - diagon.getY()) < 1.0E-6,
+                    "the lowest part is out of reach of the floor");
+            helper.assertTrue(
+                    colossus.get(DiagonEntity.HEAD).getBoundingBox().maxY > diagon.getY() + 15.0,
+                    "the head is too low");
+            diagon.setHealth(400.0F);
+        }).thenExecuteAfter(DiagonEntity.TRANSITION_TICKS + 5, () -> {
+            helper.assertTrue(diagon.getPhase() == 2, "he did not change");
+            helper.assertTrue(colossus.stream().allMatch(HitboxPartEntity::isRemoved)
+                    && diagonParts(helper, diagon).isEmpty(), "the serpent kept parts");
+            finishDiagon(helper);
+        });
+    }
+
+    public static void diagonHeadTakesMore(GameTestHelper helper) {
+        DiagonEntity diagon = testDiagon(helper);
+        var generic = diagon.damageSources().generic();
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            var parts = diagonParts(helper, diagon);
+            float health = diagon.getHealth();
+            parts.get(DiagonEntity.TORSO_LOW).hurt(generic, 10.0F);
+            helper.assertTrue(health - diagon.getHealth() == 10.0F,
+                    "the torso took " + (health - diagon.getHealth()));
+            diagon.invulnerableTime = 0;
+            health = diagon.getHealth();
+            parts.get(DiagonEntity.HEAD).hurt(diagon.damageSources().generic(), 10.0F);
+            helper.assertTrue(health - diagon.getHealth() == 15.0F,
+                    "the head took " + (health - diagon.getHealth()));
+            finishDiagon(helper);
+        });
+    }
+
+    public static void diagonCapsOneHit(GameTestHelper helper) {
+        DiagonEntity diagon = testDiagon(helper);
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            var parts = diagonParts(helper, diagon);
+            float health = diagon.getHealth();
+            var blast = diagon.damageSources().explosion(null, null);
+            for (var part : parts) {
+                part.hurt(blast, 500.0F);
+            }
+            helper.assertTrue(health - diagon.getHealth() <= DiagonEntity.MAX_HIT,
+                    "one blast took " + (health - diagon.getHealth()));
+            diagon.invulnerableTime = 0;
+            health = diagon.getHealth();
+            parts.get(DiagonEntity.HEAD).hurt(diagon.damageSources().generic(), 500.0F);
+            helper.assertTrue(health - diagon.getHealth() == DiagonEntity.MAX_HIT,
+                    "a hit on the head took " + (health - diagon.getHealth()));
+            diagon.invulnerableTime = 0;
+            health = diagon.getHealth();
+            diagon.hurt(diagon.damageSources().fellOutOfWorld(), 100.0F);
+            helper.assertTrue(health - diagon.getHealth() == 100.0F,
+                    "a source that bypasses invulnerability was capped");
+            finishDiagon(helper);
+        });
+    }
+
+    public static void diagonFeelsAscalon(GameTestHelper helper) {
+        DiagonEntity diagon = testDiagon(helper);
+        var player = helper.makeMockPlayer();
+        player.setPos(diagon.position().add(2.0, 0.0, 0.0));
+        float expected = net.minecraft.world.damagesource.CombatRules
+            .getDamageAfterAbsorb(DiagonEntity.ASCALON_MIN_HIT, 14.0F, 0.0F);
+        helper.startSequence().thenIdle(3).thenExecute(() -> {
+            float health = diagon.getHealth();
+            diagon.hurt(diagon.damageSources().playerAttack(player), 1.0F);
+            helper.assertTrue(health - diagon.getHealth() < 1.0F && !diagon.isWounded(),
+                    "a bare hand did too much");
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ItemInit.SWORD.get()));
+            diagon.invulnerableTime = 0;
+            health = diagon.getHealth();
+            diagon.hurt(diagon.damageSources().playerAttack(player), 1.0F);
+            helper.assertTrue(Math.abs(health - diagon.getHealth() - expected) < 0.01F,
+                    "Ascalon took " + (health - diagon.getHealth()) + ", not " + expected);
+            helper.assertTrue(diagon.isWounded(), "Ascalon left no wound");
+            health = diagon.getHealth();
+            diagon.heal(1.0F);
+            helper.assertTrue(diagon.getHealth() == health, "he healed while wounded");
+        }).thenExecuteAfter(DiagonEntity.WOUND_TICKS - 3, () -> {
+            helper.assertTrue(diagon.isWounded(), "the wound closed early");
+        }).thenExecuteAfter(6, () -> {
+            helper.assertFalse(diagon.isWounded(), "the wound never closed");
+            float health = diagon.getHealth();
+            diagon.heal(1.0F);
+            helper.assertTrue(diagon.getHealth() > health, "he could not heal afterwards");
+            finishDiagon(helper);
+        });
+    }
+
+    public static void riftMobsCannotHurtDiagon(GameTestHelper helper) {
+        DiagonEntity diagon = testDiagon(helper);
+        var lucubra =
+                still(helper, EntityTypesInit.LUCUBRA.get(), diagonSpot(helper).offset(6, 0, 6));
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            var bite = diagon.damageSources().mobAttack(lucubra);
+            helper.assertFalse(diagon.hurt(bite, 20.0F), "a rift mob hurt him");
+            helper.assertFalse(diagonParts(helper, diagon).get(DiagonEntity.HEAD).hurt(bite, 20.0F),
+                    "a rift mob hurt his head");
+            helper.assertTrue(diagon.getHealth() == diagon.getMaxHealth(), "he lost health");
+            helper.assertFalse(diagon.canAttack(lucubra), "he would attack a rift mob");
+            finishDiagon(helper);
+        });
+    }
+
+    public static void diagonCannotBeHurtWhileChanging(GameTestHelper helper) {
+        DiagonEntity diagon = testDiagon(helper);
+        helper.startSequence()
+            .thenIdle(5)
+            .thenExecute(() -> diagon.setHealth(400.0F))
+            .thenExecuteAfter(10, () -> {
+                helper.assertTrue(diagon.isTransitioning(), "the change did not begin");
+                var generic = diagon.damageSources().generic();
+                helper.assertFalse(diagon.hurt(generic, 20.0F), "he was hurt while changing");
+                helper.assertFalse(
+                        diagonParts(helper, diagon).get(DiagonEntity.HEAD).hurt(generic, 20.0F),
+                        "a part was hurt while he changed");
+                helper.assertTrue(diagon.getHealth() == 400.0F, "he lost health");
+                helper.assertTrue(diagon.hurt(diagon.damageSources().fellOutOfWorld(), 20.0F),
+                        "a source that bypasses invulnerability was refused");
+                finishDiagon(helper);
+            });
+    }
+
+    public static void diagonFinishesTheChangeAfterAReload(GameTestHelper helper) {
+        DiagonEntity[] diagon = {testDiagon(helper)};
+        helper.startSequence()
+            .thenIdle(5)
+            .thenExecute(() -> diagon[0].setHealth(400.0F))
+            .thenExecuteAfter(20, () -> {
+                helper.assertTrue(diagon[0].isTransitioning(), "the change did not begin");
+                diagon[0] = reload(helper, diagon[0],
+                        EntityTypesInit.DIAGON.get().create(helper.getLevel()));
+                helper.assertTrue(diagon[0].isTransitioning() && diagon[0].getPhase() == 1,
+                        "the change was lost in the reload");
+            })
+            // less than a whole change is left: it must not start over
+            .thenExecuteAfter(DiagonEntity.TRANSITION_TICKS - 15, () -> {
+                helper.assertTrue(diagon[0].getPhase() == 2 && !diagon[0].isTransitioning(),
+                        "the change did not finish");
+                diagon[0] = reload(helper, diagon[0],
+                        EntityTypesInit.DIAGON.get().create(helper.getLevel()));
+            })
+            .thenExecuteAfter(5, () -> {
+                helper.assertTrue(diagon[0].getPhase() == 2 && !diagon[0].isTransitioning()
+                        && diagon[0].getHealth() == 400.0F, "the change happened again");
+                helper.assertTrue(diagon[0].getBbWidth() == 2.4F,
+                        "a loaded serpent has a box " + diagon[0].getBbWidth() + " wide");
+                finishDiagon(helper);
+            });
+    }
+
+    public static void diagonFinishesDyingAfterAReload(GameTestHelper helper) {
+        int[] ends = {0};
+        testDiagon(helper).discard();
+        DiagonEntity[] diagon = {countingDiagon(helper, ends)};
+        diagon[0].moveTo(Vec3.atBottomCenterOf(helper.absolutePos(diagonSpot(helper))));
+        helper.getLevel().addFreshEntity(diagon[0]);
+        var player = helper.makeMockPlayer();
+        player.setPos(diagon[0].position().add(2.0, 0.0, 0.0));
+        AABB around = diagon[0].getBoundingBox().inflate(8.0);
+        helper.startSequence()
+            .thenIdle(5)
+            .thenExecute(() -> diagon[0].setHealth(400.0F))
+            .thenExecuteAfter(DiagonEntity.TRANSITION_TICKS + 2, () -> {
+                // one an earlier test left may be lying about, or still on its way here
+                helper.getLevel()
+                    .getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class,
+                            around.inflate(8.0))
+                    .forEach(net.minecraft.world.entity.Entity::discard);
+                diagon[0].setHealth(1.0F);
+                diagon[0].hurt(diagon[0].damageSources().playerAttack(player), 40.0F);
+                helper.assertTrue(diagon[0].isDeadOrDying(), "he did not die");
+            })
+            .thenExecuteAfter(50, () -> {
+                diagon[0] = reload(helper, diagon[0], countingDiagon(helper, ends));
+                helper.assertTrue(diagon[0].isDeadOrDying() && diagon[0].deathTime >= 45,
+                        "the death was lost in the reload: " + diagon[0].deathTime);
+            })
+            .thenExecuteAfter(DiagonEntity.DEATH_TICKS - 60, () -> {
+                helper.assertTrue(!diagon[0].isRemoved() && ends[0] == 0, "he was gone too soon");
+                var early = helper.getLevel()
+                    .getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, around);
+                helper.assertTrue(early.isEmpty(),
+                        "experience came before the end: " + early.stream()
+                            .map(orb -> "value " + orb.getValue() + " aged " + orb.tickCount
+                                    + " at " + orb.position())
+                            .toList());
+            })
+            .thenExecuteAfter(15, () -> {
+                helper.assertTrue(diagon[0].isRemoved(), "the death never finished");
+                helper.assertTrue(ends[0] == 1, "the end ran " + ends[0] + " times");
+                var orbs = helper.getLevel()
+                    .getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, around);
+                helper.assertFalse(orbs.isEmpty(), "no experience at the end");
+                orbs.forEach(net.minecraft.world.entity.Entity::discard);
+                finishDiagon(helper);
+            });
+    }
+
+    private static DiagonEntity countingDiagon(GameTestHelper helper, int[] ends) {
+        return new DiagonEntity(EntityTypesInit.DIAGON.get(), helper.getLevel()) {
+            @Override
+            protected void onDeathFinished() {
+                ends[0]++;
+            }
+        };
+    }
+
+    public static void arrowAtTheEdgeOfDiagonHits(GameTestHelper helper) {
+        DiagonEntity diagon = testDiagon(helper);
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            // well outside his own box, level with the upper torso
+            Vec3 from = diagon.position().add(3.3, 5.3, -6.0);
+            var arrow = new net.minecraft.world.entity.projectile.Arrow(helper.getLevel(), from.x,
+                    from.y, from.z);
+            arrow.shoot(0.0, 0.0, 1.0, 2.0F, 0.0F);
+            float health = diagon.getHealth();
+            flyFor(arrow, 6);
+            arrow.discard();
+            helper.assertTrue(diagon.getHealth() < health, "an arrow passed through his side");
+            finishDiagon(helper);
+        });
+    }
+
+    public static void diagonRefusesTheOtherShapesAttacks(GameTestHelper helper) {
+        testDiagon(helper).discard();
+        List<String> impacts = new ArrayList<>();
+        DiagonEntity diagon = new DiagonEntity(EntityTypesInit.DIAGON.get(), helper.getLevel()) {
+            @Override
+            protected void onAttackImpact(AttackKind kind) {
+                impacts.add(kind + " " + getAttackTicks());
+            }
+        };
+        diagon.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(diagonSpot(helper))));
+        helper.getLevel().addFreshEntity(diagon);
+        SPAWNED.computeIfAbsent(helper, h -> new ArrayList<>()).add(diagon);
+        helper.startSequence().thenIdle(3).thenExecute(() -> {
+            for (var kind : List.of(DiagonEntity.AttackKind.NONE, DiagonEntity.AttackKind.BITE,
+                    DiagonEntity.AttackKind.RAIN, DiagonEntity.AttackKind.BLINK)) {
+                helper.assertFalse(diagon.startAttack(kind), "the colossus began " + kind);
+            }
+            helper.assertTrue(diagon.startAttack(DiagonEntity.AttackKind.SLAM), "no slam");
+            helper.assertFalse(diagon.startAttack(DiagonEntity.AttackKind.WAVE),
+                    "a second attack began over the first");
+            helper.assertTrue(
+                    diagon.isAttacking() && diagon.getAttackKind() == DiagonEntity.AttackKind.SLAM,
+                    "the slam is not under way");
+        }).thenExecuteAfter(DiagonEntity.AttackKind.SLAM.windUpTicks - 3, () -> {
+            helper.assertTrue(impacts.isEmpty(), "the slam landed early");
+        }).thenExecuteAfter(30, () -> {
+            helper.assertTrue(impacts.equals(List.of("SLAM 24")), "impacts: " + impacts);
+            helper.assertFalse(diagon.isAttacking(), "the slam never ended");
+            helper.assertTrue(diagon.startAttack(DiagonEntity.AttackKind.LIGHTNING),
+                    "no lightning");
+            diagon.setHealth(400.0F);
+        }).thenExecuteAfter(2, () -> {
+            helper.assertTrue(diagon.isTransitioning() && !diagon.isAttacking(),
+                    "the change did not stop the attack");
+            for (var kind : DiagonEntity.AttackKind.values()) {
+                helper.assertFalse(diagon.startAttack(kind), "he began " + kind + " mid-change");
+            }
+        }).thenExecuteAfter(DiagonEntity.TRANSITION_TICKS, () -> {
+            for (var kind : List.of(DiagonEntity.AttackKind.SLAM, DiagonEntity.AttackKind.WAVE)) {
+                helper.assertFalse(diagon.startAttack(kind), "the serpent began " + kind);
+            }
+            helper.assertTrue(diagon.startAttack(DiagonEntity.AttackKind.BITE), "no bite");
+        }).thenExecuteAfter(DiagonEntity.AttackKind.BITE.windUpTicks + 2, () -> {
+            helper.assertTrue(impacts.equals(List.of("SLAM 24", "BITE 10")), "impacts: " + impacts);
+            finishDiagon(helper);
+        });
+    }
+
+    public static void diagonGlidesWithoutLeavingThePlatform(GameTestHelper helper) {
+        DiagonEntity diagon = testDiagon(helper);
+        BlockPos spot = diagonSpot(helper);
+        // a husk on a block of its own, across a gap from the platform
+        BlockPos island = spot.offset(14, 0, 0);
+        helper.setBlock(island.below(), Blocks.STONE);
+        var husk = still(helper, EntityType.HUSK, island);
+        double floor = diagon.getY();
+        helper.startSequence()
+            .thenIdle(3)
+            .thenExecute(() -> diagon.setHealth(400.0F))
+            .thenExecuteAfter(DiagonEntity.TRANSITION_TICKS + DiagonEntity.EMERGE_TICKS, () -> {
+                diagon.setTarget(husk);
+            })
+            .thenExecuteAfter(80, () -> {
+                double edge = helper.absolutePos(spot).getX() + DIAGON_ARENA + 1;
+                double gone = diagon.getX() - helper.absolutePos(spot).getX();
+                helper.assertTrue(gone > 5.0, "he did not glide to his target: " + gone);
+                helper.assertTrue(diagon.getX() + 1.1 <= edge,
+                        "he went over the edge: " + diagon.getX() + " past " + edge);
+                helper.assertTrue(diagon.getY() == floor, "he left the floor's height");
+                helper.setBlock(island.below(), Blocks.AIR);
+                finishDiagon(helper);
+            });
+    }
+
+    private static final int DIAGON_ARENA = 8;
+
+    /** The middle of his arena, far above any terrain: the test area may be inside solid stone. */
+    // ------------------------------------------------------------------ Diagon's attacks (#122)
+
+    private static final int FIGHT_ARENA = 27;
+
+    public static void diagonSlamHitsInFrontOnly(GameTestHelper helper) {
+        DiagonEntity diagon = stillDiagon(helper);
+        var front = fightDummy(helper, 0, 6);
+        var behind = fightDummy(helper, 0, -6);
+        helper.startSequence()
+            .thenIdle(3)
+            .thenExecute(() -> drive(helper, diagon, DiagonEntity.AttackKind.SLAM))
+            .thenExecuteAfter(DiagonEntity.AttackKind.SLAM.windUpTicks - 3,
+                    () -> assertHealth(helper, front, 20.0F, "the slam landed early"))
+            .thenExecuteAfter(6, () -> {
+                assertHealth(helper, front, 20.0F - DiagonAttacks.SLAM_DAMAGE, "in front");
+                assertHealth(helper, behind, 20.0F, "behind him");
+                helper.assertTrue(front.getDeltaMovement().z > 0.0, "not knocked away from him");
+                finishDiagon(helper);
+            });
+    }
+
+    public static void diagonRingMissesAJumpAndAWall(GameTestHelper helper) {
+        DiagonEntity diagon = stillDiagon(helper);
+        var standing = fightDummy(helper, 6, 0);
+        var airborne = fightDummy(helper, -6, 0);
+        airborne.setPos(airborne.getX(), airborne.getY() + 1.2, airborne.getZ());
+        var covered = fightDummy(helper, 0, 6);
+        BlockPos wall = diagonSpot(helper).offset(0, 0, 4);
+        helper.setBlock(wall, Blocks.STONE);
+        helper.startSequence()
+            .thenIdle(3)
+            .thenExecute(() -> drive(helper, diagon, DiagonEntity.AttackKind.WAVE))
+            .thenExecuteAfter(DiagonEntity.AttackKind.WAVE.windUpTicks + 10, () -> {
+                assertHealth(helper, standing, 20.0F - DiagonAttacks.WAVE_DAMAGE, "standing");
+                helper.assertTrue(standing.getDeltaMovement().y > 0.3, "not knocked up");
+                assertHealth(helper, airborne, 20.0F, "in the air");
+                assertHealth(helper, covered, 20.0F, "behind a wall");
+                helper.setBlock(wall, Blocks.AIR);
+                finishDiagon(helper);
+            });
+    }
+
+    public static void diagonLightningStaysOnItsMark(GameTestHelper helper) {
+        DiagonEntity diagon = stillDiagon(helper);
+        ServerPlayer stays = fighter(helper, 5, 0);
+        ServerPlayer moves = fighter(helper, -5, 0);
+        var atOldMark = fightDummy(helper, -5, 1);
+        helper.startSequence()
+            .thenIdle(3)
+            .thenExecute(() -> drive(helper, diagon, DiagonEntity.AttackKind.LIGHTNING))
+            .thenExecuteAfter(5, () -> moves.moveTo(moves.getX(), moves.getY(), moves.getZ() + 6))
+            .thenExecuteAfter(DiagonEntity.AttackKind.LIGHTNING.windUpTicks, () -> {
+                // a player's share depends on the difficulty, so only the villager is exact
+                helper.assertTrue(stays.getHealth() < 20.0F, "a player on a mark was missed");
+                assertHealth(helper, moves, 20.0F, "moved off the mark");
+                assertHealth(helper, atOldMark, 20.0F - DiagonAttacks.LIGHTNING_DAMAGE,
+                        "left on the mark");
+                finishFight(helper, stays, moves);
+            });
+    }
+
+    public static void diagonIgnoresDistantAttackers(GameTestHelper helper) {
+        DiagonEntity diagon = stillDiagon(helper);
+        var player = helper.makeMockPlayer();
+        helper.startSequence().thenIdle(3).thenExecute(() -> {
+            Vec3 centre = diagon.position();
+            var shot = diagon.damageSources().playerAttack(player);
+            for (Vec3 far : List.of(new Vec3(45, 0, 0), new Vec3(30, 30, 0))) {
+                player.setPos(centre.add(far));
+                helper.assertFalse(diagon.hurt(shot, 10.0F), "hurt from " + far);
+            }
+            helper.assertTrue(diagon.getHealth() == diagon.getMaxHealth(), "he lost health");
+            player.setPos(centre.add(30, 0, 0));
+            helper.assertTrue(diagon.hurt(shot, 10.0F), "refused at 30 blocks");
+            // the arrival platform's far corner, on its lamp post, in Way Big's size
+            Vec3 corner = Vec3.atBottomCenterOf(RiftArena.arrival(BlockPos.ZERO))
+                .add(4.7, 2.0, 5.7)
+                .subtract(Vec3.atBottomCenterOf(BlockPos.ZERO));
+            helper.assertTrue(corner.length() < DiagonAttacks.LIGHTNING_RANGE,
+                    "the arrival platform reaches " + corner.length() + " out");
+            finishDiagon(helper);
+        });
+    }
+
+    public static void diagonLightningReachesHighTargets(GameTestHelper helper) {
+        DiagonEntity diagon = stillDiagon(helper);
+        ServerPlayer high = fighter(helper, 5, 0);
+        ServerPlayer hovering = fighter(helper, -5, 0);
+        BlockPos slab = diagonSpot(helper).offset(-5, 0, 0);
+        helper.setBlock(slab, Blocks.STONE_SLAB);
+        for (ServerPlayer player : List.of(high, hovering)) {
+            player.setNoGravity(true);
+        }
+        high.moveTo(high.getX(), high.getY() + 30.0, high.getZ());
+        // more than 4 above the slab that is found under them
+        hovering.moveTo(hovering.getX(), hovering.getY() + 4.9, hovering.getZ());
+        helper.startSequence()
+            .thenIdle(3)
+            .thenExecute(() -> drive(helper, diagon, DiagonEntity.AttackKind.LIGHTNING))
+            .thenExecuteAfter(DiagonEntity.AttackKind.LIGHTNING.windUpTicks + 2, () -> {
+                helper.assertTrue(high.getHealth() < 20.0F, "30 blocks up was missed");
+                helper.assertTrue(hovering.getHealth() < 20.0F, "hovering over a slab was missed");
+                helper.setBlock(slab, Blocks.AIR);
+                finishFight(helper, high, hovering);
+            });
+    }
+
+    public static void diagonWoundedLightningIsWeaker(GameTestHelper helper) {
+        DiagonEntity diagon = stillDiagon(helper);
+        ServerPlayer player = fighter(helper, 5, 0);
+        var dummy = fightDummy(helper, 5, 1);
+        helper.startSequence().thenIdle(3).thenExecute(() -> {
+            wound(helper, diagon);
+            drive(helper, diagon, DiagonEntity.AttackKind.LIGHTNING);
+        }).thenExecuteAfter(DiagonEntity.AttackKind.LIGHTNING.windUpTicks + 2, () -> {
+            assertHealth(helper, dummy, 20.0F - DiagonAttacks.LIGHTNING_DAMAGE / 2.0F, "wounded");
+            finishFight(helper, player);
+        });
+    }
+
+    public static void diagonAscalonSendsLightningBack(GameTestHelper helper) {
+        DiagonEntity diagon = stillDiagon(helper);
+        ServerPlayer player = fighter(helper, 5, 0);
+        player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ItemInit.SWORD.get()));
+        player.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+        helper.startSequence().thenIdle(3).thenExecute(() -> {
+            Vec3 spot = player.position();
+            player.startUsingItem(InteractionHand.OFF_HAND);
+            for (int tick = 0; tick < 6; tick++) {
+                tickInPlace(player, spot);
+            }
+            helper.assertTrue(player.isBlocking(), "the shield is not up");
+            drive(helper, diagon, DiagonEntity.AttackKind.LIGHTNING);
+        }).thenExecuteAfter(DiagonEntity.AttackKind.LIGHTNING.windUpTicks + 2, () -> {
+            assertHealth(helper, player, 20.0F, "the one who sent it back");
+            assertHealth(helper, diagon, 800.0F - DiagonAttacks.REFLECTED_DAMAGE, "Diagon");
+            finishFight(helper, player);
+        });
+    }
+
+    public static void diagonShrinesHealHim(GameTestHelper helper) {
+        DiagonEntity diagon = stillDiagon(helper);
+        HeartShrineEntity shrine = spawn(helper, EntityTypesInit.HEART_SHRINE.get(),
+                diagonSpot(helper).offset(6, 0, 0));
+        shrine.setNoAi(true);
+        float[] health = new float[1];
+        // the shrine's fight must be the current one, or it removes itself
+        RiftSavedData data = RiftSavedData.get(helper.getLevel());
+        int fight = data.fightId();
+        RiftSavedData.State state = data.state();
+        data.setFightId(5);
+        data.setState(RiftSavedData.State.IDLE);
+        helper.startSequence().thenIdle(3).thenExecute(() -> {
+            shrine.setFightId(5);
+            diagon.setHealth(600.0F);
+        }).thenExecuteAfter(25, () -> {
+            assertHealth(helper, diagon, 600.0F, "another fight's shrine");
+            shrine.setFightId(0);
+        }).thenExecuteAfter(30, () -> {
+            helper.assertTrue(diagon.getHealth() >= 602.0F && diagon.getHealth() <= 604.0F,
+                    "three draws of 1 expected: " + diagon.getHealth());
+            wound(helper, diagon);
+            health[0] = diagon.getHealth();
+        }).thenExecuteAfter(30, () -> {
+            assertHealth(helper, diagon, health[0], "wounded");
+            asSerpent(diagon);
+            diagon.setHealth(300.0F);
+        }).thenExecuteAfter(30, () -> {
+            helper.assertTrue(!diagon.isWounded() && diagon.getPhase() == 2, "not the serpent");
+            assertHealth(helper, diagon, 300.0F, "the serpent");
+            shrine.discard();
+            data.setFightId(fight);
+            data.setState(state);
+            finishDiagon(helper);
+        });
+    }
+
+    public static void diagonSeveredTentacleStaggersAndReturns(GameTestHelper helper) {
+        DiagonEntity diagon = fightArena(helper);
+        ServerPlayer player = bystander(helper);
+        List<DiagonTentacleEntity> first = new ArrayList<>();
+        helper.startSequence()
+            .thenWaitUntil(() -> assertTentacles(helper, diagon, 2))
+            .thenExecute(() -> {
+                first.addAll(diagon.attacks().getTentacles());
+                for (var tentacle : first) {
+                    double out = Math.sqrt(tentacle.distanceToSqr(diagon.position()));
+                    helper.assertTrue(
+                            out >= DiagonAttacks.TENTACLE_MIN_DISTANCE - 0.1
+                                    && out <= DiagonAttacks.TENTACLE_MAX_DISTANCE + 0.1,
+                            "a tentacle " + out + " out");
+                }
+                helper.assertTrue(first.get(0).distanceTo(first.get(1)) >= 6.0F,
+                        "tentacles on top of each other");
+                // both in one tick: each must count
+                first.forEach(DiagonTentacleEntity::kill);
+                assertHealth(helper, diagon, 800.0F - 2 * DiagonAttacks.SEVER_DAMAGE, "severed");
+                helper.assertTrue(diagon.attacks().isStaggered() && !diagon.isAttacking(),
+                        "not staggered");
+                helper.assertFalse(diagon.startAttack(DiagonEntity.AttackKind.WAVE),
+                        "attacked while staggered");
+            })
+            .thenExecuteAfter(DiagonAttacks.REPLACE_TICKS - 20,
+                    () -> assertTentacles(helper, diagon, 0))
+            .thenWaitUntil(() -> assertTentacles(helper, diagon, 2))
+            .thenExecute(() -> {
+                helper.assertTrue(
+                        first.stream().noneMatch(diagon.attacks().getTentacles()::contains),
+                        "a severed one came back");
+                finishFight(helper, player);
+            });
+    }
+
+    public static void diagonTentaclesSubmergeAtTheChangeAndDeath(GameTestHelper helper) {
+        DiagonEntity[] diagon = {fightArena(helper)};
+        ServerPlayer player = bystander(helper);
+        List<DiagonTentacleEntity> raised = new ArrayList<>();
+        helper.startSequence()
+            .thenWaitUntil(() -> assertTentacles(helper, diagon[0], 2))
+            .thenExecute(() -> {
+                raised.addAll(diagon[0].attacks().getTentacles());
+                diagon[0].setHealth(400.0F);
+            })
+            .thenExecuteAfter(2, () -> assertSubmerging(helper, raised, "the change"))
+            .thenExecuteAfter(DiagonEntity.TRANSITION_TICKS + 15, () -> {
+                helper.assertTrue(diagon[0].getPhase() == 2 && liveTentacles(helper).isEmpty(),
+                        "the serpent has tentacles");
+                diagon[0].discard();
+                raised.clear();
+                diagon[0] = spawn(helper, EntityTypesInit.DIAGON.get(), diagonSpot(helper));
+            })
+            .thenWaitUntil(() -> assertTentacles(helper, diagon[0], 2))
+            .thenExecute(() -> {
+                raised.addAll(diagon[0].attacks().getTentacles());
+                diagon[0].kill();
+            })
+            .thenExecuteAfter(2, () -> assertSubmerging(helper, raised, "his death"))
+            .thenExecuteAfter(DiagonTentacleEntity.SUBMERGE_TICKS + 3, () -> {
+                helper.assertTrue(liveTentacles(helper).isEmpty(), "one stayed up");
+                finishFight(helper, player);
+            });
+    }
+
+    public static void diagonAcidRainStopsAtARoof(GameTestHelper helper) {
+        DiagonEntity diagon = stillDiagon(helper);
+        ServerPlayer open = fighter(helper, 5, 0);
+        ServerPlayer covered = fighter(helper, -5, 0);
+        BlockPos roof = diagonSpot(helper).offset(-5, 3, 0);
+        helper.setBlock(roof, Blocks.STONE);
+        float[] health = new float[1];
+        helper.startSequence().thenIdle(3).thenExecute(() -> {
+            asSerpent(diagon);
+            drive(helper, diagon, DiagonEntity.AttackKind.RAIN);
+        }).thenExecuteAfter(DiagonEntity.AttackKind.RAIN.windUpTicks - 3, () -> {
+            assertHealth(helper, open, 20.0F, "rain before the warning was over");
+        }).thenExecuteAfter(30, () -> {
+            helper.assertTrue(open.getHealth() < 20.0F, "the rain did not hurt in the open");
+            assertHealth(helper, covered, 20.0F, "under a roof");
+            diagon.kill();
+            health[0] = open.getHealth();
+        }).thenExecuteAfter(25, () -> {
+            helper.assertFalse(diagon.attacks().isRaining(), "still raining after his death");
+            assertHealth(helper, open, health[0], "after his death");
+            helper.setBlock(roof, Blocks.AIR);
+            finishFight(helper, open, covered);
+        });
+    }
+
+    public static void diagonBlinkShowsWhereItLands(GameTestHelper helper) {
+        DiagonEntity diagon = stillDiagon(helper);
+        var dummy = fightDummy(helper, 0, 3);
+        Vec3[] spots = new Vec3[2];
+        helper.startSequence().thenIdle(3).thenExecute(() -> {
+            asSerpent(diagon);
+            diagon.setTarget(dummy);
+            spots[0] = diagon.position();
+            drive(helper, diagon, DiagonEntity.AttackKind.BLINK);
+            spots[1] = diagon.attacks().getBlinkDestination();
+            helper.assertTrue(spots[1] != null, "no destination at the start of the wind-up");
+            double out = spots[1].subtract(dummy.position()).horizontalDistance();
+            helper.assertTrue(
+                    out >= DiagonAttacks.BLINK_MIN - 0.01 && out <= DiagonAttacks.BLINK_MAX + 0.01,
+                    "destination " + out + " away");
+        }).thenExecuteAfter(DiagonEntity.AttackKind.BLINK.windUpTicks - 3, () -> {
+            helper.assertTrue(diagon.position().equals(spots[0]), "he went early");
+        }).thenExecuteAfter(5, () -> {
+            helper.assertTrue(diagon.position().equals(spots[1]),
+                    "he is at " + diagon.position() + " and not " + spots[1]);
+            helper.assertFalse(helper.getLevel()
+                .getBlockState(BlockPos.containing(spots[1].subtract(0, 0.5, 0)))
+                .isAir(), "no floor under him");
+            finishDiagon(helper);
+        });
+    }
+
+    public static void diagonWavesRespectTheCaps(GameTestHelper helper) {
+        DiagonEntity diagon = fightArena(helper);
+        diagon.setNoAi(true);
+        ServerPlayer player = bystander(helper);
+        var level = helper.getLevel();
+        Runnable wave = () -> diagon.attacks().summonWave(level);
+        helper.startSequence().thenWaitUntil(() -> {
+            // somewhere for them to come up: the player's arrival is still loading those chunks
+            BlockPos middle = helper.absolutePos(diagonSpot(helper));
+            for (Direction side : Direction.Plane.HORIZONTAL) {
+                helper.assertTrue(level.isPositionEntityTicking(middle.relative(side, 16)),
+                        "chunks still loading");
+            }
+        })
+            .thenIdle(5)
+            .thenExecute(wave)
+            .thenExecuteAfter(DiagonAttacks.MINION_WARNING_TICKS - 5,
+                    () -> assertMinions(helper, LucubraEntity.class, 0))
+            .thenExecuteAfter(7, () -> {
+                assertMinions(helper, LucubraEntity.class, 3);
+                for (var minion : minions(helper, LucubraEntity.class)) {
+                    double out = minion.position().subtract(diagon.position()).horizontalDistance();
+                    helper.assertTrue(out > 12.0 && out < 28.0, "a minion " + out + " out");
+                }
+                wave.run();
+            })
+            .thenExecuteAfter(22, () -> {
+                assertMinions(helper, LucubraEntity.class, 6);
+                wave.run();
+            })
+            .thenExecuteAfter(22, () -> {
+                assertMinions(helper, LucubraEntity.class, DiagonAttacks.MAX_LUCUBRA);
+                asSerpent(diagon);
+                wave.run();
+            })
+            .thenExecuteAfter(22, () -> {
+                assertMinions(helper, EsotericaEntity.class, 2);
+                wave.run();
+            })
+            .thenExecuteAfter(22, wave)
+            .thenExecuteAfter(22, () -> {
+                assertMinions(helper, EsotericaEntity.class, DiagonAttacks.MAX_ESOTERICA);
+                finishFight(helper, player);
+            });
+    }
+
+    public static void diagonAttacksSpareRiftMobsAndCreative(GameTestHelper helper) {
+        DiagonEntity diagon = stillDiagon(helper);
+        ServerPlayer witness = fighter(helper, 0, 5);
+        ServerPlayer creative = fighter(helper, -1, 5);
+        creative.setGameMode(GameType.CREATIVE);
+        LucubraEntity lucubra =
+                spawn(helper, EntityTypesInit.LUCUBRA.get(), diagonSpot(helper).offset(1, 0, 5));
+        lucubra.setNoAi(true);
+        Runnable check = () -> {
+            helper.assertTrue(witness.getHealth() < 20.0F, "the attack missed altogether");
+            assertHealth(helper, lucubra, lucubra.getMaxHealth(), "a rift mob");
+            assertHealth(helper, creative, 20.0F, "a creative player");
+            witness.setHealth(20.0F);
+            witness.invulnerableTime = 0;
+        };
+        helper.startSequence()
+            .thenIdle(3)
+            .thenExecute(() -> drive(helper, diagon, DiagonEntity.AttackKind.SLAM))
+            .thenExecuteAfter(50, () -> {
+                check.run();
+                drive(helper, diagon, DiagonEntity.AttackKind.WAVE);
+            })
+            .thenExecuteAfter(50, () -> {
+                check.run();
+                drive(helper, diagon, DiagonEntity.AttackKind.LIGHTNING);
+            })
+            .thenExecuteAfter(55, () -> {
+                check.run();
+                asSerpent(diagon);
+                drive(helper, diagon, DiagonEntity.AttackKind.BITE);
+            })
+            .thenExecuteAfter(DiagonEntity.AttackKind.BITE.windUpTicks + 2, () -> {
+                check.run();
+                finishFight(helper, witness, creative);
+            });
+    }
+
+    public static void diagonTakesHisTentaclesBackAfterAReload(GameTestHelper helper) {
+        DiagonEntity[] diagon = {fightArena(helper)};
+        ServerPlayer player = bystander(helper);
+        List<DiagonTentacleEntity> raised = new ArrayList<>();
+        helper.startSequence()
+            .thenWaitUntil(() -> assertTentacles(helper, diagon[0], 2))
+            .thenExecute(() -> {
+                raised.addAll(diagon[0].attacks().getTentacles());
+                var tag = new net.minecraft.nbt.CompoundTag();
+                diagon[0].saveWithoutId(tag);
+                diagon[0].remove(net.minecraft.world.entity.Entity.RemovalReason.UNLOADED_TO_CHUNK);
+                diagon[0] = EntityTypesInit.DIAGON.get().create(helper.getLevel());
+                diagon[0].load(tag);
+                helper.assertTrue(helper.getLevel().addFreshEntity(diagon[0]),
+                        "he could not be loaded back");
+                SPAWNED.computeIfAbsent(helper, h -> new ArrayList<>()).add(diagon[0]);
+            })
+            .thenExecuteAfter(130, () -> {
+                var held = diagon[0].attacks().getTentacles();
+                helper.assertTrue(held.size() == 2 && held.containsAll(raised),
+                        "not the same tentacles: " + held.size());
+                helper.assertTrue(liveTentacles(helper).size() == 2,
+                        "doubles: " + liveTentacles(helper).size());
+                float health = diagon[0].getHealth();
+                raised.get(0).kill();
+                assertHealth(helper, diagon[0], health - DiagonAttacks.SEVER_DAMAGE,
+                        "the hook was not set again");
+                finishFight(helper, player);
+            });
+    }
+
+    public static void diagonGivesUpWithNobodyNear(GameTestHelper helper) {
+        DiagonEntity diagon = fightArena(helper);
+        ServerPlayer player = bystander(helper);
+        helper.startSequence()
+            .thenWaitUntil(() -> assertTentacles(helper, diagon, 2))
+            .thenExecute(() -> {
+                // without him the chunks round the boss stop ticking, and a tentacle out in one
+                // never sinks
+                BlockPos spot = diagonSpot(helper);
+                awaitTicking(helper, helper.getLevel(),
+                        helper.absolutePos(spot.offset(-FIGHT_ARENA, 0, -FIGHT_ARENA)),
+                        helper.absolutePos(spot.offset(FIGHT_ARENA, 0, FIGHT_ARENA)));
+                helper.getLevel()
+                    .removePlayerImmediately(player,
+                            net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+            })
+            .thenExecuteAfter(DiagonAttacks.GIVE_UP_TICKS - 20,
+                    () -> helper.assertFalse(diagon.attacks().isIdle(), "he gave up early"))
+            .thenExecuteAfter(30 + DiagonTentacleEntity.SUBMERGE_TICKS, () -> {
+                helper.assertTrue(diagon.attacks().isIdle() && !diagon.isAttacking(),
+                        "he did not stop");
+                helper.assertTrue(diagon.attacks().getTentacles().isEmpty()
+                        && liveTentacles(helper).isEmpty(), "his tentacles stayed up");
+                finishFight(helper);
+            });
+    }
+
+    private static DiagonEntity stillDiagon(GameTestHelper helper) {
+        DiagonEntity diagon = testDiagon(helper);
+        diagon.setNoAi(true);
+        return diagon;
+    }
+
+    /** His platform, widened to where tentacles and minions come up. */
+    private static DiagonEntity fightArena(GameTestHelper helper) {
+        fightFloor(helper, Blocks.STONE);
+        return testDiagon(helper);
+    }
+
+    private static void fightFloor(GameTestHelper helper,
+            net.minecraft.world.level.block.Block block) {
+        BlockPos under = diagonSpot(helper).below();
+        for (int x = -FIGHT_ARENA; x <= FIGHT_ARENA; x++) {
+            for (int z = -FIGHT_ARENA; z <= FIGHT_ARENA; z++) {
+                helper.setBlock(under.offset(x, 0, z), block);
+            }
+        }
+    }
+
+    private static net.minecraft.world.entity.npc.Villager fightDummy(GameTestHelper helper, int x,
+            int z) {
+        var dummy = spawn(helper, EntityType.VILLAGER, diagonSpot(helper).offset(x, 0, z));
+        dummy.setNoAi(true);
+        dummy.setNoGravity(true);
+        return dummy;
+    }
+
+    /** A survival player in the level, at an offset from where the boss stands. */
+    private static ServerPlayer fighter(GameTestHelper helper, int x, int z) {
+        ServerPlayer player = tickablePlayer(helper, "diagonFighter", new ArrayList<>());
+        player.setGameMode(GameType.SURVIVAL);
+        skipSpawnProtection(player);
+        Vec3 spot = Vec3.atBottomCenterOf(helper.absolutePos(diagonSpot(helper).offset(x, 0, z)));
+        player.moveTo(spot.x, spot.y, spot.z, 0.0F, 0.0F);
+        helper.getLevel().addNewPlayer(player);
+        return player;
+    }
+
+    /** Someone for him to fight who cannot die of it, too close to him for a tentacle to move. */
+    private static ServerPlayer bystander(GameTestHelper helper) {
+        ServerPlayer player = fighter(helper, 2, 0);
+        player.setInvulnerable(true);
+        return player;
+    }
+
+    private static void drive(GameTestHelper helper, DiagonEntity diagon,
+            DiagonEntity.AttackKind kind) {
+        helper.assertTrue(diagon.startAttack(kind), "he would not begin " + kind);
+    }
+
+    private static void asSerpent(DiagonEntity diagon) {
+        var tag = new net.minecraft.nbt.CompoundTag();
+        diagon.addAdditionalSaveData(tag);
+        tag.putInt("Phase", 2);
+        tag.putInt("WoundTicks", 0);
+        diagon.readAdditionalSaveData(tag);
+    }
+
+    private static void wound(GameTestHelper helper, DiagonEntity diagon) {
+        var knight = helper.makeMockPlayer();
+        knight.setPos(diagon.position().add(2.0, 0.0, 0.0));
+        knight.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ItemInit.SWORD.get()));
+        diagon.hurt(diagon.damageSources().playerAttack(knight), 1.0F);
+        helper.assertTrue(diagon.isWounded(), "Ascalon did not wound him");
+    }
+
+    private static void assertHealth(GameTestHelper helper,
+            net.minecraft.world.entity.LivingEntity entity, float expected, String what) {
+        helper.assertTrue(Math.abs(entity.getHealth() - expected) < 0.01F,
+                what + ": health " + entity.getHealth() + ", expected " + expected);
+    }
+
+    private static void assertTentacles(GameTestHelper helper, DiagonEntity diagon, int count) {
+        int held = diagon.attacks().getTentacles().size();
+        helper.assertTrue(held == count, held + " tentacles, expected " + count);
+    }
+
+    private static void assertSubmerging(GameTestHelper helper,
+            List<DiagonTentacleEntity> tentacles, String when) {
+        for (var tentacle : tentacles) {
+            helper.assertTrue(
+                    tentacle.isRemoved()
+                            || tentacle.getState() == DiagonTentacleEntity.State.SUBMERGE,
+                    "a tentacle stayed up at " + when);
+        }
+    }
+
+    private static <T extends net.minecraft.world.entity.Entity> List<T> minions(
+            GameTestHelper helper, Class<T> type) {
+        Vec3 centre = Vec3.atBottomCenterOf(helper.absolutePos(diagonSpot(helper)));
+        return helper.getLevel()
+            .getEntitiesOfClass(type, new AABB(centre, centre).inflate(48.0, 16.0, 48.0),
+                    net.minecraft.world.entity.Entity::isAlive);
+    }
+
+    private static List<DiagonTentacleEntity> liveTentacles(GameTestHelper helper) {
+        return minions(helper, DiagonTentacleEntity.class);
+    }
+
+    private static <T extends net.minecraft.world.entity.Mob> void assertMinions(
+            GameTestHelper helper, Class<T> type, int count) {
+        var found = minions(helper, type);
+        // still, so that none wanders off the platform before the next count
+        found.forEach(minion -> minion.setNoAi(true));
+        helper.assertTrue(found.size() == count,
+                found.size() + " " + type.getSimpleName() + ", expected " + count);
+    }
+
+    private static void finishFight(GameTestHelper helper, ServerPlayer... players) {
+        var level = helper.getLevel();
+        for (ServerPlayer player : players) {
+            level.removePlayerImmediately(player,
+                    net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+        }
+        var spawned = SPAWNED.get(helper);
+        if (spawned != null) {
+            spawned.forEach(net.minecraft.world.entity.Entity::discard);
+        }
+        liveTentacles(helper).forEach(net.minecraft.world.entity.Entity::discard);
+        minions(helper, LucubraEntity.class).forEach(net.minecraft.world.entity.Entity::discard);
+        minions(helper, EsotericaEntity.class).forEach(net.minecraft.world.entity.Entity::discard);
+        fightFloor(helper, Blocks.AIR);
+        finish(helper);
+    }
+
+    private static BlockPos diagonSpot(GameTestHelper helper) {
+        return new BlockPos(2, 220 - helper.absolutePos(BlockPos.ZERO).getY(), 2);
+    }
+
+    private static DiagonEntity testDiagon(GameTestHelper helper) {
+        BlockPos spot = diagonSpot(helper);
+        for (int x = -DIAGON_ARENA; x <= DIAGON_ARENA; x++) {
+            for (int z = -DIAGON_ARENA; z <= DIAGON_ARENA; z++) {
+                helper.setBlock(spot.offset(x, -1, z), Blocks.STONE);
+            }
+        }
+        clearSpace(helper, spot.offset(-DIAGON_ARENA, 0, -DIAGON_ARENA),
+                spot.offset(DIAGON_ARENA, 17, DIAGON_ARENA));
+        return spawn(helper, EntityTypesInit.DIAGON.get(), spot);
+    }
+
+    private static void finishDiagon(GameTestHelper helper) {
+        BlockPos spot = diagonSpot(helper);
+        for (int x = -DIAGON_ARENA; x <= DIAGON_ARENA; x++) {
+            for (int z = -DIAGON_ARENA; z <= DIAGON_ARENA; z++) {
+                helper.setBlock(spot.offset(x, -1, z), Blocks.AIR);
+            }
+        }
+        finish(helper);
+    }
+
+    /** Saves him and loads that into a fresh entity, as a chunk reload would. */
+    private static DiagonEntity reload(GameTestHelper helper, DiagonEntity old,
+            DiagonEntity fresh) {
+        var tag = new net.minecraft.nbt.CompoundTag();
+        old.saveWithoutId(tag);
+        old.discard();
+        fresh.load(tag);
+        helper.assertTrue(helper.getLevel().addFreshEntity(fresh), "he could not be loaded back");
+        SPAWNED.computeIfAbsent(helper, h -> new ArrayList<>()).add(fresh);
+        return fresh;
+    }
+
+    private static List<HitboxPartEntity> diagonParts(GameTestHelper helper, DiagonEntity diagon) {
+        return helper.getLevel()
+            .getEntitiesOfClass(HitboxPartEntity.class, diagon.getBoundingBox().inflate(16.0),
+                    part -> part.owner() == diagon)
+            .stream()
+            .sorted(java.util.Comparator.comparingInt(HitboxPartEntity::index))
+            .toList();
+    }
+
+    // ------------------------------------------------------------------ Diagon's tentacle (#122)
+
+    public static void tentacleCannotBeHurtAsItBreaksOut(GameTestHelper helper) {
+        DiagonTentacleEntity tentacle = testTentacle(helper);
+        var generic = tentacle.damageSources();
+        helper.assertTrue(
+                tentacle.getMaxHealth() == 60.0F
+                        && tentacle.getAttributeValue(Attributes.ARMOR) == 4.0,
+                "wrong health or armour");
+        helper.startSequence().thenIdle(3).thenExecute(() -> {
+            helper.assertFalse(tentacle.hurt(generic.generic(), 5.0F),
+                    "it was hurt as it broke out");
+            var parts = partsOf(helper, tentacle);
+            helper.assertFalse(parts.get(0).hurt(generic.generic(), 5.0F),
+                    "a part was hurt as it broke out");
+        }).thenExecuteAfter(9, () -> {
+            helper.assertTrue(tentacle.getState() == DiagonTentacleEntity.State.EMERGE,
+                    "it emerged too quickly");
+            helper.assertTrue(tentacle.hurt(generic.generic(), 5.0F),
+                    "it could not be hurt late in emerging");
+        }).thenExecuteAfter(12, () -> {
+            helper.assertTrue(tentacle.isFree(), "it never finished emerging");
+            finish(helper);
+        });
+    }
+
+    private static String lastHurtBy(net.minecraft.world.entity.LivingEntity victim) {
+        var last = victim.getLastDamageSource();
+        if (last == null) {
+            return "nothing";
+        }
+        // what stands in the column shows what got into a cleared space
+        StringBuilder column = new StringBuilder(last.getMsgId() + " of " + last.getEntity());
+        BlockPos feet = victim.blockPosition();
+        for (int y = -1; y <= 16; y++) {
+            BlockState state = victim.level().getBlockState(feet.above(y));
+            if (!state.isAir()) {
+                column.append(' ')
+                    .append(y)
+                    .append('=')
+                    .append(net.minecraft.core.registries.BuiltInRegistries.BLOCK
+                        .getKey(state.getBlock())
+                        .getPath());
+            }
+        }
+        return column + " at " + feet;
+    }
+
+    public static void tentacleSlamHitsOnlyItsStrip(GameTestHelper helper) {
+        DiagonTentacleEntity tentacle = testTentacle(helper);
+        // +Z from (2, 2, 1): the strip runs to z = 9.5 and is one block to either side
+        var near = still(helper, EntityType.VILLAGER, new BlockPos(2, 2, 5));
+        var far = still(helper, EntityType.VILLAGER, new BlockPos(2, 2, 9));
+        var beyond = still(helper, EntityType.VILLAGER, new BlockPos(2, 2, 12));
+        var beside = still(helper, EntityType.VILLAGER, new BlockPos(5, 2, 5));
+        var behind = still(helper, EntityType.VILLAGER, new BlockPos(2, 2, -2));
+        var jumping = still(helper, EntityType.VILLAGER, new BlockPos(2, 4, 7));
+        var rift = still(helper, EntityTypesInit.LUCUBRA.get(), new BlockPos(2, 2, 3));
+        var creative = mockPlayerAt(helper, new Vec3(1.8, 2.0, 7.5));
+        helper.startSequence().thenIdle(25).thenExecute(() -> {
+            helper.assertTrue(tentacle.startSlam(near), "a free tentacle would not slam");
+            helper.assertFalse(tentacle.startSlam(far) || tentacle.isFree(),
+                    "it took a second slam while busy");
+        }).thenExecuteAfter(DiagonTentacleEntity.SLAM_WIND_UP_TICKS, () -> {
+            helper.assertTrue(near.getHealth() == near.getMaxHealth(),
+                    "the slam hurt during its wind-up: " + lastHurtBy(near));
+        }).thenExecuteAfter(6, () -> {
+            for (var hit : List.of(near, far)) {
+                helper.assertTrue(hit.getMaxHealth() - hit.getHealth() == 12.0F,
+                        "the strip took " + (hit.getMaxHealth() - hit.getHealth()) + ", last from "
+                                + lastHurtBy(hit));
+                helper.assertTrue(hit.getDeltaMovement().y > 0.4, "no knock-up");
+            }
+            for (var missed : List.of(beyond, beside, behind, jumping, rift)) {
+                helper.assertTrue(missed.getHealth() == missed.getMaxHealth(),
+                        "the slam hit " + missed.getType().toShortString() + " at "
+                                + missed.position().subtract(tentacle.position())
+                                + ", last hurt by " + lastHurtBy(missed));
+            }
+            var last = creative.getLastDamageSource();
+            helper.assertTrue(last == null || last.getEntity() != tentacle,
+                    "the slam hit a creative player");
+            tentacle.invulnerableTime = 0;
+            var fromRift = tentacle.damageSources().mobAttack(rift);
+            helper.assertFalse(
+                    tentacle.hurt(fromRift, 1.0F)
+                            || partsOf(helper, tentacle).get(0).hurt(fromRift, 1.0F),
+                    "a rift mob hurt the tentacle");
+            finish(helper);
+        });
+    }
+
+    public static void stuckTentacleLiesInItsStripAndTakesMore(GameTestHelper helper) {
+        DiagonTentacleEntity tentacle = testTentacle(helper);
+        var target = spawn(helper, EntityType.ARMOR_STAND, new BlockPos(2, 2, 7));
+        float[] upright = new float[1];
+        helper.startSequence().thenIdle(25).thenExecute(() -> {
+            var parts = partsOf(helper, tentacle);
+            helper.assertTrue(parts.get(3).getY() > tentacle.getY() + 6.0,
+                    "upright, the last part was only at " + parts.get(3).getY());
+            upright[0] = hurtThroughPart(tentacle, parts.get(1));
+            helper.assertTrue(tentacle.startSlam(target), "no slam");
+        }).thenExecuteAfter(DiagonTentacleEntity.SLAM_IMPACT_TICK + 8, () -> {
+            helper.assertTrue(tentacle.getState() == DiagonTentacleEntity.State.STUCK,
+                    "not stuck after the slam: " + tentacle.getState());
+            var parts = partsOf(helper, tentacle);
+            double previous = 0.0;
+            for (var part : parts) {
+                Vec3 offset = part.position().subtract(tentacle.position());
+                helper.assertTrue(
+                        offset.z > previous && offset.z < DiagonTentacleEntity.STRIP_LENGTH
+                                && Math.abs(offset.x) < 0.01,
+                        "part " + part.index() + " is not along the strip: " + offset);
+                helper.assertTrue(Math.abs(offset.y) < 0.4 && part.getBbHeight() < 2.0F,
+                        "part " + part.index() + " is not lying down: " + offset);
+                previous = offset.z;
+            }
+            float stuck = hurtThroughPart(tentacle, parts.get(1));
+            helper.assertTrue(Math.abs(stuck - 1.5F * upright[0]) < 0.01F,
+                    "stuck took " + stuck + " against " + upright[0] + " upright");
+            tentacle.invulnerableTime = 0;
+            float health = tentacle.getHealth();
+            tentacle.hurt(tentacle.damageSources().magic(), 10.0F);
+            float base = health - tentacle.getHealth();
+            helper.assertTrue(Math.abs(base - stuck) < 0.01F,
+                    "the base box took " + base + " against " + stuck + " on a part");
+        })
+            .thenExecuteAfter(DiagonTentacleEntity.STUCK_TICKS + DiagonTentacleEntity.RISE_TICKS,
+                    () -> {
+                        helper.assertTrue(tentacle.isFree(), "it never got up again");
+                        finish(helper);
+                    });
+    }
+
+    private static float hurtThroughPart(DiagonTentacleEntity tentacle, HitboxPartEntity part) {
+        tentacle.invulnerableTime = 0;
+        float health = tentacle.getHealth();
+        part.hurt(tentacle.damageSources().generic(), 10.0F);
+        return health - tentacle.getHealth();
+    }
+
+    public static void tentacleSubmergesOrIsSevered(GameTestHelper helper) {
+        DiagonTentacleEntity tentacle = testTentacle(helper);
+        DiagonTentacleEntity other =
+                spawn(helper, EntityTypesInit.DIAGON_TENTACLE.get(), new BlockPos(6, 2, 8));
+        other.setControlled(true);
+        int[] severed = new int[2];
+        tentacle.setOnSevered(() -> severed[0]++);
+        other.setOnSevered(() -> severed[1]++);
+        helper.startSequence().thenIdle(25).thenExecute(() -> {
+            tentacle.submerge();
+            other.kill();
+            other.kill();
+        }).thenExecuteAfter(DiagonTentacleEntity.DEATH_TICKS + 4, () -> {
+            helper.assertTrue(tentacle.isRemoved() && other.isRemoved(), "one of them stayed");
+            helper.assertTrue(severed[0] == 0 && severed[1] == 1,
+                    "severed hooks ran " + severed[0] + " and " + severed[1] + " times");
+            finish(helper);
+        });
+    }
+
+    public static void loneTentaclePicksAPlayer(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        DiagonTentacleEntity tentacle = testTentacle(helper);
+        tentacle.setControlled(false);
+        ServerPlayer player = tickablePlayer(helper, "tentaclePrey", new ArrayList<>());
+        player.setGameMode(GameType.SURVIVAL);
+        Vec3 spot = helper.absoluteVec(new Vec3(5.5, 2.0, 1.5));
+        player.moveTo(spot.x, spot.y, spot.z);
+        level.addNewPlayer(player);
+        helper.startSequence().thenIdle(55).thenExecute(() -> {
+            var state = tentacle.getState();
+            float yaw = tentacle.getYRot();
+            level.removePlayerImmediately(player,
+                    net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+            helper.assertTrue(
+                    state == DiagonTentacleEntity.State.SLAM
+                            || state == DiagonTentacleEntity.State.STUCK,
+                    "it did not slam on its own: " + state);
+            helper.assertTrue(Math.abs(Mth.wrapDegrees(yaw + 90.0F)) < 2.0F,
+                    "it did not face the player: " + yaw);
+            finish(helper);
+        });
+    }
+
+    public static void beamHitsATentaclePart(GameTestHelper helper, ServerPlayer player) {
+        DiagonTentacleEntity tentacle = testTentacle(helper);
+        helper.startSequence().thenIdle(25).thenExecute(() -> {
+            transformAtOrigin(helper, player, "eyeguy");
+            BlockPos feet = helper.absolutePos(new BlockPos(2, 2, 8));
+            player.moveTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, 180.0F, 0.0F);
+            // high up, far above the tentacle's own box
+            lookAtCentreOf(player, partsOf(helper, tentacle).get(2));
+            float health = tentacle.getHealth();
+            helper.assertTrue(OmnitrixService.usePower(player), "Eye Beam was refused");
+            float dealt = health - tentacle.getHealth();
+            helper.assertTrue(dealt > 11.0F && dealt < 12.0F,
+                    "one Eye Beam on a part dealt " + dealt);
+            AbilityTicker.forget(player);
+            finish(helper);
+        });
+    }
+
+    public static void areaPowersReachTheTipOfAStuckTentacle(GameTestHelper helper,
+            ServerPlayer player) {
+        DiagonTentacleEntity tentacle = testTentacle(helper);
+        var target = spawn(helper, EntityType.ARMOR_STAND, new BlockPos(2, 2, 7));
+        helper.startSequence()
+            .thenIdle(25)
+            .thenExecute(() -> helper.assertTrue(tentacle.startSlam(target), "no slam"))
+            .thenExecuteAfter(DiagonTentacleEntity.SLAM_IMPACT_TICK + 8, () -> {
+                target.discard();
+                transformAtOrigin(helper, player, "fourarms");
+                BlockPos feet = helper.absolutePos(new BlockPos(2, 2, 9));
+                player.moveTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, 180.0F, 0.0F);
+                AABB reach = player.getBoundingBox().inflate(6.0, 1.5, 6.0);
+                helper.assertTrue(!reach.intersects(tentacle.getBoundingBox()),
+                        "the base is in reach, so this proves nothing");
+                Vec3 rooted = tentacle.position();
+
+                tentacle.invulnerableTime = 0;
+                float health = tentacle.getHealth();
+                helper.assertTrue(OmnitrixService.usePower(player), "the slam was refused");
+                float slam = health - tentacle.getHealth();
+                // 24, half as much again while stuck, once
+                helper.assertTrue(slam > 34.0F && slam < 36.0F, "the slam dealt " + slam);
+
+                tentacle.invulnerableTime = 0;
+                health = tentacle.getHealth();
+                helper.assertTrue(OmnitrixService.useSecondaryPower(player), "no thunder clap");
+                float clap = health - tentacle.getHealth();
+                helper.assertTrue(clap > 14.0F && clap < 15.0F, "the clap dealt " + clap);
+                helper.assertTrue(tentacle.position().equals(rooted), "it was pushed about");
+                AbilityTicker.forget(player);
+                finish(helper);
+            });
+    }
+
+    public static void raisedShieldStopsATentacleSlam(GameTestHelper helper) {
+        DiagonTentacleEntity tentacle = testTentacle(helper);
+        var villager = spawn(helper, EntityType.VILLAGER, new BlockPos(2, 2, 5));
+        villager.setNoAi(true);
+        villager.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+        villager.setYRot(180.0F);
+        villager.setYHeadRot(180.0F);
+        float[] health = new float[1];
+        helper.startSequence().thenIdle(25).thenExecute(() -> {
+            villager.startUsingItem(InteractionHand.OFF_HAND);
+            health[0] = villager.getHealth();
+            helper.assertTrue(tentacle.startSlam(villager), "no slam");
+        }).thenExecuteAfter(DiagonTentacleEntity.SLAM_IMPACT_TICK + 2, () -> {
+            helper.assertTrue(villager.isBlocking(), "the shield was not up");
+            helper.assertTrue(villager.getHealth() == health[0],
+                    "the shield let through " + (health[0] - villager.getHealth()));
+            helper.assertTrue(villager.getDeltaMovement().y < 0.1, "knocked up through a shield");
+            finish(helper);
+        });
+    }
+
+    public static void nullVoidPortalLeavesATentacleAlone(GameTestHelper helper) {
+        DiagonTentacleEntity tentacle = testTentacle(helper);
+        Zombie zombie = spawn(helper, EntityType.ZOMBIE, new BlockPos(6, 2, 3));
+        zombie.setNoAi(true);
+        var portal = spawn(helper, EntityTypesInit.NULL_VOID_PORTAL.get(), new BlockPos(2, 2, 3));
+        Vec3 rooted = tentacle.position();
+        helper.startSequence().thenIdle(30).thenExecute(() -> {
+            helper.assertTrue(
+                    zombie.isRemoved() || zombie.level() != tentacle.level()
+                            || zombie.getDeltaMovement().x < -0.02,
+                    "the portal did not even pull a zombie");
+            helper.assertTrue(
+                    tentacle.isAlive() && tentacle.level() == helper.getLevel()
+                            && tentacle.position().equals(rooted)
+                            && tentacle.getDeltaMovement().horizontalDistanceSqr() < 1.0E-4,
+                    "the portal moved the tentacle");
+            helper.assertTrue(
+                    !NullVoidProjectorItem.banishEntity(helper.getLevel(), tentacle)
+                            && !NullVoidProjectorItem.banishEntity(helper.getLevel(),
+                                    partsOf(helper, tentacle).get(0)),
+                    "the tentacle could be banished");
+            portal.discard();
+            finish(helper);
+        });
+    }
+
+    private static DiagonTentacleEntity testTentacle(GameTestHelper helper) {
+        prepareArena(helper, -2, -3, 7, 12, 10);
+        DiagonTentacleEntity tentacle =
+                spawn(helper, EntityTypesInit.DIAGON_TENTACLE.get(), new BlockPos(2, 2, 1));
+        // no picking its own targets: it slams when the test says
+        tentacle.setControlled(true);
+        return tentacle;
+    }
+
+    private static List<HitboxPartEntity> partsOf(GameTestHelper helper,
+            DiagonTentacleEntity tentacle) {
+        return helper.getLevel()
+            .getEntitiesOfClass(HitboxPartEntity.class, tentacle.getBoundingBox().inflate(12.0),
+                    part -> part.owner() == tentacle)
+            .stream()
+            .sorted(java.util.Comparator.comparingInt(HitboxPartEntity::index))
+            .toList();
     }
 
     // ------------------------------------------------------------------ Forever Knight (#135)
@@ -1418,6 +3412,263 @@ public final class GameTestChecks {
         helper.succeed();
     }
 
+    public static void riftKeyRecipeResolves(GameTestHelper helper) {
+        var menu = new AbstractContainerMenu(null, -1) {
+            @Override
+            public ItemStack quickMoveStack(Player player, int slot) {
+                return ItemStack.EMPTY;
+            }
+
+            @Override
+            public boolean stillValid(Player player) {
+                return false;
+            }
+        };
+        var grid = new OmnitrixCrafterContainer(menu, 3, 3);
+        grid.setItem(0, new ItemStack(ItemInit.VILGAX_CORE.get()));
+        grid.setItem(1, new ItemStack(ItemInit.ECTONURITE_SHARD.get()));
+        grid.setItem(3, new ItemStack(ItemInit.NULL_CRYSTAL.get()));
+        grid.setItem(4, new ItemStack(ItemInit.INFINITUM.get()));
+        var recipe = helper.getLevel()
+            .getRecipeManager()
+            .getRecipeFor(RecipeTypeInit.OMNITRIX_CRAFTER_TYPE.get(), grid, helper.getLevel());
+        helper.assertTrue(recipe.isPresent(),
+                "the Omnitrix Crafter does not resolve the Rift Key recipe");
+        helper.assertTrue(recipe.orElseThrow()
+            .getResultItem(helper.getLevel().registryAccess())
+            .is(ItemInit.RIFT_KEY.get()), "the Rift Key recipe has the wrong result");
+        ItemStack masterControl = new ItemStack(ItemInit.MASTER_CONTROL.get());
+        helper.assertTrue(
+                recipe.orElseThrow()
+                    .getIngredients()
+                    .stream()
+                    .noneMatch(ingredient -> ingredient.test(masterControl)),
+                "the Rift Key recipe must not use Master Control");
+        helper.succeed();
+    }
+
+    public static void zsSkayrLootDropsMasterControlAndShard(GameTestHelper helper) {
+        var skayr = helper.spawn(EntityTypesInit.ZS_SKAYR_ENTITY.get(), new BlockPos(1, 2, 1));
+        LootTable table = entityLootTable(helper, "entities/zs_skayr");
+        helper.assertTrue(table != null, "Missing entity loot table: entities/zs_skayr");
+        LootParams params = new LootParams.Builder(helper.getLevel())
+            .withParameter(LootContextParams.THIS_ENTITY, skayr)
+            .withParameter(LootContextParams.ORIGIN, skayr.position())
+            .withParameter(LootContextParams.DAMAGE_SOURCE, skayr.damageSources().generic())
+            .create(LootContextParamSets.ENTITY);
+        for (long seed = 0; seed < 200; seed++) {
+            var drops = table.getRandomItems(params, seed);
+            for (Item item : java.util.List.of(ItemInit.MASTER_CONTROL.get(),
+                    ItemInit.ECTONURITE_SHARD.get())) {
+                int count = drops.stream()
+                    .filter(stack -> stack.is(item))
+                    .mapToInt(ItemStack::getCount)
+                    .sum();
+                helper.assertTrue(count == 1,
+                        "Zs'Skayr dropped " + count + " of " + item + " (seed " + seed + ")");
+            }
+            helper.assertTrue(drops.size() == 2,
+                    "Zs'Skayr dropped " + drops + " (seed " + seed + ")");
+        }
+        skayr.discard();
+        helper.succeed();
+    }
+
+    public static void riftSavedDataSurvivesSaveAndLoad(GameTestHelper helper) {
+        UUID playerId = UUID.randomUUID();
+        var point = new OmnitrixSavedData.ReturnPoint(new ResourceLocation("the_nether"), 1.5, 70.0,
+                -3.5, 90.0F, 10.0F);
+        RiftSavedData data = new RiftSavedData();
+        data.setFightId(4);
+        data.setState(RiftSavedData.State.WON);
+        data.setReturnPoint(playerId, point);
+        data.setUnpaidLoot(2);
+        data.setKeyCarrier(playerId, true);
+        data.setArena(new ResourceLocation("the_nether"));
+        data.setWonAt(1234L);
+        data.setPutOff(true);
+        helper.assertTrue(data.isDirty(), "changing the rift data did not mark it dirty");
+
+        RiftSavedData loaded = RiftSavedData.load(data.save(new CompoundTag()));
+        helper.assertTrue(loaded.fightId() == 4, "the fight id was lost");
+        helper.assertTrue(loaded.state() == RiftSavedData.State.WON, "the state was lost");
+        helper.assertTrue(point.equals(loaded.returnPoint(playerId)), "the return point was lost");
+        helper.assertTrue(loaded.unpaidLoot() == 2, "the unpaid loot was lost");
+        helper.assertTrue(loaded.isKeyCarrier(playerId), "the key carrier was lost");
+        helper.assertTrue(loaded.arena().equals(new ResourceLocation("the_nether")),
+                "the arena's dimension was lost");
+        helper.assertTrue(loaded.wonAt() == 1234L, "the time of the win was lost");
+        helper.assertTrue(loaded.putOff(), "the put-off fight was lost");
+
+        CompoundTag malformed = new CompoundTag();
+        malformed.putString("fight_id", "three");
+        malformed.putString("state", "LOST");
+        malformed.putString("unpaid_loot", "some");
+        ListTag returns = new ListTag();
+        returns.add(new CompoundTag());
+        CompoundTag noPosition = new CompoundTag();
+        noPosition.putUUID("player", playerId);
+        noPosition.putString("dimension", "minecraft:overworld");
+        returns.add(noPosition);
+        CompoundTag badDimension = point.save();
+        badDimension.putUUID("player", playerId);
+        badDimension.putString("dimension", "Not A Dimension");
+        returns.add(badDimension);
+        malformed.put("returns", returns);
+        CompoundTag wrongType = new CompoundTag();
+        wrongType.putString("returns", "none");
+
+        for (CompoundTag tag : java.util.List.of(new CompoundTag(), malformed, wrongType)) {
+            RiftSavedData empty = RiftSavedData.load(tag);
+            helper.assertTrue(
+                    empty.fightId() == 0 && empty.state() == RiftSavedData.State.IDLE
+                            && empty.returnPoint(playerId) == null && empty.unpaidLoot() == 0
+                            && empty.arena().equals(RiftWorldgen.DIMENSION.location()),
+                    "loading " + tag + " did not give an idle fight");
+        }
+        helper.succeed();
+    }
+
+    public static void riftArenaBuildsAndRestores(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        // far to one side and high up, so the platform neither overlaps nor shades another test
+        BlockPos centre = helper.absolutePos(BlockPos.ZERO).offset(-600, 0, -600).atY(240);
+        BoundingBox volume = RiftArena.volume(centre);
+        ItemEntity dropped = null;
+        try {
+            // generating this world's chunks costs far more than the arena, so time it apart
+            long start = System.nanoTime();
+            for (int x = volume.minX(); x <= volume.maxX() + 15; x += 16) {
+                for (int z = volume.minZ(); z <= volume.maxZ() + 15; z += 16) {
+                    level.getChunk(new BlockPos(Math.min(x, volume.maxX()), centre.getY(),
+                            Math.min(z, volume.maxZ())));
+                }
+            }
+            long chunks = System.nanoTime() - start;
+            start = System.nanoTime();
+            int built = RiftArena.build(level, centre);
+            long firstBuild = System.nanoTime() - start;
+            start = System.nanoTime();
+            int rebuilt = RiftArena.build(level, centre);
+            long unchangedRebuild = System.nanoTime() - start;
+            BenTenMod.LOGGER.info(
+                    "Rift arena: chunks {} ms, first build {} ms ({} blocks), unchanged rebuild {} ms",
+                    chunks / 1_000_000, firstBuild / 1_000_000, built,
+                    unchangedRebuild / 1_000_000);
+            helper.assertTrue(built > 0, "building the arena set no blocks");
+            helper.assertTrue(rebuilt == 0, "an unchanged arena had " + rebuilt + " blocks reset");
+
+            int clear = RiftArena.CLEAR_RADIUS;
+            for (int x = -clear; x <= clear; x++) {
+                for (int z = -clear; z <= clear; z++) {
+                    if (x * x + z * z > clear * clear + clear) {
+                        continue;
+                    }
+                    assertStandable(helper, centre.offset(x, 0, z), "the centre");
+                    assertOpenAbove(helper, centre.offset(x, 0, z), volume, "the centre");
+                }
+            }
+            var shrines = RiftArena.shrineSpots(centre);
+            helper.assertTrue(shrines.size() == 4, "there are not four shrine spots");
+            for (BlockPos shrine : shrines) {
+                helper.assertTrue(shrine.distSqr(centre) == 26 * 26,
+                        "a shrine spot is not at radius 26: " + shrine);
+                assertStandable(helper, shrine, "a shrine spot");
+                assertOpenAbove(helper, shrine, volume, "a shrine spot");
+            }
+            assertStandable(helper, RiftArena.arrival(centre), "the arrival spot");
+            for (BlockPos shelter : RiftArena.shelterSpots(centre)) {
+                assertStandable(helper, shelter, "a tower");
+                helper.assertTrue(
+                        java.util.stream.IntStream.rangeClosed(2, 12)
+                            .anyMatch(up -> !level.getBlockState(shelter.above(up)).isAir()),
+                        "a tower gives no cover at " + shelter);
+            }
+
+            dropped = new ItemEntity(level, centre.getX() + 2.5, centre.getY(), centre.getZ() + 2.5,
+                    new ItemStack(Items.DIAMOND));
+            level.addFreshEntity(dropped);
+            java.util.Map<BlockPos, BlockState> changes =
+                    java.util.Map.of(centre.offset(0, -1, -26), Blocks.AIR.defaultBlockState(),
+                            centre.offset(20, 0, 20), Blocks.AIR.defaultBlockState(), centre,
+                            Blocks.STONE.defaultBlockState(), centre.offset(0, 12, 0),
+                            Blocks.OBSIDIAN.defaultBlockState(), RiftArena.arrival(centre).below(),
+                            Blocks.WATER.defaultBlockState());
+            java.util.Map<BlockPos, BlockState> before = new java.util.HashMap<>();
+            changes.forEach((pos, state) -> {
+                before.put(pos, level.getBlockState(pos));
+                level.setBlock(pos, state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            });
+            int restored = RiftArena.build(level, centre);
+            helper.assertTrue(restored == changes.size(),
+                    "rebuilding reset " + restored + " blocks, expected " + changes.size());
+            before.forEach((pos, state) -> helper.assertTrue(level.getBlockState(pos) == state,
+                    "rebuilding did not restore " + pos));
+            helper.assertFalse(dropped.isRemoved(), "rebuilding removed a dropped item");
+        } finally {
+            if (dropped != null) {
+                dropped.discard();
+            }
+            clearArena(level, centre);
+        }
+        helper.succeed();
+    }
+
+    private static void clearArena(ServerLevel level, BlockPos centre) {
+        BoundingBox volume = RiftArena.volume(centre);
+        for (BlockPos pos : BlockPos.betweenClosed(volume.minX(), volume.minY(), volume.minZ(),
+                volume.maxX(), volume.maxY(), volume.maxZ())) {
+            if (!level.getBlockState(pos).isAir()) {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(),
+                        Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            }
+        }
+    }
+
+    private static void assertStandable(GameTestHelper helper, BlockPos feet, String what) {
+        ServerLevel level = helper.getLevel();
+        helper.assertTrue(
+                level.getBlockState(feet.below()).isFaceSturdy(level, feet.below(), Direction.UP),
+                what + " has no floor at " + feet);
+        helper.assertTrue(
+                level.getBlockState(feet).isAir() && level.getBlockState(feet.above()).isAir(),
+                what + " is blocked at " + feet);
+    }
+
+    private static void assertOpenAbove(GameTestHelper helper, BlockPos feet, BoundingBox volume,
+            String what) {
+        for (int y = feet.getY(); y <= volume.maxY(); y++) {
+            helper.assertTrue(helper.getLevel().getBlockState(feet.atY(y)).isAir(),
+                    what + " has a block above it at " + feet.atY(y));
+        }
+    }
+
+    public static void diagonRiftDataLoaded(GameTestHelper helper) {
+        RegistryAccess registries = helper.getLevel().registryAccess();
+        ResourceLocation id = BenTenMod.getModIdAndName("diagon_rift");
+        var type = registries.registryOrThrow(Registries.DIMENSION_TYPE).get(id);
+        helper.assertTrue(type != null, "Diagon rift dimension type is missing");
+        helper.assertTrue(
+                type.fixedTime().orElse(-1) == 6000 && !type.hasSkyLight() && !type.hasCeiling()
+                        && !type.bedWorks() && !type.respawnAnchorWorks() && !type.natural(),
+                "Diagon rift dimension type has the wrong settings");
+        var biome = registries.registryOrThrow(Registries.BIOME).get(id);
+        helper.assertTrue(biome != null, "Diagon rift biome is missing");
+        for (var category : net.minecraft.world.entity.MobCategory.values()) {
+            helper.assertTrue(biome.getMobSettings().getMobs(category).isEmpty(),
+                    "something spawns in the Diagon rift: " + category);
+        }
+        helper.succeed();
+    }
+
+    public static void diagonRiftDimensionExists(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel().getServer().getLevel(RiftWorldgen.DIMENSION);
+        helper.assertTrue(level != null, "Diagon rift dimension did not load on the server");
+        helper.assertTrue(level.getChunkSource().getGenerator() instanceof FlatLevelSource,
+                "Diagon rift is not a flat world");
+        helper.succeed();
+    }
+
     /**
      * Vanilla's GameTest server (used by Fabric) bakes its world from an empty level-stem registry,
      * so datapack dimensions never load there. This checks the parts it does load: the dimension
@@ -1501,6 +3752,9 @@ public final class GameTestChecks {
                     "projector did not restore the saved rotation");
             helper.assertTrue(projector.getDamageValue() == 2,
                     "opening the return portal did not cost one durability");
+            // left in the level he would despawn other tests' far-off mobs
+            source.removePlayerImmediately(player,
+                    net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
             helper.succeed();
         });
     }
@@ -1701,10 +3955,9 @@ public final class GameTestChecks {
             for (int dz = -1; dz <= 1; dz++) {
                 helper.getLevel()
                     .setBlockAndUpdate(feet.offset(dx, -1, dz), Blocks.STONE.defaultBlockState());
-                helper.getLevel()
-                    .setBlockAndUpdate(feet.offset(dx, 0, dz), Blocks.AIR.defaultBlockState());
             }
         }
+        clearSpace(helper.getLevel(), feet.offset(-1, 0, -1), feet.offset(1, 0, 1));
         player.moveTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5);
         player.getInventory().clearContent();
         NullVoidProjectorItem.giveStarterGlider(player);
@@ -1845,13 +4098,7 @@ public final class GameTestChecks {
         ServerLevel level = helper.getLevel();
         BlockPos corner = helper.absolutePos(new BlockPos(0, 30, 0));
         // The test world is solid rock up here, so carve out the air around the island first.
-        for (int x = -3; x < 10; x++) {
-            for (int z = -3; z < 10; z++) {
-                for (int y = -3; y < 4; y++) {
-                    level.setBlockAndUpdate(corner.offset(x, y, z), Blocks.AIR.defaultBlockState());
-                }
-            }
-        }
+        clearSpace(level, corner.offset(-3, -3, -3), corner.offset(9, 3, 9));
         for (int x = 0; x < 7; x++) {
             for (int z = 0; z < 7; z++) {
                 level.setBlockAndUpdate(corner.offset(x, 0, z), Blocks.STONE.defaultBlockState());
@@ -1863,6 +4110,12 @@ public final class GameTestChecks {
                 "the middle of a 7x7 island is not accepted as a landing");
         helper.assertFalse(NullVoidProjectorItem.hasFooting(level, rim, 2),
                 "the rim of an island is accepted as a landing");
+        // from the west rim, 0 looks along it, 90 off it and -90 across the island
+        float turned = NullVoidProjectorItem.yawOverGround(level, rim, 90.0F);
+        helper.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(turned + 90.0F)) < 50.0F,
+                "someone facing the drop was turned to " + turned + ", not over the island");
+        helper.assertTrue(NullVoidProjectorItem.yawOverGround(level, rim, -90.0F) == -90.0F,
+                "someone already facing the longest way over the island was turned");
         helper.succeed();
     }
 
@@ -2415,7 +4668,7 @@ public final class GameTestChecks {
         helper.succeed();
     }
 
-    private static void becomeFourArms(GameTestHelper helper, ServerPlayer player) {
+    static void becomeFourArms(GameTestHelper helper, ServerPlayer player) {
         equipWithWatch(player);
         helper.assertTrue(OmnitrixService.transform(player, BenTenMod.getModIdAndName("fourarms")),
                 "Four Arms transformation failed");
@@ -2533,20 +4786,7 @@ public final class GameTestChecks {
                 new net.minecraft.network.Connection(
                         net.minecraft.network.protocol.PacketFlow.SERVERBOUND),
                 player);
-        // a fresh ServerPlayer ignores damage for its first 3 seconds; find that timer by value
-        try {
-            for (var field : ServerPlayer.class.getDeclaredFields()) {
-                if (field.getType() == int.class
-                        && !java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
-                    field.setAccessible(true);
-                    if (field.getInt(player) == 60) {
-                        field.setInt(player, 0);
-                    }
-                }
-            }
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
+        skipSpawnProtection(player);
         BlockPos feet = helper.absolutePos(new BlockPos(1, 2, 1));
         player.setPos(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5);
         player.setYRot(0.0F);
@@ -2684,12 +4924,12 @@ public final class GameTestChecks {
             new java.util.WeakHashMap<>();
 
     /** Like {@code helper.spawn}, but remembers the entity so {@link #finish} can remove it. */
-    private static <T extends net.minecraft.world.entity.Entity> T spawn(GameTestHelper helper,
+    static <T extends net.minecraft.world.entity.Entity> T spawn(GameTestHelper helper,
             EntityType<T> type, BlockPos pos) {
         // outside the template a chunk may still be loading, and its mobs can't be hit until it has
         ServerLevel level = helper.getLevel();
         BlockPos at = helper.absolutePos(pos);
-        level.getChunkSource().addRegionTicket(TicketType.PORTAL, new ChunkPos(at), 1, at);
+        awaitTicking(helper, level, at, at);
         T entity = helper.spawn(type, pos);
         long giveUp = System.nanoTime() + 5_000_000_000L;
         while (level.getEntity(entity.getUUID()) == null && System.nanoTime() < giveUp) {
@@ -2699,8 +4939,43 @@ public final class GameTestChecks {
         }
         helper.assertTrue(level.getEntity(entity.getUUID()) != null,
                 "the chunk of " + type.toShortString() + " never finished loading");
-        SPAWNED.computeIfAbsent(helper, h -> new java.util.ArrayList<>()).add(entity);
+        SPAWNED.computeIfAbsent(helper, h -> {
+            atEnd(h, () -> discardSpawned(h));
+            return new java.util.ArrayList<>();
+        }).add(entity);
         return entity;
+    }
+
+    /**
+     * Loads the chunks round these blocks and waits, within this tick, until what is in them ticks.
+     * The GameTest server does not wait between ticks, so a slow machine would otherwise start a
+     * test, or count its ticks, while nothing there moves yet.
+     */
+    static void awaitTicking(GameTestHelper helper, ServerLevel level, BlockPos from, BlockPos to) {
+        BoundingBox box = BoundingBox.fromCorners(from, to);
+        BlockPos centre = box.getCenter();
+        // a chunk to spare all round, for what a test throws, spawns or walks over the edge
+        ChunkPos min = new ChunkPos(SectionPos.blockToSectionCoord(box.minX()) - 1,
+                SectionPos.blockToSectionCoord(box.minZ()) - 1);
+        ChunkPos max = new ChunkPos(SectionPos.blockToSectionCoord(box.maxX()) + 1,
+                SectionPos.blockToSectionCoord(box.maxZ()) + 1);
+        ChunkPos middle = new ChunkPos(centre);
+        int reach = Math.max(Math.max(middle.x - min.x, max.x - middle.x),
+                Math.max(middle.z - min.z, max.z - middle.z));
+        // entities tick two chunks in from the edge of a ticket
+        level.getChunkSource().addRegionTicket(TicketType.PORTAL, middle, reach + 2, centre);
+        List<BlockPos> chunks = ChunkPos.rangeClosed(min, max)
+            .map(chunk -> chunk.getMiddleBlockPosition(centre.getY()))
+            .toList();
+        long giveUp = System.nanoTime() + 10_000_000_000L;
+        while (!chunks.stream().allMatch(level::isPositionEntityTicking)
+                && System.nanoTime() < giveUp) {
+            if (!level.getChunkSource().pollTask()) {
+                Thread.onSpinWait();
+            }
+        }
+        helper.assertTrue(chunks.stream().allMatch(level::isPositionEntityTicking),
+                "the chunks round " + centre.toShortString() + " never started to tick");
     }
 
     /**
@@ -2708,12 +4983,16 @@ public final class GameTestChecks {
      * template bounds, and the framework only clears entities inside it, so leftovers would push
      * around other tests' mobs.
      */
-    private static void finish(GameTestHelper helper) {
+    static void finish(GameTestHelper helper) {
+        discardSpawned(helper);
+        helper.succeed();
+    }
+
+    private static void discardSpawned(GameTestHelper helper) {
         var spawned = SPAWNED.remove(helper);
         if (spawned != null) {
             spawned.forEach(net.minecraft.world.entity.Entity::discard);
         }
-        helper.succeed();
     }
 
     /** Stone floor under the test area: the empty structure has no floor of its own. */
@@ -2721,7 +5000,7 @@ public final class GameTestChecks {
         floor(helper, -3, -3, 8, 12);
     }
 
-    private static void floor(GameTestHelper helper, int minX, int minZ, int maxX, int maxZ) {
+    static void floor(GameTestHelper helper, int minX, int minZ, int maxX, int maxZ) {
         for (int x = minX; x <= maxX; x++) {
             for (int z = minZ; z <= maxZ; z++) {
                 helper.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
@@ -2736,16 +5015,55 @@ public final class GameTestChecks {
      * tests left behind. Keep the footprint to what the test uses, since neighbouring tests run at
      * the same time. Build walls and other fixtures after calling this.
      */
-    private static void prepareArena(GameTestHelper helper, int minX, int minZ, int maxX, int maxZ,
+    static void prepareArena(GameTestHelper helper, int minX, int minZ, int maxX, int maxZ,
             int height) {
+        awaitTicking(helper, helper.getLevel(), helper.absolutePos(new BlockPos(minX, 1, minZ)),
+                helper.absolutePos(new BlockPos(maxX, 1, maxZ)));
         floor(helper, minX, minZ, maxX, maxZ);
-        for (int x = minX; x <= maxX; x++) {
-            for (int z = minZ; z <= maxZ; z++) {
-                for (int y = 2; y <= 1 + height; y++) {
-                    helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
-                }
+        clearSpace(helper, new BlockPos(minX, 2, minZ), new BlockPos(maxX, 1 + height, maxZ));
+    }
+
+    static void clearSpace(GameTestHelper helper, BlockPos from, BlockPos to) {
+        clearSpace(helper.getLevel(), helper.absolutePos(from), helper.absolutePos(to));
+    }
+
+    /**
+     * Empties a box, first turning any falling block or fluid above it or in its walls to stone:
+     * natural terrain would otherwise drop or flow into it afterwards.
+     */
+    static void clearSpace(ServerLevel level, BlockPos from, BlockPos to) {
+        BoundingBox space = BoundingBox.fromCorners(from, to);
+        for (BlockPos pos : BlockPos.betweenClosed(space.minX() - 1, space.minY(), space.minZ() - 1,
+                space.maxX() + 1, space.maxY() + 1, space.maxZ() + 1)) {
+            BlockState state = level.getBlockState(pos);
+            if (!space.isInside(pos) && (state.getBlock() instanceof FallingBlock
+                    || !state.getFluidState().isEmpty())) {
+                level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
             }
         }
+        for (BlockPos pos : BlockPos.betweenClosed(space.minX(), space.minY(), space.minZ(),
+                space.maxX(), space.maxY(), space.maxZ())) {
+            level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+        }
+    }
+
+    public static void clearedSpaceStaysEmpty(GameTestHelper helper) {
+        BlockPos from = new BlockPos(-1, 1, -1);
+        BlockPos to = new BlockPos(4, 5, 3);
+        // stone all round, so that only what the test puts there can move
+        BlockPos.betweenClosed(from, to).forEach(pos -> helper.setBlock(pos, Blocks.STONE));
+        helper.setBlock(new BlockPos(1, 5, 1), Blocks.GRAVEL);
+        helper.setBlock(new BlockPos(3, 2, 1), Blocks.LAVA);
+        prepareArena(helper, 0, 0, 2, 2, 3);
+        helper.runAfterDelay(40, () -> {
+            for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(0, 2, 0),
+                    new BlockPos(2, 4, 2))) {
+                helper.assertTrue(helper.getBlockState(pos).isAir(),
+                        helper.getBlockState(pos).getBlock() + " got into the cleared space");
+            }
+            clearSpace(helper, from.above(), to);
+            helper.succeed();
+        });
     }
 
     /** Stands the player at (1, 2, 1) facing +Z and transforms them (creative skips unlocks). */
@@ -2760,8 +5078,7 @@ public final class GameTestChecks {
         OmnitrixService.tick(player, player.serverLevel().getServer().overworld().getGameTime());
     }
 
-    private static void lookAtCentreOf(ServerPlayer player,
-            net.minecraft.world.entity.Entity target) {
+    static void lookAtCentreOf(ServerPlayer player, net.minecraft.world.entity.Entity target) {
         player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
                 target.position().add(0, target.getBbHeight() * 0.5, 0));
     }
@@ -2810,40 +5127,37 @@ public final class GameTestChecks {
         for (int x = -2; x <= 4; x++) {
             for (int z = -3; z <= maxZ; z++) {
                 helper.setBlock(new BlockPos(x, y, z), Blocks.STONE);
-                for (int up = 1; up <= height; up++) {
-                    helper.setBlock(new BlockPos(x, y + up, z), Blocks.AIR);
-                }
             }
         }
+        clearSpace(helper, new BlockPos(-2, y + 1, -3), new BlockPos(4, y + height, maxZ));
         return new BlockPos(1, y + 1, 1);
     }
 
-    private static void standAt(GameTestHelper helper, ServerPlayer player, BlockPos pos) {
+    static void standAt(GameTestHelper helper, ServerPlayer player, BlockPos pos) {
         player.getAbilities().instabuild = true;
         equipWithWatch(player);
         BlockPos feet = helper.absolutePos(pos);
         player.moveTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, 0.0F, 0.0F);
     }
 
-    private static boolean turnInto(ServerPlayer player, String alien) {
+    static boolean turnInto(ServerPlayer player, String alien) {
         return OmnitrixService.transform(player, BenTenMod.getModIdAndName(alien));
     }
 
-    private static <T extends Mob> T still(GameTestHelper helper, EntityType<T> type,
-            BlockPos pos) {
+    static <T extends Mob> T still(GameTestHelper helper, EntityType<T> type, BlockPos pos) {
         T mob = spawn(helper, type, pos);
         mob.setNoAi(true);
         return mob;
     }
 
-    private static Wolf pet(GameTestHelper helper, ServerPlayer owner, BlockPos pos) {
+    static Wolf pet(GameTestHelper helper, ServerPlayer owner, BlockPos pos) {
         Wolf wolf = still(helper, EntityType.WOLF, pos);
         wolf.setTame(true);
         wolf.setOwnerUUID(owner.getUUID());
         return wolf;
     }
 
-    private static long overworldTime(ServerPlayer player) {
+    static long overworldTime(ServerPlayer player) {
         return player.serverLevel().getServer().overworld().getGameTime();
     }
 
@@ -3870,7 +6184,11 @@ public final class GameTestChecks {
             "story/all_aliens", "story/haymaker", "story/thunder_clap", "story/cannonbolt_roll",
             "story/fail_safe", "story/defeat_kraab", "story/summon_vilgax", "story/defeat_vilgax",
             "story/enter_null_void", "story/null_void_glider", "story/return_home",
-            "story/defeat_zs_skayr", "story/master_control"};
+            "story/defeat_zs_skayr", "story/master_control", "story/enter_diagon_rift",
+            "story/defeat_diagon", "story/first_mission", "story/all_missions", "story/road_trip",
+            "story/read_guide", "story/second_power", "story/way_big",
+            "story/defeat_forever_knight", "story/defeat_techadon", "story/defeat_sixsix",
+            "story/animo_mutants", "story/prison_vault", "story/missile_away"};
 
     private static net.minecraft.advancements.Advancement advancement(GameTestHelper helper,
             String path) {
@@ -3880,7 +6198,7 @@ public final class GameTestChecks {
             .getAdvancement(BenTenMod.getModIdAndName(path));
     }
 
-    private static boolean advancementDone(ServerPlayer player, String path) {
+    static boolean advancementDone(ServerPlayer player, String path) {
         var advancement = player.getServer()
             .getAdvancements()
             .getAdvancement(BenTenMod.getModIdAndName(path));
@@ -3888,7 +6206,7 @@ public final class GameTestChecks {
                 && player.getAdvancements().getOrStartProgress(advancement).isDone();
     }
 
-    private static void assertAdvancement(GameTestHelper helper, ServerPlayer player, String path) {
+    static void assertAdvancement(GameTestHelper helper, ServerPlayer player, String path) {
         helper.assertTrue(advancement(helper, path) != null, path + " advancement is missing");
         helper.assertTrue(advancementDone(player, path), path + " was not granted");
     }
@@ -3929,6 +6247,78 @@ public final class GameTestChecks {
                 "expected " + (OLD_ADVANCEMENT_IDS.length + STORY_ADVANCEMENT_IDS.length)
                         + " advancements, found " + total);
         helper.succeed();
+    }
+
+    /**
+     * The textures of the renderers with a {@code GlowLayer}, every alien's among them, ship a mask
+     * of the same size. The mask is added to the screen whatever its alpha, so an unlit texel has
+     * to be black, and the texture under a lit one has to leave room for it: black under a fully
+     * lit texel.
+     */
+    public static void glowMasksMatchTheirTextures(GameTestHelper helper) {
+        for (String name : new String[] {"diagon_colossus", "diagon_serpent", "diagon_tentacle",
+                "esoterica", "forever_knight", "heart_shrine", "lucubra", "mutant_bat",
+                "mutant_frog", "null_guardian", "null_void_prisoner", "plumber", "prison_warden",
+                "rustbucket", "sixsix", "sixsix_missile", "techadon", "vilgax", "zs_skayr"}) {
+            assertGlowMaskMatches(helper, name);
+        }
+        var shipped = Aliens.DATA.all()
+            .keySet()
+            .stream()
+            .filter(id -> id.getNamespace().equals(BenTenMod.MOD_ID))
+            .toList();
+        helper.assertTrue(!shipped.isEmpty(), "no aliens are loaded");
+        shipped.forEach(id -> assertGlowMaskMatches(helper, "alien/" + id.getPath()));
+        helper.succeed();
+    }
+
+    private static void assertGlowMaskMatches(GameTestHelper helper, String name) {
+        var texture = shippedEntityImage(helper, name);
+        var mask = shippedEntityImage(helper, name + "_glowmask");
+        helper.assertTrue(
+                mask.getWidth() == texture.getWidth() && mask.getHeight() == texture.getHeight(),
+                name + "'s glow mask is not the size of its texture");
+        int[] under = texture.getRGB(0, 0, texture.getWidth(), texture.getHeight(), null, 0,
+                texture.getWidth());
+        int[] over = mask.getRGB(0, 0, mask.getWidth(), mask.getHeight(), null, 0, mask.getWidth());
+        for (int i = 0; i < over.length; i++) {
+            int alpha = over[i] >>> 24;
+            helper.assertTrue(brightest(over[i]) <= alpha,
+                    name + "'s glow mask has colour brighter than its alpha");
+            helper.assertTrue(under[i] >>> 24 == 0 || brightest(under[i]) <= 255 - alpha,
+                    name + "'s texture is not dark enough under its glow");
+        }
+    }
+
+    /** An alien from another mod or a data pack may ship no glow mask: then there is no layer. */
+    public static void aTextureWithoutAGlowMaskHasNoGlow(GameTestHelper helper) {
+        var texture = new ResourceLocation("otherpack", "textures/entity/alien/plain.png");
+        var mask = new ResourceLocation("otherpack", "textures/entity/alien/plain_glowmask.png");
+        helper.assertTrue(GlowMasks.find(asked -> java.util.Optional.empty(), texture).isEmpty(),
+                "a mask was found where no pack has one");
+        var found = GlowMasks
+            .find(asked -> asked.equals(mask)
+                    ? java.util.Optional.of(new net.minecraft.server.packs.resources.Resource(null,
+                            java.io.InputStream::nullInputStream))
+                    : java.util.Optional.empty(), texture);
+        helper.assertTrue(found.equals(java.util.Optional.of(mask)),
+                "the mask beside the texture was not found: " + found);
+        helper.succeed();
+    }
+
+    private static int brightest(int argb) {
+        return Math.max(argb >> 16 & 0xFF, Math.max(argb >> 8 & 0xFF, argb & 0xFF));
+    }
+
+    private static java.awt.image.BufferedImage shippedEntityImage(GameTestHelper helper,
+            String name) {
+        String path = "/assets/bentenmod/textures/entity/" + name + ".png";
+        try (var stream = GameTestChecks.class.getResourceAsStream(path)) {
+            helper.assertTrue(stream != null, path + " is not on the classpath");
+            return javax.imageio.ImageIO.read(stream);
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** Every advancement has a title and a description in the shipped en_us lang file. */
@@ -4163,5 +6553,1430 @@ public final class GameTestChecks {
         for (int i = 0; i < pieces.length; i++) {
             player.setItemSlot(slots[i], new ItemStack(pieces[i].get()));
         }
+    }
+
+    /** Far from the other tests, like the arena test's platform. */
+    private static BlockPos riftTestCentre(GameTestHelper helper) {
+        return helper.absolutePos(BlockPos.ZERO).offset(-600, 0, -600).atY(200);
+    }
+
+    /**
+     * Runs {@code body} once the entities of the far-off arrival platform and exit gate can be
+     * found: nobody is near them, so their chunks have to be asked for first.
+     */
+    private static void onceArrivalLoaded(GameTestHelper helper, ServerLevel level,
+            BlockPos arrival, Runnable body) {
+        List<BlockPos> spots = List.of(arrival, arrival.south(3));
+        // generated here and now: this server does not wait between ticks, so a delay in ticks
+        // is no time at all for chunks that load off the server thread
+        for (BlockPos pos : spots) {
+            level.getChunkSource().addRegionTicket(TicketType.PORTAL, new ChunkPos(pos), 2, pos);
+            ChunkPos.rangeClosed(new ChunkPos(pos), 3)
+                .forEach(chunk -> level.getChunk(chunk.x, chunk.z));
+        }
+        boolean[] ran = {false};
+        helper.onEachTick(() -> {
+            if (!ran[0] && spots.stream()
+                .allMatch(pos -> level.areEntitiesLoaded(ChunkPos.asLong(pos))
+                        && level.isPositionEntityTicking(pos))) {
+                ran[0] = true;
+                body.run();
+            }
+        });
+    }
+
+    private static List<RiftPortalEntity> riftPortals(ServerLevel level, BlockPos around) {
+        return level.getEntitiesOfClass(RiftPortalEntity.class,
+                new net.minecraft.world.phys.AABB(around).inflate(8.0));
+    }
+
+    private static List<ItemEntity> dnaAt(ServerLevel level, BlockPos around) {
+        return level.getEntitiesOfClass(ItemEntity.class,
+                new net.minecraft.world.phys.AABB(around).inflate(8.0),
+                item -> item.getItem().is(ItemInit.CELESTIALSAPIEN_DNA.get()));
+    }
+
+    private static int riftKeys(ServerPlayer player) {
+        return player.getInventory().countItem(ItemInit.RIFT_KEY.get());
+    }
+
+    private static void standOnStone(ServerPlayer player, ServerLevel level, BlockPos feet,
+            float yaw, float pitch) {
+        level.setBlockAndUpdate(feet.below(), Blocks.STONE.defaultBlockState());
+        clearSpace(level, feet, feet.above());
+        player.moveTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, yaw, pitch);
+    }
+
+    private static void assertAt(GameTestHelper helper, ServerPlayer player, ServerLevel level,
+            Vec3 spot, String what) {
+        helper.assertTrue(player.serverLevel() == level,
+                what + ": in " + player.serverLevel().dimension().location());
+        helper.assertTrue(player.position().distanceTo(spot) < 0.01,
+                what + ": at " + player.position() + ", expected " + spot);
+    }
+
+    /**
+     * The Nether stands in for the world outside, so the test level can be the rift.
+     */
+    public static void riftReturnPointKeptUntilLeaving(GameTestHelper helper, ServerPlayer player) {
+        ServerLevel arena = helper.getLevel();
+        ServerLevel outside = arena.getServer().getLevel(net.minecraft.world.level.Level.NETHER);
+        helper.assertTrue(outside != null, "the Nether is not loaded");
+        BlockPos centre = riftTestCentre(helper);
+        onceArrivalLoaded(helper, arena, RiftArena.arrival(centre),
+                () -> checkReturnPoint(helper, player, arena, outside, centre));
+    }
+
+    private static void checkReturnPoint(GameTestHelper helper, ServerPlayer player,
+            ServerLevel arena, ServerLevel outside, BlockPos centre) {
+        RiftSavedData data = RiftSavedData.get(arena);
+        int fight = data.fightId();
+        RiftSavedData.State state = data.state();
+        BlockPos feet = new BlockPos(8, 120, 8);
+        try {
+            arena.addNewPlayer(player);
+            player.teleportTo(outside, feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5,
+                    java.util.Set.of(), 0.0F, 0.0F);
+            standOnStone(player, outside, feet, 40.0F, 15.0F);
+            Vec3 start = player.position();
+
+            helper.assertTrue(RiftFight.enter(player, arena, centre), "could not enter");
+            assertAt(helper, player, arena, Vec3.atBottomCenterOf(RiftArena.arrival(centre)),
+                    "not on the arrival platform");
+            var point = data.returnPoint(player.getUUID());
+            helper.assertTrue(
+                    point != null && point.dimension().equals(outside.dimension().location())
+                            && new Vec3(point.x(), point.y(), point.z()).equals(start),
+                    "the return point was not stored: " + point);
+
+            player.moveTo(player.getX() + 1.0, player.getY(), player.getZ(), 90.0F, 0.0F);
+            helper.assertTrue(RiftFight.enter(player, arena, centre), "could not enter twice");
+            helper.assertTrue(point.equals(data.returnPoint(player.getUUID())),
+                    "entering twice overwrote the return point");
+
+            player.fallDistance = 7.0F;
+            helper.assertTrue(RiftFight.leave(player), "could not leave");
+            assertAt(helper, player, outside, start, "not back at the return point");
+            helper.assertTrue(player.getYRot() == 40.0F && player.getXRot() == 15.0F,
+                    "the rotation was not restored");
+            helper.assertTrue(player.fallDistance == 0.0F, "fall distance was not reset");
+            helper.assertTrue(data.returnPoint(player.getUUID()) == null,
+                    "leaving did not forget the return point");
+        } finally {
+            data.removeReturnPoint(player.getUUID());
+            data.setKeyCarrier(player.getUUID(), false);
+            data.setFightId(fight);
+            data.setState(state);
+            player.discard();
+            outside.setBlockAndUpdate(feet.below(), Blocks.AIR.defaultBlockState());
+            discardArenaEntities(arena, centre);
+            clearArena(arena, centre);
+        }
+        helper.succeed();
+    }
+
+    public static void riftLeaveFallsBackSafely(GameTestHelper helper, ServerPlayer player) {
+        ServerLevel level = helper.getLevel();
+        prepareArena(helper, 0, 0, 2, 2, 3);
+        BlockPos respawn = helper.absolutePos(new BlockPos(1, 2, 1));
+        RiftSavedData data = RiftSavedData.get(level);
+        var gone = new OmnitrixSavedData.ReturnPoint(BenTenMod.getModIdAndName("gone"), 1.0, 70.0,
+                1.0, 90.0F, 10.0F);
+        level.addNewPlayer(player);
+
+        data.setReturnPoint(player.getUUID(), gone);
+        player.setRespawnPosition(net.minecraft.world.level.Level.OVERWORLD, respawn, 0.0F, true,
+                false);
+        helper.assertTrue(RiftFight.leave(player), "could not leave with a missing dimension");
+        helper.assertTrue(player.serverLevel() == level && player.blockPosition().equals(respawn),
+                "not at the respawn point: " + player.position());
+        helper.assertTrue(data.returnPoint(player.getUUID()) == null,
+                "the dead return point was kept");
+
+        data.setReturnPoint(player.getUUID(), gone);
+        player.setRespawnPosition(net.minecraft.world.level.Level.OVERWORLD, null, 0.0F, false,
+                false);
+        helper.assertTrue(RiftFight.leave(player), "could not leave without a respawn point");
+        ServerLevel overworld = level.getServer().overworld();
+        BlockPos spawn = overworld.getSharedSpawnPos();
+        helper.assertTrue(
+                player.serverLevel() == overworld && player.getBlockX() == spawn.getX()
+                        && player.getBlockZ() == spawn.getZ(),
+                "not at the world spawn: " + player.position());
+        helper.assertTrue(overworld.noCollision(player), "landed inside blocks");
+        player.discard();
+        helper.succeed();
+    }
+
+    public static void riftFightIdsGoStale(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RiftSavedData data = RiftSavedData.get(level);
+        int fight = data.fightId();
+        data.setFightId(5);
+        helper.assertFalse(RiftFight.isStale(level, 0), "0 means no fight and is never stale");
+        helper.assertFalse(RiftFight.isStale(level, 5), "the current fight is stale");
+        helper.assertTrue(RiftFight.isStale(level, 4), "an old fight is not stale");
+        data.setFightId(fight);
+        helper.succeed();
+    }
+
+    public static void riftUnpaidLootPaidOnce(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos centre = riftTestCentre(helper);
+        BlockPos arrival = RiftArena.arrival(centre);
+        onceArrivalLoaded(helper, level, arrival, () -> checkUnpaidLoot(helper, level, centre));
+    }
+
+    private static void checkUnpaidLoot(GameTestHelper helper, ServerLevel level, BlockPos centre) {
+        BlockPos arrival = RiftArena.arrival(centre);
+        RiftSavedData data = RiftSavedData.get(level);
+        int fight = data.fightId();
+        RiftSavedData.State state = data.state();
+        int unpaid = data.unpaidLoot();
+        try {
+            data.setUnpaidLoot(70);
+            RiftFight.startFight(level, centre);
+            var loot = dnaAt(level, arrival);
+            int paid = loot.stream().mapToInt(item -> item.getItem().getCount()).sum();
+            helper.assertTrue(paid == 70, "paid " + paid + " of 70 DNA");
+            helper.assertTrue(loot.stream().allMatch(item -> item.getAge() == -32768),
+                    "the owed DNA can despawn");
+            helper.assertTrue(data.unpaidLoot() == 0, "the loot is still owed");
+            helper.assertFalse(data.isDirty(), "a new fight was not saved");
+            helper.assertTrue(data.fightId() == fight + 1, "the fight id was not raised");
+            helper.assertTrue(data.state() == RiftSavedData.State.ACTIVE, "no active fight");
+            loot.forEach(ItemEntity::discard);
+
+            RiftFight.startFight(level, centre);
+            helper.assertTrue(dnaAt(level, arrival).isEmpty(), "the loot was paid twice");
+            RiftFight.spawnFight(level, centre, data.fightId());
+            var gates = riftPortals(level, arrival);
+            helper.assertTrue(gates.size() == 1 && gates.get(0).isExitGate(),
+                    "expected one exit gate, found " + gates.size());
+            net.minecraft.world.phys.AABB landing = EntityType.PLAYER.getDimensions()
+                .makeBoundingBox(Vec3.atBottomCenterOf(arrival));
+            helper.assertFalse(gates.get(0).getBoundingBox().intersects(landing),
+                    "players arrive inside the exit gate");
+        } finally {
+            data.setFightId(fight);
+            data.setState(state);
+            data.setUnpaidLoot(unpaid);
+            discardArenaEntities(level, centre);
+            clearArena(level, centre);
+        }
+        helper.succeed();
+    }
+
+    /** The debt is only let go once the loot is stored, also where nothing has loaded yet. */
+    public static void riftOwedLootIsStoredFirst(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        // a centre no other test goes near
+        BlockPos centre = riftTestCentre(helper).offset(-600, 0, 0);
+        long arrivalChunk = ChunkPos.asLong(RiftArena.arrival(centre));
+        helper.assertFalse(level.areEntitiesLoaded(arrivalChunk), "the chunk had already loaded");
+        RiftSavedData data = RiftSavedData.get(level);
+        int fight = data.fightId();
+        RiftSavedData.State state = data.state();
+        int unpaid = data.unpaidLoot();
+        try {
+            data.setUnpaidLoot(2);
+            RiftFight.startFight(level, centre);
+            helper.assertTrue(data.unpaidLoot() == 0, "the loot is still owed");
+            helper.assertTrue(level.areEntitiesLoaded(arrivalChunk),
+                    "the loot's chunk was not waited for, so it was not saved");
+        } finally {
+            data.setFightId(fight);
+            data.setState(state);
+            data.setUnpaidLoot(unpaid);
+            discardArenaEntities(level, centre);
+            clearArena(level, centre);
+        }
+        helper.succeed();
+    }
+
+    public static void riftKeyComesBackAfterRiftDeath(GameTestHelper helper, ServerPlayer player) {
+        ServerLevel level = helper.getLevel();
+        player.moveTo(helper.absoluteVec(new Vec3(1.5, 2.0, 1.5)));
+        BlockPos centre = player.blockPosition();
+        RiftSavedData data = RiftSavedData.get(level);
+        var inRift = java.util.Optional
+            .of(net.minecraft.core.GlobalPos.of(RiftWorldgen.DIMENSION, RiftArena.CENTRE));
+        var elsewhere = java.util.Optional.of(net.minecraft.core.GlobalPos
+            .of(net.minecraft.world.level.Level.OVERWORLD, BlockPos.ZERO));
+        ItemStack key = new ItemStack(ItemInit.RIFT_KEY.get());
+
+        RiftFight.tick(player, level, centre);
+        player.setLastDeathLocation(inRift);
+        OmnitrixService.onRespawn(player, false);
+        helper.assertTrue(riftKeys(player) == 0, "a key for somebody who never carried one");
+
+        player.getInventory().add(key.copy());
+        RiftFight.tick(player, level, centre);
+        player.getInventory().clearContent();
+        OmnitrixService.onRespawn(player, true);
+        helper.assertTrue(riftKeys(player) == 0, "a key on a return from the End");
+        OmnitrixService.onRespawn(player, false);
+        helper.assertTrue(riftKeys(player) == 1, "the key did not come back");
+        OmnitrixService.onRespawn(player, false);
+        helper.assertTrue(riftKeys(player) == 1, "one death gave two keys");
+
+        // keepInventory: the key is still there
+        RiftFight.tick(player, level, centre);
+        OmnitrixService.onRespawn(player, false);
+        helper.assertTrue(riftKeys(player) == 1, "keepInventory duplicated the key");
+
+        var home = new OmnitrixSavedData.ReturnPoint(level.dimension().location(), 1.0, 70.0, 1.0,
+                0.0F, 0.0F);
+        data.setReturnPoint(player.getUUID(), home);
+        RiftFight.tick(player, level, centre);
+        player.getInventory().clearContent();
+        player.setLastDeathLocation(elsewhere);
+        OmnitrixService.onRespawn(player, false);
+        helper.assertTrue(riftKeys(player) == 0, "a key for a death outside the rift");
+        helper.assertTrue(home.equals(data.returnPoint(player.getUUID())),
+                "a death outside the rift forgot the return point");
+        player.setLastDeathLocation(inRift);
+        data.setKeyCarrier(player.getUUID(), false);
+        OmnitrixService.onRespawn(player, false);
+        helper.assertTrue(data.returnPoint(player.getUUID()) == null,
+                "a death in the rift kept the return point");
+
+        ItemStack renamed = key.copy();
+        renamed.setHoverName(net.minecraft.network.chat.Component.literal("Way in"));
+        java.util.Map<String, Runnable> places = java.util.Map.of("renamed",
+                () -> player.getInventory().add(renamed.copy()), "in the crafting grid",
+                () -> player.inventoryMenu.getCraftSlots().setItem(3, key.copy()), "on the cursor",
+                () -> player.containerMenu.setCarried(key.copy()));
+        places.forEach((where, place) -> {
+            place.run();
+            RiftFight.tick(player, level, centre);
+            player.getInventory().clearContent();
+            player.inventoryMenu.getCraftSlots().clearContent();
+            player.containerMenu.setCarried(ItemStack.EMPTY);
+            OmnitrixService.onRespawn(player, false);
+            helper.assertTrue(riftKeys(player) == 1, "a key " + where + " was not given back");
+            player.getInventory().clearContent();
+        });
+        data.setKeyCarrier(player.getUUID(), false);
+        helper.succeed();
+    }
+
+    public static void riftKeyOpensOnePortal(GameTestHelper helper, ServerPlayer player) {
+        ServerLevel level = helper.getLevel();
+        prepareArena(helper, -1, -1, 3, 6, 4);
+        Vec3 start = helper.absoluteVec(new Vec3(1.5, 2.0, 0.5));
+        player.moveTo(start.x, start.y, start.z, 0.0F, 0.0F);
+        level.addNewPlayer(player);
+        ItemStack key = new ItemStack(ItemInit.RIFT_KEY.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, key);
+        var item = ItemInit.RIFT_KEY.get();
+
+        helper.assertTrue(
+                item.use(level, player, InteractionHand.MAIN_HAND).getResult().consumesAction(),
+                "the key opened nothing");
+        var portals = riftPortals(level, player.blockPosition());
+        helper.assertTrue(portals.size() == 1 && portals.get(0).isOpenFor(player.getUUID()),
+                "expected one portal, found " + portals.size());
+        double ahead = portals.get(0).getZ() - player.getZ();
+        helper.assertTrue(ahead >= 2.0 && ahead <= 3.0, "the portal is " + ahead + " blocks ahead");
+        helper.assertTrue(key.getCount() == 1, "the key was consumed");
+        helper.assertTrue(player.getCooldowns().isOnCooldown(item), "no cooldown");
+
+        player.getCooldowns().removeCooldown(item);
+        helper.assertFalse(
+                item.use(level, player, InteractionHand.MAIN_HAND).getResult().consumesAction(),
+                "a second portal opened while the first was still open");
+        portals.get(0).discard();
+
+        for (int x = 0; x <= 2; x++) {
+            for (int y = 2; y <= 5; y++) {
+                helper.setBlock(new BlockPos(x, y, 1), Blocks.STONE);
+            }
+        }
+        helper.assertFalse(
+                item.use(level, player, InteractionHand.MAIN_HAND).getResult().consumesAction(),
+                "a portal opened through a wall");
+        helper.assertTrue(riftPortals(level, player.blockPosition()).isEmpty(),
+                "a portal appeared with no room");
+        player.discard();
+        helper.succeed();
+    }
+
+    /** A plain server player: unlike the loaders' fake players, it can be ticked. */
+    static ServerPlayer tickablePlayer(GameTestHelper helper, String name, List<Packet<?>> sent) {
+        return tickablePlayer(helper, new GameProfile(UUID.randomUUID(), name), sent);
+    }
+
+    /** A given profile, as a player has again once he respawns. */
+    static ServerPlayer tickablePlayer(GameTestHelper helper, GameProfile profile,
+            List<Packet<?>> sent) {
+        var server = helper.getLevel().getServer();
+        ServerPlayer player = new ServerPlayer(server, helper.getLevel(), profile);
+        // a kick goes straight to the connection, past the listener
+        var connection = new net.minecraft.network.Connection(
+                net.minecraft.network.protocol.PacketFlow.CLIENTBOUND) {
+            @Override
+            public void send(Packet<?> packet, net.minecraft.network.PacketSendListener listener) {
+                sent.add(packet);
+            }
+        };
+        new net.minecraft.server.network.ServerGamePacketListenerImpl(server, connection, player) {
+            // chat goes this way, and send(Packet) ends up here too
+            @Override
+            public void send(Packet<?> packet, net.minecraft.network.PacketSendListener listener) {
+                sent.add(packet);
+            }
+        };
+        // the tests put it in the level, where a failed one would leave it
+        atEnd(helper, () -> {
+            OmnitrixPowerService.forget(player);
+            if (!player.isRemoved()) {
+                helper.getLevel()
+                    .removePlayerImmediately(player,
+                            net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+            }
+        });
+        return player;
+    }
+
+    /**
+     * Runs when the test ends, passed or failed. A failed test never reaches its own clean up, and
+     * what it leaves behind fails the tests after it.
+     */
+    static void atEnd(GameTestHelper helper, Runnable cleanUp) {
+        testInfo(helper).addListener(new GameTestListener() {
+            @Override
+            public void testStructureLoaded(GameTestInfo info) {}
+
+            @Override
+            public void testPassed(GameTestInfo info) {
+                cleanUp.run();
+            }
+
+            @Override
+            public void testFailed(GameTestInfo info) {
+                cleanUp.run();
+            }
+        });
+    }
+
+    /** The helper keeps it to itself, in a field each loader names differently. */
+    private static GameTestInfo testInfo(GameTestHelper helper) {
+        for (Field field : GameTestHelper.class.getDeclaredFields()) {
+            if (field.getType() == GameTestInfo.class) {
+                try {
+                    field.setAccessible(true);
+                    return (GameTestInfo) field.get(helper);
+                } catch (IllegalAccessException e) {
+                    throw new IllegalStateException(e);
+                }
+            }
+        }
+        throw new IllegalStateException("a test helper with no test");
+    }
+
+    /** Test players are not ticked by the server, so their portal delay would never run down. */
+    private static void tickInPlace(ServerPlayer player, Vec3 spot) {
+        player.doTick();
+        player.moveTo(spot.x, spot.y, spot.z);
+        player.setDeltaMovement(Vec3.ZERO);
+    }
+
+    public static void riftPortalTakesPlayersNotMobs(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        prepareArena(helper, 0, 0, 7, 4, 4);
+        List<UUID> travelled = new ArrayList<>();
+        // records the trip instead of making it: Fabric's test server has no rift to send to
+        RiftPortalEntity portal = new RiftPortalEntity(EntityTypesInit.RIFT_PORTAL.get(), level) {
+            @Override
+            protected void travel(ServerPlayer traveller) {
+                travelled.add(traveller.getUUID());
+            }
+        };
+        ServerPlayer owner = tickablePlayer(helper, "riftOwner", new ArrayList<>());
+        ServerPlayer second = tickablePlayer(helper, "riftSecond", new ArrayList<>());
+        portal.open(owner.getUUID());
+        portal.setPos(helper.absoluteVec(new Vec3(2.5, 2.0, 2.5)));
+        level.addFreshEntity(portal);
+        Vec3 inside = portal.position();
+        Vec3 outside = helper.absoluteVec(new Vec3(6.5, 2.0, 2.5));
+        Vec3[] ownerSpot = {inside};
+        for (ServerPlayer player : List.of(owner, second)) {
+            player.moveTo(inside);
+            level.addNewPlayer(player);
+        }
+        helper.onEachTick(() -> {
+            tickInPlace(owner, ownerSpot[0]);
+            tickInPlace(second, inside);
+        });
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(2, 2, 2));
+        zombie.setNoAi(true);
+        helper.runAtTickTime(70, () -> {
+            helper.assertTrue(
+                    travelled.size() == 2 && travelled.contains(owner.getUUID())
+                            && travelled.contains(second.getUUID()),
+                    "both players should travel once each, standing still: " + travelled);
+            helper.assertTrue(!zombie.isRemoved() && !zombie.isOnPortalCooldown(),
+                    "the portal took a mob");
+            ownerSpot[0] = outside;
+        });
+        helper.runAtTickTime(125, () -> ownerSpot[0] = inside);
+        helper.runAtTickTime(135, () -> {
+            helper.assertTrue(
+                    java.util.Collections.frequency(travelled, owner.getUUID()) == 2
+                            && travelled.size() == 3,
+                    "stepping out and back in should travel again: " + travelled + ", health "
+                            + owner.getHealth() + ", at " + owner.position() + ", portal at "
+                            + portal.position() + " removed=" + portal.isRemoved() + ", cooldown="
+                            + owner.isOnPortalCooldown());
+            zombie.discard();
+            portal.discard();
+            owner.discard();
+            second.discard();
+            helper.succeed();
+        });
+    }
+
+    public static void riftPortalCloses(GameTestHelper helper) {
+        RiftPortalEntity portal =
+                helper.spawn(EntityTypesInit.RIFT_PORTAL.get(), new BlockPos(2, 2, 2));
+        portal.open(UUID.randomUUID());
+        helper.runAtTickTime(190,
+                () -> helper.assertFalse(portal.isRemoved(), "the portal closed early"));
+        helper.runAtTickTime(205, () -> {
+            helper.assertTrue(portal.isRemoved(), "the portal was still open after 10 seconds");
+            helper.succeed();
+        });
+    }
+
+    public static void riftOldExitGateRemovesItself(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RiftSavedData data = RiftSavedData.get(level);
+        int fight = data.fightId();
+        data.setFightId(7);
+        RiftPortalEntity old =
+                helper.spawn(EntityTypesInit.RIFT_PORTAL.get(), new BlockPos(1, 2, 1));
+        old.makeExitGate(6);
+        RiftPortalEntity current =
+                helper.spawn(EntityTypesInit.RIFT_PORTAL.get(), new BlockPos(5, 2, 1));
+        current.makeExitGate(7);
+        helper.runAtTickTime(5, () -> {
+            helper.assertTrue(old.isRemoved(), "the old exit gate is still there");
+            helper.assertFalse(current.isRemoved(), "the current exit gate removed itself");
+            data.setFightId(8);
+        });
+        helper.runAtTickTime(10, () -> {
+            helper.assertTrue(current.isRemoved(), "the exit gate outlived its fight");
+            data.setFightId(fight);
+            helper.succeed();
+        });
+    }
+
+    /** Forge only: needs the rift dimension. */
+    public static void riftTravelRoundTrip(GameTestHelper helper, ServerPlayer player,
+            ServerPlayer second) {
+        ServerLevel overworld = helper.getLevel();
+        ServerLevel rift = overworld.getServer().getLevel(RiftWorldgen.DIMENSION);
+        helper.assertTrue(rift != null, "the Diagon rift is not loaded");
+        RiftSavedData data = RiftSavedData.get(overworld);
+        RiftSavedData.State state = data.state();
+        // clear of the ids of fights other tests left in the rift
+        int fight = data.fightId() + 100;
+        data.setFightId(fight);
+        // the boss is real here: the players must outlast him
+        player.setInvulnerable(true);
+        second.setInvulnerable(true);
+        BlockPos arrival = RiftArena.arrival(RiftArena.CENTRE);
+        Vec3 landing = Vec3.atBottomCenterOf(arrival);
+        BlockPos marker = RiftArena.CENTRE.offset(10, -1, 0);
+        var item = ItemInit.RIFT_KEY.get();
+
+        prepareArena(helper, -1, -1, 3, 6, 4);
+        // the arrival spot and the exit gate by it, far from anyone until the player lands there
+        awaitTicking(helper, rift, arrival, arrival.south(3));
+        BlockPos feet = helper.absolutePos(new BlockPos(1, 2, 0));
+        standOnStone(player, overworld, feet, 0.0F, 10.0F);
+        player.setGameMode(GameType.SURVIVAL);
+        overworld.addNewPlayer(player);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
+        helper.assertTrue(
+                item.use(overworld, player, InteractionHand.MAIN_HAND).getResult().consumesAction(),
+                "the key opened nothing");
+        RiftPortalEntity way = riftPortals(overworld, feet).get(0);
+        player.moveTo(way.getX(), way.getY(), way.getZ(), 35.0F, 10.0F);
+        Vec3 origin = player.position();
+        boolean[] standing = {false};
+        helper.onEachTick(() -> {
+            if (standing[0]) {
+                tickInPlace(player, origin);
+            }
+        });
+
+        helper.runAfterDelay(20, () -> {
+            assertAt(helper, player, rift, landing, "the portal did not lead to the rift");
+            helper.assertTrue(data.fightId() == fight + 1, "an empty rift did not start a fight");
+            helper.assertTrue(data.state() == RiftSavedData.State.ACTIVE, "no active fight");
+            helper.assertTrue(
+                    rift.getBlockState(arrival.below())
+                        .isFaceSturdy(rift, arrival.below(), Direction.UP),
+                    "the arrival platform was not built");
+            assertAdvancement(helper, player, "story/enter_diagon_rift");
+
+            rift.setBlockAndUpdate(marker, Blocks.AIR.defaultBlockState());
+            second.moveTo(origin);
+            overworld.addNewPlayer(second);
+            helper.assertTrue(RiftFight.enter(second), "the second player could not enter");
+            helper.assertTrue(data.fightId() == fight + 1, "joining raised the fight id");
+            helper.assertTrue(rift.getBlockState(marker).isAir(), "joining rebuilt the arena");
+            second.discard();
+        });
+
+        helper.runAfterDelay(40, () -> {
+            var gates = riftPortals(rift, arrival);
+            helper.assertTrue(gates.size() == 1 && gates.get(0).isExitGate(),
+                    "expected one exit gate, found " + gates.size());
+            // shrines in chunks that aren't ticking yet can't be counted here, nor can leftovers
+            int bosses = rift
+                .getEntities(EntityTypesInit.DIAGON.get(),
+                        boss -> boss.getFightId() == data.fightId())
+                .size();
+            helper.assertTrue(bosses == 1, "the rift has " + bosses + " of Diagon");
+            player.setPortalCooldown(0);
+            player.moveTo(gates.get(0).position());
+        });
+
+        helper.runAfterDelay(50, () -> {
+            helper.assertTrue(player.level() == rift, "the gate took a player who did not sneak");
+            player.setShiftKeyDown(true);
+        });
+
+        helper.runAfterDelay(60, () -> {
+            player.setShiftKeyDown(false);
+            assertAt(helper, player, overworld, origin, "the exit gate did not lead home");
+            helper.assertTrue(player.getYRot() == 35.0F && player.getXRot() == 10.0F,
+                    "the rotation was not restored");
+            helper.assertTrue(data.returnPoint(player.getUUID()) == null,
+                    "the return point was kept");
+            // the way in is still open around the player, who now stands in it
+            standing[0] = true;
+        });
+
+        helper.runAfterDelay(115, () -> {
+            standing[0] = false;
+            helper.assertFalse(way.isRemoved(), "the way in closed too soon to test a bounce");
+            assertAt(helper, player, overworld, origin,
+                    "travelled again without stepping out of the portal");
+            way.discard();
+
+            helper.assertTrue(RiftFight.enter(player), "could not enter again");
+            helper.assertTrue(data.fightId() == fight + 2, "an empty rift did not start afresh");
+            helper.assertFalse(rift.getBlockState(marker).isAir(), "the arena was not restored");
+
+            float health = player.getHealth();
+            player.moveTo(landing.x, 39.0, landing.z - 10.0);
+            player.fallDistance = 30.0F;
+            RiftFight.tick(player);
+            assertAt(helper, player, rift, landing, "not rescued from under the arena");
+            helper.assertTrue(player.fallDistance == 0.0F && player.getHealth() == health,
+                    "the rescue hurt the player");
+            helper.assertTrue(player.isOnPortalCooldown(), "the rescue set no portal delay");
+            player.moveTo(RiftArena.CENTRE.getX() + 90.0, 90.0, RiftArena.CENTRE.getZ());
+            RiftFight.tick(player);
+            assertAt(helper, player, rift, landing, "not rescued from outside the arena");
+            player.setGameMode(GameType.CREATIVE);
+            player.moveTo(landing.x, 39.0, landing.z);
+            RiftFight.tick(player);
+            assertAt(helper, player, rift, landing, "a creative player was not rescued");
+            player.setGameMode(GameType.SPECTATOR);
+            player.moveTo(landing.x, 39.0, landing.z);
+            RiftFight.tick(player);
+            helper.assertTrue(player.getY() == 39.0, "a spectator was moved");
+            player.setGameMode(GameType.SURVIVAL);
+            player.moveTo(landing.x, landing.y, landing.z, 180.0F, 0.0F);
+
+            player.getCooldowns().removeCooldown(item);
+            player.setPortalCooldown(0);
+            helper.assertTrue(
+                    item.use(rift, player, InteractionHand.MAIN_HAND).getResult().consumesAction(),
+                    "the key opened no way home");
+            var home = riftPortals(rift, arrival).stream()
+                .filter(portal -> portal.isOpenFor(player.getUUID()))
+                .findFirst()
+                .orElse(null);
+            helper.assertTrue(home != null, "no portal in the rift");
+            player.moveTo(home.position());
+        });
+
+        helper.runAfterDelay(135, () -> {
+            assertAt(helper, player, overworld, origin, "the key's portal did not lead home");
+            player.discard();
+            data.removeReturnPoint(second.getUUID());
+            data.setKeyCarrier(player.getUUID(), false);
+            data.setKeyCarrier(second.getUUID(), false);
+            data.setFightId(fight);
+            data.setState(state);
+            discardArenaEntities(rift, RiftArena.CENTRE);
+            helper.succeed();
+        });
+    }
+
+    /** Forge only: needs the rift dimension. */
+    public static void riftRefusesOutsideTravelAndHunters(GameTestHelper helper,
+            ServerPlayer player) {
+        ServerLevel overworld = helper.getLevel();
+        ServerLevel rift = overworld.getServer().getLevel(RiftWorldgen.DIMENSION);
+        helper.assertTrue(rift != null, "the Diagon rift is not loaded");
+        BlockPos feet = new BlockPos(400, 100, 400);
+        overworld.addNewPlayer(player);
+        player.setGameMode(GameType.SURVIVAL);
+        player.teleportTo(rift, feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5,
+                java.util.Set.of(), 0.0F, 0.0F);
+        standOnStone(player, rift, feet, 0.0F, 0.0F);
+        var omnitrix = OmnitrixSavedData.get(rift);
+
+        ItemStack projector = new ItemStack(ItemInit.NULL_VOID_PROJECTOR.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, projector);
+        helper.assertFalse(ItemInit.NULL_VOID_PROJECTOR.get()
+            .use(rift, player, InteractionHand.MAIN_HAND)
+            .getResult()
+            .consumesAction(), "the projector worked in the rift");
+        helper.assertTrue(projector.getDamageValue() == 0, "a refused projector wore down");
+        helper
+            .assertTrue(
+                    rift.getEntitiesOfClass(NullVoidPortalEntity.class,
+                            player.getBoundingBox().inflate(8.0))
+                        .isEmpty(),
+                    "a Null Void portal opened in the rift");
+        helper.assertFalse(NullVoidProjectorItem.transferPlayer(player),
+                "a player left the rift for the Null Void");
+        helper.assertTrue(omnitrix.returnPoint(player.getUUID()) == null,
+                "the Null Void return point was overwritten");
+
+        ItemStack beacon = new ItemStack(ItemInit.VILGAX_BEACON.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, beacon);
+        helper.assertFalse(ItemInit.VILGAX_BEACON.get()
+            .useOn(new net.minecraft.world.item.context.UseOnContext(player,
+                    InteractionHand.MAIN_HAND,
+                    new BlockHitResult(Vec3.atCenterOf(feet.below()), Direction.UP, feet.below(),
+                            false)))
+            .consumesAction(), "the beacon worked in the rift");
+        helper.assertTrue(beacon.getCount() == 1, "a refused beacon was used up");
+
+        // room for the Kraab hunter to arrive, so that only the guard keeps it away
+        var floor = BlockPos.betweenClosed(feet.offset(-33, -1, -33), feet.offset(33, -1, 33));
+        floor.forEach(pos -> rift.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState()));
+        GameRules.BooleanValue spawning = rift.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING);
+        boolean spawned = spawning.get();
+        long now = overworld.getGameTime();
+        try {
+            spawning.set(true, rift.getServer());
+            helper.assertTrue(BountyHunt.isFairGame(player, overworld),
+                    "the player should be fair game outside the rift");
+            helper.assertFalse(BountyHunt.isFairGame(player, rift), "hunters chase into the rift");
+            omnitrix.getOrCreate(player).equip();
+            omnitrix.scheduleBountyHunt(player.getUUID(), now);
+            BountyHunt.tick(player);
+            omnitrix.scheduleHunterSpawn(player.getUUID(), now);
+            OmnitrixService.tickHunterSpawn(player);
+            var around = player.getBoundingBox().inflate(64.0);
+            helper.assertTrue(rift.getEntitiesOfClass(SixSixEntity.class, around).isEmpty(),
+                    "SixSix came into the rift");
+            helper.assertTrue(rift.getEntitiesOfClass(CrabEntity.class, around).isEmpty(),
+                    "Kraab came into the rift");
+            helper.assertTrue(omnitrix.hunterSpawnAt(player.getUUID()) > now,
+                    "the Kraab hunt was not put off");
+        } finally {
+            spawning.set(spawned, rift.getServer());
+            floor = BlockPos.betweenClosed(feet.offset(-33, -1, -33), feet.offset(33, -1, 33));
+            floor.forEach(pos -> rift.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()));
+        }
+
+        player.discard();
+        helper.succeed();
+    }
+
+    public static void riftUpkeepsGateAndArrival(GameTestHelper helper, ServerPlayer player) {
+        ServerLevel level = helper.getLevel();
+        BlockPos centre = riftTestCentre(helper);
+        BlockPos arrival = RiftArena.arrival(centre);
+        onceArrivalLoaded(helper, level, arrival,
+                () -> checkGateAndArrival(helper, player, level, centre));
+    }
+
+    private static void checkGateAndArrival(GameTestHelper helper, ServerPlayer player,
+            ServerLevel level, BlockPos centre) {
+        BlockPos arrival = RiftArena.arrival(centre);
+        Vec3 landing = Vec3.atBottomCenterOf(arrival);
+        RiftSavedData data = RiftSavedData.get(level);
+        int fight = data.fightId();
+        RiftSavedData.State state = data.state();
+        try {
+            RiftFight.startFight(level, centre);
+            var gates = riftPortals(level, arrival);
+            helper.assertTrue(gates.size() == 1, "no exit gate");
+            net.minecraft.world.phys.AABB gate = gates.get(0).getBoundingBox();
+            float wayBig =
+                    Aliens.DATA.get(BenTenMod.getModIdAndName("waybig")).orElseThrow().width();
+            helper.assertTrue(wayBig >= 2.4F, "Way Big is " + wayBig + " wide");
+            helper.assertFalse(
+                    gate.intersects(
+                            net.minecraft.world.entity.EntityDimensions.scalable(wayBig, 8.0F)
+                                .makeBoundingBox(landing)),
+                    "Way Big touches the exit gate from the arrival spot");
+            BlockPos
+                .betweenClosedStream(new net.minecraft.world.phys.AABB(gate.minX, gate.minY - 0.5,
+                        gate.minZ, gate.maxX - 1.0E-4, gate.minY - 0.5, gate.maxZ - 1.0E-4))
+                .forEach(floor -> helper.assertTrue(
+                        level.getBlockState(floor).isFaceSturdy(level, floor, Direction.UP),
+                        "the exit gate hangs over the edge at " + floor));
+
+            player.moveTo(landing);
+            gates.get(0).discard();
+            RiftFight.tick(player, level, centre);
+            helper.assertTrue(riftPortals(level, arrival).size() == 1,
+                    "the missing exit gate was not put back");
+            RiftPortalEntity extra = EntityTypesInit.RIFT_PORTAL.get().create(level);
+            extra.makeExitGate(data.fightId());
+            extra.setPos(RiftFight.exitGateSpot(centre));
+            level.addFreshEntity(extra);
+            RiftFight.tick(player, level, centre);
+            RiftFight.tick(player, level, centre);
+            helper.assertTrue(riftPortals(level, arrival).size() == 1,
+                    "there are " + riftPortals(level, arrival).size() + " exit gates");
+
+            // a wall round the player, and blocks on the arrival spot itself
+            BlockPos wall = centre.offset(5, 1, 5);
+            level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(arrival, Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(arrival.above(), Blocks.STONE.defaultBlockState());
+            player.setPortalCooldown(0);
+            player.moveTo(wall.getX() + 0.5, wall.getY() - 1.0, wall.getZ() + 0.5);
+            helper.assertTrue(player.isInWall(), "the player is not stuck");
+            RiftFight.tick(player, level, centre);
+            assertAt(helper, player, level, landing, "a stuck player stayed in the wall");
+            helper.assertTrue(
+                    level.getBlockState(arrival).isAir()
+                            && level.getBlockState(arrival.above()).isAir(),
+                    "the arrival spot was left blocked");
+            helper.assertTrue(player.isOnPortalCooldown(), "the rescue set no portal delay");
+        } finally {
+            data.setKeyCarrier(player.getUUID(), false);
+            data.setFightId(fight);
+            data.setState(state);
+            discardArenaEntities(level, centre);
+            clearArena(level, centre);
+        }
+        helper.succeed();
+    }
+
+    public static void riftReturnsToWhereThePlayerWas(GameTestHelper helper, ServerPlayer player) {
+        ServerLevel level = helper.getLevel();
+        ServerLevel nether = level.getServer().getLevel(net.minecraft.world.level.Level.NETHER);
+        RiftSavedData data = RiftSavedData.get(level);
+        level.addNewPlayer(player);
+        prepareArena(helper, 0, 0, 2, 2, 8);
+        for (int x = 0; x <= 2; x++) {
+            for (int z = 0; z <= 2; z++) {
+                helper.setBlock(new BlockPos(x, 8, z), Blocks.STONE);
+            }
+        }
+        // under a roof, so that searching upwards would end on top of it
+        assertReturnsTo(helper, player, level, helper.absoluteVec(new Vec3(1.5, 3.25, 1.5)),
+                "mid-jump");
+        helper.setBlock(new BlockPos(1, 4, 1), Blocks.STONE_SLAB);
+        assertReturnsTo(helper, player, level, helper.absoluteVec(new Vec3(1.5, 4.5, 1.5)),
+                "on a slab over a drop");
+
+        BlockPos ground = new BlockPos(40, 100, 40);
+        var column = BlockPos.betweenClosed(ground.offset(-1, 0, -1), ground.offset(1, 27, 1));
+        try {
+            clearSpace(nether, ground.offset(-1, 0, -1), ground.offset(1, 27, 1));
+            column.forEach(pos -> {
+                if (pos.getY() == 100 || pos.getY() == 127) {
+                    nether.setBlockAndUpdate(pos,
+                            (pos.getY() == 100 ? Blocks.STONE : Blocks.BEDROCK)
+                                .defaultBlockState());
+                }
+            });
+            assertReturnsTo(helper, player, nether, new Vec3(40.5, 102.25, 40.5),
+                    "mid-jump in the Nether");
+            data.setReturnPoint(player.getUUID(), new OmnitrixSavedData.ReturnPoint(
+                    nether.dimension().location(), 40.5, 115.0, 40.5, 0.0F, 0.0F));
+            helper.assertTrue(RiftFight.leave(player), "could not leave");
+            assertAt(helper, player, nether, new Vec3(40.5, 101.0, 40.5),
+                    "flying under the Nether roof should land below, not on the bedrock");
+        } finally {
+            column = BlockPos.betweenClosed(ground.offset(-1, 0, -1), ground.offset(1, 27, 1));
+            column.forEach(pos -> nether.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()));
+            data.removeReturnPoint(player.getUUID());
+            player.discard();
+        }
+        helper.succeed();
+    }
+
+    private static void assertReturnsTo(GameTestHelper helper, ServerPlayer player,
+            ServerLevel level, Vec3 spot, String what) {
+        RiftSavedData.get(level)
+            .setReturnPoint(player.getUUID(), new OmnitrixSavedData.ReturnPoint(
+                    level.dimension().location(), spot.x, spot.y, spot.z, 0.0F, 0.0F));
+        helper.assertTrue(RiftFight.leave(player), "could not leave");
+        assertAt(helper, player, level, spot, "not returned " + what);
+    }
+
+    /** The client gets a new player in each dimension, so it has to be told again. */
+    public static void dimensionChangeResendsAbilitiesAndEffects(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerLevel nether = level.getServer().getLevel(net.minecraft.world.level.Level.NETHER);
+        List<Packet<?>> sent = new ArrayList<>();
+        ServerPlayer player = tickablePlayer(helper, "riftResync", sent);
+        level.addNewPlayer(player);
+        player.getAbilities().mayfly = true;
+        player.addEffect(
+                new net.minecraft.world.effect.MobEffectInstance(MobEffects.NIGHT_VISION, 600));
+        sent.clear();
+        player.teleportTo(nether, 8.5, 120.0, 8.5, java.util.Set.of(), 0.0F, 0.0F);
+        helper.assertTrue(sent.stream()
+            .anyMatch(packet -> packet instanceof ClientboundPlayerAbilitiesPacket abilities
+                    && abilities.canFly()),
+                "the abilities were not sent again");
+        helper.assertTrue(
+                sent.stream()
+                    .anyMatch(packet -> packet instanceof ClientboundUpdateMobEffectPacket effect
+                            && effect.getEffect() == MobEffects.NIGHT_VISION),
+                "the effects were not sent again");
+        player.discard();
+        helper.succeed();
+    }
+
+    /**
+     * Forge only: needs the rift dimension, and a way to cancel travel as another mod would.
+     * {@code blockTravel} cancels the player's trips until the returned task is run.
+     */
+    public static void riftCancelledTravelKeepsReturnPoint(GameTestHelper helper,
+            ServerPlayer player, java.util.function.Supplier<Runnable> blockTravel) {
+        ServerLevel overworld = helper.getLevel();
+        ServerLevel rift = overworld.getServer().getLevel(RiftWorldgen.DIMENSION);
+        RiftSavedData data = RiftSavedData.get(overworld);
+        OmnitrixSavedData omnitrix = OmnitrixSavedData.get(overworld);
+        int fight = data.fightId();
+        RiftSavedData.State state = data.state();
+        prepareArena(helper, 0, 0, 2, 2, 3);
+        standOnStone(player, overworld, helper.absolutePos(new BlockPos(1, 2, 1)), 0.0F, 0.0F);
+        overworld.addNewPlayer(player);
+        Vec3 start = player.position();
+
+        Runnable allow = blockTravel.get();
+        try {
+            helper.assertFalse(RiftFight.enter(player), "a cancelled entry reported success");
+            assertAt(helper, player, overworld, start, "a cancelled entry moved the player");
+            helper.assertTrue(data.returnPoint(player.getUUID()) == null,
+                    "a cancelled entry stored a return point");
+            helper.assertFalse(NullVoidProjectorItem.enterNullVoid(player, omnitrix),
+                    "a cancelled Null Void trip reported success");
+            helper.assertTrue(omnitrix.returnPoint(player.getUUID()) == null,
+                    "a cancelled Null Void trip stored a return point");
+        } finally {
+            allow.run();
+        }
+
+        helper.assertTrue(RiftFight.enter(player), "could not enter");
+        var point = data.returnPoint(player.getUUID());
+        Vec3 landing = player.position();
+        allow = blockTravel.get();
+        try {
+            helper.assertFalse(RiftFight.leave(player), "a cancelled exit reported success");
+            assertAt(helper, player, rift, landing, "a cancelled exit moved the player");
+            helper.assertTrue(point != null && point.equals(data.returnPoint(player.getUUID())),
+                    "a cancelled exit forgot the return point");
+        } finally {
+            allow.run();
+        }
+        helper.assertTrue(RiftFight.leave(player), "could not leave");
+
+        helper.assertTrue(NullVoidProjectorItem.enterNullVoid(player, omnitrix),
+                "could not enter the Null Void");
+        allow = blockTravel.get();
+        try {
+            helper.assertFalse(NullVoidProjectorItem.returnPlayer(player, omnitrix),
+                    "a cancelled return from the Null Void reported success");
+        } finally {
+            allow.run();
+        }
+        helper.assertTrue(NullVoidProjectorItem.returnPlayer(player, omnitrix),
+                "could not return from the Null Void");
+
+        player.discard();
+        data.setKeyCarrier(player.getUUID(), false);
+        data.setFightId(fight);
+        data.setState(state);
+        riftPortals(rift, RiftArena.arrival(RiftArena.CENTRE)).forEach(RiftPortalEntity::discard);
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------ the fight in the rift
+    // (#122)
+
+    /** Runs {@code check} this many ticks after the step before it. */
+    private record FightStep(int after, Runnable check) {
+    }
+
+    /**
+     * Plays out a fight round {@code centre}, far from the other tests: {@code start} at once,
+     * while nothing there has loaded, then the steps in turn once the whole arena has. However it
+     * ends, the players and everything in the arena are taken away again.
+     */
+    private static void inFightArena(GameTestHelper helper, BlockPos centre,
+            List<ServerPlayer> players, Runnable start, Runnable everyTick, FightStep... steps) {
+        ServerLevel level = helper.getLevel();
+        RiftSavedData data = RiftSavedData.get(level);
+        RiftSavedData.State state = data.state();
+        int unpaid = data.unpaidLoot();
+        boolean putOff = data.putOff();
+        Difficulty difficulty = level.getDifficulty();
+        // clear of the ids of fights other tests left behind
+        data.setFightId(data.fightId() + 100);
+        Runnable cleanUp = () -> {
+            for (ServerPlayer player : players) {
+                data.setKeyCarrier(player.getUUID(), false);
+                removeFromLevel(level, player);
+            }
+            data.setState(state);
+            data.setUnpaidLoot(unpaid);
+            data.setPutOff(putOff);
+            level.getServer().setDifficulty(difficulty, true);
+            discardArenaEntities(level, centre);
+            clearArena(level, centre);
+        };
+        start.run();
+        ChunkPos middle = new ChunkPos(centre);
+        ChunkPos.rangeClosed(middle, 3).forEach(chunk -> level.getChunk(chunk.x, chunk.z));
+        boolean[] loaded = {false};
+        boolean[] done = {false};
+        int[] next = {0};
+        int[] waited = {0};
+        helper.onEachTick(() -> {
+            if (done[0]) {
+                return;
+            }
+            // wide enough for the whole arena to tick
+            level.getChunkSource().addRegionTicket(TicketType.PORTAL, middle, 5, centre);
+            loaded[0] = loaded[0] || ChunkPos.rangeClosed(middle, 2)
+                .allMatch(chunk -> level.areEntitiesLoaded(chunk.toLong()) && level
+                    .isPositionEntityTicking(chunk.getMiddleBlockPosition(centre.getY())));
+            if (!loaded[0]) {
+                return;
+            }
+            try {
+                everyTick.run();
+                if (waited[0]++ < steps[next[0]].after()) {
+                    return;
+                }
+                steps[next[0]].check().run();
+                waited[0] = 0;
+                if (++next[0] == steps.length) {
+                    done[0] = true;
+                    cleanUp.run();
+                    helper.succeed();
+                }
+            } catch (RuntimeException failure) {
+                done[0] = true;
+                cleanUp.run();
+                throw failure;
+            }
+        });
+    }
+
+    private static void removeFromLevel(ServerLevel level, ServerPlayer player) {
+        if (level.players().contains(player)) {
+            level.removePlayerImmediately(player,
+                    net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+        }
+    }
+
+    private static <T extends net.minecraft.world.entity.Entity> List<T> inArena(ServerLevel level,
+            BlockPos centre, Class<T> type) {
+        return level.getEntitiesOfClass(type, AABB.of(RiftArena.volume(centre)));
+    }
+
+    private static void discardArenaEntities(ServerLevel level, BlockPos centre) {
+        inArena(level, centre, net.minecraft.world.entity.Entity.class).stream()
+            .filter(entity -> !(entity instanceof net.minecraft.world.entity.player.Player))
+            .forEach(net.minecraft.world.entity.Entity::discard);
+    }
+
+    private static DiagonEntity onlyBoss(GameTestHelper helper, ServerLevel level,
+            BlockPos centre) {
+        List<DiagonEntity> bosses = inArena(level, centre, DiagonEntity.class);
+        helper.assertTrue(bosses.size() == 1, "there are " + bosses.size() + " of Diagon");
+        int fight = RiftSavedData.get(level).fightId();
+        helper.assertTrue(bosses.get(0).getFightId() == fight,
+                "Diagon is of fight " + bosses.get(0).getFightId() + ", not " + fight);
+        return bosses.get(0);
+    }
+
+    private static DiagonEntity assertFreshFight(GameTestHelper helper, ServerLevel level,
+            BlockPos centre) {
+        DiagonEntity boss = onlyBoss(helper, level, centre);
+        helper.assertTrue(boss.getHealth() == boss.getMaxHealth() && boss.getPhase() == 1,
+                "Diagon did not start whole: " + boss.getHealth());
+        helper.assertTrue(boss.getArenaCentre().equals(centre),
+                "Diagon is rooted at " + boss.getArenaCentre());
+        List<HeartShrineEntity> shrines = inArena(level, centre, HeartShrineEntity.class);
+        helper.assertTrue(shrines.size() == 4, "there are " + shrines.size() + " shrines");
+        for (BlockPos spot : RiftArena.shrineSpots(centre)) {
+            helper.assertTrue(
+                    shrines.stream()
+                        .anyMatch(shrine -> shrine.blockPosition().equals(spot)
+                                && shrine.isBeating() && shrine.getFightId() == boss.getFightId()),
+                    "no living shrine of this fight at " + spot);
+        }
+        return boss;
+    }
+
+    private static void assertDna(GameTestHelper helper, ServerLevel level, BlockPos around,
+            int expected, String what) {
+        var dna = dnaAt(level, around);
+        helper.assertTrue(dna.size() == expected,
+                what + ": " + dna.size() + " DNA, expected " + expected);
+        helper.assertTrue(
+                dna.stream()
+                    .allMatch(item -> item.getItem().getCount() == 1 && item.getAge() == -32768
+                            && item.fireImmune() && item.isInvulnerable()),
+                what + ": the DNA can despawn, burn or be destroyed");
+    }
+
+    private static CompoundTag saved(net.minecraft.world.entity.Entity entity) {
+        CompoundTag tag = new CompoundTag();
+        entity.saveWithoutId(tag);
+        return tag;
+    }
+
+    /** A copy of a saved Diagon, as his chunk loading again would bring back. */
+    private static DiagonEntity loadBoss(GameTestHelper helper, CompoundTag tag) {
+        ServerLevel level = helper.getLevel();
+        DiagonEntity boss = EntityTypesInit.DIAGON.get().create(level);
+        boss.load(tag);
+        helper.assertTrue(level.addFreshEntity(boss), "he could not be loaded back");
+        return boss;
+    }
+
+    public static void riftFightSpawnsBossAndShrines(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos centre = riftTestCentre(helper);
+        RiftSavedData data = RiftSavedData.get(level);
+        DiagonEntity[] boss = new DiagonEntity[1];
+        CompoundTag[] old = new CompoundTag[1];
+        inFightArena(helper, centre, List.of(), () -> RiftFight.startFight(level, centre), () -> {
+        }, new FightStep(2, () -> {
+            helper.assertTrue(data.state() == RiftSavedData.State.ACTIVE, "no active fight");
+            boss[0] = assertFreshFight(helper, level, centre);
+            helper.assertTrue(RiftFight.spawnFight(level, centre, data.fightId()),
+                    "no Diagon the second time");
+            helper.assertTrue(boss[0].isRemoved(), "the first Diagon stayed");
+            boss[0] = assertFreshFight(helper, level, centre);
+        }), new FightStep(3, () -> boss[0].setHealth(boss[0].getMaxHealth() / 2.0F)),
+                new FightStep(3, () -> {
+                    helper.assertTrue(boss[0].isTransitioning(), "he did not begin to change");
+                    helper.assertTrue(
+                            inArena(level, centre, HeartShrineEntity.class).stream()
+                                .noneMatch(HeartShrineEntity::isBeating),
+                            "a shrine outlived the colossus");
+                }), new FightStep(40, () -> {
+                    helper.assertTrue(inArena(level, centre, HeartShrineEntity.class).isEmpty(),
+                            "a dead shrine is still there");
+                    helper.assertTrue(inArena(level, centre, ItemEntity.class).isEmpty(),
+                            "a shrine dropped something");
+                    old[0] = saved(boss[0]);
+                    // what entering an empty rift does to an abandoned fight
+                    RiftFight.startFight(level, centre);
+                    helper.assertTrue(boss[0].isRemoved(), "the abandoned Diagon stayed");
+                }), new FightStep(2, () -> {
+                    assertFreshFight(helper, level, centre);
+                    boss[0] = loadBoss(helper, old[0]);
+                }), new FightStep(2, () -> {
+                    helper.assertTrue(boss[0].isRemoved(), "a Diagon of an old fight loaded");
+                    assertFreshFight(helper, level, centre);
+                }));
+    }
+
+    public static void riftWatchdogReplacesAMissingBoss(GameTestHelper helper,
+            ServerPlayer player) {
+        ServerLevel level = helper.getLevel();
+        BlockPos centre = riftTestCentre(helper);
+        RiftSavedData data = RiftSavedData.get(level);
+        int[] fight = new int[1];
+        DiagonEntity[] boss = new DiagonEntity[1];
+        inFightArena(helper, centre, List.of(player), () -> {
+            RiftFight.startFight(level, centre);
+            player.moveTo(Vec3.atBottomCenterOf(centre.east(5)));
+        }, () -> RiftFight.tick(player, level, centre), new FightStep(2, () -> {
+            fight[0] = data.fightId();
+            onlyBoss(helper, level, centre).discard();
+        }), new FightStep(RiftFight.BOSS_MISSING_TICKS - 20,
+                () -> helper.assertTrue(data.fightId() == fight[0], "the watch fired early")),
+                new FightStep(30, () -> {
+                    helper.assertTrue(data.fightId() == fight[0] + 1,
+                            "the missing Diagon was not replaced once");
+                    boss[0] = assertFreshFight(helper, level, centre);
+                }), new FightStep(2, () -> boss[0].kill()),
+                new FightStep(DiagonEntity.DEATH_TICKS - 10, () -> {
+                    helper.assertTrue(data.fightId() == fight[0] + 1,
+                            "a dying Diagon was replaced");
+                    helper.assertTrue(boss[0].isDeadOrDying() && !boss[0].isRemoved(),
+                            "he is not still dying");
+                    helper.assertTrue(data.state() == RiftSavedData.State.ACTIVE,
+                            "won before the death ended");
+                    assertDna(helper, level, centre, 0, "while he dies");
+                }), new FightStep(20, () -> {
+                    helper.assertTrue(data.state() == RiftSavedData.State.WON, "not won");
+                    assertDna(helper, level, centre, 1, "with nobody there");
+                }), new FightStep(RiftFight.BOSS_MISSING_TICKS + 20, () -> {
+                    helper.assertTrue(data.fightId() == fight[0] + 1, "a won fight started again");
+                    helper.assertTrue(inArena(level, centre, DiagonEntity.class).isEmpty(),
+                            "Diagon is back");
+                }));
+    }
+
+    public static void riftWinPaysOnePerPlayer(GameTestHelper helper, ServerPlayer first,
+            ServerPlayer dead, ServerPlayer watcher, ServerPlayer joiner) {
+        ServerLevel level = helper.getLevel();
+        BlockPos centre = riftTestCentre(helper);
+        BlockPos gateSpot = BlockPos.containing(RiftFight.centreGateSpot(centre));
+        RiftSavedData data = RiftSavedData.get(level);
+        DiagonEntity[] boss = new DiagonEntity[1];
+        List<net.minecraft.world.entity.Mob> minions = new ArrayList<>();
+        int[] fight = new int[1];
+        inFightArena(helper, centre, List.of(first, dead, watcher, joiner),
+                () -> RiftFight.startFight(level, centre), () -> {
+                    if (level.players().contains(first)) {
+                        RiftFight.tick(first, level, centre);
+                    }
+                }, new FightStep(2, () -> {
+                    // creative and spectator: he leaves them alone, and only one kind is paid
+                    first.setGameMode(GameType.CREATIVE);
+                    dead.setGameMode(GameType.CREATIVE);
+                    watcher.setGameMode(GameType.SPECTATOR);
+                    int x = -6;
+                    for (ServerPlayer player : List.of(first, dead, watcher)) {
+                        player.moveTo(Vec3.atBottomCenterOf(centre.offset(x, 0, -12)));
+                        level.addNewPlayer(player);
+                        x += 6;
+                    }
+                    dead.setHealth(0.0F);
+                    fight[0] = data.fightId();
+                    boss[0] = onlyBoss(helper, level, centre);
+                    for (var type : List.of(EntityTypesInit.LUCUBRA.get(),
+                            EntityTypesInit.DIAGON_TENTACLE.get())) {
+                        var minion = type.create(level);
+                        ((RiftMob) minion).setFightId(fight[0]);
+                        minion.moveTo(Vec3.atBottomCenterOf(centre.offset(10, 0, 10)));
+                        level.addFreshEntity(minion);
+                        minions.add(minion);
+                    }
+                }), new FightStep(3, () -> {
+                    helper.assertTrue(minions.stream().allMatch(mob -> mob.isAlive()),
+                            "the fight's minions are gone too soon");
+                    boss[0].kill();
+                    assertAdvancement(helper, first, "story/defeat_diagon");
+                    assertAdvancement(helper, dead, "story/defeat_diagon");
+                    helper.assertFalse(advancementDone(watcher, "story/defeat_diagon"),
+                            "a spectator was given the story step");
+                    helper.assertTrue(data.unpaidLoot() == 2,
+                            "owed " + data.unpaidLoot() + " while he dies");
+                    assertDna(helper, level, centre, 0, "while he dies");
+                    removeFromLevel(level, dead);
+                }), new FightStep(DiagonEntity.DEATH_TICKS + 5, () -> {
+                    helper.assertTrue(
+                            data.state() == RiftSavedData.State.WON && boss[0].isRemoved(),
+                            "not won");
+                    assertDna(helper, level, centre, 2, "at the win");
+                    helper.assertTrue(data.unpaidLoot() == 0, "the loot is still owed");
+                    var dna = dnaAt(level, centre);
+                    helper.assertTrue(dna.get(0).distanceTo(dna.get(1)) > 0.5F,
+                            "the DNA landed in one heap");
+                    helper.assertTrue(minions.stream().allMatch(mob -> mob.isRemoved()),
+                            "a minion or a tentacle outlived him");
+                    helper.assertTrue(inArena(level, centre, HeartShrineEntity.class).isEmpty(),
+                            "a shrine outlived him");
+                    helper.assertTrue(riftPortals(level, gateSpot).isEmpty(),
+                            "the gate near the centre opened at once");
+                    RiftFight.onBossDeath(level, boss[0]);
+                    assertDna(helper, level, centre, 2, "after a second death");
+                }), new FightStep(RiftFight.CENTRE_GATE_DELAY_TICKS, () -> {
+                    var gates = riftPortals(level, gateSpot);
+                    helper.assertTrue(
+                            gates.size() == 1 && gates.get(0).isExitGate()
+                                    && gates.get(0).fightId() == fight[0],
+                            "expected one gate near the centre, found " + gates.size());
+                    helper.assertTrue(riftPortals(level, RiftArena.arrival(centre)).size() == 1,
+                            "the arrival platform lost its gate");
+
+                    helper.assertTrue(RiftFight.enter(joiner, level, centre), "could not enter");
+                    helper.assertTrue(
+                            data.fightId() == fight[0] && data.state() == RiftSavedData.State.WON,
+                            "the fight started again around the winners");
+                    List.of(first, dead, watcher).forEach(player -> removeFromLevel(level, player));
+                    helper.assertTrue(RiftFight.enter(joiner, level, centre), "could not enter");
+                    helper.assertTrue(
+                            data.fightId() == fight[0] + 1
+                                    && data.state() == RiftSavedData.State.ACTIVE,
+                            "an empty rift did not start a new fight");
+                }), new FightStep(2, () -> assertFreshFight(helper, level, centre)));
+    }
+
+    /** Every moment a server can stop at between the last blow and the loot. */
+    public static void riftLootSurvivesStopsAndAbandonment(GameTestHelper helper,
+            ServerPlayer player) {
+        ServerLevel level = helper.getLevel();
+        BlockPos centre = riftTestCentre(helper);
+        BlockPos arrival = RiftArena.arrival(centre);
+        RiftSavedData data = RiftSavedData.get(level);
+        DiagonEntity[] boss = new DiagonEntity[1];
+        CompoundTag[] dying = new CompoundTag[1];
+        int[] fight = new int[1];
+        inFightArena(helper, centre, List.of(player), () -> {
+            RiftFight.startFight(level, centre);
+            player.moveTo(Vec3.atBottomCenterOf(centre.east(5)));
+        }, () -> {
+        }, new FightStep(2, () -> {
+            DiagonEntity egg = EntityTypesInit.DIAGON.get().create(level);
+            egg.moveTo(Vec3.atBottomCenterOf(centre.north(12)));
+            level.addFreshEntity(egg);
+            boss[0] = egg;
+        }), new FightStep(2, () -> boss[0].kill()),
+                new FightStep(DiagonEntity.DEATH_TICKS + 5, () -> {
+                    helper.assertTrue(boss[0].isRemoved(), "the summoned one is still dying");
+                    assertDna(helper, level, centre, 0, "for a summoned Diagon");
+                    helper.assertTrue(
+                            data.state() == RiftSavedData.State.ACTIVE && data.unpaidLoot() == 0,
+                            "a summoned Diagon changed the fight");
+
+                    // stopped after the win was written and before the drop
+                    boss[0] = onlyBoss(helper, level, centre);
+                    CompoundTag alive = saved(boss[0]);
+                    boss[0].discard();
+                    data.setState(RiftSavedData.State.WON);
+                    data.setUnpaidLoot(2);
+                    data.setWonAt(level.getGameTime());
+                    RiftSavedData reloaded = RiftSavedData.load(data.save(new CompoundTag()));
+                    helper.assertTrue(reloaded.state() == RiftSavedData.State.WON
+                            && reloaded.unpaidLoot() == 2, "the debt is not saved");
+                    // the middle mined out to the arena's underside
+                    BlockPos.betweenClosed(centre.offset(-1, -8, -1), centre.offset(1, -1, 1))
+                        .forEach(pos -> level.setBlockAndUpdate(pos,
+                                Blocks.AIR.defaultBlockState()));
+                    RiftFight.tick(player, level, centre);
+                    RiftFight.tick(player, level, centre);
+                    assertDna(helper, level, centre, 2, "owed after a stop");
+                    BlockPos.betweenClosed(centre.offset(-1, -1, -1), centre.offset(1, -1, 1))
+                        .forEach(pos -> helper.assertFalse(level.getBlockState(pos).isAir(),
+                                "nothing under the loot at " + pos));
+                    helper.assertTrue(data.unpaidLoot() == 0, "the loot is still owed");
+                    // and his chunk was older than the win: a won rift stays calm
+                    boss[0] = loadBoss(helper, alive);
+                }), new FightStep(2, () -> {
+                    helper.assertTrue(boss[0].isRemoved(), "he came back to a won rift");
+                    dnaAt(level, centre).forEach(ItemEntity::discard);
+                    RiftFight.startFight(level, centre);
+                }), new FightStep(2, () -> {
+                    // abandoned while he dies
+                    boss[0] = assertFreshFight(helper, level, centre);
+                    boss[0].kill();
+                    RiftFight.startFight(level, centre);
+                    assertDna(helper, level, arrival, 1, "for an abandoned death");
+                    helper.assertTrue(data.unpaidLoot() == 0, "the loot is still owed");
+                }), new FightStep(DiagonEntity.DEATH_TICKS + 5, () -> {
+                    assertDna(helper, level, arrival, 1, "later");
+                    assertDna(helper, level, centre, 0, "from the abandoned death");
+                    boss[0] = assertFreshFight(helper, level, centre);
+                    fight[0] = data.fightId();
+                    boss[0].kill();
+                }), new FightStep(10, () -> {
+                    // stopped while he dies: he finishes after loading again
+                    dying[0] = saved(boss[0]);
+                    boss[0].discard();
+                    boss[0] = loadBoss(helper, dying[0]);
+                }), new FightStep(DiagonEntity.DEATH_TICKS + 5, () -> {
+                    helper.assertTrue(
+                            data.state() == RiftSavedData.State.WON && data.fightId() == fight[0],
+                            "the loaded death did not win");
+                    assertDna(helper, level, centre, 1, "after loading mid-death");
+                    // and stopped after the loot, with his dying body still on disk
+                    boss[0] = loadBoss(helper, dying[0]);
+                }), new FightStep(DiagonEntity.DEATH_TICKS + 5, () -> {
+                    helper.assertTrue(boss[0].isRemoved(), "the old body stayed");
+                    assertDna(helper, level, centre, 1, "after the loot");
+                }));
+    }
+
+    public static void riftDiagonWaitsOutPeaceful(GameTestHelper helper, ServerPlayer player) {
+        ServerLevel level = helper.getLevel();
+        BlockPos centre = riftTestCentre(helper);
+        RiftSavedData data = RiftSavedData.get(level);
+        int[] fight = new int[1];
+        DiagonEntity[] boss = new DiagonEntity[1];
+        inFightArena(helper, centre, List.of(player), () -> {
+            level.getServer().setDifficulty(Difficulty.PEACEFUL, true);
+            RiftFight.startFight(level, centre);
+            fight[0] = data.fightId();
+            player.moveTo(Vec3.atBottomCenterOf(centre.east(5)));
+        }, () -> RiftFight.tick(player, level, centre), new FightStep(2, () -> {
+            helper.assertTrue(data.state() == RiftSavedData.State.IDLE,
+                    "a fight on Peaceful is " + data.state());
+            helper.assertTrue(
+                    inArena(level, centre, DiagonEntity.class).isEmpty()
+                            && inArena(level, centre, HeartShrineEntity.class).isEmpty(),
+                    "Diagon woke on Peaceful");
+            helper.assertTrue(riftPortals(level, RiftArena.arrival(centre)).size() == 1,
+                    "no exit gate");
+        }), new FightStep(RiftFight.BOSS_MISSING_TICKS + 20, () -> {
+            helper.assertTrue(
+                    data.fightId() == fight[0]
+                            && inArena(level, centre, DiagonEntity.class).isEmpty(),
+                    "the fight was tried again on Peaceful");
+            level.getServer().setDifficulty(Difficulty.NORMAL, true);
+        }), new FightStep(RiftFight.BOSS_MISSING_TICKS - 20,
+                () -> helper.assertTrue(data.fightId() == fight[0], "the fight started early")),
+                new FightStep(30, () -> {
+                    helper.assertTrue(
+                            data.fightId() == fight[0] + 1
+                                    && data.state() == RiftSavedData.State.ACTIVE,
+                            "the fight did not start when the difficulty went up");
+                    boss[0] = assertFreshFight(helper, level, centre);
+                    level.getServer().setDifficulty(Difficulty.PEACEFUL, true);
+                }), new FightStep(5, () -> {
+                    helper.assertTrue(boss[0].isAlive(), "he despawned on Peaceful");
+                    var blow = boss[0].damageSources().generic();
+                    helper.assertFalse(boss[0].hurt(blow, 20.0F), "hurt on Peaceful");
+                    helper.assertTrue(boss[0].getHealth() == boss[0].getMaxHealth(),
+                            "he lost health");
+                    level.getServer().setDifficulty(Difficulty.NORMAL, true);
+                    helper.assertTrue(boss[0].hurt(blow, 20.0F), "still refused on Normal");
+                }));
+    }
+
+    /** Forge only: needs a way to refuse an entity joining the level. */
+    public static void riftWithoutABossIsNotActive(GameTestHelper helper,
+            java.util.function.Supplier<Runnable> refuseDiagon) {
+        ServerLevel level = helper.getLevel();
+        BlockPos centre = riftTestCentre(helper);
+        RiftSavedData data = RiftSavedData.get(level);
+        inFightArena(helper, centre, List.of(), () -> {
+            Runnable allow = refuseDiagon.get();
+            try {
+                RiftFight.startFight(level, centre);
+            } finally {
+                allow.run();
+            }
+        }, () -> {
+        }, new FightStep(2, () -> {
+            helper.assertTrue(data.state() == RiftSavedData.State.IDLE,
+                    "a fight with no Diagon is " + data.state());
+            helper.assertTrue(
+                    inArena(level, centre, DiagonEntity.class).isEmpty()
+                            && inArena(level, centre, HeartShrineEntity.class).isEmpty(),
+                    "something of the fight was left");
+            RiftFight.startFight(level, centre);
+        }), new FightStep(2, () -> assertFreshFight(helper, level, centre)));
     }
 }

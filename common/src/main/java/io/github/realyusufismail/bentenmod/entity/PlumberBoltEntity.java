@@ -16,6 +16,7 @@
 package io.github.realyusufismail.bentenmod.entity;
 
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
+import io.github.realyusufismail.bentenmod.entity.part.HitboxPartEntity;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -75,8 +76,8 @@ public final class PlumberBoltEntity extends ThrowableProjectile {
         Entity owner = getOwner();
         Entity target = hit.getEntity();
         if (!level().isClientSide && owner instanceof ServerPlayer player
-                && !protects(player, target) && target instanceof LivingEntity living) {
-            damageTarget(player, living);
+                && !protects(player, target) && HitboxPartEntity.livingBehind(target) != null) {
+            damageTarget(player, target);
             if (level() instanceof ServerLevel serverLevel) {
                 serverLevel.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY(), getZ(), 12,
                         0.18, 0.18, 0.18, 0.08);
@@ -88,7 +89,7 @@ public final class PlumberBoltEntity extends ThrowableProjectile {
         discard();
     }
 
-    public void damageTarget(ServerPlayer owner, LivingEntity target) {
+    public void damageTarget(ServerPlayer owner, Entity target) {
         if (!protects(owner, target)) {
             target.hurt(level().damageSources().mobProjectile(this, owner), DAMAGE);
         }
@@ -114,7 +115,9 @@ public final class PlumberBoltEntity extends ThrowableProjectile {
                 && super.canHitEntity(entity);
     }
 
-    private static boolean protects(ServerPlayer player, Entity target) {
+    private static boolean protects(ServerPlayer player, Entity hit) {
+        LivingEntity behind = HitboxPartEntity.livingBehind(hit);
+        Entity target = behind != null ? behind : hit;
         if (target == player || target.isAlliedTo(player)) {
             return true;
         }

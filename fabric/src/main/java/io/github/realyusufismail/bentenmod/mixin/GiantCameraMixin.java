@@ -15,22 +15,22 @@
  */
 package io.github.realyusufismail.bentenmod.mixin;
 
-import io.github.realyusufismail.bentenmod.omnitrix.GiantForm;
+import io.github.realyusufismail.bentenmod.util.CameraDistance;
 import net.minecraft.client.Camera;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 
-/** The third-person camera sits further back for a giant form. */
+/** The third-person camera sits further back for a giant form, and aboard a Rustbucket. */
 @Mixin(Camera.class)
 public abstract class GiantCameraMixin {
     @ModifyArg(method = "setup",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;getMaxZoom(D)D"))
     private double bentenmod$pullBackForGiants(double distance) {
         Camera camera = (Camera) (Object) this;
-        return camera.getEntity() instanceof Player player && GiantForm.isGiant(player)
-                ? distance + GiantForm.CAMERA_EXTRA
+        return camera.getEntity() instanceof Player player
+                ? distance + CameraDistance.extraBehind(player)
                 : distance;
     }
 }

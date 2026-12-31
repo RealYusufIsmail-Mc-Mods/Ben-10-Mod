@@ -20,6 +20,7 @@ import io.github.realyusufismail.bentenmod.core.init.BlockInit;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
@@ -51,19 +52,26 @@ public final class PlumberOutpostFeature extends Feature<NoneFeatureConfiguratio
                 || !canWrite(level, origin, baseY)) {
             return false;
         }
+        build(level, new BlockPos(origin.getX(), baseY, origin.getZ()), context.random());
+        return true;
+    }
+
+    /** Builds the outpost with its floor at {@code origin}, chest and Plumber included. */
+    public static void build(WorldGenLevel level, BlockPos origin, RandomSource random) {
+        int baseY = origin.getY();
 
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         BlockState hull = BlockInit.PLUMBER_HULL.get().defaultBlockState();
         for (int x = -RADIUS; x <= RADIUS; x++) {
             for (int z = -RADIUS; z <= RADIUS; z++) {
                 boolean center = x == 0 && z == 0;
-                if (center || context.random().nextInt(8) != 0) {
+                if (center || random.nextInt(8) != 0) {
                     set(level, pos, origin, x, baseY, z, hull);
                 }
                 if (Math.abs(x) == RADIUS || Math.abs(z) == RADIUS) {
                     for (int y = 1; y <= HEIGHT; y++) {
                         boolean doorway = z == RADIUS && x == 0 && y <= 2;
-                        boolean broken = context.random().nextInt(y == HEIGHT ? 2 : 4) == 0;
+                        boolean broken = random.nextInt(y == HEIGHT ? 2 : 4) == 0;
                         if (!doorway && !broken) {
                             set(level, pos, origin, x, baseY + y, z, hull);
                         }
@@ -78,9 +86,19 @@ public final class PlumberOutpostFeature extends Feature<NoneFeatureConfiguratio
         BlockPos chestPos = new BlockPos(origin.getX(), baseY + 1, origin.getZ());
         level.setBlock(chestPos, Blocks.CHEST.defaultBlockState(), 3);
         if (level.getBlockEntity(chestPos) instanceof RandomizableContainerBlockEntity chest) {
-            chest.setLootTable(LOOT_TABLE, context.random().nextLong());
+            chest.setLootTable(LOOT_TABLE, random.nextLong());
         }
-        return true;
+        // the floor has gaps, so the Plumber is given his own footing
+        set(level, pos, origin, 1, baseY, 1, hull);
+        // and room to stand, where the ground may rise through the outpost
+        for (int y = 1; y <= 2; y++) {
+            BlockState there =
+                    level.getBlockState(pos.set(origin.getX() + 1, baseY + y, origin.getZ() + 1));
+            if (!there.is(hull.getBlock()) && !there.is(Blocks.CHEST)) {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+            }
+        }
+        PlumberOutposts.spawn(level.getLevel(), level, chestPos, chestPos.offset(1, 0, 1));
     }
 
     private static boolean canWrite(WorldGenLevel level, BlockPos origin, int baseY) {

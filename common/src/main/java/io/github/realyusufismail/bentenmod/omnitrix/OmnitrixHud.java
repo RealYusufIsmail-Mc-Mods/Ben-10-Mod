@@ -16,9 +16,12 @@
 package io.github.realyusufismail.bentenmod.omnitrix;
 
 import io.github.realyusufismail.bentenmod.client.alien.AlienFlightEffects;
+import io.github.realyusufismail.bentenmod.client.alien.SecondPowerClientEffects;
 import io.github.realyusufismail.bentenmod.client.alien.ScreenShake;
 import io.github.realyusufismail.bentenmod.client.alien.GiantFormClient;
 import io.github.realyusufismail.bentenmod.client.omnitrix.AlienPanelHud;
+import io.github.realyusufismail.bentenmod.client.rustbucket.RustbucketHud;
+import io.github.realyusufismail.bentenmod.client.rustbucket.RustbucketSounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -33,8 +36,10 @@ public final class OmnitrixHud {
 
     public static void tick(Minecraft client) {
         AlienFlightEffects.tick(client);
+        SecondPowerClientEffects.tick(client);
         ScreenShake.tick(client);
         GiantFormClient.tick(client);
+        RustbucketSounds.tick(client);
         if (client.player == null || client.level == null) {
             lastBeepSecond = -1;
             return;
@@ -62,6 +67,7 @@ public final class OmnitrixHud {
             return;
         }
         AlienPanelHud.render(graphics, client);
+        RustbucketHud.render(graphics, client);
         OmnitrixSnapshot state = ClientOmnitrixState.get(client.player.getUUID());
         if (state == null || state.currentAlien() == null || state.timeoutDisabled()) {
             return;
@@ -100,6 +106,7 @@ public final class OmnitrixHud {
     public static void reset() {
         lastBeepSecond = -1;
         AlienPanelHud.reset();
+        RustbucketSounds.reset();
     }
 
     public static String formatTicks(long ticks) {

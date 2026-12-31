@@ -15,7 +15,9 @@
  */
 package io.github.realyusufismail.bentenmod.omnitrix;
 
+import io.github.realyusufismail.bentenmod.entity.rustbucket.RustbucketEntity;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
 
 import java.util.Map;
 import java.util.Objects;
@@ -40,6 +42,16 @@ public final class ClientOmnitrixState {
 
     public static OmnitrixSnapshot get(UUID playerId) {
         return PLAYERS.get(playerId);
+    }
+
+    /**
+     * Whether the power keys ask the server for anything: in an alien form, or at the wheel of a
+     * Rustbucket, whose weapons they work.
+     */
+    public static boolean sendsPowerKeys(Player player) {
+        OmnitrixSnapshot snapshot = PLAYERS.get(player.getUUID());
+        return snapshot != null && snapshot.currentAlien() != null
+                || RustbucketEntity.isAtWheel(player);
     }
 
     public static void accept(OmnitrixSnapshot snapshot) {

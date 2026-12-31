@@ -79,6 +79,10 @@ public final class OmnitrixTransformationEffect {
             if (player == null) {
                 continue;
             }
+            // the sparks circle the body, so in first person they would hang in front of the eyes
+            if (player == client.player && client.options.getCameraType().isFirstPerson()) {
+                continue;
+            }
             double progress = age / (double) burst.duration();
             double angle = age * 0.9;
             double radius = 0.24 + 0.14 * Math.sin(progress * Math.PI);

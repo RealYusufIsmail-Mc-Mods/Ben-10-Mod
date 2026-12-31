@@ -44,10 +44,12 @@ NAV = [
 
 # Shown in the "Reference" menu: lookup tables rather than the guided path.
 NAV_REFERENCE = [
+    ("rustbucket.html", "Rustbucket", "rustbucket"),
     ("items.html", "Items & blocks", "items"),
     ("recipes.html", "Recipes", "recipes"),
     ("ores-and-armour.html", "Ores & armour", "ores"),
     ("null-void.html", "Null Void", "null-void"),
+    ("missions.html", "Missions", "missions"),
     ("advancements.html", "Advancements", "advancements"),
 ]
 
@@ -152,7 +154,6 @@ class WikiBuilder:
         self.recipe_outputs = defaultdict(list)
         self.loot_sources = defaultdict(list)
         self.worldgen = self.load_worldgen()
-        self.power_names = self.load_power_names()
         self.recipe_rows = self.load_recipes()
         self.item_rows = self.load_item_rows()
         self.boss_rows = self.load_bosses()
@@ -174,21 +175,11 @@ class WikiBuilder:
                 return self.lang[f"block.bentenmod.{path}"]
         return readable_id(path)
 
-    def load_power_names(self) -> dict[str, str]:
-        guide = self.lang.get("guide.bentenmod.chapter.aliens_and_dna.body", "")
-        alien_ids_by_name = {
-            self.lang.get(f"alien.bentenmod.{alien_id}", readable_id(alien_id)).casefold(): alien_id
-            for alien_id in self.aliens
-        }
-        result = {}
-        for sentence in guide.split("."):
-            if ":" not in sentence:
-                continue
-            alien_name, power_detail = sentence.strip().split(":", 1)
-            alien_id = alien_ids_by_name.get(alien_name.strip().casefold())
-            if alien_id:
-                result[alien_id] = power_detail.split(",", 1)[0].strip()
-        return result
+    def guide_text(self, entry: str, *parts: str, keys: tuple[str, ...] = ()) -> str:
+        """Parts of a Field Guide entry as one paragraph, its keys shown as the defaults."""
+        text = " ".join(self.lang[f"guide.bentenmod.entry.{entry}.{part}"] for part in parts)
+        return text % tuple(self.key_letters[f"key.bentenmod.{key}"] if key != "sneak" else "Shift"
+                            for key in keys) if keys else text
 
     def load_release(self) -> tuple[str, str]:
         match = re.search(r"^## \[([^\]]+)\][^\n]*\n\n([^\n]+)", self.changelog, re.MULTILINE)
@@ -826,6 +817,7 @@ class WikiBuilder:
             ("getting-started.html", "Getting started", "Find or build the watch, bind it, and open the dial."),
             ("omnitrix.html", "The Omnitrix", "Transformation time, recharge, Master Control and creative mode."),
             ("aliens.html", f"{total.capitalize()} aliens", "Forms, passive abilities, powers and DNA sources, with 3D previews."),
+            ("rustbucket.html", "The Rustbucket", "Grandpa Max's RV: how to get it, drive it, arm it and repair it."),
             ("items.html", "Items & blocks", "The item and block registry with source recipes and drops."),
             ("recipes.html", "Recipes", "Every Crafter, crafting-table, smelting and blasting recipe."),
             ("ores-and-armour.html", "Ores & armour", "Ore placement data and the armour set bonuses."),
@@ -890,9 +882,16 @@ class WikiBuilder:
         return self.page("Home", "A player guide to the Ben 10 Mod for Minecraft 1.20.1.", "home", content)
 
     def render_getting_started(self) -> str:
-        guide = self.lang.get("guide.bentenmod.chapter.getting_started.body", "")
-        finding = self.lang.get("guide.bentenmod.chapter.finding_the_omnitrix.body", "")
-        controls = self.lang.get("guide.bentenmod.chapter.equipping_the_dial.body", "")
+        guide = self.guide_text("getting_started", "lead", "fact.how", "fact.tip")
+        finding = " ".join([
+            self.guide_text("finding_the_omnitrix", "lead", "fact.how"),
+            self.guide_text("crafting_the_omnitrix", "lead", "fact.step1", "fact.step2", "fact.step3"),
+        ])
+        controls = " ".join([
+            self.guide_text("using_the_dial", "lead", "fact.keys", "fact.how", "fact.tip", keys=("omnitrix",)),
+            self.guide_text("your_powers", "lead", "fact.keys", keys=("use_alien_power", "use_alien_secondary_power")),
+            self.guide_text("your_powers", "fact.how", keys=("revert_to_human",)),
+        ])
         crash = self.worldgen.get("omnitrix_crash_site", {})
         chance = crash.get("chance")
         crash_rate = f"The current placed-feature data attempts a crash site once per {chance} chunks." if chance else "The crash site is a rare world-generation feature."
@@ -900,7 +899,7 @@ class WikiBuilder:
         controls_to_show = [
             ("key.bentenmod.omnitrix", "Open the dial"),
             ("key.bentenmod.use_alien_power", "Use the selected alien power"),
-            ("key.bentenmod.use_alien_secondary_power", "Use the second power, for aliens that have one"),
+            ("key.bentenmod.use_alien_secondary_power", "Use the alien's second power"),
             ("key.bentenmod.revert_to_human", "Revert to human"),
             ("key.bentenmod.toggle_alien_panel", "Cycle the alien panel: expanded, collapsed, hidden"),
         ]
@@ -929,7 +928,7 @@ class WikiBuilder:
     </section>
     <section class="content-section" id="field-guide"><h2 class="section-heading">The Field Guide</h2>
       <p>{escaped(field_guide)} is given when you first join. You can also craft it with a book and lime dye using the {guide_recipe_link}.</p>
-      <p>The book's chapters cover the crash site, controls, alien DNA, timeout and recharge, armour, bosses, the Null Void and Master Control.</p>
+      <p>The book has a tab each for the basics, every alien, items and crafting, enemies, bosses and places, and the Plumbers and the Rustbucket.</p>
     </section>
   </article>
   <aside class="side-panel casing"><h2>At a glance</h2><ul><li>First three forms: Heatblast, Four Arms and XLR8.</li><li>G opens the dial.</li><li>Scan listed creatures or blocks to unlock the other forms.</li><li>The Field Guide arrives on first join.</li></ul></aside>
@@ -944,15 +943,15 @@ class WikiBuilder:
         recharge_explicit = [alien["recharge_ticks"] for alien in self.aliens.values() if "recharge_ticks" in alien]
         recharge_value = recharge_explicit[0] if recharge_explicit else self.default_recharge
         recharge_text = self.ticks(recharge_value)
-        timer_copy = self.lang.get("guide.bentenmod.chapter.timeout_and_recharge.body", "")
-        master_copy = self.lang.get("guide.bentenmod.chapter.master_control.body", "")
+        timer_copy = self.guide_text("time_and_recharge", "lead", "fact.how", "fact.tip")
+        master_copy = self.guide_text("master_control", "lead", "fact.where", "fact.how", "fact.tip")
         creative_copy = next((line.strip()[2:] for line in self.changelog.splitlines() if line.strip().startswith("- In creative mode,")), "Creative mode puts every alien on the dial.")
         death_copy = "Death changes the player back to human form; the current code applies that revert during respawn."
         content = self.page_heading("Watch systems", "The Omnitrix", "The dial selects a form, the HUD tracks its timer, and the Field Guide explains the limits.")
         content += f"""<div class="article-layout">
   <article class="article-copy">
     <section><h2 class="section-heading">Dial and transformation</h2>
-      <p>With the Omnitrix equipped, press G, or right-click the air with empty hands while human. Turn the dial and select an unlocked alien. It shows ten aliens at a time, the original ten first; Up, Down or the tabs change section. Press H to revert to human, or V to activate the selected form's power. Aliens with a second power, such as Four Arms' thunder clap, use B. A panel in the top-right corner lists your alien's passives, powers and keys; it expands for a few seconds after you transform, then collapses, and J cycles it.</p>
+      <p>With the Omnitrix equipped, press G, or right-click the air with empty hands while human. Turn the dial and select an unlocked alien. It shows ten aliens at a time, the original ten first; Up, Down or the tabs change section. Press H to revert to human, or V to activate the selected form's power. Every alien also has a second power on B. A panel in the top-right corner lists your alien's passives, powers and keys; it expands for a few seconds after you transform, then collapses, and J cycles it.</p>
       <p>{escaped(timeout_text)} The countdown appears near the hotbar. The Field Guide says it warns with beeps during the final ten seconds.</p>
     </section>
     <section class="content-section"><h2 class="section-heading">Timeout and recharge</h2>
@@ -1103,7 +1102,7 @@ class WikiBuilder:
         count = number_word(total).capitalize()
         intro = (f"{number_word(starters).capitalize()} forms are ready at the start. Scan the listed DNA sources to unlock the other "
                  f"{number_word(total - starters)}. Open an alien to watch it turn, idle, walk and use its special move.")
-        content = self.page_heading("Alien index", f"{count} forms. {count} powers.", intro)
+        content = self.page_heading("Alien index", f"{count} forms. Two powers each.", intro)
         content += f'<section class="content-section"><div class="alien-grid">{cards}</div></section>'
         content += self.image_panel("aliens.png", f"All {number_word(total)} Ben 10 Mod aliens arranged in a grid", f"The current release includes {number_word(total)} alien definitions.")
         return self.page("Aliens", f"All {number_word(total)} aliens, their animated 3D previews and DNA unlock sources.", "aliens", content)
@@ -1115,7 +1114,7 @@ class WikiBuilder:
         duration = self.ticks(data.get("duration_ticks", 6000))
         power = data.get("power", {})
         power_type = power.get("type", "").rsplit(":", 1)[-1]
-        power_name = self.power_names.get(slug, self.lang.get(f"power.bentenmod.{power_type}", readable_id(power_type)))
+        power_name = self.lang.get(f"power.bentenmod.{power_type}", readable_id(power_type))
         cooldown = power.get("cooldown_ticks")
         cooldown_text = self.ticks(cooldown) if cooldown is not None else "No cooldown listed"
         starter = data.get("unlocked_by_default", False)
@@ -1150,6 +1149,146 @@ class WikiBuilder:
   </div>
 </div>"""
         return self.page(name, f"Size, passive abilities, active power and DNA source for {name}, with animated 3D previews.", "aliens", content, depth=1)
+
+    @staticmethod
+    def rustbucket_numbers() -> dict[str, float]:
+        """The vehicle's numbers, read from the constants in its Java sources."""
+        folder = COMMON / "main" / "java" / "io" / "github" / "realyusufismail" / "bentenmod" / "entity" / "rustbucket"
+        numbers = {}
+        for name, prefix in (("RustbucketEntity", ""), ("RustbucketDrive", ""), ("RustbucketSeats", ""),
+                             ("RustbucketWeapons", ""), ("RustbucketMissileEntity", "MISSILE_"), ("RustbucketFall", "FALL_")):
+            source = (folder / f"{name}.java").read_text(encoding="utf-8")
+            for constant, value in re.findall(r"static final (?:float|double|int) ([A-Z_]+) =\s*([0-9]+(?:\.[0-9]+)?)F?;", source):
+                numbers[prefix + constant] = float(value)
+            for constant, degrees in re.findall(r"static final double ([A-Z_]+) =\s*Math\.toRadians\(([0-9.]+)\);", source):
+                numbers[prefix + constant] = float(degrees)
+        return numbers
+
+    def rustbucket_viewer(self) -> str:
+        """The mod's own model in the 3D viewer, with the item icon where there's no WebGL."""
+        res = MAIN_RESOURCES / "assets" / "bentenmod"
+        sources = {
+            "geo": (res / "geo" / "entity" / "rustbucket.geo.json", "rustbucket.geo.json"),
+            "anim": (res / "animations" / "entity" / "rustbucket.animation.json", "rustbucket.animation.json"),
+            "texture": (res / "textures" / "entity" / "rustbucket.png", "rustbucket.png"),
+            "glow": (res / "textures" / "entity" / "rustbucket_glowmask.png", "rustbucket_glow.png"),
+        }
+        target = OUTPUT / "assets" / "models"
+        target.mkdir(parents=True, exist_ok=True)
+        parts = ['data-alien="rustbucket"', 'data-name="Rustbucket"', 'data-primary="idle,thrusters_out,panels_open,ram_out,wreck"']
+        for key, (source, name) in sources.items():
+            shutil.copy2(source, target / name)
+            parts.append(f'data-{key}="assets/models/{name}"')
+        icon = self.icon_file("bentenmod:rustbucket", "item")
+        return f'''<figure class="clip-viewer has-3d" data-clip-viewer data-alien-viewer {" ".join(parts)}>
+  <div class="clip-stage">
+    <img class="clip-image" src="{escaped(icon)}" alt="The Rustbucket's item icon">
+  </div>
+  <div class="clip-tabs" hidden></div>
+  <figcaption class="image-caption"><span class="caption-3d">The model from the mod, with a Missile Pod fitted. Drag to rotate, scroll to zoom, double-click to reset.</span><span class="caption-flat">The item's icon. The 3D model needs JavaScript and WebGL.</span></figcaption>
+</figure>'''
+
+    def rustbucket_recipe(self, slug: str) -> str:
+        return "".join(self.recipe_card(row, "") for row in self.recipe_rows if row["slug"] == slug)
+
+    def render_rustbucket(self) -> str:
+        n = self.rustbucket_numbers()
+
+        def whole(value: float) -> str:
+            return f"{value:g}"
+
+        def seconds(ticks: float) -> str:
+            return f"{ticks / 20:g}"
+
+        def speed(per_tick: float) -> str:
+            return f"{per_tick * 20:g} blocks a second"
+
+        keys = "".join(
+            f'<tr><th scope="row">{key}</th><td>{escaped(action)}</td></tr>'
+            for key, action in (
+                ("Right-click the ground", "Park a packed Rustbucket. It faces away from you and needs room, with ground under it."),
+                ("Right-click it", "Get in."),
+                ("<kbd>Shift</kbd>", "Get out."),
+                ("Movement keys", "Drive and steer."),
+                ("Sprint, driving forward", "Thrusters."),
+                ("<kbd>V</kbd>", "Laser cannons, from the driver's seat."),
+                ("<kbd>B</kbd>", "Missile, from the driver's seat, with a Missile Pod fitted."),
+                ("<kbd>E</kbd>", "From a seat: the storage, if you may use it. Otherwise your own inventory."),
+                ("Sneak and right-click it", "Open the storage from outside."),
+                ("Right-click with a Plumber Badge", "Share it, or lock it again. From outside."),
+                ("Right-click with an iron ingot", "Repair it."),
+                ("Right-click with a Missile Pod", "Fit the pod."),
+                ("Sneak and hit it with an empty hand", "Pack it up."),
+            ))
+        ram_from = speed(n["RAM_SPEED"])
+        content = self.page_heading("Vehicle", "The Rustbucket",
+                                    "Grandpa Max's RV: four seats, storage, thrusters, laser cannons and a place for missiles.")
+        content += f'''<div class="alien-detail">
+  {self.rustbucket_viewer()}
+  <div class="article-copy">
+    <section id="get"><h2 class="section-heading">Get one</h2>
+      <p>Craft it in the Omnitrix Crafter. Right-click the ground to park it: whoever parks it owns it.</p>
+      {self.rustbucket_recipe("rustbucket")}
+      <p>Driving it for the first time earns the <a href="advancements.html#story-advancements">Road Trip</a> advancement.</p>
+    </section>
+    <section class="content-section" id="seats"><h2 class="section-heading">Seats</h2>
+      <p>It seats {whole(n["COUNT"])} players, two in front and two behind. The wheel, front left, goes to the first rider aboard who may drive. Only players ride. Way Big is too big to get in. While it is locked, guests can take at most {whole(n["COUNT"] - 1)} of the seats, and the owner can always get in: if it is full, the last guest to board is put out.</p>
+      <p>In third person the camera sits {whole(n["CAMERA_EXTRA"])} blocks further back for everyone aboard.</p>
+    </section>
+    <section class="content-section" id="controls"><h2 class="section-heading">Controls</h2>
+      <div class="table-scroll"><table class="key-table"><thead><tr><th>Do this</th><th>What happens</th></tr></thead><tbody>{keys}</tbody></table></div>
+      <p>Keys are the default ones. The driver sees health, energy, speed and, with a pod, the missile on the screen.</p>
+    </section>
+    <section class="content-section" id="driving"><h2 class="section-heading">Driving</h2>
+      <p>It cruises at {speed(n["CRUISE"])}, reaches {speed(n["THRUST"])} on the thrusters and reverses at {speed(n["REVERSE"])}. It climbs ledges one block high. It floats on water and lava, where it crawls at {speed(n["CRUISE"] / 4)} and the thrusters stay off. It does not go through portals, and it stops at the world border.</p>
+      <p>Energy runs up to {whole(n["MAX_ENERGY"])}. The thrusters burn {whole(n["THRUST_COST"] * 20)} a second. After {seconds(n["REFILL_DELAY"])} seconds without the thrusters or a weapon it refills at {whole(n["REFILL"] * 20)} a second. Once it has run dry, the thrusters wait until there is {whole(n["RELIGHT_ENERGY"])} again.</p>
+      <p>A drop of more than {whole(n["FALL_SAFE"])} blocks costs {n["FALL_DAMAGE"]:g} health for each block above that. Water and lava break a fall. If it falls out of the world, it comes back to the last place it stood on the ground, as a wreck.</p>
+    </section>
+    <section class="content-section" id="weapons"><h2 class="section-heading">Weapons</h2>
+      <p>The driver's power keys work the weapons, even while transformed. Passengers can't use alien powers from inside.</p>
+      <p><strong>Laser cannons</strong> (<kbd>V</kbd>): {whole(n["BEAM_DAMAGE"])} damage, up to {whole(n["BEAM_RANGE"])} blocks along your view, for {whole(n["BEAM_COST"])} energy, every {seconds(n["BEAM_WAIT"])} seconds. Blocks stop the beam.</p>
+      <p><strong>Missiles</strong> (<kbd>B</kbd>): see the <a href="missile-pod.html">Missile Pod</a>.</p>
+      <p><strong>Ram</strong>: with the thrusters lit and going forward faster than {ram_from}, what you drive into takes up to {whole(n["RAM_DAMAGE"])} damage, more the faster you go, and is shoved aside. Bosses take the damage but are not moved.</p>
+      <p>The weapons spare everyone aboard, your team, your own pets and, where PvP rules protect them, other players.</p>
+    </section>
+    <section class="content-section" id="locking"><h2 class="section-heading">Locking and sharing</h2>
+      <p>It starts locked. Others may ride along, but only you (and server operators) can drive it or open its storage. Right-click it from outside with a Plumber Badge to share it, and anyone can drive it and use the storage. Do it again to lock it: riders who aren't allowed are put out.</p>
+    </section>
+    <section class="content-section" id="storage"><h2 class="section-heading">Storage</h2>
+      <p>It holds {whole(n["STORAGE_SIZE"])} stacks, as much as a double chest. Press <kbd>E</kbd> in a seat, or sneak and right-click it. If you may not use it, <kbd>E</kbd> opens your own inventory.</p>
+    </section>
+    <section class="content-section" id="repair"><h2 class="section-heading">Health, repair and wrecks</h2>
+      <p>It has {whole(n["MAX_HEALTH"])} health. While it works, hits, arrows, blasts and lightning aimed at riders land on the vehicle instead. Lava costs it {whole(n["LAVA_DAMAGE"])} health a second without burning the riders. With PvP off, other players can't damage it.</p>
+      <p>Each iron ingot repairs {whole(n["REPAIR_PER_INGOT"])} health. At zero it becomes a smoking wreck: it is not destroyed and keeps its storage, but nobody can get in or drive it until it is back to {whole(n["WORKING_HEALTH"])} health.</p>
+    </section>
+    <section class="content-section" id="packing"><h2 class="section-heading">Packing it up</h2>
+      <p>Empty the storage, have everyone get out, then sneak and hit it with an empty hand. Only the owner or an operator can. The item keeps its health, energy, Missile Pod and name. It stops being shared, and whoever parks it next owns it.</p>
+    </section>
+  </div>
+</div>'''
+        return self.page("The Rustbucket", "Grandpa Max's RV in the Ben 10 Mod: crafting, seats, controls, weapons, storage and repair.", "rustbucket", content)
+
+    def render_missile_pod(self) -> str:
+        n = self.rustbucket_numbers()
+        content = self.page_heading("Vehicle upgrade", "Missile Pod", "A rack of homing missiles for the Rustbucket's roof.")
+        content += f'''<div class="article-layout">
+  <article class="article-copy">
+    <section id="get"><h2 class="section-heading">Get one</h2>
+      <p>Craft it in the Omnitrix Crafter. The Techadon Core comes from <a href="bosses.html">Techadon</a>.</p>
+      {self.rustbucket_recipe("missile_pod")}
+    </section>
+    <section class="content-section" id="fit"><h2 class="section-heading">Fit it</h2>
+      <p>Right-click your <a href="rustbucket.html">Rustbucket</a> with the pod, without sneaking. Only the owner or an operator can, and each vehicle takes one. It stays on when the Rustbucket is packed up, and it doesn't come off.</p>
+    </section>
+    <section class="content-section" id="fire"><h2 class="section-heading">Fire it</h2>
+      <p>From the driver's seat, press <kbd>B</kbd>. Each missile costs {n["MISSILE_COST"]:g} energy, and the next is ready after {n["MISSILE_WAIT"] / 20:g} seconds.</p>
+      <p>It homes on the living thing nearest your crosshair that you can see, within {n["HOMING_CONE"]:g} degrees of it and {n["HOMING_RANGE"]:g} blocks. With nothing there, it flies straight.</p>
+      <p>The blast does {n["MISSILE_DAMAGE"]:g} damage within {n["MISSILE_BLAST_RADIUS"]:g} blocks. It doesn't reach through walls and never breaks blocks. It spares everyone aboard, your team, your own pets and, where PvP rules protect them, other players.</p>
+    </section>
+  </article>
+  <aside class="side-panel casing"><h2>At a glance</h2><ul><li>One per Rustbucket.</li><li><kbd>B</kbd> at the wheel.</li><li>{n["MISSILE_COST"]:g} energy a shot.</li><li>No block damage.</li></ul></aside>
+</div>'''
+        return self.page("Missile Pod", "The Rustbucket's Missile Pod: recipe, fitting and what its missiles do.", "rustbucket", content)
 
     def render_items(self) -> str:
         self.load_loot()
@@ -1258,7 +1397,7 @@ class WikiBuilder:
   <p class="boss-stats"><strong>{escaped(health)}</strong>{f" · {row['damage']:g} attack damage" if row['damage'] is not None else ""}<br><strong>Drop:</strong> {escaped(self.boss_drop_text(row['drops']))}<br><strong>Find or summon:</strong> {escaped(how)}</p>
 </article>''')
         drone_row = next(row for row in self.boss_rows if row["slug"] == "vilgax_drone")
-        content = self.page_heading("Boss encounters", "Bosses", "Kraab hunts the watch, Vilgax answers a beacon, and Zs'Skayr waits in the Null Void.")
+        content = self.page_heading("Boss encounters", "Bosses", "Kraab hunts the watch, Vilgax answers a beacon, Zs'Skayr waits in the Null Void and Diagon waits in his rift.")
         content += self.image_panel("bosses.png", "Vilgax, Zs'Skayr, a Vilgax Drone and a Null Void Prisoner", "The composite illustration shows the Null Void encounter cast.")
         content += f'<section class="content-section"><div class="boss-grid">{"".join(cards)}</div></section>'
         content += f'''<section class="content-section casing casing-pad">
@@ -1271,6 +1410,7 @@ class WikiBuilder:
         content += self.render_techadon()
         content += self.render_sixsix()
         content += self.render_animos_mutants()
+        content += self.render_diagon()
         return self.page("Bosses", "Boss health, attacks, drops, and how to find or summon each encounter.", "bosses", content)
 
     def render_omnitrix_cow(self) -> str:
@@ -1359,6 +1499,73 @@ class WikiBuilder:
   <p class="article-copy"><strong>Drops:</strong> {escaped(self.boss_drop_text(bat_drops))}. The Animo Mutagen is a rare drop of about 6 percent.<br><strong>Find it:</strong> in groups of {bat_spawn['minCount']} to {bat_spawn['maxCount']} in caves all over the overworld, and at night on the surface of dark forests and old-growth taigas. It stays out of the deep dark and mushroom fields. The Mutant Bat Spawn Egg is in the creative tab.</p>
 </section>'''
 
+    def render_diagon(self) -> str:
+        """The Diagon fight: stats from the entity sources, minion drops from their loot tables."""
+        entity_dir = COMMON / "main" / "java" / "io" / "github" / "realyusufismail" / "bentenmod" / "entity"
+
+        def health(class_name: str) -> str:
+            source = (entity_dir / f"{class_name}.java").read_text(encoding="utf-8")
+            return f"{self.java_attribute(source, 'MAX_HEALTH'):g}"
+
+        def drops(slug: str) -> str:
+            return escaped(self.boss_drop_text(self.loot_entries(self.entity_loot.get(slug, {}))))
+
+        dna = escaped(self.name("bentenmod:celestialsapien_dna"))
+        return f'''<section class="content-section casing casing-pad" id="diagon">
+  <h2 class="section-heading">Diagon and his rift</h2>
+  <p class="article-copy">The last fight of the original series, coming in 2.3.0. Craft a <a href="recipes.html#recipe-rift_key">Rift Key</a> from a Vilgax Core, an Ectonurite Shard, Infinitum and a Null Crystal, then use it to open a green portal to Diagon's rift. An exit gate on the arrival platform takes you home. Falling off puts you back on the platform, and dying in the rift does not cost you the key.</p>
+  <p class="article-copy">The fight starts when the first player arrives, and others can join it. If everyone leaves or dies, the next visit starts it over with a whole Diagon and all four shrines.</p>
+  <p class="article-copy"><strong>{health("DiagonEntity")} health.</strong> First he is a colossus rooted in the middle. He slams the ground in front of him, sends rings across the floor that you can jump or hide behind a wall from, calls down red lightning where you stand, raises tentacles and calls Lucubra. Four heart shrines heal him, so break them. At half health he becomes a serpent that glides, bites, blinks, rains acid (get under a roof) and calls Esoterica.</p>
+  <p class="article-copy">Ascalon stops him healing for a few seconds. Hold Ascalon with a shield raised to send his lightning back at him.</p>
+  <p class="article-copy"><strong>Reward:</strong> one {dna} for each player in the rift, dropped at the centre, where it stays until picked up. A second exit gate opens nearby. {dna} has no use yet.</p>
+  <h3 data-entity-id="bentenmod:diagon">Heart shrines and tentacles</h3>
+  <p class="article-copy">A heart shrine has {health("HeartShrineEntity")} health and never moves. A tentacle has {health("DiagonTentacleEntity")} health: it marks a strip, slams it and lies there long enough to be hit. Cutting one off staggers Diagon.</p>
+  <h3 data-entity-id="bentenmod:lucubra">Lucubra</h3>
+  <p class="article-copy">{health("LucubraEntity")} health. It climbs walls and leaps onto your head unless you wear a helmet. <strong>Drops:</strong> {drops("lucubra")}.</p>
+  <h3 data-entity-id="bentenmod:esoterica">Esoterica</h3>
+  <p class="article-copy">{health("EsotericaEntity")} health. A cultist who steps between dimensions to come back behind you. <strong>Drops:</strong> {drops("esoterica")}.</p>
+</section>'''
+
+    def render_missions(self) -> str:
+        """The shipped Plumber missions, read from their JSON and the lang file."""
+        folder = ROOT / "common" / "src" / "main" / "resources" / "data" / "bentenmod" / "missions"
+        missions = {file.stem: read_json(file) for file in folder.glob("*.json")}
+
+        def text(value: str) -> str:
+            return self.lang.get(value, value)
+
+        def title_of(resource: str) -> str:
+            return text(missions[resource_parts(resource)[1]]["title"])
+
+        cards = []
+        for slug, data in sorted(missions.items(), key=lambda entry: entry[1].get("order", 0)):
+            goals = "".join(f"<li>{escaped(text(goal['label']))} ({goal.get('count', 1)})</li>"
+                            for goal in data["objectives"])
+            rewards = data.get("rewards", {})
+            gifts = [f"{item.get('count', 1)} {self.name(item['item'], 'item')}" for item in rewards.get("items", [])]
+            if rewards.get("experience"):
+                gifts.append(f"{rewards['experience']} experience")
+            notes = []
+            if data.get("requires"):
+                notes.append("Needs " + " and ".join(title_of(required) for required in data["requires"]))
+            if data.get("repeatable"):
+                minutes = data.get("cooldown", 0) // 1200
+                notes.append(f"Can be done again after {minutes} minutes" if minutes else "Can be done again")
+            note = f'<p class="article-copy">{escaped(". ".join(notes))}.</p>' if notes else ""
+            cards.append(f'''<section class="content-section casing casing-pad" id="{escaped(slug)}">
+  <h2 class="section-heading">{escaped(text(data["title"]))}</h2>
+  <p class="article-copy">{escaped(text(data["description"]))}</p>
+  <ul class="article-copy">{goals}</ul>
+  <p class="article-copy">Reward: {escaped(", ".join(gifts))}</p>
+  {note}
+</section>''')
+
+        content = self.page_heading("Null Void", "Plumber missions",
+                                    "A Plumber waits at each wrecked outpost. Right-click him to take up to 3 missions at a time, "
+                                    "and go back to him to turn them in. The Plumber Badge shows your progress anywhere.")
+        content += "".join(cards)
+        return self.page("Missions", "Every Plumber mission, its goals and its rewards.", "missions", content)
+
     def render_advancements(self) -> str:
         """Both advancement tabs, read from the generated advancement JSON and the lang file."""
         entries = {}
@@ -1417,7 +1624,8 @@ class WikiBuilder:
         return self.page("Advancements", "Every advancement in the Ben 10 and Alien Tech tabs, with what to do and the reward.", "advancements", content)
 
     def render_null_void(self) -> str:
-        guide = self.lang.get("guide.bentenmod.chapter.null_void.body", "")
+        guide = " ".join((self.guide_text("null_void", "lead", "fact.craft", "fact.how"),
+                          self.guide_text("sky_prisons", "lead", "fact.how")))
         fortress = self.placed.get("null_void_fortress", {})
         chance = next((part.get("chance") for part in fortress.get("placement", []) if part.get("type") == "minecraft:rarity_filter"), None)
         rarity = f"The fortress placement filter is 1 in {chance} chunks." if chance else "The fortress is a rare feature."
@@ -1521,12 +1729,15 @@ class WikiBuilder:
             "getting-started.html": self.render_getting_started(),
             "omnitrix.html": self.render_omnitrix(),
             "aliens.html": self.render_aliens(),
+            "rustbucket.html": self.render_rustbucket(),
+            "missile-pod.html": self.render_missile_pod(),
             "items.html": self.render_items(),
             "recipes.html": self.render_recipes(),
             "ores-and-armour.html": self.render_ores_armour(),
             "bosses.html": self.render_bosses(),
             "null-void.html": self.render_null_void(),
             "advancements.html": self.render_advancements(),
+            "missions.html": self.render_missions(),
             "roadmap.html": self.render_roadmap(),
         }
         for slug, data in sorted(self.aliens.items()):

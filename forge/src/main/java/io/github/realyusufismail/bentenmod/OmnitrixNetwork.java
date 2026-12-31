@@ -34,7 +34,7 @@ import java.util.function.Supplier;
 
 /** Forge's small state and dial channel. All transformation decisions stay on the server. */
 public final class OmnitrixNetwork {
-    private static final String PROTOCOL = "7";
+    private static final String PROTOCOL = "8";
     private static final SimpleChannel CHANNEL =
             NetworkRegistry.newSimpleChannel(BenTenMod.getModIdAndName("omnitrix"), () -> PROTOCOL,
                     PROTOCOL::equals, PROTOCOL::equals);
@@ -63,6 +63,14 @@ public final class OmnitrixNetwork {
         sendToPlayer(player, OmnitrixService.snapshot(player));
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> player),
                 new StateUpdate(OmnitrixService.trackingSnapshot(player)));
+    }
+
+    public static void encode(OmnitrixSnapshot state, FriendlyByteBuf buffer) {
+        StateUpdate.encode(new StateUpdate(state), buffer);
+    }
+
+    public static OmnitrixSnapshot decode(FriendlyByteBuf buffer) {
+        return StateUpdate.decode(buffer).snapshot;
     }
 
     public static void requestTransform(ResourceLocation alien) {
@@ -199,6 +207,7 @@ public final class OmnitrixNetwork {
             buffer.writeVarInt(state.unlockedAlienIds().size());
             state.unlockedAlienIds().forEach(buffer::writeResourceLocation);
             state.hud().write(buffer);
+            buffer.writeLong(state.secondPowerUntil());
         }
 
         private static StateUpdate decode(FriendlyByteBuf buffer) {
@@ -225,7 +234,7 @@ public final class OmnitrixNetwork {
             return new StateUpdate(new OmnitrixSnapshot(playerId, alien, expiresAt, equipped,
                     unlocked, width, height, timeoutDisabled, rechargeUntil, powerCooldownUntil,
                     transitionId, transitionKind, secondaryCooldownUntil, powerCooldownTicks,
-                    secondaryCooldownTicks, hud));
+                    secondaryCooldownTicks, hud, buffer.readLong()));
         }
 
         private static void handle(StateUpdate message, Supplier<NetworkEvent.Context> supplier) {

@@ -28,6 +28,7 @@
     "bentenmod:taydenite_block",
     "bentenmod:prison_wall",
     "bentenmod:plumber_hull",
-    "bentenmod:prison_vault"
+    "bentenmod:prison_vault",
+    "bentenmod:crystal_wall"
   ]
 }

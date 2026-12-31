@@ -36,6 +36,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -48,6 +49,7 @@ public final class OmnitrixDialScreen extends Screen {
             new ResourceLocation(BenTenMod.MOD_ID, "textures/gui/omnitrix.png");
     private static final ResourceLocation WHEEL =
             new ResourceLocation(BenTenMod.MOD_ID, "textures/gui/omnitrix_wheel.png");
+    private static final String REVERT_KEY = "key.bentenmod.revert_to_human";
     private static final long OPEN_MS = 220;
     private static final long POP_MS = 320;
     private static final long SLAM_MS = 180;
@@ -159,7 +161,8 @@ public final class OmnitrixDialScreen extends Screen {
         renderTabs(graphics, aliens.size(), sections, mouseX, mouseY);
         String hintKey = active != null ? "screen.bentenmod.dial_hint_transformed"
                 : "screen.bentenmod.dial_hint";
-        Component hint = Component.translatable(sections > 1 ? hintKey + "_sections" : hintKey);
+        Component hint = Component.translatable(sections > 1 ? hintKey + "_sections" : hintKey,
+                Component.keybind(REVERT_KEY));
         graphics.drawCenteredString(font, hint, (int) cx, height - 14, 0x7FBF8A);
 
         if (slam >= 1) {
@@ -282,6 +285,13 @@ public final class OmnitrixDialScreen extends Screen {
             case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER, GLFW.GLFW_KEY_SPACE -> transform();
             case GLFW.GLFW_KEY_R -> revert();
             default -> {
+                // key bindings do nothing by themselves while a screen is open
+                if (Arrays.stream(Minecraft.getInstance().options.keyMappings)
+                    .anyMatch(key -> key.getName().equals(REVERT_KEY)
+                            && key.matches(keyCode, scanCode))) {
+                    revert();
+                    return true;
+                }
                 return super.keyPressed(keyCode, scanCode, modifiers);
             }
         }

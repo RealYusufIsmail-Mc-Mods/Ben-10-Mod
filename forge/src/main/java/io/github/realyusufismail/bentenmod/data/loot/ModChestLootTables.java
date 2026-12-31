@@ -22,6 +22,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.entries.EmptyLootItem;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
 import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
 import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
@@ -49,6 +50,9 @@ public class ModChestLootTables implements LootTableSubProvider {
 
         output.accept(new ResourceLocation(BenTenMod.MOD_ID, "chests/prison_vault"), LootTable
             .lootTable()
+            .withPool(LootPool.lootPool()
+                .setRolls(ConstantValue.exactly(1))
+                .add(LootItem.lootTableItem(ItemInit.PLUMBER_DATA_CORE.get())))
             .withPool(LootPool.lootPool()
                 .setRolls(ConstantValue.exactly(1))
                 .add(LootItem.lootTableItem(ItemInit.TAYDENITE.get())
@@ -104,6 +108,10 @@ public class ModChestLootTables implements LootTableSubProvider {
 
         output.accept(new ResourceLocation(BenTenMod.MOD_ID, "chests/plumber_outpost"), LootTable
             .lootTable()
+            .withPool(LootPool.lootPool()
+                .setRolls(ConstantValue.exactly(1))
+                .add(LootItem.lootTableItem(ItemInit.PLUMBER_DATA_CORE.get()))
+                .add(EmptyLootItem.emptyItem()))
             .withPool(LootPool.lootPool()
                 .setRolls(ConstantValue.exactly(2))
                 .add(LootItem.lootTableItem(ItemInit.PLUMBER_BADGE.get()).setWeight(2))

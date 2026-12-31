@@ -25,7 +25,7 @@ Read `docs/multiloader.md` first. Short version: write it once in `common/`, usi
 ## Verify
 
 ```bash
-export JAVA_HOME="$(/usr/libexec/java_home -v 21)" GRADLE_USER_HOME="$PWD/.gradle/user-home"
+export JAVA_HOME="$(/usr/libexec/java_home -v 25)" GRADLE_USER_HOME="$PWD/.gradle/user-home"
 ./gradlew build
 ./gradlew :forge:runData                 # only if data changed; then review the generated diff
 ./gradlew :forge:runGameTestServer :fabric:runGameTestServer

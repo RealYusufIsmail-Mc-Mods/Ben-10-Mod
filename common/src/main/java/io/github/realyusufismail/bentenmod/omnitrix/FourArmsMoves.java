@@ -17,6 +17,7 @@ package io.github.realyusufismail.bentenmod.omnitrix;
 
 import io.github.realyusufismail.bentenmod.advancement.OmnitrixTriggers;
 import io.github.realyusufismail.bentenmod.BenTenMod;
+import io.github.realyusufismail.bentenmod.entity.part.PartSearch;
 import io.github.realyusufismail.bentenmod.platform.Services;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -47,7 +48,7 @@ import java.util.UUID;
 
 /**
  * Server-side Four Arms moveset: the four-hit combo, the guard stance and the thunder clap. Both
- * loaders call {@link #onHurt} from their damage hook, so the maths lives here once.
+ * loaders reach {@link #onHurt} through {@link DamageHooks}, so the maths lives here once.
  */
 public final class FourArmsMoves {
     public static final ResourceLocation ALIEN_ID = BenTenMod.getModIdAndName("fourarms");
@@ -234,11 +235,10 @@ public final class FourArmsMoves {
     static void thunderClap(ServerPlayer player, ServerLevel level) {
         Vec3 facing = Vec3.directionFromRotation(0, player.getYRot());
         AABB bounds = player.getBoundingBox().inflate(CLAP_RANGE, 1.5, CLAP_RANGE);
-        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, bounds,
-                entity -> entity.isAlive() && !OmnitrixPowerService.protects(player, entity))) {
-            if (!inCone(player, target.getX(), target.getZ(), facing, true)) {
-                continue;
-            }
+        for (var reached : PartSearch.living(level, bounds,
+                entity -> entity.isAlive() && !OmnitrixPowerService.protects(player, entity),
+                found -> inCone(player, found.position().x, found.position().z, facing, true))) {
+            LivingEntity target = reached.target();
             if (hurtWithoutCombo(target, player.damageSources().playerAttack(player),
                     CLAP_DAMAGE)) {
                 push(player, target, 1.8);
@@ -256,7 +256,6 @@ public final class FourArmsMoves {
                 0.5, 1.8, 0.08);
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 0.5F, 1.8F);
-        send(player, ACTION_CLAP);
     }
 
     private static void breakGlassAndLeaves(ServerPlayer player, ServerLevel level, Vec3 facing) {

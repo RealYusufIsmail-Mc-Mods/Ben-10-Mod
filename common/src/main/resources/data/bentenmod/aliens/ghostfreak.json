@@ -4,6 +4,7 @@
   "unlocked_by_default": false,
   "duration_ticks": 6000,
   "power": { "type": "bentenmod:phase", "cooldown_ticks": 100 },
+  "secondary_power": { "type": "bentenmod:scare", "cooldown_ticks": 160 },
   "dna_sources": {
     "entities": ["minecraft:phantom"]
   },

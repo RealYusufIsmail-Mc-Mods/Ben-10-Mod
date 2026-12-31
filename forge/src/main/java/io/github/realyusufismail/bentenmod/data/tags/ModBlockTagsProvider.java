@@ -122,7 +122,7 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
                 BlockInit.NULL_VOID_STONE_BRICKS.get(), BlockInit.NULL_CRYSTAL_ORE.get(),
                 BlockInit.TAYDENITE_ORE.get(), BlockInit.TAYDENITE_BLOCK.get(),
                 BlockInit.PRISON_WALL.get(), BlockInit.PLUMBER_HULL.get(),
-                BlockInit.PRISON_VAULT.get());
+                BlockInit.PRISON_VAULT.get(), BlockInit.CRYSTAL_WALL.get());
         tag(BlockTags.NEEDS_IRON_TOOL).add(BlockInit.NULL_CRYSTAL_ORE.get(),
                 BlockInit.TAYDENITE_ORE.get(), BlockInit.TAYDENITE_BLOCK.get());
     }

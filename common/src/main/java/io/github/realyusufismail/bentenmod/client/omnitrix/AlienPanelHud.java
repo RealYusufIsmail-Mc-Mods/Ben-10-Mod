@@ -15,6 +15,7 @@
  */
 package io.github.realyusufismail.bentenmod.client.omnitrix;
 
+import io.github.realyusufismail.bentenmod.entity.rustbucket.RustbucketEntity;
 import io.github.realyusufismail.bentenmod.omnitrix.AlienHud;
 import io.github.realyusufismail.bentenmod.omnitrix.ClientOmnitrixState;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixHud;
@@ -48,6 +49,8 @@ public final class AlienPanelHud {
     private static final int TEXT = 0xFFE0E0E0;
     private static final int DIM = 0xFF9AA09A;
     private static final int MAX_PASSIVES = 4;
+    private static final int MAX_WIDTH = 170;
+    private static final int BELOW_BOSS_BAR = 20;
     private static final int MARGIN = 4;
     private static final int PADDING = 4;
     private static final int LINE = 10;
@@ -128,24 +131,27 @@ public final class AlienPanelHud {
         }
         Font font = client.font;
         int screenWidth = client.getWindow().getGuiScaledWidth();
-        // The boss bar is 182 wide, centred; stay to the right of it.
-        int available = screenWidth - (screenWidth / 2 + 96) - MARGIN;
-        int maxWidth = Math.max(70, Math.min(170, available));
         List<Row> rows;
         if (state.currentAlien() == null) {
             rows = humanRows(client, state, gameTime, shown == Mode.EXPANDED);
         } else {
-            rows = shown == Mode.EXPANDED ? expandedRows(state, gameTime)
-                    : collapsedRows(state, gameTime);
+            // at a Rustbucket's wheel the power keys fire its weapons
+            boolean powerKeys = !RustbucketEntity.isAtWheel(client.player);
+            rows = shown == Mode.EXPANDED ? expandedRows(state, gameTime, powerKeys)
+                    : collapsedRows(state, gameTime, powerKeys);
         }
         int contentWidth = 0;
         for (Row row : rows) {
             contentWidth = Math.max(contentWidth, row.width(font));
         }
-        int width = Math.min(maxWidth, contentWidth + PADDING * 2);
+        int width = Math.min(MAX_WIDTH, contentWidth + PADDING * 2 + 2); // 2: the green edge
         int height = rows.size() * LINE + PADDING * 2 - 2;
         int left = screenWidth - MARGIN - width;
         int top = topBelowEffects(client);
+        // The boss bar is 182 wide, centred. A panel too wide for the room beside it goes below.
+        if (left < screenWidth / 2 + 92) {
+            top = Math.max(top, BELOW_BOSS_BAR);
+        }
         graphics.fill(left, top, left + width, top + height, 0xB0101810);
         graphics.fill(left, top, left + 2, top + height, GREEN);
         int y = top + PADDING;
@@ -192,11 +198,12 @@ public final class AlienPanelHud {
                 Row.text(Component.translatable("hud.bentenmod.open_dial_empty_hand"), DIM));
     }
 
-    private static List<Row> collapsedRows(OmnitrixSnapshot state, long gameTime) {
+    private static List<Row> collapsedRows(OmnitrixSnapshot state, long gameTime,
+            boolean powerKeys) {
         List<Row> rows = new ArrayList<>();
         Component name = alienName(state.currentAlien());
         AlienHud hud = state.hud();
-        if (hud.power() == null) {
+        if (!powerKeys || hud.power() == null) {
             rows.add(Row.text(name.copy(), GREEN));
             return rows;
         }
@@ -207,7 +214,8 @@ public final class AlienPanelHud {
         return rows;
     }
 
-    private static List<Row> expandedRows(OmnitrixSnapshot state, long gameTime) {
+    private static List<Row> expandedRows(OmnitrixSnapshot state, long gameTime,
+            boolean powerKeys) {
         List<Row> rows = new ArrayList<>();
         AlienHud hud = state.hud();
         rows.add(Row.text(alienName(state.currentAlien()).copy(), GREEN));
@@ -218,12 +226,14 @@ public final class AlienPanelHud {
             }
             rows.add(Row.text(passiveLine(line), TEXT));
         }
-        if (hud.power() != null) {
-            rows.add(powerRow(powerKey, hud.power(), state.powerCooldownUntil() - gameTime));
+        if (powerKeys && hud.power() != null) {
+            rows.add(
+                    powerRow(powerKey, hud.power(), status(state.powerCooldownUntil() - gameTime)));
         }
-        if (hud.secondaryPower() != null) {
-            rows.add(powerRow(secondaryKey, hud.secondaryPower(),
-                    state.secondaryCooldownUntil() - gameTime));
+        if (powerKeys && hud.secondaryPower() != null) {
+            long running = state.secondPowerUntil() - gameTime;
+            rows.add(powerRow(secondaryKey, hud.secondaryPower(), running > 0 ? active(running)
+                    : status(state.secondaryCooldownUntil() - gameTime)));
         }
         for (String hint : hud.hints()) {
             rows.add(Row.text(Component.translatable(hint), DIM));
@@ -231,8 +241,7 @@ public final class AlienPanelHud {
         return rows;
     }
 
-    private static Row powerRow(KeyMapping key, ResourceLocation power, long remaining) {
-        Status status = status(remaining);
+    private static Row powerRow(KeyMapping key, ResourceLocation power, Status status) {
         Component label = Component.translatable("hud.bentenmod.power_line", keyName(key),
                 Component.translatable("power." + power.getNamespace() + "." + power.getPath()));
         return new Row(label, TEXT, status.text, status.color);
@@ -244,6 +253,12 @@ public final class AlienPanelHud {
         }
         String seconds = String.format(Locale.ROOT, "%.1f", remainingTicks / 20.0);
         return new Status(Component.translatable("hud.bentenmod.cooldown", seconds), ORANGE);
+    }
+
+    /** A second power still going, with how long it has left. */
+    private static Status active(long remainingTicks) {
+        String seconds = String.format(Locale.ROOT, "%.1f", remainingTicks / 20.0);
+        return new Status(Component.translatable("hud.bentenmod.active", seconds), GREEN);
     }
 
     private static Component keyName(KeyMapping key) {

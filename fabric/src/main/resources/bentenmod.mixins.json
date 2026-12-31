@@ -5,7 +5,10 @@
   "mixins": [
     "EntityDimensionsMixin",
     "LivingEntityHurtMixin",
+    "MobAccessor",
     "PlayerHurtMixin",
+    "PlayerListMixin",
+    "ProjectilePassMixin",
     "PlayerEyeHeightMixin",
     "GiantPacketReachMixin",
     "GiantBreakReachMixin",

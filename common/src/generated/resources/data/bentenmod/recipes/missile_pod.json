@@ -1,0 +1,25 @@
+{
+  "type": "bentenmod:omnitrix_crafter_shaped",
+  "category": "misc",
+  "key": {
+    "C": {
+      "item": "bentenmod:techadon_core"
+    },
+    "D": {
+      "item": "minecraft:dispenser"
+    },
+    "I": {
+      "item": "minecraft:iron_block"
+    },
+    "T": {
+      "item": "minecraft:tnt"
+    }
+  },
+  "pattern": [
+    "TCT",
+    "IDI"
+  ],
+  "result": {
+    "item": "bentenmod:missile_pod"
+  }
+}

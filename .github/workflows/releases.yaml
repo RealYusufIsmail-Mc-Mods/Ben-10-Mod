@@ -10,7 +10,7 @@ defaults:
     shell: bash
 
 env:
-  JAVA_VERSION: 17
+  JAVA_VERSION: 25
 
 permissions:
   contents: write
@@ -20,16 +20,20 @@ jobs:
     name: Build and release
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up JDK
-        uses: actions/setup-java@v3
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           java-version: ${{ env.JAVA_VERSION }}
-          distribution: 'adopt'
-      - uses: actions/checkout@v3
-      - name: Build shadow jar
-        run: ./gradlew build
+          distribution: 'temurin'
+      # Release jars are built from scratch, so no cache here.
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-disabled: true
+      - name: Build both jars
+        run: ./gradlew build --no-build-cache
       - name: Create release
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:

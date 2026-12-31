@@ -15,9 +15,18 @@
  */
 package io.github.realyusufismail.bentenmod.client;
 
+import io.github.realyusufismail.bentenmod.client.rustbucket.RustbucketInventoryKey;
+import io.github.realyusufismail.bentenmod.core.init.BlockInit;
+import net.minecraft.client.renderer.RenderType;
+import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
+import io.github.realyusufismail.bentenmod.client.renderer.PlumberRenderer;
+import io.github.realyusufismail.bentenmod.client.screen.MissionScreen;
 import io.github.realyusufismail.bentenmod.client.renderer.KraabRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.VilgaxDroneRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.VilgaxRenderer;
+import io.github.realyusufismail.bentenmod.client.renderer.DiagonRenderer;
+import io.github.realyusufismail.bentenmod.client.renderer.RustbucketRenderer;
+import io.github.realyusufismail.bentenmod.client.renderer.DiagonTentacleRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.DittoCloneRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.NullVoidPrisonerRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.NullGuardianRenderer;
@@ -31,8 +40,12 @@ import io.github.realyusufismail.bentenmod.client.renderer.TechadonRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.OmnitrixCowRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.PrisonWardenRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.ZsSkayrRenderer;
-import io.github.realyusufismail.bentenmod.client.renderer.PlumberBoltRenderer;
+import io.github.realyusufismail.bentenmod.client.renderer.EnergyBoltRenderer;
+import io.github.realyusufismail.bentenmod.client.renderer.EsotericaRenderer;
+import io.github.realyusufismail.bentenmod.client.renderer.HeartShrineRenderer;
+import io.github.realyusufismail.bentenmod.client.renderer.LucubraRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.NullVoidPortalRenderer;
+import io.github.realyusufismail.bentenmod.client.renderer.RiftPortalRenderer;
 import io.github.realyusufismail.bentenmod.client.alien.AlienPlayerReplacementRenderer;
 import io.github.realyusufismail.bentenmod.client.alien.FourArmsActions;
 import io.github.realyusufismail.bentenmod.client.alien.OmnitrixTransformationEffect;
@@ -42,12 +55,16 @@ import io.github.realyusufismail.bentenmod.OmnitrixNetwork;
 import io.github.realyusufismail.bentenmod.client.omnitrix.AlienPanelHud;
 import io.github.realyusufismail.bentenmod.client.omnitrix.DialAccess;
 import io.github.realyusufismail.bentenmod.client.omnitrix.OmnitrixDialScreen;
+import io.github.realyusufismail.bentenmod.client.omnitrix.OmnitrixFlashOverlay;
 import io.github.realyusufismail.bentenmod.client.omnitrix.OmnitrixGuideScreen;
 import io.github.realyusufismail.bentenmod.client.omnitrix.PortalTravelEffect;
 import io.github.realyusufismail.bentenmod.client.screen.OmnitrixCrafterScreen;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
 import io.github.realyusufismail.bentenmod.core.init.MenuTypeInit;
 import io.github.realyusufismail.bentenmod.core.item.ModSpawnEggItem;
+import io.github.realyusufismail.bentenmod.entity.DiagonAttacks;
+import io.github.realyusufismail.bentenmod.entity.DiagonEntity;
+import io.github.realyusufismail.bentenmod.entity.DiagonTentacleEntity;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixFlash;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixHud;
 import io.github.realyusufismail.bentenmod.omnitrix.ClientOmnitrixState;
@@ -70,7 +87,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.network.FriendlyByteBuf;
 import org.lwjgl.glfw.GLFW;
 
@@ -96,7 +112,14 @@ public class BenTenModFabricClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        // Forge reads the render type from the block model; Fabric has to be told
+        BlockRenderLayerMap.INSTANCE.putBlock(BlockInit.CRYSTAL_WALL.get(),
+                RenderType.translucent());
         AlienPanelHud.install(OPEN_OMNITRIX, USE_ALIEN_POWER, USE_ALIEN_SECONDARY_POWER);
+        DiagonTentacleEntity
+            .onSlamSeen(at -> ScreenShake.around(at, DiagonTentacleEntity.SHAKE_RANGE, 2.2F, 12));
+        DiagonEntity
+            .onSlamSeen(at -> ScreenShake.around(at, DiagonAttacks.SLAM_SHAKE_RANGE, 3.0F, 16));
         ClientOmnitrixState.installLocalFormTransition((playerId, timedOut) -> {
             AlienPlayerReplacementRenderer.forgetPlayer(playerId);
             Minecraft client = Minecraft.getInstance();
@@ -136,13 +159,15 @@ public class BenTenModFabricClient implements ClientModInitializer {
                 });
         ClientPlayNetworking.registerGlobalReceiver(OmnitrixNetwork.PORTAL_TRAVEL_EFFECT, (client,
                 handler, buffer, responseSender) -> client.execute(PortalTravelEffect::trigger));
+        ClientTickEvents.START_CLIENT_TICK.register(RustbucketInventoryKey::beforeKeys);
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            if (USE_ALIEN_POWER.isDown() && isTransformed(client) && client.player != null
-                    && client.screen == null && POWER_REPEAT.tryFire(client.level.getGameTime())) {
+            if (DialAccess.pressed(USE_ALIEN_POWER) && client.player != null
+                    && ClientOmnitrixState.sendsPowerKeys(client.player) && client.screen == null
+                    && POWER_REPEAT.tryFire(client.level.getGameTime())) {
                 sendPowerRequest(false);
             }
-            if (USE_ALIEN_SECONDARY_POWER.isDown() && isTransformed(client) && client.player != null
-                    && client.screen == null
+            if (DialAccess.pressed(USE_ALIEN_SECONDARY_POWER) && client.player != null
+                    && ClientOmnitrixState.sendsPowerKeys(client.player) && client.screen == null
                     && SECONDARY_POWER_REPEAT.tryFire(client.level.getGameTime())) {
                 sendPowerRequest(true);
             }
@@ -178,29 +203,15 @@ public class BenTenModFabricClient implements ClientModInitializer {
             ScreenShake.reset();
         });
         HudRenderCallback.EVENT.register((graphics, tickDelta) -> {
-            float alpha = OmnitrixFlash.alpha(tickDelta);
-            if (alpha > 0) {
-                int width = Minecraft.getInstance().getWindow().getGuiScaledWidth();
-                int height = Minecraft.getInstance().getWindow().getGuiScaledHeight();
-                if (OmnitrixFlash.isTimeoutFlash()) {
-                    graphics.fill(0, 0, width, height, (int) (alpha * 92) << 24 | 0xC10C12);
-                } else {
-                    RenderSystem.enableBlend();
-                    RenderSystem.setShaderColor(1, 1, 1, alpha);
-                    graphics.blit(
-                            new net.minecraft.resources.ResourceLocation("bentenmod",
-                                    "textures/misc/omnitrix_flash.png"),
-                            0, 0, 0, 0, width, height, 256, 256);
-                    RenderSystem.setShaderColor(1, 1, 1, 1);
-                    RenderSystem.disableBlend();
-                }
-            }
+            OmnitrixFlashOverlay.render(graphics, tickDelta);
             OmnitrixHud.render(graphics, Minecraft.getInstance());
             PortalTravelEffect.render(graphics, tickDelta);
         });
         MenuScreens.register(MenuTypeInit.OmnitrixCrafterMenuType.get(),
                 OmnitrixCrafterScreen::new);
+        MenuScreens.register(MenuTypeInit.MISSIONS.get(), MissionScreen::new);
         EntityRendererRegistry.register(EntityTypesInit.CRAB_ENTITY.get(), KraabRenderer::new);
+        EntityRendererRegistry.register(EntityTypesInit.PLUMBER.get(), PlumberRenderer::new);
         EntityRendererRegistry.register(EntityTypesInit.CRAB_BOLT_ENTITY.get(), NoopRenderer::new);
         EntityRendererRegistry.register(EntityTypesInit.VILGAX_ENTITY.get(), VilgaxRenderer::new);
         EntityRendererRegistry.register(EntityTypesInit.VILGAX_DRONE_ENTITY.get(),
@@ -231,9 +242,24 @@ public class BenTenModFabricClient implements ClientModInitializer {
         EntityRendererRegistry.register(EntityTypesInit.LEPIDOPTERAN_SLIME.get(),
                 ThrownItemRenderer::new);
         EntityRendererRegistry.register(EntityTypesInit.PLUMBER_BOLT.get(),
-                PlumberBoltRenderer::new);
+                context -> new EnergyBoltRenderer<>(context, "plumber_bolt"));
+        EntityRendererRegistry.register(EntityTypesInit.ESOTERIC_BOLT.get(),
+                context -> new EnergyBoltRenderer<>(context, "esoteric_bolt"));
+        EntityRendererRegistry.register(EntityTypesInit.DIAGON.get(), DiagonRenderer::new);
+        EntityRendererRegistry.register(EntityTypesInit.DIAGON_TENTACLE.get(),
+                DiagonTentacleRenderer::new);
+        EntityRendererRegistry.register(EntityTypesInit.HITBOX_PART.get(), NoopRenderer::new);
+        EntityRendererRegistry.register(EntityTypesInit.RUSTBUCKET.get(), RustbucketRenderer::new);
+        EntityRendererRegistry.register(EntityTypesInit.RUSTBUCKET_MISSILE.get(),
+                context -> new FlightRenderer<>(context, "sixsix_missile", true));
+        EntityRendererRegistry.register(EntityTypesInit.RUSTBUCKET_PART.get(), NoopRenderer::new);
+        EntityRendererRegistry.register(EntityTypesInit.HEART_SHRINE.get(),
+                HeartShrineRenderer::new);
+        EntityRendererRegistry.register(EntityTypesInit.LUCUBRA.get(), LucubraRenderer::new);
+        EntityRendererRegistry.register(EntityTypesInit.ESOTERICA.get(), EsotericaRenderer::new);
         EntityRendererRegistry.register(EntityTypesInit.NULL_VOID_PORTAL.get(),
                 NullVoidPortalRenderer::new);
+        EntityRendererRegistry.register(EntityTypesInit.RIFT_PORTAL.get(), RiftPortalRenderer::new);
         LivingEntityFeatureRendererRegistrationCallback.EVENT
             .register((entityType, entityRenderer, registrationHelper, context) -> {
                 if (entityRenderer instanceof PlayerRenderer renderer) {

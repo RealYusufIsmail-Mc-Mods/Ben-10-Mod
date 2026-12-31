@@ -1,0 +1,36 @@
+{
+  "title": "mission.bentenmod.ghost_in_the_fortress.title",
+  "description": "mission.bentenmod.ghost_in_the_fortress.description",
+  "icon": "bentenmod:null_crystal",
+  "order": 7,
+  "requires": [
+    "bentenmod:prison_block"
+  ],
+  "objectives": [
+    {
+      "type": "visit",
+      "near": "bentenmod:zs_skayr",
+      "radius": 32,
+      "label": "mission.bentenmod.ghost_in_the_fortress.objective.1"
+    },
+    {
+      "type": "kill",
+      "entity": "bentenmod:zs_skayr",
+      "count": 1,
+      "label": "mission.bentenmod.ghost_in_the_fortress.objective.2"
+    }
+  ],
+  "rewards": {
+    "items": [
+      {
+        "item": "bentenmod:plumber_blaster",
+        "count": 1
+      },
+      {
+        "item": "bentenmod:taydenite",
+        "count": 12
+      }
+    ],
+    "experience": 300
+  }
+}

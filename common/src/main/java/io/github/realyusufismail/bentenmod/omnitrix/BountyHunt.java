@@ -18,6 +18,7 @@ package io.github.realyusufismail.bentenmod.omnitrix;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
 import io.github.realyusufismail.bentenmod.entity.BossChatter;
 import io.github.realyusufismail.bentenmod.entity.SixSixEntity;
+import io.github.realyusufismail.bentenmod.rift.RiftFight;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -73,7 +74,7 @@ public final class BountyHunt {
     public static boolean isFairGame(ServerPlayer player, ServerLevel level) {
         return level.getDifficulty() != Difficulty.PEACEFUL
                 && level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING) && player.isAlive()
-                && player.gameMode.isSurvival();
+                && player.gameMode.isSurvival() && !RiftFight.isRift(level);
     }
 
     private static boolean canHunt(ServerPlayer player, ServerLevel level) {

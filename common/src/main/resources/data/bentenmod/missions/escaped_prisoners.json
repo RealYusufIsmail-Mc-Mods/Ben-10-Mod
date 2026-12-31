@@ -1,0 +1,28 @@
+{
+  "title": "mission.bentenmod.escaped_prisoners.title",
+  "description": "mission.bentenmod.escaped_prisoners.description",
+  "icon": "bentenmod:prisoner_cuffs",
+  "order": 2,
+  "repeatable": true,
+  "cooldown": 24000,
+  "requires": [
+    "bentenmod:clear_the_landing"
+  ],
+  "objectives": [
+    {
+      "type": "banish",
+      "entity": "bentenmod:null_void_prisoner",
+      "count": 5,
+      "label": "mission.bentenmod.escaped_prisoners.objective"
+    }
+  ],
+  "rewards": {
+    "items": [
+      {
+        "item": "bentenmod:taydenite",
+        "count": 6
+      }
+    ],
+    "experience": 60
+  }
+}

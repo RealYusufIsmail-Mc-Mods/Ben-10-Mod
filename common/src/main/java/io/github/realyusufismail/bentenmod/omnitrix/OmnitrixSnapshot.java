@@ -24,12 +24,13 @@ import java.util.UUID;
  * Immutable player state sent to clients and used by the dial screen.
  *
  * @param hud display data for the HUD panel, empty on tracking snapshots
+ * @param secondPowerUntil when the running second power ends, 0 when none is running
  */
 public record OmnitrixSnapshot(UUID playerId, ResourceLocation currentAlien, long expiresAt,
         boolean equipped, List<ResourceLocation> unlockedAlienIds, float width, float height,
         boolean timeoutDisabled, long rechargeUntil, long powerCooldownUntil, long transitionId,
         int transitionKind, long secondaryCooldownUntil, int powerCooldownTicks,
-        int secondaryCooldownTicks, AlienHud hud) {
+        int secondaryCooldownTicks, AlienHud hud, long secondPowerUntil) {
 
     public static final int TRANSITION_NONE = 0;
     public static final int TRANSITION_FORM = 1;
@@ -43,7 +44,8 @@ public record OmnitrixSnapshot(UUID playerId, ResourceLocation currentAlien, lon
             int secondaryCooldownTicks) {
         this(playerId, currentAlien, expiresAt, equipped, unlockedAlienIds, width, height,
                 timeoutDisabled, rechargeUntil, powerCooldownUntil, transitionId, transitionKind,
-                secondaryCooldownUntil, powerCooldownTicks, secondaryCooldownTicks, AlienHud.EMPTY);
+                secondaryCooldownUntil, powerCooldownTicks, secondaryCooldownTicks, AlienHud.EMPTY,
+                0);
     }
 
     public OmnitrixSnapshot(UUID playerId, ResourceLocation currentAlien, long expiresAt,

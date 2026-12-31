@@ -15,6 +15,8 @@
  */
 package io.github.realyusufismail.bentenmod.platform;
 
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.goal.GoalSelector;
 import com.google.gson.JsonObject;
 import io.github.realyusufismail.bentenmod.core.blocks.bententable.OmnitrixCrafterCraftingBookCategory;
 import io.github.realyusufismail.bentenmod.core.blocks.bententable.OmnitrixCrafterShapedRecipe;
@@ -143,5 +145,10 @@ public class ForgePlatformHelper implements IPlatformHelper {
     public <T extends AbstractContainerMenu> MenuType<T> createMenuType(
             BiFunction<Integer, Inventory, T> factory) {
         return new MenuType<>(factory::apply, FeatureFlags.DEFAULT_FLAGS);
+    }
+
+    @Override
+    public GoalSelector targetSelector(Mob mob) {
+        return mob.targetSelector;
     }
 }

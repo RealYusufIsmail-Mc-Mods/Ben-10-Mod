@@ -15,6 +15,7 @@
  */
 package io.github.realyusufismail.bentenmod.entity;
 
+import io.github.realyusufismail.bentenmod.entity.part.HitboxPartEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
@@ -44,9 +45,9 @@ public class SlimeSpitEntity extends ThrowableItemProjectile {
     @Override
     protected void onHitEntity(EntityHitResult result) {
         super.onHitEntity(result);
-        if (!this.level().isClientSide && result.getEntity() instanceof LivingEntity target
-                && target != getOwner()) {
-            target.hurt(this.level().damageSources().magic(), 2.0F);
+        LivingEntity target = HitboxPartEntity.livingBehind(result.getEntity());
+        if (!this.level().isClientSide && target != null && target != getOwner()) {
+            result.getEntity().hurt(this.level().damageSources().magic(), 2.0F);
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 0));
         }
     }

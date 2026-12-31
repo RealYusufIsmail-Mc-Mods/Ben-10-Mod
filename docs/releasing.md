@@ -25,7 +25,7 @@ Follow these steps in order for every release. The scope of each version comes f
 
 ## Release
 7. Upload to CurseForge. The token is in `CURSEFORGE_TOKEN`, which is set in `~/.zshenv`:
-   `zsh -c './gradlew :forge:publishCurseForge :fabric:publishCurseForge'` (use the JDK 21 environment from `CLAUDE.md`).
+   `zsh -c './gradlew :forge:publishCurseForge :fabric:publishCurseForge'` (use the JDK 25 environment from `CLAUDE.md`).
 8. Tag `v1.20.1-<version>` and push the tag. The release workflow attaches both jars to a GitHub release.
 
 ## After release

@@ -19,6 +19,9 @@ import io.github.realyusufismail.bentenmod.BenTenMod;
 import io.github.realyusufismail.bentenmod.core.material.CustomArmorMaterial;
 import io.github.realyusufismail.bentenmod.core.material.CustomToolMaterial;
 import io.github.realyusufismail.bentenmod.core.item.VilgaxBeaconItem;
+import io.github.realyusufismail.bentenmod.core.item.RiftKeyItem;
+import io.github.realyusufismail.bentenmod.core.item.RustbucketItem;
+import io.github.realyusufismail.bentenmod.core.item.TooltipItem;
 import io.github.realyusufismail.bentenmod.core.item.MasterControlItem;
 import io.github.realyusufismail.bentenmod.core.item.NullVoidProjectorItem;
 import io.github.realyusufismail.bentenmod.core.item.OmnitrixGuideItem;
@@ -82,12 +85,33 @@ public class ItemInit {
     public static final RegistryObject<Item> ANIMO_MUTAGEN = ITEMS.register("animo_mutagen",
             () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
     public static final RegistryObject<Item> CELL_KEY = register("cell_key");
+    public static final RegistryObject<Item> RIFT_KEY = ITEMS.register("rift_key",
+            () -> new RiftKeyItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
+    /** The guaranteed drop of Zs'Skayr, beside Master Control. */
+    public static final RegistryObject<Item> ECTONURITE_SHARD =
+            ITEMS.register("ectonurite_shard", () -> new TooltipItem(new Item.Properties(),
+                    "tooltip.bentenmod.ectonurite_shard", false));
+    public static final RegistryObject<Item> CELESTIALSAPIEN_DNA =
+            ITEMS.register("celestialsapien_dna",
+                    () -> new TooltipItem(
+                            new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant(),
+                            "tooltip.bentenmod.celestialsapien_dna", false));
     public static final RegistryObject<Item> PLUMBER_BADGE =
             ITEMS.register("plumber_badge", () -> new PlumberBadgeItem(new Item.Properties()));
+    /** Plumber records, asked for by a mission. Found in prison vaults and outpost chests. */
+    public static final RegistryObject<Item> PLUMBER_DATA_CORE = ITEMS.register("plumber_data_core",
+            () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
     public static final RegistryObject<Item> PLUMBER_BLASTER = ITEMS.register("plumber_blaster",
             () -> new PlumberBlasterItem(new Item.Properties().durability(250)));
     public static final RegistryObject<Item> NULL_VOID_GLIDER = ITEMS.register("null_void_glider",
             () -> new NullVoidGliderItem(new Item.Properties().durability(360)));
+
+    public static final RegistryObject<Item> RUSTBUCKET = ITEMS.register("rustbucket",
+            () -> new RustbucketItem(new Item.Properties().stacksTo(1)));
+
+    /** Fitted to a Rustbucket by using it on one. */
+    public static final RegistryObject<Item> MISSILE_POD =
+            ITEMS.register("missile_pod", () -> new Item(new Item.Properties().stacksTo(1)));
 
     public static final RegistryObject<Item> PLUMBER_HELMET =
             ITEMS.register("plumber_helmet", () -> new ArmorItem(PlumberArmorMaterial.PLUMBER,
@@ -104,56 +128,56 @@ public class ItemInit {
 
     // tools
     public static final RegistryObject<SwordItem> SWORD =
-            ITEMS.register("sword", () -> new SwordItem(CustomToolMaterial.SWORD, 0, 7f,
+            ITEMS.register("sword", () -> new SwordItem(CustomToolMaterial.SWORD, 3, -2.4f,
                     new Item.Properties().stacksTo(1).durability(600)));
 
     public static final RegistryObject<ModTools.Axe> AXE = ITEMS.register("axe",
-            () -> new ModTools.Axe(CustomToolMaterial.AXE, 0, 8f, new Item.Properties()));
+            () -> new ModTools.Axe(CustomToolMaterial.AXE, 5f, -3.0f, new Item.Properties()));
 
     public static final RegistryObject<SwordItem> HEATBLAST_SWORD = ITEMS
-        .register("heatblast_sword", () -> new SwordItem(CustomToolMaterial.HEATBLAST_SWORD, 0, 7f,
-                new Item.Properties().fireResistant().stacksTo(1)));
+        .register("heatblast_sword", () -> new SwordItem(CustomToolMaterial.HEATBLAST_SWORD, 3,
+                -2.4f, new Item.Properties().fireResistant().stacksTo(1)));
 
     public static final RegistryObject<SwordItem> BLACK_DIAMOND_SWORD = ITEMS
         .register("black_diamond_sword", () -> new SwordItem(CustomToolMaterial.BLACK_DIAMOND_SWORD,
-                0, 7f, new Item.Properties().stacksTo(1).durability(600)));
+                3, -2.4f, new Item.Properties().stacksTo(1).durability(600)));
 
     public static final RegistryObject<ModTools.Axe> BLACK_DIAMOND_AXE = ITEMS
         .register("black_diamond_axe", () -> new ModTools.Axe(CustomToolMaterial.BLACK_DIAMOND_AXE,
-                0, 7f, new Item.Properties().stacksTo(1).durability(600)));
+                5f, -3.0f, new Item.Properties().stacksTo(1).durability(600)));
 
     public static final RegistryObject<ModTools.Pickaxe> BLACK_DIAMOND_PICKAXE =
             ITEMS.register("black_diamond_pickaxe",
-                    () -> new ModTools.Pickaxe(CustomToolMaterial.BLACK_DIAMOND_PICKAXE, 0, 7f,
+                    () -> new ModTools.Pickaxe(CustomToolMaterial.BLACK_DIAMOND_PICKAXE, 1, -2.8f,
                             new Item.Properties().stacksTo(1).durability(600)));
 
     public static final RegistryObject<ShovelItem> BLACK_DIAMOND_SHOVEL = ITEMS.register(
-            "black_diamond_shovel", () -> new ShovelItem(CustomToolMaterial.BLACK_DIAMOND_SHOVEL, 0,
-                    7f, new Item.Properties().stacksTo(1).durability(600)));
+            "black_diamond_shovel", () -> new ShovelItem(CustomToolMaterial.BLACK_DIAMOND_SHOVEL,
+                    1.5f, -3.0f, new Item.Properties().stacksTo(1).durability(600)));
 
     public static final RegistryObject<ModTools.Hoe> BLACK_DIAMOND_HOE = ITEMS
         .register("black_diamond_hoe", () -> new ModTools.Hoe(CustomToolMaterial.BLACK_DIAMOND_HOE,
-                0, 7f, new Item.Properties().stacksTo(1).durability(600)));
+                -3, 0f, new Item.Properties().stacksTo(1).durability(600)));
 
     public static final RegistryObject<SwordItem> INFINITUM_SWORD = ITEMS
-        .register("infinitum_sword", () -> new SwordItem(CustomToolMaterial.INFINITUM_SWORD, 0, 7f,
-                new Item.Properties().stacksTo(1).durability(600)));
+        .register("infinitum_sword", () -> new SwordItem(CustomToolMaterial.INFINITUM_SWORD, 3,
+                -2.4f, new Item.Properties().stacksTo(1).durability(600)));
 
     public static final RegistryObject<ModTools.Axe> INFINITUM_AXE =
             ITEMS.register("infinitum_axe", () -> new ModTools.Axe(CustomToolMaterial.INFINITUM_AXE,
-                    0, 7f, new Item.Properties().stacksTo(1).durability(600)));
+                    5f, -3.0f, new Item.Properties().stacksTo(1).durability(600)));
 
     public static final RegistryObject<ModTools.Pickaxe> INFINITUM_PICKAXE = ITEMS.register(
-            "infinitum_pickaxe", () -> new ModTools.Pickaxe(CustomToolMaterial.INFINITUM_PICKAXE, 0,
-                    7f, new Item.Properties().stacksTo(1).durability(600)));
+            "infinitum_pickaxe", () -> new ModTools.Pickaxe(CustomToolMaterial.INFINITUM_PICKAXE, 1,
+                    -2.8f, new Item.Properties().stacksTo(1).durability(600)));
 
     public static final RegistryObject<ShovelItem> INFINITUM_SHOVEL = ITEMS
-        .register("infinitum_shovel", () -> new ShovelItem(CustomToolMaterial.INFINITUM_SHOVEL, 0,
-                7f, new Item.Properties().stacksTo(1).durability(600)));
+        .register("infinitum_shovel", () -> new ShovelItem(CustomToolMaterial.INFINITUM_SHOVEL,
+                1.5f, -3.0f, new Item.Properties().stacksTo(1).durability(600)));
 
     public static final RegistryObject<ModTools.Hoe> INFINITUM_HOE =
             ITEMS.register("infinitum_hoe", () -> new ModTools.Hoe(CustomToolMaterial.INFINITUM_HOE,
-                    0, 7f, new Item.Properties().stacksTo(1).durability(600)));
+                    -4, 0f, new Item.Properties().stacksTo(1).durability(600)));
 
     /** Iron tier, a little quicker than a vanilla iron sword (-2.2 against -2.4). */
     public static final RegistryObject<SwordItem> FOREVER_KNIGHT_SWORD =
@@ -167,20 +191,20 @@ public class ItemInit {
 
     public static final RegistryObject<SwordItem> IMPERIUM_SWORD =
             ITEMS.register("imperium_sword", () -> new SwordItem(CustomToolMaterial.IMPERIUM_SWORD,
-                    0, 7f, new Item.Properties().stacksTo(1).durability(600)));
+                    3, -2.4f, new Item.Properties().stacksTo(1).durability(600)));
 
     public static final RegistryObject<ModTools.Pickaxe> IMPERIUM_PICKAXE = ITEMS.register(
-            "imperium_pickaxe", () -> new ModTools.Pickaxe(CustomToolMaterial.IMPERIUM_PICKAXE, 0,
-                    7f, new Item.Properties().stacksTo(1).durability(600)));
+            "imperium_pickaxe", () -> new ModTools.Pickaxe(CustomToolMaterial.IMPERIUM_PICKAXE, 1,
+                    -2.8f, new Item.Properties().stacksTo(1).durability(600)));
 
     public static final RegistryObject<ModTools.Pickaxe> IMPERIUM_PICKAXE_UPGRADED =
             ITEMS.register("imperium_pickaxe_upgraded",
-                    () -> new ModTools.Pickaxe(CustomToolMaterial.IMPERIUM_PICKAXE_UPGRADED, 0, 7f,
-                            new Item.Properties().stacksTo(1).durability(600)));
+                    () -> new ModTools.Pickaxe(CustomToolMaterial.IMPERIUM_PICKAXE_UPGRADED, 1,
+                            -2.8f, new Item.Properties().stacksTo(1).durability(600)));
 
     public static final RegistryObject<ModTools.Axe> IMPERIUM_AXE =
             ITEMS.register("imperium_axe", () -> new ModTools.Axe(CustomToolMaterial.IMPERIUM_AXE,
-                    0, 7f, new Item.Properties().stacksTo(1).durability(600)));
+                    5f, -3.0f, new Item.Properties().stacksTo(1).durability(600)));
 
     // armour
 

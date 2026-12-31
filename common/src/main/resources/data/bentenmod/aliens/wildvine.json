@@ -4,6 +4,7 @@
   "unlocked_by_default": false,
   "duration_ticks": 6000,
   "power": { "type": "bentenmod:vine_grab", "cooldown_ticks": 40 },
+  "secondary_power": { "type": "bentenmod:seed_bombs", "cooldown_ticks": 100 },
   "dna_sources": {
     "blocks": ["minecraft:vine", "minecraft:flowering_azalea"]
   },

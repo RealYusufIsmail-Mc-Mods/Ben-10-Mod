@@ -1,0 +1,35 @@
+{
+  "parent": "bentenmod:story/enter_null_void",
+  "criteria": {
+    "mission": {
+      "conditions": {
+        "event": "mission_complete"
+      },
+      "trigger": "bentenmod:event"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancements.bentenmod.story.first_mission.description"
+    },
+    "frame": "goal",
+    "hidden": false,
+    "icon": {
+      "item": "bentenmod:plumber_badge"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancements.bentenmod.story.first_mission.title"
+    }
+  },
+  "requirements": [
+    [
+      "mission"
+    ]
+  ],
+  "rewards": {
+    "experience": 50
+  },
+  "sends_telemetry_event": true
+}

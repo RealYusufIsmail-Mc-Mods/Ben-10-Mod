@@ -21,15 +21,14 @@ import io.github.realyusufismail.bentenmod.entity.DittoCloneEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
-/** Draws a Ditto clone with the same model, texture and animations as the Ditto alien. */
+/** Draws a Ditto clone with the Ditto alien's model, texture and animations. */
 public class DittoCloneRenderer extends GeoEntityRenderer<DittoCloneEntity> {
     private static final ResourceLocation DITTO = BenTenMod.getModIdAndName("ditto");
 
     public DittoCloneRenderer(EntityRendererProvider.Context context) {
         super(context, new AlienGeoModel<>(clone -> DITTO));
         this.shadowRadius = 0.3F;
-        addRenderLayer(new AutoGlowingGeoLayer<>(this));
+        addRenderLayer(new GlowLayer<>(this));
     }
 }

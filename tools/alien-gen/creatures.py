@@ -3,10 +3,14 @@
 Same authoring API as aliens.py. A player is 32 px tall; hitboxes are in the asset contract
 (Vilgax 54 px, Zs'Skayr 48 px, prisoner 32 px, drone 12 px). The model faces north (-Z).
 """
+import json
+from pathlib import Path
+
 import numpy as np
 
 from aliens import eye, omnitrix_symbol, on, soft, stripe
 from engine import Model, crystal, fbm, flat, glow, hexrgb, metal, mix, skin, vnoise
+from rustbucket import rustbucket
 
 RED = "ff2a1a"
 RED_HOT = "ffc0b0"
@@ -974,10 +978,1078 @@ def sixsix_missile():
     return m
 
 
+# ------------------------------------------------------------------ Diagon's Heart Shrine (2 x 3 blocks)
+def heart_flesh(base, dark, vein, seed=911):
+    """Wet muscle crossed by glowing veins."""
+    b, d, v = hexrgb(base), hexrgb(dark), hexrgb(vein)
+
+    def mat(s):
+        muscle = fbm(s.P * np.array([1.0, 0.35, 1.0]), 0.45, 3, seed)
+        rgb = mix(b, d, (0.55 - muscle) * 2.4)
+        n = fbm(s.P, 0.2, 3, seed + 3)
+        line = np.clip(1 - np.abs(n - 0.5) * 17.0, 0, 1)
+        return mix(rgb, v, line), line * 0.9
+    return mat
+
+
+def mossy(stone, dark, moss, level=14.0, seed=921):
+    """Dark stone with moss gathering low down and on top faces."""
+    st, dk, mo = hexrgb(stone), hexrgb(dark), hexrgb(moss)
+
+    def mat(s):
+        n = fbm(s.P, 0.3, 4, seed)
+        rgb = mix(st, dk, (0.5 - n) * 2.2) * (1 + 0.16 * (vnoise(s.P * 1.3, seed + 2) - 0.5))[:, None]
+        bias = 0.1 * (s.n[1] > 0) + 0.06 * np.clip((level - s.P[:, 1]) / level, 0, 1)
+        patch = np.clip((fbm(s.P, 0.17, 3, seed + 7) + bias - 0.6) * 9.0, 0, 1)
+        green = mo * (0.75 + 0.6 * vnoise(s.P * 1.7, seed + 11))[:, None]
+        return mix(rgb, green, patch), np.zeros(len(s.P))
+    return mat
+
+
+# corner of the shrine each claw rises from
+SHRINE_CLAWS = ((1, -1), (-1, -1), (1, 1), (-1, 1))
+
+
+def heart_shrine():
+    m = Model("heart_shrine", 256, 256)
+    stone = mossy("3b3a42", "1b1a20", "3f6b2f")
+    stone_d = mossy("2a2930", "121116", "335a28", seed=931)
+    spike = skin("4b4450", "221e27", "77707c", 0.5, 941)
+    tip = skin("b8ad98", "6e6452", "ddd5c2", 0.6, 942)
+    flesh = heart_flesh("8c1220", "3a060c", "ff3a2a")
+    flesh_d = heart_flesh("6a0d18", "2a0408", "e0261c", seed=951)
+    tube = skin("5a1a30", "2e0a18", "8a3450", 0.6, 952)
+    red = glow("ff1f14", "ff8a60")
+    m.bone("plinth", (0, 0, 0))
+    m.bone("heart", (0, 30, 0))
+    for i, (sx, sz) in enumerate(SHRINE_CLAWS):
+        m.bone(f"claw_{i}", (sx * 11.5, 13, sz * 11.5))
+        m.bone(f"claw_{i}_b", (sx * 14.0, 27, sz * 14.0), f"claw_{i}")
+    # stepped octagonal plinth with a raised socket under the heart
+    octa(m, "plinth", 0.0, 3.0, 16.0, 5.0, stone_d)
+    octa(m, "plinth", 3.0, 3.0, 13.5, 4.5, stone)
+    octa(m, "plinth", 6.0, 6.0, 10.0, 3.5, stone_d)
+    octa(m, "plinth", 12.0, 3.0, 12.5, 4.0, stone)
+    octa(m, "plinth", 15.0, 1.6, 7.0, 2.5, stone_d)
+    octa(m, "plinth", 16.6, 0.5, 5.0, 2.0, red, ao=False)  # the glow pooled under the heart
+    # veins running from the socket down every side
+    for face in (-1, 1):
+        for x, y0, y1, z in ((-4.0, 12.0, 15.0, 12.5), (-4.0, 6.0, 12.0, 10.0), (-5.4, 3.0, 6.3, 13.5),
+                             (2.6, 12.0, 15.0, 12.5), (4.2, 6.0, 12.4, 10.0), (3.0, 3.0, 6.6, 13.5)):
+            lo_z = z - 0.1 if face > 0 else -z - 0.35
+            m.box("plinth", (x * face, y0, lo_z), (0.9, y1 - y0, 0.45), red, ao=False)
+            lo_x = z - 0.1 if face > 0 else -z - 0.35
+            m.box("plinth", (lo_x, y0, -x * face), (0.45, y1 - y0, 0.9), red, ao=False)
+        for x, z, n in ((-4.0, 10.0, 2.6), (4.2, 10.0, 2.6), (-5.4, 13.5, 2.4), (3.0, 13.5, 2.4)):
+            y = 6.0 if n > 2.5 else 3.0
+            m.box("plinth", (x * face, y - 0.05, z - 0.1 if face > 0 else -z - n), (0.9, 0.35, n + 0.1), red, ao=False)
+    # claw spikes: thick roots on the corners, bowing out round the heart and hooking in over it
+    path = np.array([(11.5, 13.0, 5.6), (14.4, 19.0, 4.8), (15.2, 27.0, 4.2), (14.4, 34.0, 3.6), (12.0, 39.5, 3.0),
+                     (8.8, 42.4, 2.4), (6.4, 41.4, 1.7), (5.4, 38.0, 0.9)])  # (reach from the middle, height, width)
+    length = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(path[:, :2], axis=0).T))])
+    steps = [0.0]
+    while steps[-1] < length[-1]:
+        steps.append(steps[-1] + 0.45 * np.interp(steps[-1], length, path[:, 2]))
+    for i, (sx, sz) in enumerate(SHRINE_CLAWS):
+        for d in steps:
+            r, y, w = (float(np.interp(d, length, path[:, k])) for k in range(3))
+            bone = f"claw_{i}" if y < 27 and d < length[3] else f"claw_{i}_b"
+            mat = tip if d > length[5] else spike
+            m.box(bone, (sx * r - w / 2, y - w / 2, sz * r - w / 2), (w, w, w), mat)
+        for r, w in ((14.0, 3.0), (12.6, 2.6), (11.3, 2.2), (10.1, 1.9), (9.0, 1.6), (8.0, 1.2), (7.2, 0.9)):
+            y = 26.0 - (14.0 - r) * 0.22 - w / 2  # a barb reaching in to grip the flesh
+            m.box(f"claw_{i}", (sx * r - w / 2, y, sz * r - w / 2), (w, w, w), spike if r > 10.5 else tip)
+
+    def oval(y, dy, hx, hz, c, mat, x=0.0):
+        """A slab with its corners cut, for something round."""
+        m.box("heart", (x - hx, y, -(hz - c)), (2 * hx, dy, 2 * (hz - c)), mat)
+        m.box("heart", (x - (hx - c), y, -hz), (2 * (hx - c), dy, 2 * hz), mat)
+
+    # the heart: a blunt point leaning to one side, swelling into two rounded chambers with a cleft between
+    for y, dy, hx, hz, c, x in ((16.8, 1.8, 2.0, 2.2, 0.8, 2.2), (18.6, 2.0, 4.0, 3.6, 1.4, 1.7), (20.6, 2.2, 6.0, 4.8, 1.8, 1.1),
+                                (22.8, 2.4, 7.8, 6.2, 2.4, 0.6), (25.2, 2.8, 9.2, 7.4, 3.0, 0.2), (28.0, 4.0, 10.2, 8.2, 3.4, 0.0),
+                                (32.0, 2.8, 9.8, 7.8, 3.2, -0.2)):
+        oval(y, dy, hx, hz, c, flesh_d if y < 21 else flesh, x)
+    for x, top, hx, mat in ((-4.8, 0.0, 4.8, flesh), (4.9, -1.2, 4.3, flesh_d)):
+        oval(34.8, 2.2 + top * 0.5, hx, 6.8, 2.6, mat, x)
+        oval(37.0 + top * 0.5, 1.6 + top * 0.4, hx - 1.0, 5.2, 2.0, mat, x)
+        oval(38.6 + top * 0.9, 1.2, hx - 2.4, 3.2, 1.2, mat, x)
+    # great vessels arching out of the top
+    for lo, size in (((-2.2, 34.8, -2.0), (4.2, 8.4, 4.0)), ((-1.0, 42.0, -1.8), (4.4, 3.4, 3.6)),
+                     ((2.4, 40.8, -1.6), (3.6, 3.6, 3.2)), ((4.4, 38.4, -1.4), (2.8, 3.4, 2.8)),
+                     ((-6.4, 36.8, 0.8), (2.8, 6.4, 2.8)), ((-8.0, 42.0, 1.0), (3.0, 2.6, 2.4)),
+                     ((0.2, 35.6, 2.6), (2.4, 6.2, 2.4))):
+        m.box("heart", lo, size, tube)
+    for x, y, z, w in ((4.8, 37.9, -1.0, 2.0), (-7.6, 44.6, 1.4, 2.0), (0.4, 41.8, 2.8, 2.0)):  # open ends glow
+        m.box("heart", (x, y, z), (w, 0.5, w), red, ao=False)
+    # thick veins standing proud of the front and back
+    for z, dz in ((-8.6, 0.5), (8.1, 0.5)):
+        for x, y, w, h in ((-3.0, 28.0, 1.0, 6.0), (-5.0, 31.0, 2.0, 1.0), (-2.0, 29.0, 4.0, 1.0),
+                           (2.0, 28.0, 1.0, 2.0), (3.0, 28.0, 3.0, 1.0), (-3.0, 34.0, 1.0, 0.8)):
+            m.box("heart", (x, y, z), (w, h, dz), red, ao=False)
+    return m
+
+
+# ------------------------------------------------------------------ Lucubra (1.2 x 1.1 blocks)
+def jelly(color, dark, light, seed=961):
+    """Grey-teal jelly: soft mottling with pale bubbles inside."""
+    c, d, l = hexrgb(color), hexrgb(dark), hexrgb(light)
+
+    def mat(s):
+        n = fbm(s.P, 0.22, 3, seed)
+        rgb = mix(c, d, (0.52 - n) * 2.0)
+        bubble = np.clip((vnoise(s.P * 0.9, seed + 4) - 0.7) * 5.0, 0, 1)
+        return mix(rgb, l, bubble * 0.75 + np.clip((n - 0.66) * 2.5, 0, 1)), np.zeros(len(s.P))
+    return mat
+
+
+LUCUBRA_LEGS = (("front", -4.2), ("hind", 5.4))
+# head tentacles: bone suffix, root on the head, sideways lean per segment
+LUCUBRA_TENTACLES = (("top", (0.0, 15.4, -5.6), 0.0), ("right", (3.6, 14.8, -5.4), 1.0),
+                     ("left", (-3.6, 14.8, -5.4), -1.0))
+
+
+def lucubra():
+    m = Model("lucubra", 128, 128)
+    hide = jelly("5f8f92", "3b6068", "a9d6d2")
+    hide_d = jelly("46737a", "2b4a52", "7fb3b3", seed=971)
+    belly = jelly("8ab5b0", "5f8b8a", "cfeae4", seed=972)
+    maw = flat("1a0b10", 0.05)
+    red = glow("ff2630", "ff9a80")
+    m.bone("body", (0, 8, 0))
+    m.bone("head", (0, 10, -5), "body")
+    for side, sgn in (("right", 1), ("left", -1)):
+        for end, z in LUCUBRA_LEGS:
+            x = sgn * 6.4
+            m.bone(f"{side}_{end}_leg", (x, 8.4, z), "body")
+            m.bone(f"{side}_{end}_shin", (x, 4.6, z), f"{side}_{end}_leg")
+            m.bone(f"{side}_{end}_foot", (x, 1.4, z), f"{side}_{end}_shin")
+    for name, (x, y, z), _ in LUCUBRA_TENTACLES:
+        m.bone(f"tentacle_{name}", (x, y, z), "head")
+        m.bone(f"tentacle_{name}_b", (x + 1.6 * np.sign(x), y + 0.8, z - 5.2), f"tentacle_{name}")
+    # a rounded sagging body: stacked octagonal slabs
+    for y, dy, h, c in ((5.4, 1.4, 4.6, 2.0), (6.8, 2.0, 6.0, 2.4), (8.8, 3.6, 6.8, 2.8),
+                        (12.4, 1.8, 5.8, 2.6), (14.2, 1.2, 4.0, 1.8)):
+        mat = belly if y < 6 else hide
+        m.box("body", (-h, y, -(h - c) + 1.4), (2 * h, dy, 2 * (h - c) + 1.0), mat)
+        m.box("body", (-(h - c), y, -h + 1.4), (2 * (h - c), dy, 2 * h + 1.0), mat)
+    m.box("body", (-3.0, 8.0, 8.0), (6.0, 4.6, 2.0), hide_d)  # rump
+    for x, y, z, w in ((-4.2, 14.6, 0.4, 2.8), (1.6, 14.8, 3.6, 3.2), (-0.8, 15.2, -2.4, 2.2), (4.6, 12.8, -0.6, 2.2),
+                       (-5.6, 12.4, 4.0, 2.4), (-2.4, 13.8, 6.4, 2.2)):  # soft swellings
+        m.box("body", (x, y, z), (w, 1.6, w), hide)
+        m.box("body", (x + 0.5, y + 1.6, z + 0.5), (w - 1.0, 0.6, w - 1.0), belly)
+    # head: a blunt dome ending in a flat face
+    m.box("head", (-5.0, 6.6, -10.0), (10.0, 8.0, 6.0), hide)
+    m.box("head", (-4.0, 5.8, -9.6), (8.0, 9.8, 5.4), hide)
+    m.box("head", (-5.8, 7.8, -9.0), (11.6, 5.6, 4.4), hide_d)
+    # the face: a ring of red tooth marks pointing in at a small dark mouth
+    cx, cy = 0.0, 10.6
+    m.box("head", (cx - 1.5, cy - 1.5, -10.25), (3.0, 3.0, 0.3), maw, ao=False)
+    for i in range(10):
+        a = 2 * np.pi * (i + 0.5) / 10
+        ux, uy = np.sin(a), np.cos(a)
+        for r, w, depth in ((3.55, 1.35, 0.5), (2.75, 0.9, 0.65), (2.1, 0.5, 0.8)):
+            m.box("head", (cx + r * ux - w / 2, cy + r * uy - w / 2, -10.0 - depth), (w, w, depth), red, ao=False)
+    # short head tentacles that rear up and curl forward past the face, red at the tips
+    for name, (x, y, z), lean in LUCUBRA_TENTACLES:
+        bone, far = f"tentacle_{name}", f"tentacle_{name}_b"
+        for dx, dy, dz, w in ((0.0, -0.2, 0.0, 2.5), (0.5, 0.5, -1.7, 2.2), (1.1, 0.9, -3.4, 2.0), (1.6, 0.8, -5.0, 1.8)):
+            m.box(bone, (x + lean * dx - w / 2, y + dy - w / 2, z + dz - w / 2), (w, w, w), hide_d)
+        for dx, dy, dz, w in ((2.1, 0.2, -6.4, 1.6), (2.4, -0.9, -7.4, 1.4), (2.5, -2.2, -7.7, 1.2)):
+            m.box(far, (x + lean * dx - w / 2, y + dy - w / 2, z + dz - w / 2), (w, w, w), hide)
+        m.box(far, (x + lean * 2.5 - 0.5, y - 3.8, z - 8.15), (1.0, 1.0, 0.9), red, ao=False)
+    # four soft legs with broad splayed feet
+    for side, sgn in (("right", 1), ("left", -1)):
+        for end, z in LUCUBRA_LEGS:
+            x = sgn * 6.4
+            leg, shin, foot = (f"{side}_{end}_{n}" for n in ("leg", "shin", "foot"))
+            m.box(leg, (x - 1.9, 4.2, z - 2.0), (3.8, 5.0, 4.0), hide)
+            m.box(shin, (x - 1.5, 1.1, z - 1.6), (3.0, 4.0, 3.2), hide_d)
+            m.box(foot, (x - 2.2, 0.0, z - 2.9), (4.4, 1.6, 5.0), hide)
+            for tx in (-1.9, -0.45, 1.0):
+                m.box(foot, (x + tx, 0.0, z - 3.9), (0.9, 0.9, 1.1), hide_d)
+    return m
+
+
+# ------------------------------------------------------------------ Esoterica (a player-sized cultist)
+def gilt(seed=981):
+    """Gold thread that catches the light even in the dark."""
+    gold = metal("d4a52a", 1.2, seed)
+
+    def mat(s):
+        rgb, _ = gold(s)
+        return rgb, np.full(len(s.P), 0.45)
+    return mat
+
+
+def esoterica():
+    m = Model("esoterica", 256, 256)
+    black = skin("1b171f", "0c0a0f", "2e2834", 0.45, 982)
+    black_l = skin("29232f", "17131c", "3f3748", 0.45, 983)
+    red = skin("8e1519", "57090d", "b32a2a", 0.4, 984)
+    void = flat("020103", 0.0)
+    steel = metal("555a66", 0.9, 985)
+    skin_h = skin("b98d6e", "8c6650", "d6ae8c", 0.5, 986)
+    gold = gilt()
+    hex_red = glow("e0101c", "ff7060")
+    for b, piv, par in (("pelvis", (0, 14, 0), "root"), ("body", (0, 14, 0), "pelvis"), ("head", (0, 25, 0), "body"),
+                        ("right_arm", (5.6, 23.6, 0), "body"), ("left_arm", (-5.6, 23.6, 0), "body"),
+                        ("right_forearm", (5.6, 17.6, 0), "right_arm"),
+                        ("left_forearm", (-5.6, 17.6, 0), "left_arm"),
+                        ("right_leg", (2.1, 14, 0), "pelvis"), ("left_leg", (-2.1, 14, 0), "pelvis"),
+                        ("right_shin", (2.1, 7.4, 0), "right_leg"), ("left_shin", (-2.1, 7.4, 0), "left_leg"),
+                        ("right_foot", (2.1, 2.2, 0), "right_shin"), ("left_foot", (-2.1, 2.2, 0), "left_shin"),
+                        ("robe_front", (0, 14.4, -2.8), "pelvis"), ("robe_back", (0, 14.4, 2.8), "pelvis"),
+                        ("dagger", (5.6, 11.4, 0), "right_forearm"),
+                        ("charge", (-5.6, 10.0, -1.0), "left_forearm")):
+        m.bone(b, piv, par)
+    # legs, mostly hidden under the robe
+    m.sym("right_leg", "left_leg", (0.3, 7.2, -1.8), (3.6, 7.0, 3.6), black)
+    m.sym("right_shin", "left_shin", (0.4, 2.0, -1.7), (3.4, 5.6, 3.4), black)
+    m.sym("right_foot", "left_foot", (0.2, 0.0, -2.8), (3.8, 2.2, 5.2), black_l)
+    # robe skirts: split front and back panels on hinges, red lining, gold hem and centre stripe
+    for bone, z in (("robe_front", -3.1), ("robe_back", 2.3)):
+        front = z < 0
+        m.box(bone, (-4.9, 3.6, z), (9.8, 10.8, 0.8), black)
+        m.box(bone, (-5.2, 2.9, z - 0.05), (10.4, 1.2, 0.9), red)
+        m.box(bone, (-5.3, 4.1, z - 0.1), (10.6, 0.55, 1.0), gold, ao=False)
+        face = z - 0.2 if front else z + 0.75
+        m.box(bone, (-1.5, 4.6, face), (3.0, 9.8, 0.25), red, ao=False)
+        for x in (-1.9, 1.45):
+            m.box(bone, (x, 4.6, face - 0.05), (0.45, 9.8, 0.35), gold, ao=False)
+    # side panels hang from the hips so the skirt has no gap
+    for b, x in (("right_leg", 4.0), ("left_leg", -4.9)):
+        m.box(b, (x, 5.0, -2.4), (0.9, 9.2, 4.8), black)
+        m.box(b, (x - 0.05, 5.0, -2.45), (1.0, 0.55, 4.9), gold, ao=False)
+    # torso: black robe, a red stole, gold clasps and belt
+    m.box("body", (-4.2, 14.0, -2.5), (8.4, 10.6, 5.0), black)
+    m.box("body", (-4.7, 13.4, -3.0), (9.4, 2.0, 6.0), red)  # sash
+    m.box("body", (-4.8, 15.2, -3.1), (9.6, 0.5, 6.2), gold, ao=False)
+    for x in (-3.1, 1.3):
+        m.box("body", (x, 15.7, -2.95), (1.8, 8.9, 0.55), red)
+        m.box("body", (x + (-0.4 if x < 0 else 1.8), 15.7, -3.0), (0.4, 8.9, 0.55), gold, ao=False)
+    # the sigil on the chest: a red eye in a gold diamond
+    for w, h, y in ((0.8, 0.7, 22.0), (2.0, 0.7, 21.3), (3.0, 0.8, 20.5), (2.0, 0.7, 19.8), (0.8, 0.7, 19.1)):
+        m.box("body", (-w / 2, y, -2.85), (w, h, 0.4), gold, ao=False)
+    m.box("body", (-0.6, 20.45, -3.0), (1.2, 0.9, 0.3), hex_red, ao=False)
+    # shoulder mantle
+    m.box("body", (-5.4, 23.0, -3.3), (10.8, 2.4, 6.6), red)
+    m.box("body", (-5.5, 22.7, -3.4), (11.0, 0.5, 6.8), gold, ao=False)
+    # head: deep hood with nothing but darkness inside
+    m.box("head", (-3.0, 25.0, -1.9), (6.0, 6.6, 4.9), void, ao=False)
+    m.box("head", (-4.3, 30.8, -4.2), (8.6, 1.9, 8.2), black_l)  # crown of the hood
+    m.box("head", (-3.0, 32.5, -2.4), (6.0, 1.1, 6.0), black_l)
+    m.box("head", (-2.0, 32.0, 2.6), (4.0, 1.2, 2.6), black)  # the peak falling back
+    m.box("head", (-4.3, 24.6, -3.8), (1.5, 6.4, 7.8), black_l)
+    m.box("head", (2.8, 24.6, -3.8), (1.5, 6.4, 7.8), black_l)
+    m.box("head", (-4.0, 24.6, 2.6), (8.0, 6.4, 1.6), black)
+    m.box("head", (-4.35, 30.7, -4.45), (8.7, 0.6, 0.55), gold, ao=False)  # gold edge of the opening
+    for x in (-4.35, 2.75):
+        m.box("head", (x, 25.0, -4.05), (1.6, 0.5, 0.45), gold, ao=False)
+        m.box("head", (x + (0.0 if x > 0 else 1.05), 25.0, -4.1), (0.55, 6.2, 0.5), gold, ao=False)
+    m.box("head", (-0.3, 33.55, -2.6), (0.6, 0.4, 5.0), gold, ao=False)
+    m.box("head", (-2.4, 31.6, -5.0), (4.8, 1.3, 1.2), black_l)  # the brim peaking over the face
+    m.box("head", (-0.9, 31.2, -5.8), (1.8, 1.2, 1.4), black_l)
+    m.box("head", (-0.45, 30.6, -6.0), (0.9, 0.7, 0.6), gold, ao=False)
+    for x in (-4.9, 3.9):  # the hood widens onto the shoulders
+        m.box("head", (x, 24.4, -2.8), (1.0, 3.6, 6.2), black_l)
+    # sleeves widening to a red cuff with a gold edge, bare hands
+    for b, fb, sgn in (("right_arm", "right_forearm", 1), ("left_arm", "left_forearm", -1)):
+        ax = 4.2 if sgn > 0 else -7.4
+        m.box(b, (ax, 17.2, -1.7), (3.2, 7.2, 3.4), black)
+        m.box(fb, (ax - 0.3, 14.4, -2.1), (3.8, 3.8, 4.2), black)
+        m.box(fb, (ax - 0.6, 12.2, -2.5), (4.4, 2.6, 5.0), red)
+        m.box(fb, (ax - 0.7, 12.0, -2.6), (4.6, 0.5, 5.2), gold, ao=False)
+        m.box(fb, (ax + 0.4, 10.2, -1.2), (2.4, 2.0, 2.4), skin_h)
+    # a wavy ritual dagger in the right fist, its edge lit red
+    m.box("dagger", (5.1, 10.7, -1.4), (1.0, 1.0, 3.4), black_l)
+    m.box("dagger", (4.9, 10.5, 1.9), (1.4, 1.4, 0.9), gold, ao=False)
+    m.box("dagger", (3.9, 10.6, -2.1), (3.4, 1.2, 0.8), gold, ao=False)
+    for z, dy in ((-4.6, 0.0), (-6.8, 0.5), (-9.0, 0.0)):
+        m.box("dagger", (5.25, 10.5 + dy, z), (0.7, 1.5, 2.5), steel)
+        m.box("dagger", (5.3, 10.3 + dy, z), (0.6, 0.3, 2.5), hex_red, ao=False)
+    m.box("dagger", (5.3, 10.8, -10.4), (0.6, 0.9, 1.5), steel)
+    # the energy gathered in the left hand (scaled away except while casting)
+    m.box("charge", (-6.8, 7.8, -2.2), (2.4, 2.4, 2.4), hex_red, ao=False)
+    m.box("charge", (-7.3, 8.5, -1.5), (3.4, 1.0, 1.0), hex_red, ao=False)
+    m.box("charge", (-6.1, 7.3, -1.5), (1.0, 3.4, 1.0), hex_red, ao=False)
+    m.box("charge", (-6.1, 8.5, -2.7), (1.0, 1.0, 3.4), hex_red, ao=False)
+    return m
+
+
+# ------------------------------------------------------------------ Diagon's tentacle (1.6 wide, about 8.5 blocks tall)
+# The same file gives the game its hit boxes, so the model's joints and clips are built from it.
+TENTACLE_ARC = json.loads((Path(__file__).resolve().parents[2]
+                           / "common/src/main/resources/data/bentenmod/diagon_tentacle/arc.json").read_text())
+TENTACLE_SEGMENT = TENTACLE_ARC["segment_px"]
+TENTACLE_BASE = TENTACLE_ARC["base_px"]
+# thickness at each of the nine joints
+TENTACLE_GIRTH = (25.0, 20.5, 17.0, 14.6, 12.6, 11.0, 9.4, 7.8, 6.4)
+
+
+def octo_hide(girth_at, seed=1201):
+    """Mottled green with darker blotches, fading to a pale underside on the front (-Z)."""
+    green, dark, light, belly = map(hexrgb, ("3f8236", "1d4a22", "70ae4c", "a9bd7c"))
+
+    def mat(s):
+        n = fbm(s.P, 0.16, 4, seed)
+        rgb = mix(green, dark, (0.52 - n) * 2.4)
+        rgb = mix(rgb, light, (n - 0.6) * 2.6)
+        spots = np.clip((fbm(s.P, 0.38, 2, seed + 5) - 0.63) * 9.0, 0, 1)
+        rgb = mix(rgb, dark * 0.8, spots * 0.8)
+        under = np.clip((-s.P[:, 2] / np.maximum(girth_at(s.P[:, 1]) / 2, 0.1) - 0.45) * 3.0, 0, 1)
+        rgb = mix(rgb, belly * (0.85 + 0.3 * vnoise(s.P * 0.9, seed + 9))[:, None], under)
+        return rgb * (1 + 0.1 * (vnoise(s.P * 1.8, seed + 3) - 0.5))[:, None], np.zeros(len(s.P))
+    return mat
+
+
+def diagon_tentacle():
+    m = Model("diagon_tentacle", 256, 256)
+    m.palette = True
+    seg, base = TENTACLE_SEGMENT, TENTACLE_BASE
+    joints = [base + i * seg for i in range(9)]
+    top = joints[-1]
+
+    def girth(y):
+        return np.interp(y, joints, TENTACLE_GIRTH)
+
+    hide = octo_hide(girth)
+    pale = skin("dccf9e", "a89766", "f4ecc8", 0.7, 1211)
+    cup = skin("7e4a4a", "4a2b2b", "a86e66", 0.8, 1212)
+    armour = skin("4a3a22", "22170b", "7a5e36", 0.45, 1213)
+    horn = skin("3a3128", "17110c", "6a5a44", 0.6, 1214)
+    ivory = skin("cfc29a", "8a7c58", "eee6c8", 0.6, 1216)
+    rubble = mossy("45444e", "1e1d24", "2f4f2c", level=8.0, seed=1215)
+    venom = glow("9dff3a", "eeffc4")
+
+    m.bone("base", (0, 0, 0))
+    for i in range(8):
+        m.bone(f"seg_{i}", (0, joints[i], 0), f"seg_{i - 1}" if i else "root")
+    m.bone("tip", (0, top, 0), "seg_7")
+
+    def dull(bone, lo, size, mat, **kw):
+        m.box(bone, lo, size, mat, glowmask=False, **kw)
+
+    def ring(bone, y, dy, h):
+        """A nearly round slice: three crossed boxes."""
+        for hx, hz in ((h, h * 0.46), (h * 0.46, h), (h * 0.8, h * 0.8)):
+            dull(bone, (-hx, y, -hz), (2 * hx, dy, 2 * hz), hide)
+
+    def bone_at(y):
+        return f"seg_{int(min(7, max(0, (y - base) // seg)))}"
+
+    # the floor it broke through: a fleshy collar ringed with heaved-up slabs
+    ring("base", 0.0, 4.0, 14.0)
+    ring("base", 4.0, 7.0, 13.0)
+    for k in range(14):
+        a = 2 * np.pi * k / 14 + 0.2 * np.sin(k * 5.0)
+        r = 16.0 + 2.4 * np.sin(k * 2.3)
+        w, h = 5.0 + 2.0 * np.sin(k * 3.7), 2.6 + 3.4 * abs(np.sin(k * 1.9))
+        x, z = r * np.cos(a), r * np.sin(a)
+        dull("base", (x - w / 2, 0.0, z - w / 2), (w, h, w), rubble)
+        if k % 2:
+            dull("base", (x - w / 4, h - 0.4, z - w / 4), (w / 2 + 0.6, 1.6, w / 2 + 0.6), rubble)
+    for i in range(8):
+        step = seg / 3
+        for k, fold in enumerate((0.55, -0.1, -0.35)):  # each segment swells like a muscle
+            y = joints[i] + k * step
+            h = float(girth(y + step / 2)) / 2 + fold * (1 - i / 11)
+            skirt = 2.0 if k == 0 else 0.0  # fills the gap that opens on the outside of a bend
+            ring(f"seg_{i}", y - skirt, step + skirt, h - (0.2 if skirt else 0.0))
+        # ridge plates down the back, each with a swept-back thorn
+        h = float(girth(joints[i] + seg * 0.5)) / 2
+        w = h * 0.8
+        dull(f"seg_{i}", (-w / 2, joints[i] + seg * 0.2, h - 0.4), (w, seg * 0.55, 1.3), armour)
+        if i < 7:
+            dull(f"seg_{i}", (-w * 0.22, joints[i] + seg * 0.55, h + 0.5), (w * 0.44, seg * 0.3, 1.4), horn)
+            dull(f"seg_{i}", (-0.6, joints[i] + seg * 0.75, h + 1.5), (1.2, seg * 0.28, 1.1), ivory)
+    # two staggered rows of round suckers up the underside
+    for side, start in ((-1, 0.0), (1, 0.5)):
+        y = base + 1.0
+        first = True
+        while True:
+            h = float(girth(y)) / 2
+            size = max(1.6, h * 0.6)
+            if first:
+                y += start * size * 1.25
+                first = False
+            if y + size > top - 1:
+                break
+            x, mid = side * h * 0.37, y + size / 2
+            front = float(girth(y)) / 2
+            bone = bone_at(mid)
+            depth = front * 0.3 + 1.0
+            for sx, sy in ((size, size * 0.6), (size * 0.6, size)):
+                dull(bone, (x - sx / 2, mid - sy / 2, -front - 1.0), (sx, sy, depth), pale)
+            dull(bone, (x - size * 0.22, mid - size * 0.22, -front - 1.25), (size * 0.44, size * 0.44, 0.3), cup, ao=False)
+            y += size * 1.25
+    # the claw: a black sickle curling forward, lit along its inner edge to a burning point
+    path = ((0.0, -1.0, 0.0, 7.4), (0.0, 2.8, -0.2, 6.4), (0.0, 6.6, -1.0, 5.4), (0.0, 10.0, -2.6, 4.4),
+            (0.0, 12.4, -5.2, 3.5), (0.0, 13.0, -8.2, 2.8), (0.0, 11.8, -10.8, 2.1), (0.0, 9.4, -12.4, 1.5))
+    for k, ((_, y0, z0, w0), (_, y1, z1, w1)) in enumerate(zip(path, path[1:])):
+        for t in (0.0, 0.5):
+            y, z, w = y0 + (y1 - y0) * t, z0 + (z1 - z0) * t, w0 + (w1 - w0) * t
+            if k < 6:
+                dull("tip", (-w * 0.36, top + y - w / 2, z - w / 2), (w * 0.72, w, w), horn)
+            else:
+                m.box("tip", (-w / 2, top + y - w / 2, z - w / 2), (w, w, w), venom, ao=False)
+            if 1 <= k < 6:
+                m.box("tip", (-0.4, top + y - w / 2 - 0.55, z - w / 2 - 0.55), (0.8, w * 0.6, w * 0.6), venom, ao=False)
+    _, y, z, w = path[-1]
+    m.box("tip", (-0.5, top + y - 1.6, z - 0.5), (1.0, 1.4, 1.0), venom, ao=False)
+    # two shorter talons splayed to the sides
+    for side in (-1, 1):
+        for x, y, z, w in ((3.2, 0.6, -0.4, 2.6), (4.8, 2.4, -1.0, 2.1), (5.9, 4.6, -2.2, 1.6), (6.0, 6.6, -3.8, 1.1)):
+            dull("tip", (side * x - w / 2, top + y, z - w / 2), (w, w, w), horn)
+        m.box("tip", (side * 5.8 - 0.4, top + 7.3, -5.0), (0.8, 0.8, 0.9), venom, ao=False)
+    # a sickly light gathering under the claws
+    for x, z in ((-3.4, -2.6), (2.4, -3.0), (-0.5, 3.2)):
+        m.box("tip", (x, top - 0.4, z), (1.0, 2.6, 1.0), venom, ao=False)
+    return m
+
+
+# ------------------------------------------------------------------ Diagon himself
+# Two models that read as one creature with diagon_tentacle: the colossus (16 blocks tall, rooted) and the
+# serpent he shrinks into (5 blocks). The colossus also carries a copy of the serpent ("core_" bones), hidden
+# until the phase change, so the serpent can climb out of him before the game swaps the models.
+def _bump(t):
+    return np.sin(np.pi * np.clip(t, 0, 1))
+
+
+def diagon_hide(seed=1201, scale=1.0, belly_at=None):
+    """The tentacle's mottled green; belly_at(y) is the Z of the pale front, or None for green all round."""
+    green, dark, light, belly = map(hexrgb, ("3f8236", "1d4a22", "70ae4c", "a9bd7c"))
+
+    def mat(s):
+        n = fbm(s.P, 0.16 * scale, 4, seed)
+        rgb = mix(green, dark, (0.52 - n) * 2.4)
+        rgb = mix(rgb, light, (n - 0.6) * 2.6)
+        spots = np.clip((fbm(s.P, 0.38 * scale, 2, seed + 5) - 0.63) * 9.0, 0, 1)
+        rgb = mix(rgb, dark * 0.8, spots * 0.8)
+        if belly_at is not None:
+            front = belly_at(s.P[:, 1])
+            under = np.clip((-s.P[:, 2] - front * 0.72) / (front * 0.18), 0, 1) * np.clip(
+                (front * 0.75 - np.abs(s.P[:, 0])) / (front * 0.15), 0, 1)
+            fold = 1 - 0.22 * (np.abs((s.P[:, 1] * scale * 0.22) % 1 - 0.5) < 0.09)
+            rgb = mix(rgb, belly * (fold * (0.85 + 0.3 * vnoise(s.P * 0.9 * scale, seed + 9)))[:, None], under)
+        return rgb * (1 + 0.1 * (vnoise(s.P * 1.8 * scale, seed + 3) - 0.5))[:, None], np.zeros(len(s.P))
+    return mat
+
+
+def diagon_mats(scale):
+    """scale: how fine the grain is per model unit (the colossus uses a coarse one)."""
+    return {"pale": skin("dccf9e", "a89766", "f4ecc8", 0.7 * scale, 1211),
+            "cup": skin("7e4a4a", "4a2b2b", "a86e66", 0.8 * scale, 1212),
+            "armour": skin("5a4424", "2c1d0d", "8a6b3a", 0.45 * scale, 1213),
+            "rim": skin("352612", "170f06", "55401f", 0.6 * scale, 1217),
+            "horn": skin("43352a", "1c140e", "705a44", 0.6 * scale, 1214),
+            "ivory": skin("cfc29a", "8a7c58", "eee6c8", 0.6 * scale, 1216),
+            "maw": skin("3a1216", "1a0608", "5c2024", 0.6 * scale, 1218),
+            "eye": glow("ff1f10", "ffd2a0"),
+            "crack": glow("ff3a12", "ffc860")}
+
+
+class Sculpt:
+    """Rounded, stepped shapes out of boxes on one model; prefix goes in front of every bone name."""
+
+    def __init__(self, m, prefix=""):
+        self.m, self.p = m, prefix
+
+    def bone(self, name, pivot, parent):
+        return self.m.bone(self.p + name, tuple(pivot), parent if parent == "root" else self.p + parent)
+
+    def box(self, bone, lo, size, mat, **kw):
+        kw.setdefault("glowmask", False)
+        return self.m.box(self.p + bone, lo, size, mat, **kw)
+
+    def centred(self, bone, centre, size, mat, **kw):
+        return self.box(bone, tuple(c - s / 2 for c, s in zip(centre, size)), size, mat, **kw)
+
+    def ring(self, bone, cx, cz, y, dy, hx, hz, mat, **kw):
+        """A slice with a rounded outline; the boxes' tops are a hair apart so they don't flicker."""
+        for i, (a, b) in enumerate(((1.0, 0.55), (0.62, 1.0), (0.86, 0.84))):
+            self.box(bone, (cx - hx * a, y + 0.07 * i, cz - hz * b), (2 * hx * a, dy - 0.12 * i, 2 * hz * b),
+                     mat, **kw)
+
+    def tube(self, bone, p0, p1, g0, g1, mat, step=0.66, **kw):
+        """A tapering limb from p0 to p1, g0 and g1 thick."""
+        p0, p1 = np.array(p0, float), np.array(p1, float)
+        d = p1 - p0
+        a = int(np.argmax(np.abs(d)))
+        b, c = [i for i in range(3) if i != a]
+        n = max(1, int(np.ceil(abs(d[a]) / (max(2.6, (g0 + g1) / 2) * step))))
+        for k in range(n):
+            t = (k + 0.5) / n
+            mid, w = p0 + d * t, g0 + (g1 - g0) * t
+            for i, (wb, wc) in enumerate(((1.0, 0.66), (0.66, 1.0))):
+                size = [0.0, 0.0, 0.0]
+                size[a], size[b], size[c] = abs(d[a]) / n + 0.3 - 0.25 * i, w * wb, w * wc
+                self.centred(bone, mid, size, mat, **kw)
+
+    def chain(self, names, joints, girths, mat, parent, **kw):
+        """One bone and tube per link."""
+        for i, name in enumerate(names):
+            self.bone(name, joints[i], parent if i == 0 else names[i - 1])
+            self.tube(name, joints[i], joints[i + 1], girths[i], girths[i + 1], mat, **kw)
+
+    def suckers(self, bone, p0, p1, g0, g1, mats, every=0.95, size=0.5):
+        """A row of round suckers up the front (-Z) of a link."""
+        p0, p1 = np.array(p0, float), np.array(p1, float)
+        length = float(np.linalg.norm(p1 - p0))
+        n = max(1, int(length / (max(g0, g1) * size * every + 0.1)))
+        for k in range(n):
+            t = (k + 0.5) / n
+            mid, w = p0 + (p1 - p0) * t, g0 + (g1 - g0) * t
+            r = w * size
+            z = mid[2] - w / 2 - 0.45
+            self.centred(bone, (mid[0], mid[1], z), (r, r * 0.85, w * 0.16 + 0.6), mats["pale"])
+            self.centred(bone, (mid[0], mid[1], z - w * 0.09 - 0.35), (r * 0.42, r * 0.42, 0.3), mats["cup"], ao=False)
+
+    def crack(self, bone, points, width, depth, mat):
+        """A jagged glowing seam through the points."""
+        for (p0, p1) in zip(points, points[1:]):
+            p0, p1 = np.array(p0, float), np.array(p1, float)
+            n = max(1, int(np.ceil(np.linalg.norm(p1 - p0) / (width * 0.9))))
+            for k in range(n):
+                self.centred(bone, p0 + (p1 - p0) * (k + 0.5) / n, (width, width, depth), mat, ao=False,
+                             glowmask=True)
+
+
+# ---------------------------------------------- the serpent: about 5 blocks tall on three tentacles
+# (radius, height) along each leg, and how thick it is there
+SERPENT_LEG = ((3.0, 31.0), (11.0, 28.0), (17.5, 18.0), (23.0, 7.0), (33.0, 4.2), (40.0, 8.5))
+SERPENT_LEG_GIRTH = (14.0, 13.0, 11.5, 9.5, 7.0, 3.5)
+SERPENT_LEG_ANGLES = (55.0, -55.0, 180.0)  # from the front, towards his right
+SERPENT_SPINE = ((0, 30, 1), (0, 36, -2), (0, 42, -2.5), (0, 48, 0), (0, 54, 2.5), (0, 59.5, 1), (0, 65, -3))
+SERPENT_SPINE_HALF = ((9.0, 7.0), (8.0, 6.2), (8.2, 6.4), (10.4, 7.4), (11.6, 8.0), (7.4, 6.4), (6.0, 5.4))
+SERPENT_FEELERS = 5
+SERPENT_FEELER_LINKS = 3
+SERPENT_ARM = ((13.5, 56.0, 2.0), (20.0, 44.0, 2.0), (23.0, 32.0, -5.0))
+
+
+def serpent_leg_points(k):
+    a = np.radians(SERPENT_LEG_ANGLES[k])
+    return [(r * np.sin(a), y, -r * np.cos(a)) for r, y in SERPENT_LEG]
+
+
+def serpent_feeler_points(k):
+    x = (-6.4, -3.3, 0.0, 3.3, 6.4)[k]
+    drop = (20.0, 25.0, 29.0, 25.0, 20.0)[k]
+    top = np.array((x, 67.5, -13.0 + abs(x) * 0.3))
+    path = ((0, 0, 0), (x * 0.18, -drop * 0.38, -3.6), (x * 0.42, -drop * 0.72, -2.8), (x * 0.78, -drop, -5.4))
+    return [tuple(top + p) for p in path]
+
+
+def build_serpent(m, prefix="", parent="root", grain=1.0):
+    s, mats = Sculpt(m, prefix), diagon_mats(grain)
+    hide = diagon_hide(scale=grain)
+    belly = diagon_hide(scale=grain, belly_at=lambda y: np.interp(y, [p[1] for p in SERPENT_SPINE],
+                                                                  [h[1] + 1 for h in SERPENT_SPINE_HALF]))
+    armour, rim, horn, ivory = mats["armour"], mats["rim"], mats["horn"], mats["ivory"]
+
+    m.bone(prefix + "hips", (0, 31, 0), parent)
+    s.ring("hips", 0, 0.5, 24, 5, 8.5, 7.0, hide)
+    s.ring("hips", 0, 0.5, 29, 5, 10.0, 8.0, hide)
+    s.ring("hips", 0, 0.5, 31.5, 3.0, 10.8, 8.7, armour)
+    s.centred("hips", (0, 30, -8.8), (7, 7, 2.0), armour)
+    s.centred("hips", (0, 30, -9.6), (3, 3, 1.0), ivory)
+
+    for k in range(3):
+        pts = serpent_leg_points(k)
+        names = [f"leg{k}_{j}" for j in range(5)]
+        s.chain(names, pts, SERPENT_LEG_GIRTH, hide, "hips")
+        out = np.array((pts[1][0] - pts[0][0], 0, pts[1][2] - pts[0][2]))
+        out /= np.linalg.norm(out)
+        for j in range(1, 5):
+            p0, p1, g0, g1 = np.array(pts[j]), np.array(pts[j + 1]), SERPENT_LEG_GIRTH[j], SERPENT_LEG_GIRTH[j + 1]
+            side = np.array((-out[2], 0, out[0]))
+            for t in (0.25, 0.75):
+                mid, w = p0 + (p1 - p0) * t, g0 + (g1 - g0) * t
+                for sign in (-1, 1):  # suckers along both flanks, where they can be seen
+                    at = mid + side * sign * w * 0.4 - (0, w * 0.22, 0)
+                    r = w * 0.34
+                    s.centred(names[j], at, (r, r, r), mats["pale"])
+                    s.centred(names[j], at + side * sign * r * 0.55, (r * 0.5, r * 0.5, r * 0.5), mats["cup"])
+        # a greave plate on the thigh of each tentacle
+        mid = (np.array(pts[1]) + np.array(pts[2])) / 2
+        s.centred(names[1], mid + out * 5.4 + (0, 2.2, 0), (7.0, 7.5, 7.0), armour)
+        s.centred(names[1], mid + out * 6.6 + (0, 5.0, 0), (4.0, 3.0, 4.0), rim)
+        s.centred(names[1], mid + out * 9.2 + (0, 3.4, 0), (1.8, 2.6, 1.8), ivory)
+
+    # the spine: a rearing S from the hips to the neck
+    for i in range(6):
+        p0, p1 = np.array(SERPENT_SPINE[i], float), np.array(SERPENT_SPINE[i + 1], float)
+        h0, h1 = np.array(SERPENT_SPINE_HALF[i]), np.array(SERPENT_SPINE_HALF[i + 1])
+        s.bone(f"spine_{i}", p0, f"spine_{i - 1}" if i else "hips")
+        for k in range(3):
+            t = (k + 0.5) / 3
+            c, h = p0 + (p1 - p0) * t, h0 + (h1 - h0) * t
+            dy = (p1[1] - p0[1]) / 3 + 0.5
+            s.ring(f"spine_{i}", 0, c[2], c[1] - dy / 2, dy, h[0], h[1], belly)
+        mid, h = (p0 + p1) / 2, (h0 + h1) / 2
+        # dorsal plate and fin
+        s.centred(f"spine_{i}", (0, mid[1], mid[2] + h[1]), (h[0] * 1.2, 4.6, 2.2), armour)
+        s.centred(f"spine_{i}", (0, mid[1] + 1.4, mid[2] + h[1] + 1.8), (1.6, 3.2, 2.8), horn)
+        s.centred(f"spine_{i}", (0, mid[1] + 3.0, mid[2] + h[1] + 3.2), (1.0, 2.2, 1.6), ivory)
+        if i == 1:  # belly bands
+            for y in (-1.6, 2.0):
+                s.centred(f"spine_{i}", (0, mid[1] + y, mid[2] - h[1] - 0.5), (h[0] * 1.3, 2.6, 1.8), armour)
+        if i in (3, 4):  # ribbed breastplate, one half each side of a glowing seam
+            for side in (-1, 1):
+                s.centred(f"spine_{i}", (side * h[0] * 0.5, mid[1], mid[2] - h[1] - 0.8), (h[0] * 0.82, 5.2, 2.4), armour)
+                s.centred(f"spine_{i}", (side * h[0] * 0.5, mid[1] + 2.5, mid[2] - h[1] - 1.5), (h[0] * 0.9, 1.1, 2.0), rim)
+                s.centred(f"spine_{i}", (side * h[0] * 0.9, mid[1], mid[2] - h[1] * 0.5), (3.6, 5.2, h[1] * 0.9), armour)
+            s.crack(f"spine_{i}", [(0.3, mid[1] - 2.8, mid[2] - h[1] - 0.9), (-0.4, mid[1], mid[2] - h[1] - 0.9),
+                                   (0.3, mid[1] + 2.8, mid[2] - h[1] - 0.9)], 0.8, 0.6, mats["crack"])
+
+    # arms with three long claws
+    for side, name in ((1, "right"), (-1, "left")):
+        sh, el, wr = (np.array((side * x, y, z)) for x, y, z in SERPENT_ARM)
+        s.bone(f"{name}_arm", (side * 10.5, 56.5, 2.0), "spine_4")
+        s.tube(f"{name}_arm", (side * 10.0, 57.0, 2.0), sh, 7.5, 7.5, hide)
+        s.tube(f"{name}_arm", sh, el, 7.4, 5.8, hide)
+        for y, w, h, mat in ((57.0, 10.5, 4.0, armour), (60.2, 8.0, 3.0, armour), (54.6, 11.2, 1.4, rim)):
+            s.centred(f"{name}_arm", (sh[0] + side * 0.6, y, sh[2]), (w, h, w * 0.9), mat)
+        s.centred(f"{name}_arm", (sh[0] + side * 3.6, 63.0, sh[2]), (2.2, 3.6, 2.2), horn)
+        s.centred(f"{name}_arm", (sh[0] + side * 4.6, 65.4, sh[2]), (1.3, 2.0, 1.3), ivory)
+        s.bone(f"{name}_forearm", el, f"{name}_arm")
+        s.tube(f"{name}_forearm", el, wr, 6.2, 5.0, hide)
+        s.tube(f"{name}_forearm", el + (wr - el) * 0.35, el + (wr - el) * 0.9, 7.4, 6.6, armour)
+        s.centred(f"{name}_forearm", el + (side * 1.6, 0, 3.0), (1.8, 1.8, 3.6), ivory)
+        s.bone(f"{name}_hand", wr, f"{name}_forearm")
+        s.centred(f"{name}_hand", wr + (side * 0.4, -2.0, -0.8), (6.0, 4.6, 5.0), hide)
+        for k, dx in enumerate((-2.3, 0.0, 2.3)):
+            p = wr + (side * (0.4 + dx), -3.4, -2.0)
+            q = p + (dx * 0.35 * side, -4.0, -2.2)
+            r = q + (0, -3.2, 0.8 - 0.3 * (k == 1))
+            s.tube(f"{name}_hand", p, q, 2.2, 1.6, horn)
+            s.tube(f"{name}_hand", q, r, 1.5, 0.7, ivory)
+        s.tube(f"{name}_hand", wr + (-side * 2.8, -1.6, -0.6), wr + (-side * 4.4, -5.0, -3.6), 2.2, 0.9, horn)
+
+    # head: the same face as the colossus
+    s.bone("head", (0, 65, -3), "spine_5")
+    for y, dy, hx, hz, cz in ((62.0, 3.0, 8.0, 7.6, -5.0), (65.0, 3.5, 10.4, 9.0, -4.6), (68.5, 3.5, 11.2, 9.6, -4.0),
+                              (72.0, 3.5, 10.8, 9.6, -3.0), (75.5, 3.0, 9.4, 8.8, -1.8), (78.5, 2.4, 7.2, 7.2, -0.6),
+                              (80.9, 1.8, 4.4, 4.6, 0.4)):
+        s.ring("head", 0, cz, y, dy, hx, hz, hide)
+    s.bone("mantle", (0, 74, 3), "head")
+    for y, dy, hx, hz, cz in ((68.0, 4.0, 6.5, 4.0, 6.0), (72.0, 4.5, 8.0, 5.6, 6.4), (76.5, 4.0, 6.6, 5.0, 6.0),
+                              (80.5, 2.6, 4.0, 3.4, 5.2)):
+        s.ring("mantle", 0, cz, y, dy, hx, hz, hide)
+    # crown armour with a crest, and the brow plate that shades the eyes
+    for y, dy, hx, hz, cz in ((76.6, 2.2, 9.6, 8.8, -1.6), (78.8, 2.4, 7.8, 7.6, -0.6), (81.2, 2.0, 5.0, 5.2, 0.4)):
+        s.ring("head", 0, cz, y, dy, hx, hz, armour)
+    for z, h in ((-6.0, 2.6), (-2.0, 3.6), (2.0, 3.0), (5.6, 2.0)):
+        s.centred("head", (0, 83.0 + h / 2 - 0.4, z), (1.8, h, 2.6), horn)
+        s.centred("head", (0, 83.0 + h - 0.2, z + 0.5), (1.0, 1.2, 1.2), ivory)
+    s.centred("head", (0, 76.2, -12.6), (7.0, 2.4, 2.4), armour)
+    for side in (-1, 1):
+        s.centred("head", (side * 6.4, 77.2, -12.0), (7.0, 2.2, 2.8), armour)
+        s.centred("head", (side * 8.8, 78.4, -11.2), (3.6, 1.8, 2.4), rim)
+    s.centred("head", (0, 72.0, -13.4), (2.2, 6.0, 1.6), armour)
+    for side, name in ((1, "r"), (-1, "l")):
+        x = side * 4.9
+        s.centred("head", (x, 72.6, -13.2), (6.2, 4.6, 1.4), rim)
+        m.box(prefix + "head", (x - 2.5, 70.8, -14.6), (5.0, 3.2, 1.0), mats["eye"], ao=False)
+        s.bone(f"eyelid_{name}", (x, 74.8, -13.8), "head")
+        s.centred(f"eyelid_{name}", (x, 74.8, -14.4), (5.8, 1.8, 1.4), armour)
+        s.centred(f"eyelid_{name}", (x - side * 2.0, 73.9, -14.6), (1.8, 1.0, 1.0), armour)
+        s.bone(f"hook_{name}", (side * 8.0, 64.0, -11.5), "head")
+        hook = ((7.6, 63.5, -11.5), (12.6, 67.5, -13.6), (14.4, 73.5, -14.0), (13.4, 79.5, -13.6),
+                (10.4, 84.5, -14.2), (6.8, 86.6, -16.6), (5.4, 84.4, -18.6))
+        girth = (4.6, 4.4, 3.8, 3.1, 2.3, 1.6, 0.8)
+        for i in range(len(hook) - 1):
+            p, q = ((side * h[0], h[1], h[2]) for h in hook[i:i + 2])
+            s.tube(f"hook_{name}", p, q, girth[i], girth[i + 1], horn if i < 4 else ivory)
+            if 0 < i < 4:  # pale cutting edge on the inside of the curve
+                s.tube(f"hook_{name}", (p[0] - side * girth[i] * 0.45, p[1], p[2] - 0.4),
+                       (q[0] - side * girth[i + 1] * 0.45, q[1], q[2] - 0.4), 1.1, 0.9, ivory)
+    # beak behind the face tentacles
+    s.centred("head", (0, 66.4, -11.6), (8.0, 3.2, 3.0), mats["maw"])
+    for x in (-3.0, 0.0, 3.0):
+        s.centred("head", (x, 64.8, -13.0), (1.4, 2.0, 1.2), ivory)
+    s.bone("jaw", (0, 65.0, -6.0), "head")
+    s.ring("jaw", 0, -8.0, 60.0, 3.0, 6.0, 5.2, hide)
+    s.centred("jaw", (0, 63.0, -10.0), (6.6, 0.8, 5.0), mats["maw"])
+    for x in (-2.0, 2.0):
+        s.centred("jaw", (x, 63.8, -12.4), (1.2, 2.0, 1.2), ivory)
+    for k in range(SERPENT_FEELERS):
+        pts = serpent_feeler_points(k)
+        girth = (4.2, 3.4, 2.4, 1.1) if k not in (0, 4) else (3.6, 2.9, 2.1, 1.0)
+        for j in range(SERPENT_FEELER_LINKS):
+            s.bone(f"feeler_{k}_{j}", pts[j], f"feeler_{k}_{j - 1}" if j else "head")
+            s.tube(f"feeler_{k}_{j}", pts[j], pts[j + 1], girth[j], girth[j + 1], hide)
+            if j < 2:
+                s.suckers(f"feeler_{k}_{j}", pts[j], pts[j + 1], girth[j], girth[j + 1], mats, 1.9, 0.4)
+
+
+def diagon_serpent():
+    m = Model("diagon_serpent", 512, 512)
+    m.palette, m.cull_hidden, m.density = True, True, 2.5
+    m.tex_w, m.tex_h = 1024, 512
+    build_serpent(m)
+    return m
+
+
+# ---------------------------------------------- the colossus: 16 blocks tall, 10 wide
+# trunk profile: (height, half width, half depth)
+COLOSSUS_TRUNK = ((0, 54, 44), (14, 43, 37), (30, 35, 30), (58, 33, 29), (90, 45, 34), (118, 58, 40),
+                  (140, 58, 38), (154, 44, 30))
+# head profile: (height, half width, half depth, centre z)
+COLOSSUS_HEAD = ((148, 27, 28, -14), (162, 36, 36, -12), (178, 43, 40, -10), (194, 44, 40, -8),
+                 (208, 41, 38, -4), (222, 34, 33, 1), (234, 25, 26, 5), (242, 16, 17, 8), (247, 8, 9, 10))
+COLOSSUS_FEELERS = 7
+COLOSSUS_FEELER_LINKS = 4
+COLOSSUS_ARM = ((58.0, 132.0, 2.0), (73.0, 96.0, 10.0), (66.0, 58.0, -30.0))
+
+
+def colossus_feeler_points(k):
+    x = (-28.0, -19.0, -9.5, 0.0, 9.5, 19.0, 28.0)[k]
+    drop = (58.0, 94.0, 70.0, 116.0, 76.0, 100.0, 54.0)[k]
+    spread = (1.9, 1.5, 1.45, 0.0, 1.5, 1.45, 1.9)[k]
+    top = np.array((x, 170.0 + 0.1 * abs(x), -50.0 + 0.42 * abs(x)))
+    swing = (-1, 1, -1, 1, 1, -1, 1)[k]
+    path = ((0, 0, 0), (x * 0.28 * spread, -drop * 0.30, -15), (x * 0.66 * spread + swing * 4, -drop * 0.58, -17),
+            (x * 0.92 * spread - swing * 2, -drop * 0.86, -18), (x * 1.0 * spread + swing * 9, -drop, -31))
+    return [tuple(top + p) for p in path]
+
+
+def colossus_feeler_girth(k):
+    base = (12.0, 13.0, 14.0, 17.0, 14.0, 13.0, 12.0)[k]
+    return [base * f for f in (1.0, 0.82, 0.63, 0.45, 0.2)]
+
+
+def diagon_colossus():
+    m = Model("diagon_colossus", 512, 512)
+    m.palette, m.cull_hidden, m.density = True, True, 0.78
+    m.tex_w, m.tex_h = 1024, 1024
+    s, mats = Sculpt(m, "c_"), diagon_mats(0.42)
+    armour, rim, horn, ivory = mats["armour"], mats["rim"], mats["horn"], mats["ivory"]
+    ys, hxs, hzs = zip(*COLOSSUS_TRUNK)
+    hy, hhx, hhz, hcz = zip(*COLOSSUS_HEAD)
+    hide = diagon_hide(scale=0.42)
+    belly = diagon_hide(scale=0.42, belly_at=lambda y: np.interp(y, ys, hzs))
+    rubble = mossy("45444e", "1e1d24", "2f4f2c", level=30.0, seed=1215)
+
+    def half(y):
+        return float(np.interp(y, ys, hxs)), float(np.interp(y, ys, hzs))
+
+    def head_at(y):
+        return tuple(float(np.interp(y, hy, v)) for v in (hhx, hhz, hcz))
+
+    # the floor he rose through
+    m.bone("c_floor", (0, 0, 0))
+    for k in range(22):
+        a = 2 * np.pi * k / 22 + 0.14 * np.sin(k * 5.0)
+        rx, rz = 67.0 + 6 * np.sin(k * 2.3), 54.0 + 6 * np.sin(k * 1.7)
+        x, z = rx * np.cos(a), rz * np.sin(a)
+        w, h = 15.0 + 5.0 * np.sin(k * 3.7), 4.0 + 8.0 * abs(np.sin(k * 1.9))
+        s.centred("floor", (x, h / 2, z), (w, h, w), rubble)
+        if k % 2:
+            s.centred("floor", (x * 0.96, h + 1.0, z * 0.96), (w * 0.55, 3.0, w * 0.55), rubble)
+
+    m.bone("c_hulk", (0, 0, 0))
+    s.bone("trunk", (0, 0, 0), "hulk")
+    s.bone("chest", (0, 72, 0), "trunk")
+    y = 0.0
+    while y < 154:
+        dy = min(9.0, 154 - y)
+        hx, hz = half(y + dy / 2)
+        s.ring("trunk" if y < 72 else "chest", 0, 0, y, dy + 0.4, hx, hz, belly)
+        y += dy
+    # thick root tentacles spreading over the floor
+    for side, z, reach in ((1, -30, 1.0), (-1, -30, 1.0), (1, 24, 0.86), (-1, 24, 0.86)):
+        pts = ((side * 38, 34, z * 0.7), (side * 58 * reach, 20, z * 1.25), (side * 74 * reach, 7, z * 1.5),
+               (side * 82 * reach, 5, z * 2.0), (side * 78 * reach, 12, z * 2.35))
+        for i, g in enumerate(((24, 19), (19, 13), (13, 9), (9, 5))):
+            s.tube("trunk", pts[i], pts[i + 1], *g, hide)
+            if i < 3:
+                s.suckers("trunk", pts[i], pts[i + 1], *g, mats, 1.4, 0.42)
+    # banded belly armour, then the ribbed breastplate in two halves that the change tears apart
+    for y0, bone in ((18, "trunk"), (34, "trunk"), (50, "trunk")):
+        hx, hz = half(y0 + 6)
+        for side in (-1, 1):
+            s.centred(bone, (side * hx * 0.29, y0 + 6, -hz - 1.5), (hx * 0.56, 12, 7), armour)
+            s.centred(bone, (side * hx * 0.66, y0 + 6, -hz * 0.83), (hx * 0.24, 11, 8), armour)
+        s.centred(bone, (0, y0 + 12.5, -hz - 2.5), (hx * 1.16, 2.6, 7), rim)
+    s.centred("trunk", (0, 40, -half(40)[1] - 5.5), (13, 16, 4), rim)
+    s.centred("trunk", (0, 40, -half(40)[1] - 7.5), (6, 8, 2), ivory)
+    for side, name in ((1, "r"), (-1, "l")):
+        s.bone(f"plate_{name}", (side * 4, 68, -34), "chest")
+        for y0 in (68, 84, 100, 116):
+            hx, hz = half(y0 + 8)
+            s.centred(f"plate_{name}", (side * (hx * 0.31 + 1.5), y0 + 7, -hz - 2.0), (hx * 0.58, 13, 8), armour)
+            s.centred(f"plate_{name}", (side * (hx * 0.33 + 1.5), y0 + 14.5, -hz - 3.0), (hx * 0.66, 3, 8), rim)
+            s.centred(f"plate_{name}", (side * hx * 0.74, y0 + 7, -hz * 0.8), (hx * 0.3, 12, 10), armour)
+        hx, hz = half(132)
+        s.centred(f"plate_{name}", (side * hx * 0.45, 137, -hz - 1.0), (hx * 0.7, 10, 9), armour)
+    # back armour and a ridge of spikes
+    for y0 in (44, 66, 88, 110, 132):
+        hx, hz = half(y0 + 9)
+        bone = "trunk" if y0 < 72 else "chest"
+        s.centred(bone, (0, y0 + 9, hz + 0.5), (hx * 1.05, 17, 8), armour)
+        s.centred(bone, (0, y0 + 17, hz + 1.5), (hx * 1.15, 3, 8), rim)
+        s.tube(bone, (0, y0 + 9, hz + 3), (0, y0 + 24, hz + 19), 10, 2.5, horn)
+        s.tube(bone, (0, y0 + 21, hz + 16), (0, y0 + 27, hz + 21), 3.5, 1.2, ivory)
+
+    # shoulders
+    for side, name in ((1, "right"), (-1, "left")):
+        s.bone(f"pauldron_{name[0]}", (side * 48, 138, 0), "chest")
+        pad = f"pauldron_{name[0]}"
+        s.ring(pad, side * 56, 2, 134, 9, 21, 25, rim)
+        s.ring(pad, side * 56, 2, 142, 10, 20, 24, armour)
+        s.ring(pad, side * 54, 2, 152, 9, 16, 20, armour)
+        s.ring(pad, side * 52, 2, 161, 7, 10, 13, armour)
+        for base, tip in (((58, 160, -8), (72, 188, -12)), ((64, 154, 14), (80, 172, 20))):
+            s.tube(pad, (side * base[0], base[1], base[2]), (side * tip[0], tip[1], tip[2]), 10, 3, horn)
+            s.tube(pad, (side * tip[0], tip[1], tip[2]), (side * (tip[0] + 2), tip[1] + 8, tip[2] - 1), 3.5, 1.2, ivory)
+        sh, el, wr = (np.array((side * x, y, z)) for x, y, z in COLOSSUS_ARM)
+        s.bone(f"{name}_arm", (side * 44, 136, 2), "chest")
+        s.tube(f"{name}_arm", (side * 36, 138, 2), sh, 30, 30, hide)
+        s.tube(f"{name}_arm", sh, el, 29, 22, hide)
+        s.tube(f"{name}_arm", sh + (el - sh) * 0.2, sh + (el - sh) * 0.5, 31, 29, armour)
+        s.bone(f"{name}_forearm", el, f"{name}_arm")
+        s.tube(f"{name}_forearm", el, wr, 23, 18, hide)
+        s.tube(f"{name}_forearm", el + (wr - el) * 0.3, el + (wr - el) * 0.86, 28, 25, armour)
+        s.tube(f"{name}_forearm", el + (wr - el) * 0.84, el + (wr - el) * 0.94, 27, 26, rim)
+        s.tube(f"{name}_forearm", el + (side * 5, 0, 8), el + (side * 11, 12, 24), 9, 2.5, horn)
+        s.bone(f"{name}_hand", wr, f"{name}_forearm")
+        s.centred(f"{name}_hand", wr + (side * 1, -7, -4), (24, 18, 20), hide)
+        s.centred(f"{name}_hand", wr + (side * 1, -4, -5), (26, 7, 22), armour)
+        for dx in (-9.0, 0.0, 9.0):
+            p = wr + (side * (1 + dx), -12, -9)
+            q = p + (side * dx * 0.3, -14, -9)
+            r = q + (0, -12, 2)
+            s.tube(f"{name}_hand", p, q, 9, 7, hide)
+            s.tube(f"{name}_hand", q, r, 6.5, 2.0, horn)
+            s.tube(f"{name}_hand", r, r + (0, -3, 3), 2.5, 1.0, ivory)
+        s.tube(f"{name}_hand", wr + (-side * 11, -6, -4), wr + (-side * 17, -20, -18), 9, 6, hide)
+        s.tube(f"{name}_hand", wr + (-side * 17, -20, -18), wr + (-side * 16, -30, -20), 5.5, 1.5, horn)
+
+    # head and mantle
+    s.bone("head", (0, 150, -4), "chest")
+    y = 146.0
+    while y < 247:
+        dy = min(5.0, 247 - y)
+        hx, hz, cz = head_at(y + dy / 2)
+        s.ring("head", 0, cz, y, dy + 0.3, hx, hz, hide)
+        y += dy
+    s.bone("mantle", (0, 206, 24), "head")
+    for y0, dy, hx, hz, cz in ((170, 12, 26, 14, 30), (182, 12, 34, 21, 33), (194, 12, 37, 24, 35),
+                               (206, 12, 35, 23, 36), (218, 11, 29, 19, 35), (229, 9, 20, 13, 32), (238, 6, 11, 8, 28)):
+        s.ring("mantle", 0, cz, y0, dy + 0.3, hx, hz, hide)
+    for y0, z in ((188, 61), (208, 61), (226, 51)):
+        s.centred("mantle", (0, y0, z - 4), (16, 14, 8), armour)
+        s.tube("mantle", (0, y0 + 2, z - 2), (0, y0 + 14, z + 11), 8, 2, horn)
+    # the crown: a band round the forehead and three crest plates over the dome, horns along the middle one
+    hx, hz, cz = head_at(212)
+    s.ring("head", 0, cz + 1, 209, 7.0, hx + 2.0, hz + 2.0, armour)
+    s.ring("head", 0, cz + 1, 207.5, 2.5, hx + 3.2, hz + 3.2, rim)
+    y = 216.0
+    while y < 248:
+        hx, hz, cz = head_at(min(y + 2.5, 247))
+        s.centred("head", (0, y + 2.5, cz), (min(20.0, hx * 1.2), 5.3, hz * 2 + 4.0), armour)
+        for side in (-1, 1):
+            if y < 236:
+                s.centred("head", (side * hx * 0.76, y + 2.5, cz), (6.5, 5.3, hz * 1.5), armour)
+        y += 5.0
+    for y0, z, h in ((238, -20, 9), (246, -4, 11), (248, 10, 9), (238, 28, 8)):
+        s.tube("head", (0, y0, z), (0, y0 + h, z + 8), 8, 2, horn)
+        s.tube("head", (0, y0 + h - 2, z + 6), (0, y0 + h + 2, z + 10), 3, 1, ivory)
+    front = lambda y0: head_at(y0)[2] - head_at(y0)[1]
+    s.centred("head", (0, 199, front(199) - 1.5), (20, 9, 8), armour)
+    for side in (-1, 1):
+        s.centred("head", (side * 15, 202, front(202) - 1.0), (20, 9, 9), armour)
+        s.centred("head", (side * 29, 206, front(206) + 4.0), (13, 9, 10), armour)
+        s.centred("head", (side * 22, 208, front(208) - 1.0), (26, 3.5, 8), rim)
+        s.centred("head", (side * 27, 172, front(172) + 4.0), (13, 14, 8), armour)
+    s.centred("head", (0, 189, front(189) - 1.5), (6, 16, 6), armour)
+    for side, name in ((1, "r"), (-1, "l")):
+        x, z = side * 14.5, front(188) - 0.5
+        s.centred("head", (x, 188.5, z), (21, 15, 3), rim)
+        m.box("c_head", (x - 8.5, 182.5, z - 3.2), (17, 11, 2.4), mats["eye"], ao=False)
+        m.box("c_head", (x - 6.0, 181.0, z - 2.8), (12, 2.0, 2.0), mats["eye"], ao=False)
+        m.box("c_head", (x - side * 1.5 - 1.2, 183.5, z - 3.6), (2.4, 8.0, 0.8), mats["maw"], ao=False,
+              glowmask=False)
+        s.bone(f"eyelid_{name}", (x, 196, z - 2), "head")
+        for dx, y0, h in ((7.0, 197.0, 4.0), (1.0, 195.0, 4.5), (-5.0, 193.0, 5.0), (-9.5, 190.8, 4.0)):
+            s.centred(f"eyelid_{name}", (x + side * dx, y0, z - 2.8), (7.5, h, 5), armour)
+        # the great hooks: up from the cheeks, out past the eyes and curling in over the brow
+        s.bone(f"hook_{name}", (side * 28, 164, -40), "head")
+        hook = ((24, 162, -42), (41, 171, -52), (49, 186, -55), (50, 204, -54), (46, 222, -52),
+                (37, 237, -54), (26, 246, -60), (19, 242, -68), (18, 232, -71))
+        girth = (15, 15, 14, 12.5, 11, 9, 7, 4.5, 2)
+        for i in range(len(hook) - 1):
+            p, q = ((side * h[0], h[1], h[2]) for h in hook[i:i + 2])
+            s.tube(f"hook_{name}", p, q, girth[i], girth[i + 1], horn if i < 6 else ivory)
+            if 0 < i < 6:
+                s.tube(f"hook_{name}", (p[0] - side * girth[i] * 0.48, p[1], p[2] - 1.5),
+                       (q[0] - side * girth[i + 1] * 0.48, q[1], q[2] - 1.5), 4.0, 3.4, ivory)
+    # beak and jaw behind the face tentacles
+    s.centred("head", (0, 164, front(164) + 2), (32, 13, 9), mats["maw"])
+    for x in (-13, -6, 6, 13):
+        s.centred("head", (x, 157.5, front(164) - 2.5), (4.5, 8, 4), ivory)
+    s.bone("jaw", (0, 162, -20), "head")
+    for y0, dy, hx, hz in ((136, 8, 17, 17), (144, 9, 23, 22)):
+        s.ring("jaw", 0, -24, y0, dy + 0.3, hx, hz, hide)
+    s.centred("jaw", (0, 153.4, -30), (30, 2, 26), mats["maw"])
+    for x in (-11, -4, 4, 11):
+        s.centred("jaw", (x, 156.5, -43), (3.6, 7, 3.6), ivory)
+
+    for k in range(COLOSSUS_FEELERS):
+        pts, girth = colossus_feeler_points(k), colossus_feeler_girth(k)
+        for j in range(COLOSSUS_FEELER_LINKS):
+            s.bone(f"feeler_{k}_{j}", pts[j], f"feeler_{k}_{j - 1}" if j else "head")
+            s.tube(f"feeler_{k}_{j}", pts[j], pts[j + 1], girth[j], girth[j + 1], hide)
+            if j in (1, 2):
+                s.suckers(f"feeler_{k}_{j}", pts[j], pts[j + 1], girth[j], girth[j + 1], mats, 1.9, 0.36)
+
+    # the cracks that open when the serpent breaks out (hidden until then)
+    for bone, parent, pts in (
+            ("crack_trunk", "trunk", [(-4, 16, -half(16)[1] - 7), (6, 30, -half(30)[1] - 7), (-7, 44, -half(44)[1] - 9),
+                                      (3, 58, -half(58)[1] - 7), (-3, 72, -half(72)[1] - 7)]),
+            ("crack_trunk_2", "trunk", [(6, 30, -half(30)[1] - 7), (20, 38, -half(38)[1] - 5), (30, 52, -half(52)[1] - 2)]),
+            ("crack_chest", "chest", [(-3, 72, -half(72)[1] - 8), (5, 90, -half(90)[1] - 8), (-4, 108, -half(108)[1] - 8),
+                                      (4, 126, -half(126)[1] - 8), (-2, 146, -half(146)[1] - 8)]),
+            ("crack_chest_2", "chest", [(5, 90, -half(90)[1] - 8), (26, 100, -half(100)[1] - 7), (40, 120, -half(120)[1] - 3)]),
+            ("crack_chest_3", "chest", [(-4, 108, -half(108)[1] - 8), (-24, 112, -half(112)[1] - 7), (-44, 134, -half(134)[1])]),
+            ("crack_head", "head", [(0, 243, -14), (-6, 228, front(228) - 5), (4, 215, front(215) - 6),
+                                    (-3, 204, front(204) - 7), (0, 194, front(194) - 6)]),
+            ("crack_head_2", "head", [(4, 215, front(215) - 6), (20, 222, front(222) - 3), (34, 214, front(214) + 5)])):
+        s.bone(bone, pts[0], parent)
+        s.crack(bone, pts, 3.6, 2.4, mats["crack"])
+
+    # the serpent inside, at his real size
+    m.bone("core", (0, 0, 0))
+    build_serpent(m, "core_", "core", 1.0)
+    return m
+
+
+# ------------------------------------------------------------------ the Plumber officer (#123)
+def plumber():
+    m = Model("plumber", 256, 256)
+    suit = skin("2f333c", "23262d", "3d424d", 0.5, 1301)
+    suit_d = flat("1b1d23", 0.06)
+    plate = metal("b9bfc9", 0.7, 1302)
+    plate_d = metal("7d8491", 0.7, 1303)
+    green = flat("2fd05a", 0.05)
+    lit = glow("2fd05a", "b8ffc8")
+    leather = flat("3a2a1c", 0.08)
+    face = skin("c98e68", "a86f4c", "e0ab84", 0.6, 1304)
+    hair = skin("6e625a", "4a413b", "97897d", 0.9, 1305)
+    gun = metal("3c404a", 0.8, 1306)
+    for b, piv, par in (("pelvis", (0, 14, 0), "root"), ("body", (0, 14.6, 0), "pelvis"), ("head", (0, 25.2, 0), "body"),
+                        ("right_arm", (5.6, 23.2, 0), "body"), ("left_arm", (-5.6, 23.2, 0), "body"),
+                        ("right_forearm", (5.9, 17.6, 0), "right_arm"),
+                        ("left_forearm", (-5.9, 17.6, 0), "left_arm"),
+                        ("right_leg", (2.2, 14, 0), "pelvis"), ("left_leg", (-2.2, 14, 0), "pelvis"),
+                        ("right_shin", (2.2, 7.6, 0), "right_leg"), ("left_shin", (-2.2, 7.6, 0), "left_leg"),
+                        ("right_foot", (2.2, 2.4, 0), "right_shin"), ("left_foot", (-2.2, 2.4, 0), "left_shin")):
+        m.bone(b, piv, par)
+
+    # legs: tapered suit thighs, knee plates, greaves over heavy boots
+    m.sym("right_leg", "left_leg", (0.4, 10.6, -2.0), (3.8, 3.8, 4.0), suit)
+    m.sym("right_leg", "left_leg", (0.6, 7.4, -1.8), (3.4, 3.6, 3.6), suit)
+    m.sym("right_leg", "left_leg", (3.9, 8.8, -0.9), (0.45, 4.6, 1.8), green, ao=False)  # side stripe
+    m.sym("right_shin", "left_shin", (0.7, 2.6, -1.7), (3.2, 5.2, 3.4), suit)
+    m.sym("right_shin", "left_shin", (0.9, 6.6, -2.5), (2.8, 2.0, 1.0), plate)  # knee guard
+    m.sym("right_shin", "left_shin", (1.2, 8.4, -2.3), (2.2, 0.6, 0.7), plate_d)
+    m.sym("right_shin", "left_shin", (0.5, 2.4, -2.1), (3.6, 3.4, 4.1), plate_d)  # greave
+    m.sym("right_shin", "left_shin", (1.0, 5.6, -1.95), (2.6, 0.8, 0.5), plate)
+    m.sym("right_foot", "left_foot", (0.4, 0.0, -2.4), (3.8, 2.8, 4.6), suit_d)
+    m.sym("right_foot", "left_foot", (0.6, 0.0, -3.5), (3.4, 1.7, 1.3), gun)  # toe cap
+    m.sym("right_foot", "left_foot", (0.3, 2.3, -2.5), (4.0, 0.35, 4.8), flat("1d8a3c", 0.05), ao=False)
+
+    # hips: belt, buckle, pouches, and a holstered blaster on the right thigh
+    m.box("pelvis", (-3.9, 13.0, -2.1), (7.8, 1.8, 4.2), suit)
+    m.box("pelvis", (-4.15, 14.0, -2.35), (8.3, 1.4, 4.7), suit_d)
+    buckle = m.box("pelvis", (-1.2, 13.9, -2.75), (2.4, 1.6, 0.45), plate)
+    m.decal(on(buckle, "north", stripe("2fd05a", 0.9, 1.5, 0.8)))
+    for x in (-3.9, 2.3):
+        m.box("pelvis", (x, 12.7, -2.8), (1.6, 1.8, 0.7), leather)
+    m.box("pelvis", (-2.6, 12.8, 2.1), (5.2, 1.7, 0.8), leather)
+    m.box("right_leg", (4.25, 9.4, -1.3), (0.9, 3.8, 2.6), leather)  # holster
+    m.box("right_leg", (4.4, 13.0, -1.0), (1.0, 1.4, 1.3), gun)
+    m.box("right_leg", (4.55, 12.6, -1.9), (0.7, 1.0, 1.1), lit, ao=False)
+
+    # torso: a narrow waist under a broad armoured chest
+    m.box("body", (-3.5, 14.6, -1.9), (7.0, 3.6, 3.8), suit)
+    for y in (15.6, 17.0):
+        m.box("body", (-2.6, y, -2.15), (5.2, 0.9, 0.4), suit_d)  # ribbed midriff
+    m.box("body", (-4.2, 18.0, -2.3), (8.4, 2.6, 4.6), suit)
+    m.box("body", (-4.7, 20.4, -2.5), (9.4, 4.0, 5.0), suit)
+    m.box("body", (-4.3, 20.0, -3.0), (8.6, 3.6, 0.7), plate)  # breastplate
+    m.box("body", (-3.6, 18.9, -2.8), (7.2, 1.2, 0.6), plate_d)
+    m.box("body", (-3.8, 23.5, -2.9), (7.6, 0.9, 0.6), plate_d)
+    for x in (-3.5, 2.85):
+        m.box("body", (x, 18.9, -3.15), (0.65, 5.2, 0.3), green, ao=False)  # chest stripes
+    badge = m.box("body", (-1.5, 20.4, -3.55), (3.0, 3.0, 0.55), suit_d)
+    m.decal(on(badge, "north", omnitrix_symbol(ring="c9ced8", face="17191e")))
+    m.box("body", (-4.0, 19.4, 2.3), (8.0, 4.6, 0.8), plate_d)  # back plate
+    m.box("body", (-1.2, 20.0, 2.95), (2.4, 3.2, 0.7), suit_d)
+    m.box("body", (-0.4, 20.6, 3.45), (0.8, 2.0, 0.35), lit, ao=False)
+    m.box("body", (-3.0, 24.3, -2.2), (6.0, 1.1, 4.4), plate_d)  # collar
+    m.box("body", (-2.2, 24.9, -1.8), (4.4, 0.7, 3.6), suit_d)
+
+    # head: an open helmet round a friendly, weathered face
+    m.box("head", (-1.7, 25.0, -1.6), (3.4, 1.4, 3.2), face)  # neck
+    m.box("head", (-3.1, 25.9, -3.0), (6.2, 6.2, 6.0), face)
+    for x, inner in ((0.7, 0.7), (-2.2, -1.45)):
+        m.box("head", (x, 29.1, -3.12), (1.5, 0.85, 0.14), flat("f4f4f0", 0.02), ao=False)
+        m.box("head", (inner, 29.1, -3.18), (0.75, 0.85, 0.1), flat("2c4a66", 0.02), ao=False)
+        m.box("head", (x - 0.15, 30.15, -3.22), (1.8, 0.45, 0.25), hair, ao=False)  # brow
+    m.box("head", (-0.5, 27.9, -3.55), (1.0, 1.3, 0.6), face)  # nose
+    m.box("head", (-1.35, 26.95, -3.14), (2.7, 0.45, 0.16), flat("7a3d36", 0.03), ao=False)  # mouth
+    for x in (-1.75, 1.3):
+        m.box("head", (x, 27.25, -3.13), (0.45, 0.45, 0.14), flat("7a3d36", 0.03), ao=False)  # a slight smile
+    m.box("head", (-2.3, 25.85, -3.16), (4.6, 0.9, 0.2), hair, ao=False)  # stubble on the chin
+    # helmet shell: crown in two steps, cheek guards, back, raised visor band
+    m.box("head", (-3.6, 31.0, -3.2), (7.2, 1.7, 6.8), suit)
+    m.box("head", (-2.9, 32.6, -2.6), (5.8, 0.8, 5.4), suit)
+    m.box("head", (-3.55, 26.4, 0.2), (0.55, 4.8, 3.3), suit)
+    m.box("head", (3.0, 26.4, 0.2), (0.55, 4.8, 3.3), suit)
+    m.box("head", (-3.2, 25.9, 2.9), (6.4, 5.2, 0.8), suit)
+    m.box("head", (-3.55, 29.4, -2.4), (0.55, 1.8, 2.6), suit)
+    m.box("head", (3.0, 29.4, -2.4), (0.55, 1.8, 2.6), suit)
+    m.box("head", (-3.4, 30.7, -3.55), (6.8, 1.0, 0.45), plate_d)  # brim
+    m.box("head", (-2.7, 31.7, -3.4), (5.4, 0.8, 0.3), flat("1f4a30", 0.05), ao=False)  # visor, lifted
+    m.box("head", (-0.55, 33.1, -2.8), (1.1, 0.5, 5.8), green, ao=False)  # crest stripe
+    m.box("head", (-0.55, 31.0, 3.5), (1.1, 2.3, 0.35), green, ao=False)
+    m.box("head", (-2.6, 31.95, -3.55), (5.2, 0.25, 0.2), lit, ao=False)
+    for x in (-3.2, 2.4):
+        m.box("head", (x, 30.3, -3.1), (0.8, 0.75, 0.2), hair, ao=False)  # hair under the brim
+    for x in (-4.15, 3.5):
+        m.box("head", (x, 27.6, 0.4), (0.65, 2.0, 1.8), plate_d)  # ear pieces
+    m.box("head", (3.95, 28.2, 0.9), (0.35, 0.8, 0.8), lit, ao=False)
+
+    for c in m.bones["head"].cubes:  # a little larger than life, so the face reads from a distance
+        pivot = m.bones["head"].pivot
+        c.lo, c.size = pivot + (c.lo - pivot) * 1.1, c.size * 1.1
+        c.hi = c.lo + c.size
+
+    # arms: rounded pauldrons, suit upper arm, armoured forearm and glove
+    for b, fb, sgn in (("right_arm", "right_forearm", 1), ("left_arm", "left_forearm", -1)):
+        def x(lo, w):
+            return lo if sgn > 0 else -lo - w
+        m.box(b, (x(4.4, 3.6), 22.0, -2.3), (3.6, 2.6, 4.6), plate)
+        m.box(b, (x(4.7, 2.8), 24.4, -1.8), (2.8, 0.7, 3.6), plate)
+        m.box(b, (x(4.9, 3.4), 21.2, -2.0), (3.4, 0.9, 4.0), plate_d)
+        m.box(b, (x(7.95, 0.3), 22.6, -1.2), (0.3, 1.0, 2.4), green, ao=False)
+        m.box(b, (x(4.6, 2.8), 17.2, -1.5), (2.8, 4.2, 3.0), suit)
+        m.box(fb, (x(4.55, 2.9), 15.4, -1.55), (2.9, 2.6, 3.1), suit)
+        m.box(fb, (x(4.35, 3.3), 12.6, -1.8), (3.3, 3.2, 3.6), plate_d)  # vambrace
+        m.box(fb, (x(4.25, 3.5), 14.6, -1.95), (3.5, 0.6, 3.9), green, ao=False)
+        m.box(fb, (x(4.55, 2.9), 10.6, -1.5), (2.9, 2.1, 3.0), suit_d)  # glove
+        m.box(fb, (x(4.0, 0.7), 11.3, -1.6), (0.7, 1.2, 1.1), suit_d)  # thumb
+    return m
+
+
 CREATURES = {"vilgax": vilgax, "vilgax_drone": vilgax_drone, "zs_skayr": zs_skayr,
              "null_void_prisoner": null_void_prisoner, "null_guardian": null_guardian,
              "lepidopterran": lepidopterran, "prison_warden": prison_warden,
-             "omnitrix_cow": omnitrix_cow, "forever_knight": forever_knight, "techadon": techadon,
+             "omnitrix_cow": omnitrix_cow, "forever_knight": forever_knight, "plumber": plumber, "techadon": techadon,
              "mutant_frog": mutant_frog, "mutant_bat": mutant_bat,
              "sixsix": sixsix, "sixsix_missile": sixsix_missile,
-             "crystal_shard": crystal_shard}
+             "crystal_shard": crystal_shard, "heart_shrine": heart_shrine, "lucubra": lucubra,
+             "esoterica": esoterica, "diagon_tentacle": diagon_tentacle,
+             "diagon_colossus": diagon_colossus, "diagon_serpent": diagon_serpent, "rustbucket": rustbucket}

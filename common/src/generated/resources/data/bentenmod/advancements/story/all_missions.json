@@ -1,0 +1,35 @@
+{
+  "parent": "bentenmod:story/first_mission",
+  "criteria": {
+    "missions": {
+      "conditions": {
+        "event": "all_missions"
+      },
+      "trigger": "bentenmod:event"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancements.bentenmod.story.all_missions.description"
+    },
+    "frame": "challenge",
+    "hidden": false,
+    "icon": {
+      "item": "bentenmod:plumber_data_core"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancements.bentenmod.story.all_missions.title"
+    }
+  },
+  "requirements": [
+    [
+      "missions"
+    ]
+  ],
+  "rewards": {
+    "experience": 150
+  },
+  "sends_telemetry_event": true
+}

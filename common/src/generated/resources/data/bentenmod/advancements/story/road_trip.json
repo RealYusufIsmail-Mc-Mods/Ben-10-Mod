@@ -1,0 +1,35 @@
+{
+  "parent": "bentenmod:story/root",
+  "criteria": {
+    "drive": {
+      "conditions": {
+        "event": "road_trip"
+      },
+      "trigger": "bentenmod:event"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancements.bentenmod.story.road_trip.description"
+    },
+    "frame": "goal",
+    "hidden": false,
+    "icon": {
+      "item": "bentenmod:rustbucket"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancements.bentenmod.story.road_trip.title"
+    }
+  },
+  "requirements": [
+    [
+      "drive"
+    ]
+  ],
+  "rewards": {
+    "experience": 50
+  },
+  "sends_telemetry_event": true
+}

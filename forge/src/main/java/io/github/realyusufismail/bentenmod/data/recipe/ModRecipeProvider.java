@@ -259,6 +259,28 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
                     .unlockedBy(HAS_ITEM, has(ItemInit.OMNITRIX_CORE.get()))
                     .save(consumer, modId("omnitrix_watch"));
 
+        crafter(OmnitrixCrafterCraftingBookCategory.MISC, RecipeCategory.TRANSPORTATION,
+                ItemInit.RUSTBUCKET.get()).define('I', Items.IRON_BLOCK)
+                    .define('G', Items.GLASS)
+                    .define('C', ItemInit.LEGENDARY_CASING.get())
+                    .define('K', Items.COAL_BLOCK)
+                    .define('B', Items.BLAST_FURNACE)
+                    .pattern("III")
+                    .pattern("GCG")
+                    .pattern("KBK")
+                    .unlockedBy(HAS_ITEM, has(ItemInit.LEGENDARY_CASING.get()))
+                    .save(consumer, modId("rustbucket"));
+
+        crafter(OmnitrixCrafterCraftingBookCategory.MISC, RecipeCategory.MISC,
+                ItemInit.MISSILE_POD.get()).define('T', Items.TNT)
+                    .define('C', ItemInit.TECHADON_CORE.get())
+                    .define('I', Items.IRON_BLOCK)
+                    .define('D', Items.DISPENSER)
+                    .pattern("TCT")
+                    .pattern("IDI")
+                    .unlockedBy(HAS_ITEM, has(ItemInit.TECHADON_CORE.get()))
+                    .save(consumer, modId("missile_pod"));
+
         crafter(OmnitrixCrafterCraftingBookCategory.OMNITRIX, RecipeCategory.FOOD,
                 ItemInit.OMNITRIX_APPLE.get()).define('A', TagsInit.Items.INGOTS_OMNITRIX)
                     .define('L', Items.APPLE)
@@ -330,6 +352,16 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
                     .pattern(" V ")
                     .unlockedBy(HAS_ITEM, has(ItemInit.VILGAX_CORE.get()))
                     .save(consumer, modId("null_void_projector"));
+
+        crafter(OmnitrixCrafterCraftingBookCategory.OMNITRIX, RecipeCategory.MISC,
+                ItemInit.RIFT_KEY.get()).define('V', ItemInit.VILGAX_CORE.get())
+                    .define('E', ItemInit.ECTONURITE_SHARD.get())
+                    .define('N', ItemInit.NULL_CRYSTAL.get())
+                    .define('I', ItemInit.INFINITUM.get())
+                    .pattern("VE")
+                    .pattern("NI")
+                    .unlockedBy(HAS_ITEM, has(ItemInit.ECTONURITE_SHARD.get()))
+                    .save(consumer, modId("rift_key"));
 
         // Tools
         crafter(OmnitrixCrafterCraftingBookCategory.TOOLS, RecipeCategory.TOOLS, ItemInit.AXE.get())

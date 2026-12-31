@@ -279,30 +279,21 @@
     return texture;
   }
 
-  /** Emission map: the texture shown at full brightness wherever the glow mask has alpha (as the mod's glow layer does). */
-  function glowTexture(THREE, texImage, glowImage) {
+  /**
+   * Emission map: the glow mask's colour with its alpha ignored, added to the texture as the mod's glow layer adds it.
+   * The texture is already darkened by as much.
+   */
+  function glowTexture(THREE, glowImage) {
     try {
-      const w = texImage.width;
-      const h = texImage.height;
-      const read = (image) => {
-        const canvas = document.createElement("canvas");
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext("2d", { willReadFrequently: true });
-        ctx.drawImage(image, 0, 0, w, h);
-        return { canvas, ctx, data: ctx.getImageData(0, 0, w, h) };
-      };
-      const tex = read(texImage);
-      const glow = read(glowImage);
-      for (let i = 0; i < tex.data.data.length; i += 4) {
-        const e = glow.data.data[i + 3] / 255;
-        tex.data.data[i] *= e;
-        tex.data.data[i + 1] *= e;
-        tex.data.data[i + 2] *= e;
-        tex.data.data[i + 3] = 255;
-      }
-      tex.ctx.putImageData(tex.data, 0, 0);
-      return makeTexture(THREE, tex.canvas);
+      const canvas = document.createElement("canvas");
+      canvas.width = glowImage.width;
+      canvas.height = glowImage.height;
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      ctx.drawImage(glowImage, 0, 0);
+      const glow = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      for (let i = 3; i < glow.data.length; i += 4) glow.data[i] = 255;
+      ctx.putImageData(glow, 0, 0);
+      return makeTexture(THREE, canvas);
     } catch (error) {
       return null; // tainted canvas (file://) or unreadable: skip the glow layer
     }
@@ -325,7 +316,7 @@
     renderer.setClearColor(0x000000, 0);
 
     const map = makeTexture(THREE, texImage);
-    const emissiveMap = glowImage ? glowTexture(THREE, texImage, glowImage) : null;
+    const emissiveMap = glowImage ? glowTexture(THREE, glowImage) : null;
     const options = { map, alphaTest: 0.5 };
     if (emissiveMap) Object.assign(options, { emissiveMap, emissive: 0xffffff });
     const materials = {

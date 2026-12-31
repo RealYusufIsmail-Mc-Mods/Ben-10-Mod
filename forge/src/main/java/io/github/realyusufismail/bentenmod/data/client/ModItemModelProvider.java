@@ -28,9 +28,13 @@ import io.github.realyusufismail.bentenmod.platform.registry.RegistryObject;
 
 import static io.github.realyusufismail.bentenmod.core.init.EntityTypesInit.CRAB_SPAWN_EGG;
 import static io.github.realyusufismail.bentenmod.core.init.EntityTypesInit.FOREVER_KNIGHT_SPAWN_EGG;
+import static io.github.realyusufismail.bentenmod.core.init.EntityTypesInit.DIAGON_SPAWN_EGG;
+import static io.github.realyusufismail.bentenmod.core.init.EntityTypesInit.ESOTERICA_SPAWN_EGG;
+import static io.github.realyusufismail.bentenmod.core.init.EntityTypesInit.LUCUBRA_SPAWN_EGG;
 import static io.github.realyusufismail.bentenmod.core.init.EntityTypesInit.MUTANT_BAT_SPAWN_EGG;
 import static io.github.realyusufismail.bentenmod.core.init.EntityTypesInit.MUTANT_FROG_SPAWN_EGG;
 import static io.github.realyusufismail.bentenmod.core.init.EntityTypesInit.OMNITRIX_COW_SPAWN_EGG;
+import static io.github.realyusufismail.bentenmod.core.init.EntityTypesInit.PLUMBER_SPAWN_EGG;
 import static io.github.realyusufismail.bentenmod.core.init.EntityTypesInit.SIXSIX_SPAWN_EGG;
 import static io.github.realyusufismail.bentenmod.core.init.EntityTypesInit.TECHADON_SPAWN_EGG;
 import static io.github.realyusufismail.bentenmod.core.init.EntityTypesInit.VILGAX_DRONE_SPAWN_EGG;
@@ -93,8 +97,18 @@ public class ModItemModelProvider extends ItemModelProvider {
             item(PRISONER_CUFFS.get().toString());
         else if (itemAsAsString.equals(CELL_KEY.get().toString()))
             item(CELL_KEY.get().toString());
+        else if (itemAsAsString.equals(RIFT_KEY.get().toString()))
+            item(RIFT_KEY.get().toString());
+        else if (itemAsAsString.equals(ECTONURITE_SHARD.get().toString()))
+            item(ECTONURITE_SHARD.get().toString());
+        else if (itemAsAsString.equals(CELESTIALSAPIEN_DNA.get().toString()))
+            item(CELESTIALSAPIEN_DNA.get().toString());
         else if (itemAsAsString.equals(PLUMBER_BADGE.get().toString()))
             item(PLUMBER_BADGE.get().toString());
+        else if (itemAsAsString.equals(PLUMBER_DATA_CORE.get().toString()))
+            item(PLUMBER_DATA_CORE.get().toString());
+        else if (itemAsAsString.equals(PLUMBER_SPAWN_EGG.get().toString()))
+            spawnEgg(PLUMBER_SPAWN_EGG.get().toString());
         else if (itemAsAsString.equals(PLUMBER_BLASTER.get().toString()))
             tool(PLUMBER_BLASTER.get().toString());
         else if (itemAsAsString.equals(NULL_VOID_GLIDER.get().toString()))
@@ -108,8 +122,18 @@ public class ModItemModelProvider extends ItemModelProvider {
         else if (itemAsAsString.equals(PLUMBER_BOOTS.get().toString()))
             item(PLUMBER_BOOTS.get().toString());
         else if (itemAsAsString.equals(OMNITRIX_WATCH.get().toString()))
+            // at its own size the 3D watch would hide a quarter of the screen
             getBuilder(OMNITRIX_WATCH.get().toString())
-                .parent(new ModelFile.UncheckedModelFile(mcLoc("builtin/entity")));
+                .parent(new ModelFile.UncheckedModelFile(mcLoc("builtin/entity")))
+                .transforms()
+                .transform(ItemDisplayContext.FIRST_PERSON_RIGHT_HAND)
+                .translation(0, 1, 0)
+                .scale(0.5F)
+                .end()
+                .transform(ItemDisplayContext.THIRD_PERSON_RIGHT_HAND)
+                .translation(0, 1, 1)
+                .scale(0.5F)
+                .end();
         else if (itemAsAsString.equals(FIRE.get().toString()))
             item(FIRE.get().toString());
         else if (itemAsAsString.equals(RUBY.get().toString()))
@@ -144,6 +168,12 @@ public class ModItemModelProvider extends ItemModelProvider {
             spawnEgg(MUTANT_FROG_SPAWN_EGG.get().toString());
         else if (itemAsAsString.equals(MUTANT_BAT_SPAWN_EGG.get().toString()))
             spawnEgg(MUTANT_BAT_SPAWN_EGG.get().toString());
+        else if (itemAsAsString.equals(LUCUBRA_SPAWN_EGG.get().toString()))
+            spawnEgg(LUCUBRA_SPAWN_EGG.get().toString());
+        else if (itemAsAsString.equals(ESOTERICA_SPAWN_EGG.get().toString()))
+            spawnEgg(ESOTERICA_SPAWN_EGG.get().toString());
+        else if (itemAsAsString.equals(DIAGON_SPAWN_EGG.get().toString()))
+            spawnEgg(DIAGON_SPAWN_EGG.get().toString());
         else if (itemAsAsString.equals(ANIMO_MUTAGEN.get().toString()))
             item(ANIMO_MUTAGEN.get().toString());
         else if (itemAsAsString.equals(TECHADON_CORE.get().toString()))
@@ -152,6 +182,10 @@ public class ModItemModelProvider extends ItemModelProvider {
             tool(SIXSIX_WRIST_BLADE.get().toString());
         else if (itemAsAsString.equals(FOREVER_KNIGHT_SWORD.get().toString()))
             tool(FOREVER_KNIGHT_SWORD.get().toString());
+        else if (itemAsAsString.equals(RUSTBUCKET.get().toString()))
+            item(RUSTBUCKET.get().toString());
+        else if (itemAsAsString.equals(MISSILE_POD.get().toString()))
+            item(MISSILE_POD.get().toString());
         else if (itemAsAsString.equals(RAW_LEGENDARY.get().toString()))
             item(RAW_LEGENDARY.get().toString());
         else if (itemAsAsString.equals(RAW_IMPERIUM.get().toString()))

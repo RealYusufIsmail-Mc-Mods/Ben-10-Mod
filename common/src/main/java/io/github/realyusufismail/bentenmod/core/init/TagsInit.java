@@ -19,6 +19,8 @@ import io.github.realyusufismail.bentenmod.BenTenMod;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 
@@ -73,7 +75,33 @@ public class TagsInit {
         }
     }
 
+    public static final class DamageTypes {
+        /** What a working Rustbucket turns away from its riders, who are carried through it. */
+        public static final TagKey<DamageType> RUSTBUCKET_CABIN_KEEPS_OUT = TagKey.create(
+                Registries.DAMAGE_TYPE, BenTenMod.getModIdAndName("rustbucket_cabin_keeps_out"));
+
+        private DamageTypes() {}
+    }
+
+    public static final class EntityTypes {
+        /** Bosses and fixed things: powers hurt them but never move, stun or freeze them. */
+        public static final TagKey<EntityType<?>> UNSHAKABLE =
+                TagKey.create(Registries.ENTITY_TYPE, BenTenMod.getModIdAndName("unshakable"));
+        /** Built war machines, which are metal all through. */
+        public static final TagKey<EntityType<?>> WAR_MACHINES =
+                TagKey.create(Registries.ENTITY_TYPE, BenTenMod.getModIdAndName("war_machines"));
+
+        /** Machines Upgrade can take over. */
+        public static final TagKey<EntityType<?>> CONTROLLABLE_MACHINES = TagKey
+            .create(Registries.ENTITY_TYPE, BenTenMod.getModIdAndName("controllable_machines"));
+
+        private EntityTypes() {}
+    }
+
     public static final class Items {
+        /** Gear a magnet gets hold of: a mob wearing or holding one can be pulled. */
+        public static final TagKey<Item> MAGNETIC =
+                TagKey.create(Registries.ITEM, BenTenMod.getModIdAndName("magnetic"));
         // ores
         public static final TagKey<Item> ORES_BLACK_DIAMONDS = TagKey.create(Registries.ITEM,
                 ResourceLocation.tryParse("forge:ores/black_diamonds"));

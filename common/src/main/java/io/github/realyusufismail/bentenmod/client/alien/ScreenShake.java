@@ -17,6 +17,7 @@ package io.github.realyusufismail.bentenmod.client.alien;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * A short damped camera shake for the local player. Each tick moves the view by the difference
@@ -36,6 +37,14 @@ public final class ScreenShake {
         amplitude = amp;
         total = Math.max(1, ticks);
         remaining = total;
+    }
+
+    /** Shakes if the local player is within {@code range} blocks of a point. */
+    public static void around(Vec3 at, double range, float amp, int ticks) {
+        var player = Minecraft.getInstance().player;
+        if (player != null && player.position().closerThan(at, range)) {
+            start(amp, ticks);
+        }
     }
 
     /** Forgets any shake in progress (logout), so it can't leak into the next world. */

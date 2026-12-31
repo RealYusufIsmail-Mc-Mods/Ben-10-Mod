@@ -20,8 +20,14 @@ import io.github.realyusufismail.bentenmod.core.init.BlockInit;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
 import io.github.realyusufismail.bentenmod.core.init.ItemInit;
 import io.github.realyusufismail.bentenmod.entity.NullVoidPortalEntity;
+import io.github.realyusufismail.bentenmod.entity.PlumberEntity;
+import io.github.realyusufismail.bentenmod.entity.part.HitboxPartEntity;
+import io.github.realyusufismail.bentenmod.entity.rustbucket.RustbucketEntity;
+import io.github.realyusufismail.bentenmod.entity.rustbucket.RustbucketPartEntity;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixSavedData;
 import io.github.realyusufismail.bentenmod.platform.Services;
+import io.github.realyusufismail.bentenmod.rift.RiftFight;
+import io.github.realyusufismail.bentenmod.rift.RiftMob;
 import io.github.realyusufismail.bentenmod.worldgen.NullVoidWorldgen;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -32,6 +38,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
@@ -52,6 +59,7 @@ public class NullVoidProjectorItem extends Item {
     private static final int ISLAND_HINT_RADIUS = 256;
     private static final int FALLBACK_Y = 100;
     private static final int LANDING_MARGIN = 2;
+    private static final int WALK_OUT = 12;
 
     public NullVoidProjectorItem(Properties properties) {
         super(properties);
@@ -68,6 +76,11 @@ public class NullVoidProjectorItem extends Item {
             return InteractionResultHolder.pass(stack);
         }
         if (serverPlayer.getCooldowns().isOnCooldown(this)) {
+            return InteractionResultHolder.fail(stack);
+        }
+        if (RiftFight.isRift(serverPlayer.level())) {
+            serverPlayer.displayClientMessage(
+                    Component.translatable("message.bentenmod.rift_projector_refused"), true);
             return InteractionResultHolder.fail(stack);
         }
         Vec3 look = serverPlayer.getLookAngle();
@@ -107,7 +120,8 @@ public class NullVoidProjectorItem extends Item {
 
     public static boolean enterNullVoid(ServerPlayer player, OmnitrixSavedData data) {
         ServerLevel target = player.serverLevel().getServer().getLevel(NullVoidWorldgen.DIMENSION);
-        if (target == null) {
+        // there is only one return point, and a trip from the rift would overwrite it
+        if (target == null || RiftFight.isRift(player.level())) {
             return false;
         }
 
@@ -135,14 +149,15 @@ public class NullVoidProjectorItem extends Item {
             z = landing.getZ() + 0.5;
         }
 
-        data.setReturnPoint(player.getUUID(),
-                new OmnitrixSavedData.ReturnPoint(player.serverLevel().dimension().location(),
-                        player.getX(), player.getY(), player.getZ(), player.getYRot(),
-                        player.getXRot()));
+        var from = new OmnitrixSavedData.ReturnPoint(player.serverLevel().dimension().location(),
+                player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot());
         Services.PLATFORM.sendPortalTravelEffect(player);
-        boolean transferred =
-                player.teleportTo(target, x, y, z, Set.of(), player.getYRot(), player.getXRot());
+        float yaw = yawOverGround(target, BlockPos.containing(x, y, z), player.getYRot());
+        // Forge reports success even when another mod cancelled the trip
+        boolean transferred = player.teleportTo(target, x, y, z, Set.of(), yaw, player.getXRot())
+                && player.serverLevel() == target;
         if (transferred) {
+            data.setReturnPoint(player.getUUID(), from);
             if (fallbackPad != null && nearestIsland != null) {
                 sendIslandTrail(target, fallbackPad, nearestIsland);
             }
@@ -272,26 +287,40 @@ public class NullVoidProjectorItem extends Item {
             BlockPos spawn = target.getSharedSpawnPos();
             Services.PLATFORM.sendPortalTravelEffect(player);
             return player.teleportTo(target, spawn.getX() + 0.5, spawn.getY() + 1.0,
-                    spawn.getZ() + 0.5, Set.of(), target.getSharedSpawnAngle(), 0.0F);
+                    spawn.getZ() + 0.5, Set.of(), target.getSharedSpawnAngle(), 0.0F)
+                    && player.serverLevel() == target;
         }
-        double x = point.x();
-        double y = point.y();
-        double z = point.z();
-        if (!isSafeReturn(target, player, x, y, z)) {
-            BlockPos upward = findUpwardReturn(target, player, x, y, z);
-            y = upward != null ? upward.getY()
-                    : target
-                        .getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                                BlockPos.containing(x, 0.0, z))
-                        .getY();
-        }
+        Vec3 spot = safeReturnSpot(target, player, point.x(), point.y(), point.z());
         Services.PLATFORM.sendPortalTravelEffect(player);
-        return player.teleportTo(target, x, y, z, Set.of(), point.yaw(), point.pitch());
+        return player.teleportTo(target, spot.x, spot.y, spot.z, Set.of(), point.yaw(),
+                point.pitch()) && player.serverLevel() == target;
+    }
+
+    /**
+     * The given spot if the player can stand there, else the first spot above it, else the top of
+     * the column (the bottom of the world when the column is empty).
+     */
+    public static Vec3 safeReturnSpot(ServerLevel level, ServerPlayer player, double x, double y,
+            double z) {
+        if (isSafeReturn(level, player, x, y, z)) {
+            return new Vec3(x, y, z);
+        }
+        BlockPos upward = findUpwardReturn(level, player, x, y, z);
+        return new Vec3(x,
+                upward != null ? upward.getY()
+                        : level
+                            .getHeightmapPos(Heightmap.Types.MOTION_BLOCKING,
+                                    BlockPos.containing(x, 0.0, z))
+                            .getY(),
+                z);
     }
 
     public static boolean banishEntity(ServerLevel source, Entity entity) {
         ServerLevel target = source.getServer().getLevel(NullVoidWorldgen.DIMENSION);
-        if (target == null) {
+        // the Diagon fight stays where it is
+        if (target == null || entity instanceof RiftMob || entity instanceof HitboxPartEntity
+                || entity instanceof PlumberEntity || entity instanceof RustbucketEntity
+                || entity instanceof RustbucketPartEntity) {
             return false;
         }
         BlockPos origin = BlockPos.containing(entity.getX() + source.random.nextInt(65) - 32, 0,
@@ -391,6 +420,49 @@ public class NullVoidProjectorItem extends Item {
             return null;
         }
         return margin > 0 && !hasFooting(level, feet, margin) ? null : feet;
+    }
+
+    /**
+     * The direction nearest to {@code yaw} with the most ground ahead. Players walk into a portal
+     * and are still walking when they come out, so they must not come out facing a drop.
+     */
+    public static float yawOverGround(ServerLevel level, BlockPos feet, float yaw) {
+        float best = yaw;
+        int most = groundAhead(level, feet, yaw);
+        for (int turn = 45; turn <= 180 && most < WALK_OUT; turn += 45) {
+            for (int side = 1; side >= -1; side -= 2) {
+                float turned = Mth.wrapDegrees(yaw + turn * side);
+                int ground = groundAhead(level, feet, turned);
+                if (ground > most) {
+                    most = ground;
+                    best = turned;
+                }
+            }
+        }
+        return best;
+    }
+
+    /** How many blocks can be walked in this direction before a drop of two or more. */
+    private static int groundAhead(ServerLevel level, BlockPos feet, float yaw) {
+        Vec3 step = Vec3.directionFromRotation(0.0F, yaw);
+        Vec3 at = Vec3.atBottomCenterOf(feet);
+        for (int walked = 0; walked < WALK_OUT; walked++) {
+            at = at.add(step);
+            BlockPos ground = BlockPos.containing(at).below();
+            if (isSturdy(level, ground.above())) {
+                at = at.add(0.0, 1.0, 0.0);
+            } else if (!isSturdy(level, ground)) {
+                if (!isSturdy(level, ground.below())) {
+                    return walked;
+                }
+                at = at.add(0.0, -1.0, 0.0);
+            }
+        }
+        return WALK_OUT;
+    }
+
+    private static boolean isSturdy(ServerLevel level, BlockPos pos) {
+        return level.getBlockState(pos).isFaceSturdy(level, pos, Direction.UP);
     }
 
     /**

@@ -44,6 +44,20 @@ legacyForge {
     }
 }
 
+// Forge would test in a normal world with a random seed, kept from run to run, where terrain gets in
+// the tests' way. This gives it a new flat world each time, as Fabric has.
+tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+    def world = layout.buildDirectory.dir('gametest/world').get().asFile
+    def properties = layout.buildDirectory.file('gametest/server.properties').get().asFile
+    doFirst {
+        if (world.exists() && !world.deleteDir()) {
+            throw new GradleException("Could not delete the old test world: $world")
+        }
+        properties.parentFile.mkdirs()
+        properties.text = 'level-type=minecraft\\:flat\ngenerate-structures=false\nlevel-seed=0\n'
+    }
+}
+
 dependencies {
     modImplementation "software.bernie.geckolib:geckolib-forge-${minecraft_version}:${geckolib_version}"
 }
@@ -54,6 +68,8 @@ jar {
 
 tasks.register('publishCurseForge', TaskPublishCurseForge) {
     group = 'publishing'
+    // The upload token must not be written to the configuration cache.
+    notCompatibleWithConfigurationCache('holds the CurseForge token')
     dependsOn('reobfJar')
     disableVersionDetection()
     apiToken = project.findProperty('curseforge.token') ?: System.getenv('CURSEFORGE_TOKEN') ?: ''
@@ -67,11 +83,4 @@ tasks.register('publishCurseForge', TaskPublishCurseForge) {
     mainFile.addGameVersion(minecraft_version)
     mainFile.addGameVersion('Client', 'Server')
     mainFile.addRequirement('geckolib')
-}
-
-// A failed test leaves its mobs and blocks in the saved world, which then fails the next run too.
-tasks.named('runGameTestServer') {
-    doFirst {
-        project.delete(project.layout.buildDirectory.dir('gametest/world'))
-    }
 }

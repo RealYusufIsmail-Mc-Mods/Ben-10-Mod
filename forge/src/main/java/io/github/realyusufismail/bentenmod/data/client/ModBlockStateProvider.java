@@ -75,6 +75,9 @@ public class ModBlockStateProvider extends BlockStateProvider {
         normalBlock(BlockInit.TAYDENITE_BLOCK.get());
         normalBlock(BlockInit.PRISON_WALL.get());
         normalBlock(BlockInit.PLUMBER_HULL.get());
+        simpleBlock(BlockInit.CRYSTAL_WALL.get(),
+                models().cubeAll("crystal_wall", modLoc("block/crystal_wall"))
+                    .renderType("translucent"));
         prisonVault();
         omnitrixBlock();
         infinitumOre();

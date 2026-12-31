@@ -32,6 +32,9 @@ Current `IPlatformHelper` methods and why they exist:
 
 Add a method only when common code genuinely can't do the thing with vanilla classes. Prefer vanilla first: for example, armour effects use `Item#inventoryTick` instead of Forge's `onArmorTick`, and tool classes are subclassed (`ModTools`) instead of using an access transformer.
 
+A mob whose shape doesn't fit one upright box uses the mod's own [hit box parts](hitbox-parts.md), not Forge's multipart
+entities, which Fabric doesn't have.
+
 ## Where each concern lives
 
 | Concern | Common | Forge | Fabric |
@@ -40,6 +43,8 @@ Add a method only when common code genuinely can't do the thing with vanilla cla
 | Entity attributes | `BenTenMod.registerEntityAttributes` | `EntityAttributeCreationEvent` | `FabricDefaultAttributeRegistry` |
 | Ores in biomes | `ModOrePlacements.OVERWORLD_ORES` / `NETHER_ORES` | biome modifier JSON (data run) | `BiomeModifications.addFeature` |
 | Screens, renderers, model layers, item colours | client classes | `BenTenModForgeClient` events | `BenTenModFabricClient` registries |
+| Keys that must be read before vanilla does | a `beforeKeys` method in common (`RustbucketInventoryKey`) | `ClientTickEvent` (START) | `ClientTickEvents.START_CLIENT_TICK` |
+| How far back the third-person camera sits | `util/CameraDistance` | `ViewportEvent.ComputeCameraAngles` | `GiantCameraMixin` |
 | Data generation | — | `forge/.../data` | uses the generated output |
 | Data-pack JSON (aliens, armour sets) | `BenTenMod.reloadListeners()` | `AddReloadListenerEvent` | `ResourceManagerHelper` (wrapped with an id) |
 | Ability ticking | `AbilityTicker.tick` / `forget` | `PlayerTickEvent` (END) / `PlayerLoggedOutEvent` | `ServerTickEvents.END_SERVER_TICK` / `ServerPlayConnectionEvents.DISCONNECT` |
@@ -53,6 +58,11 @@ Add a method only when common code genuinely can't do the thing with vanilla cla
 4. If it needs data (recipe, loot, tag, model, lang): add it to the Forge data providers and run `:forge:runData`.
 5. If the two loaders register it differently, add a check to `GameTestChecks` and to both test classes.
 6. Run the verification ladder in `CLAUDE.md`.
+
+## Data read at run time
+
+Aliens, armour sets ([data-aliens-and-abilities.md](data-aliens-and-abilities.md)) and Plumber missions
+([data-missions.md](data-missions.md)) are JSON under `common`, read by the listeners in `BenTenMod.reloadListeners`.
 
 ## Known gaps
 

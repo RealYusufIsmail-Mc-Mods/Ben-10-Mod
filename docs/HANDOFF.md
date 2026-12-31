@@ -2,17 +2,293 @@
 
 Read this first when you start, resume, or come back from a context compaction. It records what has been done, what was decided, and what comes next, so work can continue without the original conversation. Keep it current: update it after every milestone (see "How to update" at the bottom). `CLAUDE.md` has the stable project rules; this file has the moving state.
 
-## Current state (2026-12-27)
+## Current state (2026-12-31)
 
-- **Branches:** every 2.2.0 PR is merged into `1.20.1`. The release itself is `release/2.2.0` (#170).
-- **Release in progress: 2.3.0 "Diagon"**, next row.
-- **2.3.0 "Diagon":** Diagon (#122), Plumber missions (#123), Rustbucket (#124), alien polish (#128), second powers (#164). It has to ship before 3.0.0 (Alien Force, from February 2027), because Alien X needs Diagon's DNA.
+- **Branches:** every 2.3.0 PR is merged into `1.20.1`. The release itself is `release/2.3.0` (#225).
+- **Next release: 3.0.0 "Alien Force"**, from February 2027. It includes the alien polish pass (#128). Alien X needs the Celestialsapien DNA that Diagon drops since 2.3.0.
 - **Routing (2026-12-08):** Opus plans and reviews; Sonnet writes the code; Haiku scouts and checks diffs; Gemini gives optional reviews. See skill `build-loop`. Exception: the user asked for Opus to do the #133 animation work itself.
-- **Latest release:** 2.2.0 "The Original Series" (2026-12-27; the user gave the go for CurseForge). `publishCurseForge` reads `CURSEFORGE_TOKEN` from `~/.zshenv` (run through `zsh -c`); uploads need the `Client`/`Server` game versions.
-- **Client check:** nothing in 2.2.0 has had an in-game pass, and neither have the 2.1.0 round-3 fixes. NeoForge: the Forge jar runs on a NeoForge 47.1.106 server (2026-12-27: loads, all 15 mobs spawn, Null Void, loot, clean stop). The NeoForge client is untested.
-- **GitHub:** `1.20.1` is the default branch since 2026-12-27, so `Closes #N` works again. `main` is old and only has two Dependabot bumps of its own. Open issues sit in milestones 2.2.0 and 2.3.0.
+- **Latest release:** 2.3.0 "Diagon" (2026-12-31; the user gave the go for CurseForge). `publishCurseForge` reads `CURSEFORGE_TOKEN` from `~/.zshenv` (run through `zsh -c`); uploads need the `Client`/`Server` game versions.
+- **Client check:** 2.3.0 and the open 2.2.0 checklists were played by a script in the dev client on both loaders (see the 2.3.0 release entry). No person has played 2.3.0. NeoForge: the Forge jar runs on a NeoForge 47.1.106 server (2026-12-27: loads, all 15 mobs spawn, Null Void, loot, clean stop). The NeoForge client is untested.
+- **GitHub:** `1.20.1` is the default branch since 2026-12-27, so `Closes #N` works again. `main` is old and only has two Dependabot bumps of its own.
 
 ## Done (newest first)
+
+### 2026-12-31: release 2.3.0 (#225), branch `release/2.3.0`
+
+- Version 2.3.0, changelog date, roadmap rows (2.3.0 released, 3.0.0 in progress).
+- Played by a script in the dev client on GitHub's machines, both loaders, no errors from the mod: Diagon's fight, the missions, both powers of all 18 aliens, every Field Guide page, the new advancements, and the 2.2.0 checklists of #121, #131-#134, #138, #140, #141 and #163 (closed, each with a note on what was seen).
+- Found and fixed there: the transformation flash came as many small bursts, and quick taps on the power keys were lost (#218); the Null Void portal could leave you facing the island's edge, and the alien panel cut its words in a small window (#222, #223).
+- Shader packs (#199): Complementary Reimagined r5.10.1 with Iris on Fabric, and with Oculus 1.8.0 and Embeddium 0.3.31 on Forge. On Forge 16 mobs, a heart shrine and the Rustbucket were filmed in front of red and white stripes: all solid by day and night, and the lit parts still glow with shaders off. Diagon himself and Ditto's clones were not filmed with shaders; they use the same `GlowLayer`. Oculus runs in the dev client with two `modRuntimeOnly` lines from the Modrinth maven, on GitHub's software renderer.
+- Not checked by anybody: sound, a second player's view, the NeoForge client.
+- On a server you have joined, the Field Guide lists the 18 aliens in the jar, not a data pack's.
+
+### 2026-12-31: advancements that match the Field Guide (#213), branch `t3/213-advancements`
+
+- Nine new `story/` advancements, each on a book entry (`FieldGuide.GOALS`); wrong advancement texts corrected, ids unchanged.
+- GitHub: Forge 497 and Fabric 486 GameTests passed, three runs each; data run clean.
+- Not seen in a client: the tab's layout, the toasts, and the goal lines on the book pages.
+
+### 2026-12-31: the Field Guide is an open book (#212), branch `t3/212-field-guide`
+
+- `omnitrix/FieldGuide` holds the tabs, entries, facts and goals; `client/omnitrix/OmnitrixGuideScreen` only draws them. `GuidePages` and the `chapter.*` keys are gone. Text keys are `guide.bentenmod.entry.<id>.*`, shared labels `guide.bentenmod.fact.*`.
+- Goals: an advancement goes on an entry with one line in `FieldGuide.GOALS`. Done or not comes from the client's own advancements (`ClientAdvancements.Listener`). A test fails if a `story/` advancement is on no entry.
+- Limits, tested: a lead or fact is at most 3 lines of 128 GUI pixels with the default keys, an entry's name 103.
+- `Aliens.DATA` is server data. A client with no server of its own shows `FieldGuide.shippedAliens()`, the jar's JSON, so another pack's aliens and changes are not in the book there.
+- The wiki takes its getting started, timer, Master Control and Null Void text from the new keys, and power names from `power.bentenmod.*` (Diamondhead's is now "Crystal Shards", as in game).
+- Not seen in a client. Check on both loaders: every tab and entry at GUI scales 2 to 4 and at 320 x 240; mouse, wheel, arrows, WASD, Tab, Escape and the inventory key; reopening; the page sound; the narrator; each alien's hologram (Way Big, Cannonbolt, Ripjaws) and locked or unlocked; a goal ticking while the book is open, its tooltip, and the list's tick; a rebound key; a dedicated server.
+
+### 2026-12-31: 2.3.0 played in a real client on GitHub (#124, #128, #199, #203), branch `t3/124-client-fixes`
+
+- A script plays the dev client on GitHub's machines with key presses, on a virtual screen, both loaders, and keeps screenshots and recordings. The runs are on temporary `ci/verify-*` branches and are never merged. Two things to know: start Gradle with `env -u CI`, or Loom puts the Fabric client on a hidden screen of its own; and the prompt for a world with its own dimensions is vanilla's on Fabric (right button) and Forge's own on Forge (left button).
+- Seen on Forge and Fabric, and the same on both: the Rustbucket from every side, in and out of the seat, over ledges and leaning, beam, missiles, ram, wreck, repair and lights at night, its display at GUI scales 2 to 4; an alien at the wheel; the camera at a wall; transforming, changing alien and turning back, frame by frame (#203); the red flash on glowing mobs (#199) and on a glowing alien; glow by day and at night, in first person, in the inventory, on the dial, on Ditto's clones, on Way Big, and none while invisible.
+- Found and fixed there: the revert key did nothing while the dial was open, though the dial's hint names it; the alien panel cut off a name's last letter; the held Omnitrix filled the corner of the screen; the Field Guide's page number sat on the frame.
+- Still not seen by anybody: shader packs (Iris, Oculus), sound, a second player's view, Diagon and the missions.
+
+### 2026-12-31: the player's aliens glow (#128), branch `t3/128-glow`
+
+- `GlowLayer` is on the player's replacement renderer (body and, drawn by hand, the first-person arm), on the dial's hologram and, as before, on the Ditto clone. No glow while the player is invisible; a hurt player's glow is dimmed as vanilla's red overlay dims the rest.
+- All 18 alien textures are now darkened under their masks (`under_layer=True` in `export.py`), so anything new that draws an alien texture must draw its mask too. `ditto_clone.png` is gone. Masks, geometry and animations are unchanged. Resource packs that replace an alien's texture should replace its mask as well.
+- `wiki/viewer.js` adds the mask's own colour. Before, it made the glow from the texture, which left the Rustbucket's lights dim there.
+- `GlowLayer` looks its mask up again when the baked model changes, because the player and hologram renderers outlive a resource reload. An alien with no mask has no layer.
+- `GeoObjectRenderer.preRender` moves the model on every pass, so `AlienHologram` skips it on a layer's pass.
+- With it: the alien panel drops its two power rows at a Rustbucket's wheel, and a long Field Guide chapter runs on to a second page (`GuidePages`).
+- The committed dial portraits in `gui/omnitrix.png` no longer match what the generator paints (stale before this change); left as they were.
+- Not seen in a client. Check on both loaders:
+  - Heatblast, Upgrade and Ditto at night and in a cave: lit parts shine, colours as before by day, nothing washed out or black.
+  - First-person arm (Heatblast, Upgrade), also Way Big's.
+  - With a shader pack: bodies solid.
+  - Invisibility potion (own view in third person, and a second player, also a spectator and a team-mate): no floating glow.
+  - Red hit flash, transforming and reverting (glow grows and shrinks with the body), Way Big at full size, a seated alien in the Rustbucket, the inventory's player preview.
+  - The dial's holograms: green, fading in and out, the glow on the model and not beside it.
+  - A Ditto clone beside the player's Ditto.
+  - Alien panel at the wheel and on foot again, expanded and collapsed.
+  - Field Guide: page through all chapters at several GUI scales; the long ones continue on a second page.
+
+### 2026-12-31: Rustbucket, build 6, feel and release content (#124), branch `t3/124-release`
+
+- Inventory key from a seat: `RustbucketInventoryKey.beforeKeys` (start of the client tick, both loaders) takes the key when `RustbucketEntity.keepsOwnInventory` and opens the player's own inventory. No mixin. The client can decide: owner and sharing are synced, and it knows its own permission level. The server still refuses the storage.
+- HUD (`client/rustbucket/RustbucketHud`, numbers in `RustbucketReadout`), driver only: health, energy, speed, and the missile with a pod. Right of the Omnitrix timer, or top left where the window is under 425 GUI pixels wide. The missile's wait is synced in whole seconds, as only the server has it.
+- Camera: `util/CameraDistance` for the vehicle (6) and giants (10), used by the Fabric mixin and Forge's camera event. Forge now zooms once, from the eye, so walls are checked along the whole way.
+- Sound: `RustbucketSounds` loops vanilla `MINECART_INSIDE` and `ELYTRA_FLYING`, one per vehicle and kind, stopped by `RustbucketNoise.plays`, a change of level or a reset.
+- Getting it: Crafter recipes for the vehicle and the Missile Pod, "Road Trip" (`story/road_trip`, for travelling with a driver, not turning on the spot), both in the creative tab, four Field Guide pages, wiki `rustbucket.html` and `missile-pod.html`. `hiddenItems` and `UNRELEASED_ITEMS` are gone.
+- Found, not changed: six older Field Guide pages are longer than the 12 lines the screen shows, so their ends are cut off (`aliens_and_dna`, `more_aliens`, `animos_mutants`, `forever_knights`, `sixsix`, `techadon`).
+- Nothing of the whole vehicle has been seen in a client. Check on both loaders:
+  - Getting it: both recipes in the Crafter, the two creative tab entries, the icons, the advancement toast on first driving, the four Field Guide pages.
+  - Parking and packing: it parks facing away with a fitting message when there is no room; sneak-hit packs it; the packed item keeps health, energy, pod and name.
+  - Looks, with and without a shader pack: wheels on the ground; all four seats in first person, human and several alien forms, no heads through the roof or feet through the floor; a lean climbing, descending and over a one-block step, level over a ditch and on water; wheels, steering wheel and front wheels turning the right way; thrusters, panels and ram sliding; a wreck slumps and doesn't glow; the pod shows only when fitted; two vehicles side by side keep their own wheels; it doesn't vanish at the screen's edge.
+  - Driving: acceleration, coasting, turning, Sprint and FOV, stairs, bridging ditches, beside walls, a tall drop, no rubber-banding also at 150 ms or more and on a loaded server, getting out at speed, the wheel passing to a passenger, the return from the void, a world border and unloaded chunks, lily pads on a dedicated server, portal overlays.
+  - Water and lava: floating height, rider feet and camera, the climb out up a bank, no flames on anyone crossing lava (a rider who boarded burning still burns).
+  - A second player: sees the same lean, wheels and flames; walking against it and standing on it while it moves; with PvP off, driving at a player by a drop.
+  - Weapons: V and B at the wheel as human and alien, a passenger refused, on foot unchanged; both beams meet the crosshair from the leaning emitters, also on slopes and beside a wall; the missile leaves the pod and curves onto the target; ram at cruise and on thrusters; death messages; PvP, a team-mate and a pet.
+  - E: from a seat it opens the storage for the owner, and the player's own inventory for a guest in a locked one, with the key rebound too; riders' crosshairs reach through the walls.
+  - HUD at GUI scales 1 to 4, with the alien panel, a boss bar, chat, subtitles, a narrow window and F1 and F3; the missile's countdown.
+  - Camera: third person both ways, beside walls and under a roof; giants too.
+  - Sound: the engine follows speed and the thrusters join it; both stop on getting out, wrecking, packing, unloading, leaving the world and changing dimension, and never pile up after getting in and out quickly.
+  - Logging out while seated, then back in.
+
+### 2026-12-31: Rustbucket, build 5b, missiles and the Missile Pod (#124), branch `t3/124-missiles`
+
+- `missile_pod` (stacks to 1, no recipe until build 6, hidden from the creative tab like the vehicle): the owner, or an operator, uses it on a Rustbucket, without sneaking, to fit it. Others, and a second pod, get a message. It already stayed with the packed vehicle (`MissilePod`).
+- Missile (second power key, `RustbucketWeapons.launch`): needs the pod, 35 energy, 100 ticks between shots. The wait is saved with the vehicle and in the packed item, so packing or reloading doesn't ready it. Refused where a block is at the launch point or between it and the driver's eye. It starts just over the roof, above the leaning pod.
+- Homing: of what the beam would hurt, attackable and not invisible to the driver, within 32 blocks and 30 degrees of the crosshair, whose box middle or top he can see: the one nearest the crosshair, then nearest him. Limbs count. Without one it flies at what the crosshair is on. Losing sight does not break the lock; ceasing to be a fair target does.
+- `RustbucketMissileEntity` extends `SixSixMissileEntity`, whose numbers, target rule, blast reach, damage source and strike are now overridable; SixSix's missile is unchanged. 14 damage once to each within 3 blocks that no block shelters, damage type `bentenmod:rustbucket`, no block is changed or told it was hit, no portal or gateway takes it, and it ends about 2 blocks short of an unloaded chunk.
+- It passes over what `canBeSeenAsEnemy` rules out (creative players, invulnerable mobs) and sets off no tripwire or pressure plate.
+- Review fix, older than 5b: the blast or projectile that wrecks a vehicle now lands on it alone for every rider it reaches, also when it makes a new source for each (`isThisTicksBlow`). This covers SixSix's missile.
+- Friends are judged at each look and at the blast, for the player who fired as he is then (respawned, elsewhere or logged out). One loaded with nobody to judge it for hurts nobody, and one more than 3 s old is dropped.
+- It goes through its own vehicle and riders and anyone spared, and goes off on anything else, including another Rustbucket, whose riders' shield then takes it once.
+- Renderer: `FlightRenderer` with SixSix's missile model on both loaders.
+- Tests: `gametest/RustbucketMissileTestChecks` (22). Missiles are ticked by hand, except in `rustbucketMissileFliesByItself`.
+- Verified on GitHub: `build`, the data run without a diff, and both suites 24 times each (Forge 477, Fabric 466). Guards were switched off one at a time, 17 on the first build and 4 on the review fixes, and each failed a test. The first run found that a turn of 0.2 a tick could not hit anybody walking across; it is 0.35. Nothing has been seen in a client.
+- Client check: the build 6 entry has the whole list for the vehicle.
+
+### 2026-12-31: Rustbucket, build 5a, beam and ram (#124), branch `t3/124-weapons`
+
+- `entity/rustbucket/RustbucketWeapons`, one per vehicle, server side. No new packet or protocol change: `OmnitrixPowerService.use` hands the driver's power requests to it, transformed or not, and returns false. Both clients send them through `ClientOmnitrixState.sendsPowerKeys`. The second key fires 5b's missiles.
+- Beam (power key): 8 damage, range 40, from the driver's eye on the leaning body along his look, stopped by collision blocks (and by a pane, which vanilla's 0.3 leniency would reach past); 8 energy, 10 ticks between shots, refused in a wreck or without energy (a message at most once a second), restarts the refill wait. It is seen leaving both emitters (`RustbucketStance.muzzles`); the driver sees the whole line, others what is within 32 blocks. It passes through other vehicles, as only blocks stop it, and ends at the first chunk that isn't loaded (`RustbucketEdges.loadedTo`).
+- The lean is the server's own: it ticks a `RustbucketStance` while somebody is at the wheel (its position, yaw and blocks) and uses it for the beam's origin and the muzzles. Seats, boxes and the look stay level. The leaning eye can come out about 0.11 outside the boxes, so where the way to it from the level eye is blocked the beam starts at the level eye.
+- Ram: only with the thrusters lit, going forwards at over 0.3 blocks a tick: 18 x speed / 0.8, each target once in 20 ticks, thrown ahead and aside. The speed is the average of the last 4 ticks of what the server let the vehicle move, rising no faster than the thrusters make it (0.03 a tick), so hopping or jittering it from rest does nothing. It falls no faster either, so one late packet costs no run-up, except below 0.3, where it drops at once. With the thrusters out it counts no more than a cruise (0.5), or what coasting has left of a run (0.012 less a tick), so driving unlit at the thrust speed and lighting them on contact does cruise damage. What it may not hurt is pushed aside as before.
+- Both spare anyone aboard, spectators, what `OmnitrixPowerService.protects` covers, any player the PvP rules stop the driver harming, and a mount carrying either, as hurting or throwing it moves the rider. Riders of another Rustbucket are shielded by it, which takes the beam.
+- Accepted: a parked Rustbucket is no cover from the beam, and hitting another vehicle's rider costs that vehicle health.
+- Damage type `bentenmod:rustbucket` (hand-written JSON): direct entity the vehicle, causing entity the driver, so kills, drops and boss credit are his and no alien's melee bonus applies. No tags: shields can block it, armour and enchantments work as usual.
+- Synced `panels` flag (not saved): out for 40 ticks after a shot, shut on a wreck or a change of driver. The `panels` and `ram` controllers (the latter follows `thrusting`) replace `weapons`.
+- Tests: `gametest/RustbucketWeaponTestChecks` (31). The chunk limit is checked by firing from 20 blocks inside the loaded area and asserting the chunk beyond is still not loaded.
+- Verified on GitHub: `build`, the data run without a diff, and both suites 24 times each (Forge 446, Fabric 435). 23 guards were switched off one at a time and each failed a test. Nothing has been seen in a client.
+- A flake already in `1.20.1` is fixed here: `takeOverFinishesAFurnace` pays out experience as it replaces furnaces. The batch order differs between runs, and when it lands just before `diagonFinishesDyingAfterAReload`, 12 blocks along at the same height, an orb at the edge of its floor failed that test. A test that leaves orbs, items or projectiles should discard them in `atEnd`, as its neighbours in the grid can see them.
+- Accepted at review: a modified client can still back off at the full travel limit and run in again, which the once-a-second limit per target bounds; lag only ever costs the driver.
+- Client check: the build 6 entry has the whole list for the vehicle.
+
+### 2026-12-31: Rustbucket, build 4b, both loaders draw it (#124), branch `t3/124-renderer`
+
+- `RustbucketRenderer` and `RustbucketGeoModel` replace `NoopRenderer` (the parts keep it). The entity is a `GeoEntity`: `idle` with somebody at the wheel, `thrusters_out` from a new synced `thrusting` flag, `wreck` while wrecked. `panels_open` and `ram_out` are triggerable on the `weapons` controller and nothing triggers them.
+- `RustbucketStance` (looks only, ticked by the client, one per entity): the body leans to the ground under the four wheels, within one step; level afloat, in the air, or where a wheel has nothing within a step. It eases halfway a tick, takes climbs out of the height and snaps on a move over 3 blocks. It also turns the wheels and steering. On a client `positionRider` sits riders on the leaning body; the server's boxes, position, seats and exits are unchanged.
+- Not run by any test: the renderer, the model and the client branch of `positionRider`. Nothing has been seen in a client.
+- Client check: the build 6 entry has the whole list for the vehicle.
+- Next: build 5, weapons.
+
+### 2026-12-31: the alien at full size before it grows (#203), branch `t3/203-full-size`
+
+- `AlienMovementController` blended into every clip over 3 ticks, also into `transform`, which starts at 5% size: GeckoLib showed the new alien at full size and shrank it first. That clip now starts without a blend. Seen on a 2.3.0 build with Heatblast, Four Arms and XLR8; the fix has not been seen in a client.
+- #199 seen in a client on Fabric with Iris (five mobs, noon and midnight, shaders on and off): solid, glow right. Still to see: Forge with Oculus, the red flash when hit, a clone with shaders off.
+- The player's own aliens draw no glow; noted on #128.
+
+### 2026-12-31: Rustbucket, build 4a, model, texture, glow mask and clips (#124), branch `t3/124-model` (on top of `t3/199-glow`)
+
+- Art only, no Java: `tools/alien-gen/rustbucket.py` (369 cubes, 1024x1024 palette texture at density 3), clips in `clips.py`, new item icon. `engine.py` gained a fixed per-cube tilt (GeckoLib cube `rotation`), and clips can be `hold_on_last_frame`.
+- For the renderer: besides the brief's bones there is `thruster_rear_lid` (moved by `thrusters_out`). Emitters' pivots are at the muzzles (+-19.3, 28, 16), the ram's at (0, 18.5, -58.6), the pod's at (0, 47, 14), the axles at (+-18.6, 8, -41 and 32), wheel radius 8 (generator px, +X right). Entity culling needs a box as long as the model, not the middle hit box.
+- Not run: Gradle, Minecraft. Nothing has been seen in a client.
+
+### 2026-12-31: mobs see-through with a shader pack (#199), branch `t3/199-glow`
+
+- Cause, read in GeckoLib 4.8.6 and the shipped PNGs: the glow masks held material colour in texels with alpha 0, and `GeoGlowingTextureMeta.fromExistingImage` takes any non-zero texel as part of the glow. So for every mask but Diagon's three, GeckoLib moved nearly the whole model out of the base texture into its glow pass (translucent, full bright, writes depth). Not confirmed in a client.
+- `client/renderer/GlowLayer` replaces `AutoGlowingGeoLayer` in all 18 renderers: `RenderType.eyes` with the mask as an ordinary texture, nothing edited. `save_textures` now multiplies the mask's colour by its alpha, and the 39 masks were regenerated (equal to the old ones premultiplied). `glowMasksMatchTheirTextures` checks the listed textures; add a new glowing mob to it.
+- `eyes` adds to what is under it, so the 19 textures under a `GlowLayer` are darkened by the mask's alpha (black where fully lit) and base plus glow is the designed colour, never above 255. A new glowing mob goes in `GLOW_LAYER` (`export_creatures.py`) and in the GameTest. Ditto clones use `alien/ditto_clone.png`, because the player's Ditto shares `ditto.png` and has no layer. Previews and page images render from the generator's memory and are unchanged.
+- With shaders off, the unlit parts of these mobs are now lit by the world (darker at night, red when hit). While hit, a glow gets up to 77 of 255 red added. An invisible mob draws neither body nor glow.
+- Verified on GitHub: `build`, the data run, and both GameTest suites 24 times each (Forge 392, Fabric 381). Not verified: nothing has been seen in a client, with a shader pack or without. Look at Vilgax, a Forever Knight, Zs'Skayr, the Plumber, a Null Guardian and a Ditto clone beside a player Ditto, by day and night, shaders on and off.
+
+### 2026-12-30: Rustbucket, build 3b of 6, water, lava, falls and edges (#124), branch `t3/124-terrain`
+
+- Verified on GitHub with the review fixes in: `build`, the data run, and both GameTest suites 24 times each (Forge 416, Fabric 405). Each fix was switched off once and failed its test. Nothing seen in a client.
+- Water and lava (`RustbucketLiquid`): one surface for all three boxes, draft 0.8, rise 0.1 a tick, crawl at a quarter of cruise, climbs banks up to 1.2 above the surface. Falling water never lifts it. Lava costs 4 a second; riders of a working vehicle don't burn.
+- Falls (`RustbucketFall`): counted by the server from what it accepted, lands within a step of the ground, (drop - 8) x 3.75. Liquid under it breaks the fall.
+- Edges (`RustbucketEdges`): holds at chunks the client lacks (`getChunkSource().hasChunk`; `ClientLevel.hasChunk` is always true) and at the world border.
+- Odd blocks: tag `powder_snow_walkable_mobs` keeps it on powder snow; honey, slime, cobwebs and berry bushes do nothing to it; bubble columns are water; ladders are a thin wall; nether and end portals are driven into and take nothing (neither it nor a rider can change dimension); an end gateway is refused by portal cooldown.
+- Riders of a working vehicle: the damage type tag `bentenmod:rustbucket_cabin_keeps_out` (lava, fire, hot floor, cactus, sweet berry bush) is turned away, also for invulnerable riders, and a fire brought aboard stays. `positionRider` thaws them in powder snow, clears the client's own fire, and puts out new fire on the server where no hit reaches the hook (fire damage off, spawn protection).
+- Wither roses still wither riders: the rose adds an effect, and stopping it takes Forge's effect event (Fabric has none without a mixin) or stripping the effect afterwards, which flickers and can't tell it from another wither.
+- Lily pads (`RustbucketLilies`) are broken with their drop where the boxes touch them, whatever `mobGriefing` says, as a boat does. A driver's client removes them from its own level.
+- Server: in water or lava each block of travel costs more, so a modified client gets the same 25% over an honest one as on land; a driver running in fast may lose 0.03 a tick (his game loses 0.04). The floating rise allowance is 0.12 a tick for a rise of 0.1.
+- Getting out goes to a dry side, then to the surface of water two or more deep, then the roof. A climb from under water is capped at draft plus bank (2.0).
+- Known limits: a water source at the foot of a two-block wall lets a floating vehicle climb it; with fire damage off or in spawn protection the server's fire flag still shows flames on a rider in lava; a move the server refuses can leave the driver's game without a lily pad that is still there.
+- Client check: the build 6 entry has the whole list for the vehicle.
+- Refactor before build 5 (weapons), as its own change: packet judging (`Claim`, the allowances, `ceiling`, `judge`) in one class; rider shielding, fire and exits in another; weapons later in their own.
+- Split done, no behaviour change (branch `t3/124-split`): `RustbucketJudge` (what a driver may claim), `RustbucketCabin` (what reaches riders), `RustbucketExits` (getting out). Next: the rest of build 4, the renderer.
+
+### 2026-12-30: Rustbucket, build 3a of 6, driving on land (#124), branch `t3/124-driving` (on top of `t3/124-riding`)
+
+- `RustbucketDrive.step` (velocity, yaw, throttle, steer, thrust) is the side-neutral tick; `RustbucketEntity.drive` collides it and is what the driver's client and the tests call. Cruise 0.5, thrust 0.8, reverse 0.2 blocks a tick; acceleration 0.02 (0.03 on thrusters), coasting 0.012, braking 0.04; turning 1.5 degrees on the spot up to 4.5 at cruise. Steering is boat-like: left is left in reverse too.
+- `getControllingPassenger` is `driver()`, so the driver's client moves it. `move` collides all three boxes and steps up 1.0. It moves first and turns after, and a turn that would swing an end box into something is refused. Cobwebs and the like are ignored, and it makes no step sounds.
+- Server checks (`RustbucketAllowance`): travel 1.0 block, rise 1.0 block and turn 5.5 degrees (the drive's 4.5 and headroom) per 50 ms of real time, banked for 10, so a server below 20 TPS doesn't correct an honest client. The clock is injectable (`setClock`). The single-player host isn't judged on travel or rise. `handleMoveVehicle` calls `move` and then `absMoveTo`, which sets the claimed position and yaw, so `absMoveTo` is overridden to judge both and to send the correction itself. Refused: an end box entering a block, a height more than 0.5 from where the server's own `move` ended (through a floor or roof), and a rise with nothing under it within a step (so nothing is climbed on air or on a wall).
+- Flying check: `verticalCollisionBelow` is set by anything under any box that would carry it (blocks, another vehicle, a shulker; `noCollision`), and by any claim that drops more than 0.03125, so bridging, standing on a vehicle and falling don't kick the driver. Hovering still counts as floating.
+- `velocity` is still the only thing that moves it: `lerpMotion` does nothing.
+- Hand-over: the server keeps the last packet's speed and brakes from it. A client that drove has a stale packet position base, so it is sent a teleport packet after it lets go and again at rest. A rider who takes the wheel at speed starts from the followed target, at the last followed speed.
+- `lastGround` is recorded while driven too (blocks only). Back from the void it takes a 30 s chunk ticket, moves its riders at once and updates their chunk tracking; without that an unloaded destination stopped ticking it and left the riders behind. Starting to drive clears `adrift`.
+- A one-block ledge is climbed also from just above the ground (anything within a step below counts).
+- Thrusters: 1.5 energy a tick while the driver sprints going forwards, 0.5 back a tick after 40 idle ticks (plan). Chosen here: once empty they stay out until 15. Build 5's weapons must reset `unusedTicks` when they spend energy.
+- Living things in the way are moved sideways while it moves, unhurt, against blocks only; players are given speed. `unshakable` targets are left where they are. With PvP off a player is only shoved where there is ground and no lava or fire along the whole slide; otherwise he stops the vehicle (claims refused; an unmanned one stops rolling).
+- Other clients follow through `lerpTo` (`RustbucketFollow`): a packet that repeats the current position or yaw keeps the old target, and the yaw stays wrapped. Boxes turn in the 1/256 steps packets carry; seats turn with the true yaw.
+- Tests: in `gametest/RustbucketTestChecks`, the driver has his own copy of the client's vehicle and a fake clock. All synchronous except `rustbucketReturnsToUnloadedGround`, which waits for the chunk.
+- Nothing has been seen in a client. The client's own `tickClient` branch is only tested through `follow` and `drive`.
+- Client check: the build 6 entry has the whole list for the vehicle.
+- Left open: a modified client can do 1.0 block a tick with or without energy, can hold itself up to a block above the ground, and can glide down slowly (more than 0.03125 a tick isn't floating, as for a player in vanilla).
+- Next: build 3b. Water (crawl at 25% and float), lava at 4 damage a second (the type is fire immune, so the vehicle applies it), falls over 8 blocks hurting the vehicle and never the riders, the client holding still when a box touches an unloaded chunk, and tall forms' feet reaching about 0.3 below the base. Today water and lava drive like land. Floating will need the server to allow a rise in water, which it now refuses without ground within a step. Don't use vanilla `fallDistance` for the vehicle: `move` clips before `super.move`, so vanilla never sees a landing and a driven vehicle only adds to it; ten one-block drops would read as a ten-block fall.
+
+### 2026-12-30: Rustbucket, build 2 of 6, riding (#124), branch `t3/124-riding` (on top of `t3/124-parked`)
+
+- Right-click to get in, sneak to get out. Four seats (`entity/rustbucket/RustbucketSeats`), eyes 2.25 above the base for every form, only Way Big (over 3.0 tall or 1.7 wide) is refused or put out. Players only, also against `/ride`.
+- The wheel is synced as an entity id (`driver()`), so both sides agree without knowing who is an operator. The driver's seat is kept for someone who may drive: at most three riders who may not.
+- Shielding: `RustbucketEntity.shields`, from `DamageHooks.allowsDamage(victim, source, amount)` on both loaders, so both pass on the hit before difficulty scaling. Blows, projectiles, blasts and lightning go to the vehicle; damage with no attacker, from another rider, or bypassing invulnerability does not.
+- Logout: `hasExactlyOnePlayerPassenger` is false and riders get out before they are saved (Forge logout event, Fabric `PlayerListMixin`, and server stopping on both). Fabric's `DISCONNECT` can run on the network thread, so it isn't used.
+- Boarding calls `cancelOngoing`; `OmnitrixPowerService.use` refuses from a seat. Transforming there skips the room check.
+- Review fixes: getting out goes by a side with footing, then the roof, then the vehicle's own floor inside its boxes (he walks out; vanilla lets an entity leave a box it starts in), so never into blocks. Hits redirected from a rider are paced per attacker as a player's invulnerability frames would (10 ticks), the blast that wrecks it still misses the riders, and fire lit by a shielded hit is put out. Switching sharing off puts guests out, and the owner boarding a full vehicle puts out the last guest. Fabric now asks `DamageHooks.allowsDamage(victim, source, amount)` from `Player.hurt`, as Forge does, and its `ALLOW_DAMAGE` skips players.
+- For build 3: `getControllingPassenger` is not overridden yet (override it with `driver()`), the vehicle still settles by itself with riders aboard, and tall forms' feet reach about 0.3 below the base, so check fire and lava there.
+- For build 6: must be solved before 2.3.0 ships. A guest in a locked vehicle can't open their own inventory while seated (E key): the client sends the key to the vehicle, because `MultiPlayerGameMode.isServerControlledInventory` decides from the `HasCustomInventoryScreen` interface alone, and the server then refuses.
+- Tests: 25 more in `gametest/RustbucketTestChecks`. Nothing has been seen in a client.
+- Next: build 3, driving.
+
+### 2026-12-30: Rustbucket, build 1 of 6, the parked vehicle (#124), branch `t3/124-parked`
+
+- `entity/rustbucket/`: `RustbucketEntity` (plain `Entity`), `RustbucketPartEntity` (front and rear) and `RustbucketBoxes` (the three boxes, no level access). `core/item/RustbucketItem` parks it.
+- Health 200, wreck until repaired to 50 (iron ingot, 20 each), 54-slot storage, energy and missile pod saved and synced for build 5, owner and Plumber Badge sharing, packing by sneak-hit with an empty hand, return from the void.
+- Operators (permission level 2) may do whatever the owner may; creative mode alone does not count. A summoned vehicle has no owner, so only they can use it.
+- Out of reach until build 6: no recipe, hidden from the creative tab (`BenTenModItemGroup.hiddenItems`) and from the wiki (`UNRELEASED_ITEMS` in `tools/wiki/build.py`). Both are to be removed then. No CHANGELOG entry yet.
+- Back from the void with no ground under it, it hangs in place until it has ground again (`adrift`).
+- Review fixes: only the vehicle's own `velocity` field moves it (build 2 drives through that, not `deltaMovement`), the boxes use the packet's yaw, a piercing arrow counts once, the last ground is kept per dimension, and creative mode or Weakness no longer changes who can use or pack it.
+- For build 3: the entity type is fire immune, so lava damage has to be applied by the vehicle itself. `move` collides all three boxes, without stepping.
+- For build 2: parts must stop being pickable for a rider of their vehicle, and `hasExactlyOnePlayerPassenger` isn't overridden yet (`/ride` is the only way on).
+- Tests: `gametest/RustbucketTestChecks` (21, each in its own batch). Invisible in game (`NoopRenderer` until build 4) and nothing has been seen in a client.
+- Next: build 2, riding.
+
+### 2026-12-30: second powers, build C of three (#164), branch `t3/164-rest`
+
+- Crystal Wall (Diamondhead), Scent Track (Wildmutt), Scare (Ghostfreak), Take Over (Upgrade) and Recall (Ditto). Every alien now has two powers; a GameTest checks it.
+- `omnitrix/CrystalWall`, `SenseMoves` and `TakeOver`. The `crystal_wall` block has no item; it removes itself by scheduled tick, with a random tick as the fallback if that tick is lost.
+- A taken-over mob is only held in the running `LastingPower` (never on the entity or on disk), and `TakeOver` steers it through its target and navigation. It can't hurt its owner through `DamageHooks.allowsDamage` and counts as protected from his powers. A taken drone still counts towards Vilgax's drone cap and is removed with him.
+- What may be taken is the entity type tag `bentenmod:controllable_machines` (Vilgax drone, iron golem). The golem is taken despite its knockback resistance; only the `unshakable` tag blocks it.
+- An arrow or throwable he launches while Slip Past or Climb and Hide runs now ends it when it hits.
+- Clips: `crystal_wall`, `scent_track`, `scare`, `take_over`, `recall_clones`. Ghostfreak's model has no tentacles, so Scare is pose only.
+- `./gradlew build` and both GameTest suites pass (Forge 318, Fabric 307).
+- Scare's flight: each search draws 10 spots, paths to the furthest (two tries at most) and keeps a path that is still taking the mob away, looking again every 10 ticks. It replaced one random spot every 20 ticks, which left mobs shuffling (CI: 2 of 48 Forge runs). 1000 timed flights: 21 under +2 blocks before, 0 after. `scareSendsMobsRunning` still draws random spots, so a rare failure can't be ruled out.
+- Review and CI fixes, same day: target goals are switched off (`MobTargets`) while a mob is taken over or scared, since `setTarget(null)` doesn't clear what a running goal remembers; power effects are given and taken back through `LentEffect`; a taken drone strikes as soon as it is in reach. Fabric CI failures were the drone never getting its first hit in time (its player, left in the level, then failed three other tests) and `diagonGivesUpWithNobodyNear` letting its arena's chunks stop ticking. GameTest players and `GameTestChecks.spawn` mobs are now removed when a test ends, failed or not.
+- Nothing has been seen in a client: clips, the wall's see-through texture on either loader, particles, sounds.
+
+### 2026-12-30: second powers, build B of three (#164), branch `t3/164-moves`
+
+- Leap (Blitzwolfer), Dive (Stinkfly), Shell Guard (Cannonbolt), Climb and Hide (Grey Matter), Slip Past (Snare-oh) and Magnetic Pull (Frankenstrike). Build C (Diamondhead, Wildmutt, Ghostfreak, Upgrade, Ditto) follows.
+- `OmnitrixSnapshot.secondPowerUntil` tells the client a second power is running (Forge protocol 8). The client does the moving: `omnitrix/WallClimbing` and `client/alien/SecondPowerClientEffects` (holds Cannonbolt still). A `LastingPower` that returns true from `announced()` is synced when it starts and when it ends early.
+- `omnitrix/DamageHooks` is what both loaders call for damage: `allowsDamage` before a hit (Forge `LivingAttackEvent`, Fabric `ALLOW_DAMAGE`), `onHurt` for accepted hits, `passesThrough` for projectiles (Forge `ProjectileImpactEvent`, Fabric `ProjectilePassMixin`). Melee means mob_attack, mob_attack_no_aggro, player_attack and sting.
+- Magnetic Pull moves iron golems and `war_machines` despite their knockback resistance; only the `unshakable` tag stops it. Mob metal is the new item tag `bentenmod:magnetic`.
+- Ending an open shell by pressing B again is told apart from a held key on the server: a request within 5 ticks of the last one counts as held.
+- Server code during Forge's player tick sees the player one step ahead of the client, so the leap reads `xo/yo/zo` (where the client last said it is). Dive still uses the simulated position, so on Forge its burst can come up to a block early.
+- Forge has no hook to skip a hit that also works on 47.1 and NeoForge: `onProjectileImpact` cancels and holds the projectile short of a block behind the player. `setImpactResult` and `AddLayers.getPlayerSkin` are newer than Forge 47.1 and must not be used. `-Pforge_version=47.1.0` on `:forge:runGameTestServer` checks the mod against the oldest Forge it accepts.
+- GameTests: `GameTestChecks.awaitTicking` waits for chunks to tick (`prepareArena`, `spawn`, the second-power arenas and the rift arrival use it). A failed test can leave its players in the level, which then fails later tests (rift loot count, Diagon tentacles).
+- Nothing has been seen in a client: climbing, the leap and dive under real movement, the shell's stillness, the HUD line, clips, particles and sounds.
+
+### 2026-12-30: second powers, build A of three (#164), branch `t3/164-strikes`
+
+- Flame Jet (Heatblast), Tail Sweep (Ripjaws), Stomp (Way Big), Ice Beam (Eye Guy), Seed Bombs (Wildvine) and Tornado Spin (XLR8). Builds B (movement and defence) and C (the rest) follow.
+- Lasting powers: `omnitrix/LastingPowers` holds at most one per player, steps it from `OmnitrixPowerService.tick` and ends it exactly once; `cancelOngoing` (now also called on a dimension change) and `forget` cut it short. `end(player, release)` has `release` false on death, logout or another level. A blow that waits for its clip uses `LastingPowers.after`. Every loop over several targets in a step goes through `LastingPowers.whileRunning`: a hit can hurt back and end the power in the middle of it. A thrown seed is not a running power.
+- `PowerTargets`: `unshakable` (entity type tag `bentenmod:unshakable`, or knockback resistance 1 or more), `hit` and `shove`. New powers should damage and move through these, and measure range to the nearest point of a box. `shove` blends with the target's own motion by its knockback resistance.
+- Flame jet follows the crosshair while it runs. All but the tornado land a few ticks after the key so the clip can wind up; a revert in that time cancels the blow and keeps the cooldown spent.
+- GameTests are in `gametest/SecondPowerTestChecks`, each in its own batch high above the grid. A multi-hit test starts stepping one tick after the press (`thenIdle(1)`), as in play, or a hit 10 ticks later is refused.
+- `./gradlew build` and both GameTest suites pass (Forge 293, Fabric 282).
+- Nothing has been seen in a client: clips, particles (above all the stomp's ring at Way Big's size), sounds, screen shake, the thrown seeds.
+
+### 2026-12-30: a flat test world for Forge (#182, PR #190), branch `t3/182-terrain`
+
+- Forge's GameTests ran in a normal world with a random seed that was kept between runs, so terrain and leftovers got into the tests. `runGameTestServer` now makes a new flat world each time (`forge/build.gradle`), like Fabric's.
+- Three of about 40 Forge runs on GitHub ended after about 35 seconds with no test result. If it happens again, the temporary workflow has to print the end of the log: that is where the cause will be.
+
+### 2026-12-30: Plumber NPC and missions (#123, PR #189), branch `t3/123-missions`
+
+- Branched from `t3/122-fight`. `PlumberEntity` (one per wrecked outpost, adopted once for old outposts), 8 JSON missions (`data/bentenmod/missions`, [data-missions.md](data-missions.md)), vanilla-menu mission screen (no new packets), per-player progress in `MissionSavedData`, `plumber_data_core`, two story advancements, guide page, wiki page.
+- An old outpost gets no Plumber if its chest is gone or its floor mostly removed. A killed Plumber is not replaced.
+- No DNA reward: the only DNA item is the Diagon boss drop.
+- An independent review found ten problems, all fixed: air in a mission file hung the server, a second chest brought another Plumber, helpers got no credit unless the killer had the mission too, and smaller ones. Each count is now saved with a key for its objective, so a changed mission file resets it.
+- Verified: `build`, Forge 277 and Fabric 266 GameTests, `test_motion.py`. Fabric's test server loads no custom dimensions, so `missionVisitDimension` is Forge only.
+- Nothing has been seen in a client: screen, renderer, animations. Previews were rendered with `tools/alien-gen`.
+
+### 2026-12-30: the whole Diagon fight (#122), last part on branch `t3/122-fight`, uncommitted
+
+- Parts, in order: rift, key and travel (#183); Heart Shrine, Lucubra and Esoterica (#184); hit box parts and the tentacle (#185); Diagon's body, shapes and damage rules (#186); his attacks (`t3/122-attacks`); and this part: spawning, resets, death, reward, story step, guide, wiki and docs.
+- Fight rules are all in `rift/RiftFight`. A new fight starts when the first player enters an empty rift, or when the boss has been missing from a loaded arena for 100 ticks. It is won at the end of his death clip: one Celestialsapien DNA per non-spectator player at the centre, a second exit gate 60 ticks later, `story/defeat_diagon`.
+- Loot is owed from the killing blow (`RiftSavedData.unpaidLoot`, which never shrinks), so a stop or an abandoned death still pays once: at the centre if the fight was won, else on the arrival platform when the next fight starts. The level is saved before the debt is cleared; at a fight start that save waits for unloaded chunks (`flush`).
+- Limit: a hard crash in the moment between that level save and the data save could pay twice. After a win the save at the centre doesn't wait for the disk, so a hard crash right after it could still lose the drop.
+- On Peaceful a due fight is put off (`RiftSavedData.putOff`, state `IDLE`) and starts 100 ticks after the difficulty goes up with a player in the rift. Diagon can't be hurt on Peaceful, or by anything living more than 40 blocks (3D) from the arena centre.
+- `build`, data run, both GameTest suites (Forge 249, Fabric 239) and the wiki build and link check pass. `tentacleSlamHitsOnlyItsStrip` (Forge) and `zsSkayrBoltLeavesOnlyAfterWindUp` (Fabric) each failed once and passed on the next run.
+- Nothing of the Diagon fight has been seen in a client on either loader. To check there: the rift and both gates, both shapes and every attack, tentacles, minions, the boss bar, the death clip, the DNA drop, the lines, the advancement and the three guide pages (text must fit).
+- Next in 2.3.0: #123, #164, #124, #128, #182.
+
+### 2026-12-30: hit box parts and Diagon's tentacle (#122), branch `t3/122-tentacles`
+
+- `entity/part` is the mod's own multipart system ([hitbox-parts.md](hitbox-parts.md)); `diagon_tentacle` uses it. Its boxes and clips both come from `data/bentenmod/diagon_tentacle/arc.json`, checked by `tools/alien-gen/test_motion.py`.
+- Follow-up (uncommitted on top of `099c2667`): player powers reach parts through `entity/part/PartSearch`, the stuck bonus applies to any box, the Null Void leaves `RiftMob`s alone, and the texture is a palette PNG (415 KB; `Model.palette`).
+- `build`, both GameTest suites (Forge 212, Fabric 203) and `test_motion.py` pass. `riftLeaveFallsBackSafely` failed ("landed inside blocks") in 2 of 7 Forge runs. Not yet seen in a client on either loader.
+- Next: Diagon drives the tentacles with `setControlled(true)`, `isFree()`, `startSlam`, `submerge()` and `setOnSevered` (hooks aren't saved, so set them again after a reload).
+
+### 2026-12-30: Diagon fight mobs (#122), branch `t3/122-minions`, uncommitted
+
+- Heart Shrine, Lucubra and Esoterica (entities, models, clips, renderers, loot, eggs, GameTests); shared `rift/RiftMob` for fight ids. The boss is next; he reads `HeartShrineEntity.isBeating()`.
+- Build passes; GameTests: Forge 198/198, Fabric 189/189. `sixSixCirclesThenAttacks` failed once in three Forge runs after the last test fix. No `runClient` pass yet.
+
+### 2026-12-30: Ben 10 research (#177), branch `t3/177-ben10-research`
+
+- `docs/research/` covers every series: aliens, watches, villains, world, and `mod-notes.md` with suggestions for 2.3.0 to 5.1.0. Facts come from the Ben 10 Wiki through its API, not from rewatching episodes.
+- `mod-notes.md` lists where the roadmap differs from the shows (for example, Alien X's third mind is Ben). The roadmap itself is unchanged: the user decides.
+
+### 2026-12-30: build update (#175, PR #176), branch `t3/175-build-update`
+
+- Gradle 9.9.4 on JDK 25, Loom 1.20.2, ModDevGradle 2.0.152, Forge 47.4.32, Loader 0.20.1, Fabric API 0.92.13, GeckoLib 4.8.6. The mod stays on Java 17. Configuration cache, build cache and parallel builds are on.
+- Checked on GitHub: data run without a diff, build, Fabric 156/156, Forge 161/161 on the second try (the first hit the flaky SixSix test, #172). The jars hold the same files as 2.2.0. Fabric mixins no longer use a refmap: the names are remapped in the classes, and all 21 targets were checked in the built jar.
+- Not started in a client with the new versions yet. No local build finished: the Mac ran out of memory, so heavy runs go through temporary `ci/verify-*` branches.
 
 ### 2026-12-27: release 2.2.0 (#170), branch `release/2.2.0`
 
@@ -398,16 +674,15 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 ## Next
 
-0. Wiki: boss previews (Vilgax, drone, Zs'Skayr, prisoner) as clips from `creatures.py`/`export_creatures.py`, same approach as `animate.py` (left out of #127).
-1. In-game check of the new motion (#133) on both loaders, then the fail-safe and the 2.1.0 round-3 fixes.
-2. Merge the #133 PR once that look is fine.
-3. The rest of 2.2.0: SixSix (#135), cut-in (#121), aliens batch 2 (#119).
-4. 2.3.0: Diagon (#122, with an Opus plan first), missions (#123), Rustbucket (#124), alien polish (#128).
+1. 2.3.0: review and merge `t3/124-release` (Rustbucket, closes #124), then alien polish (#128).
+2. In-game check on both loaders of everything in 2.3.0 so far (rift, Diagon, missions), and of the open 2.2.0 checklists (#121, #131-#134, #138, #140, #141, #163).
+3. Wiki: boss previews (Vilgax, drone, Zs'Skayr, prisoner) as clips from `creatures.py`/`export_creatures.py`, same approach as `animate.py` (left out of #127).
+4. For the user: whether to ship a 2.2.1 for the tool bug in 2.2.0 (swords deal 1 damage, the mod's pickaxes can't break stone; fixed in `1.20.1` by #180).
 
 ## Open questions
 
 - Which of the old 2.3.0 Null Void research items (roadmap) to build.
-- Does the mod load on NeoForge 1.20.1?
+- Does the NeoForge 1.20.1 client work? The server does.
 
 ## Gotchas
 

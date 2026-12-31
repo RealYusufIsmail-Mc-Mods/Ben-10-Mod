@@ -13,11 +13,11 @@ All in `gradle.properties`.
 | | |
 |---|---|
 | Minecraft | 1.20.1 |
-| Forge | 47.4.28 (NeoForge 1.20.1 is a fork of Forge 47.1; the Forge jar is meant to load there unchanged) |
-| Fabric | Loader 0.16.14, Fabric API 0.92.12+1.20.1 |
-| GeckoLib | 4.8.4 (`geckolib-forge-1.20.1` / `geckolib-fabric-1.20.1`) |
+| Forge | 47.4.32 (NeoForge 1.20.1 is a fork of Forge 47.1; the Forge jar is meant to load there unchanged) |
+| Fabric | Loader 0.20.1, Fabric API 0.92.13+1.20.1 |
+| GeckoLib | 4.8.6 (`geckolib-forge-1.20.1` / `geckolib-fabric-1.20.1`); players need 4.8.4 or newer (`geckolib_min_version`) |
 | Mappings | Mojang + Parchment 2023.09.03 |
-| Build | Gradle 9.8.1, ModDevGradle (legacyforge) 2.0.77, Loom 1.9, Java toolchain 17 |
+| Build | Gradle 9.9.4 on JDK 25, ModDevGradle (legacyforge) 2.0.152, Loom 1.20.2, Java toolchain 17 (Minecraft 1.20.1 runs on Java 17, so the mod stays on it) |
 
 No `realyusufismailcore`, Lombok or Logback: removed because they were unused or blocked Fabric.
 
@@ -45,10 +45,10 @@ See [docs/multiloader.md](docs/multiloader.md) for worked examples.
 
 ## Build and verify
 
-Build with JDK 21 (the machine default is JDK 25). A Gradle home inside the repo keeps the cache with the worktree:
+Gradle runs on JDK 25 (`gradle/gradle-daemon-jvm.properties`; Loom 1.20 needs it), which is also the machine default. A Gradle home inside the repo keeps the cache with the worktree:
 
 ```bash
-export JAVA_HOME="$(/usr/libexec/java_home -v 21)"
+export JAVA_HOME="$(/usr/libexec/java_home -v 25)"
 export GRADLE_USER_HOME="$PWD/.gradle/user-home"   # .gradle/ is gitignored
 ./gradlew build                          # both jars: forge/build/libs, fabric/build/libs
 ./gradlew :forge:runData                 # regenerates common/src/generated/resources
@@ -66,6 +66,10 @@ Verification ladder for any change, in order:
 ## 3D aliens and the Omnitrix
 
 Assets are generated, not hand-drawn. See [docs/assets.md](docs/assets.md) and the `alien-assets` skill. Generator: `tools/alien-gen/` (Python, numpy + Pillow), which writes into `common/src/main/resources/assets/bentenmod`.
+
+## Ben 10 facts
+
+[docs/research/](docs/research/README.md) covers every series: aliens, watches, villains, places and gear. Before designing an alien, boss, place or item, read `mod-notes.md` there, then the page for the thing you're building.
 
 ## Direction (decided 2026-10-13)
 

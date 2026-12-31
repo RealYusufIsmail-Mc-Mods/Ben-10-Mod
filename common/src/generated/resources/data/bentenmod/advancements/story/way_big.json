@@ -1,0 +1,35 @@
+{
+  "parent": "bentenmod:story/first_transformation",
+  "criteria": {
+    "transform": {
+      "conditions": {
+        "alien": "bentenmod:waybig"
+      },
+      "trigger": "bentenmod:transformed"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancements.bentenmod.story.way_big.description"
+    },
+    "frame": "goal",
+    "hidden": false,
+    "icon": {
+      "item": "minecraft:sculk_catalyst"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancements.bentenmod.story.way_big.title"
+    }
+  },
+  "requirements": [
+    [
+      "transform"
+    ]
+  ],
+  "rewards": {
+    "experience": 50
+  },
+  "sends_telemetry_event": true
+}

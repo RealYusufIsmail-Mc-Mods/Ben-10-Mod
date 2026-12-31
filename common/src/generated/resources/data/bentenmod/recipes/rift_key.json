@@ -1,0 +1,25 @@
+{
+  "type": "bentenmod:omnitrix_crafter_shaped",
+  "category": "omnitrix",
+  "key": {
+    "E": {
+      "item": "bentenmod:ectonurite_shard"
+    },
+    "I": {
+      "item": "bentenmod:infinitum"
+    },
+    "N": {
+      "item": "bentenmod:null_crystal"
+    },
+    "V": {
+      "item": "bentenmod:vilgax_core"
+    }
+  },
+  "pattern": [
+    "VE",
+    "NI"
+  ],
+  "result": {
+    "item": "bentenmod:rift_key"
+  }
+}

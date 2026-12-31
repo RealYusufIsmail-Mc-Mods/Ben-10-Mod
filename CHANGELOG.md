@@ -3,6 +3,106 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres
 to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.20.1-2.3.0] - 31/12/2026
+
+### Added
+- The Plumber, a friendly officer who stands in wrecked outposts in the Null Void and hands out missions.
+  - Right-click him to accept a mission, turn it in or drop it. You can have 3 at a time, and progress shows above the
+    hotbar. The Plumber Badge opens the same list anywhere, for checking progress.
+  - Eight missions, from securing the outpost to beating Diagon. Some can be done again. Rewards are Taydenite,
+    Plumber gear and experience.
+  - Missions are JSON, so data packs can add their own.
+  - A Plumber data core item, found in outpost and prison vault chests.
+  - "Deputised" and "Officer of the Year" advancements for your first mission and for all of them, and a Field
+    Guide page.
+- Nine advancements that go with the Field Guide (#213): reading the guide, using a second power, turning into Way Big,
+  defeating a Forever Knight, a Techadon, SixSix and both of Animo's mutants, opening the Prison Vault, and firing a
+  Rustbucket missile. Each is shown on its page in the book. Nothing done before the update counts.
+- Second powers on the second power key (B) for six more aliens. Bosses take the damage but stay put.
+  - Heatblast: Flame Jet, a stream of fire from both hands. It does not work under water.
+  - Ripjaws: Tail Sweep, which knocks away everything around him, further in water.
+  - Way Big: Stomp, a shock through the ground that throws up whatever stands near.
+  - Eye Guy: Ice Beam, which freezes and slows what it hits and puts out fire.
+  - Wildvine: Seed Bombs, three seeds thrown from his back that burst.
+  - XLR8: Tornado Spin, which drags enemies round him and flings them out.
+- Second powers for six more aliens, built round movement and defence.
+  - Blitzwolfer: Leap, a long jump that hits what he lands among.
+  - Stinkfly: Dive, a headfirst swoop that bursts into slime on whatever it meets.
+  - Cannonbolt: Shell Guard, which shuts him in his shell, soaks most damage and throws attackers back.
+  - Grey Matter: Climb and Hide, which lets him climb walls, and turn invisible while sneaking.
+  - Snare-oh: Slip Past, which lets blows and arrows go through him.
+  - Frankenstrike: Magnetic Pull, which drags in dropped items, mobs wearing metal and machines, and knocks arrows
+    out of the air.
+- Second powers for the last five aliens, so every alien now has two.
+  - Diamondhead: Crystal Wall, a wall of crystal in front of him that crumbles after 10 seconds.
+  - Wildmutt: Scent Track, which makes every living thing within 32 blocks glow, even behind walls.
+  - Ghostfreak: Scare, which sends mobs running and leaves other players slowed and in the dark.
+  - Upgrade: Take Over, which turns a Vilgax drone or an iron golem to his side for 20 seconds, or finishes an item in
+    a furnace at once.
+  - Ditto: Recall, which brings his clones back and heals him for each.
+- Diagon, the last fight of the original series, in his own rift.
+  - A Rift Key opens a green portal to the rift, and an exit gate brings you home. Falling off puts you back on the
+    arrival platform, and dying there does not cost you the key.
+  - Diagon starts as a colossus healed by four heart shrines: he slams, sends rings across the floor, calls down red
+    lightning and raises tentacles. At half health he becomes a serpent that bites, blinks and rains acid. Hold Ascalon
+    with a shield raised to send his lightning back. He can't be shot from further away than his lightning reaches.
+  - He calls up the Lucubra, which climbs walls and leaps onto your head unless you wear a helmet, and the Esoterica,
+    cultists who step between dimensions to come back behind you.
+  - Diagon won't wake in Peaceful: the rift and its exit gate are there, and the fight starts once the difficulty is
+    turned up. Turning it down during a fight makes him unhurtable until it is turned back up.
+  - When he falls, one Celestialsapien DNA drops for each player in the rift and a second exit gate opens near the
+    middle. Nothing uses the DNA yet. If everyone leaves or dies first, the next visit starts the fight over.
+  - A "The Heart Stops" advancement, Field Guide pages, and spawn eggs for Diagon, the Lucubra and the Esoterica. A
+    Diagon from a spawn egg drops no DNA.
+- The Rustbucket, Grandpa Max's RV, which you can drive.
+  - Craft it in the Omnitrix Crafter: three iron blocks on top; glass, Legendary Casing, glass; coal block, blast
+    furnace, coal block. Right-click the ground to park it.
+  - Four seats. Right-click to get in and sneak to get out. The third-person camera sits further back while you are
+    aboard.
+  - Drive with your movement keys, and sprint for thrusters. It climbs one-block ledges and floats on water and lava.
+    The driver sees its health, energy and speed on screen.
+  - At the wheel, the power key (V) fires laser cannons and ramming with the thrusters lit hurts. A Missile Pod (a
+    Techadon Core, two TNT, two iron blocks and a dispenser) adds homing missiles on the second power key (B).
+  - It is locked to you: others can ride, but not drive or open its 54 storage slots until you share it by
+    right-clicking it with a Plumber Badge. Your inventory key (E) opens the storage from a seat, or your own
+    inventory if you aren't allowed in the storage.
+  - Iron ingots repair it. At no health it is a wreck until repaired, not destroyed. To pack it up, empty its storage, have
+    everyone get out, then sneak and hit it with an empty hand.
+  - A "Road Trip" advancement, Field Guide pages and engine sounds.
+
+### Changed
+- The Omnitrix Field Guide is rebuilt as an open book (#212). Six tabs down the side (Start here, Aliens, Items and
+  crafting, Enemies, Bosses and places, Plumbers & Rustbucket), a list on the left page and one entry on the right,
+  with short labelled facts instead of blocks of text.
+  - Every alien has its own entry: the turning alien, both powers with your own keys, where its DNA comes from and
+    whether you have unlocked it. On a server you have joined, the book shows the aliens that come with the mod.
+  - Click, use the mouse wheel, or use the arrow keys or WASD. The book reopens where you left it.
+  - Entries show the advancements that belong to them as Goals, ticked off as you earn them.
+
+### Fixed
+- The green flash when you transform fills the screen as one burst instead of repeating as small ones, and the sparks no
+  longer hang in front of your eyes in first person (#218).
+- A quick tap of a power key always counts, also when the game stutters (#220).
+- You arrive in the Null Void facing over the island, not its edge, so walking on out of the portal is safe (#222).
+- The powers panel no longer cuts its words off in a small window (#223).
+- Advancement texts that did not match the game (#213): the Omnitrix Watch and both Omnitrix Apples can be found as
+  well as crafted, Black Diamond and Infinitum are crafted from scrap and gold, not smelted, Ruby Ore needs Silk Touch,
+  the "Ruby axe" is the Axe Slayer, and two mission texts have their full stop.
+- Wildvine and Snare-oh now tell you when there is nothing to grab, instead of doing nothing without a word.
+- Your alien's glowing parts, such as Heatblast's flames, Upgrade's circuits and the Omnitrix badge, now glow in the
+  dark, as Ditto's clones already did. This includes the arm you see in first person.
+- Aliens that fly can still fly, and potion effects still work, after travelling to or from the Null Void.
+- The mod's own swords, axes, pickaxes, shovels and hoes now do the damage, swing and mine like diamond or netherite
+  tools. Before, swords dealt 1 damage and pickaxes could not break stone.
+- The key for turning back into a human (H) now works while the dial is open, as its hint says, and the hint shows the
+  key you have set.
+- The Omnitrix no longer fills the corner of the screen while you hold it.
+- Blocking Vilgax's slam or a mutant frog's tongue now stops you being thrown or dragged.
+- Fixed the alien showing at full size for a moment before it grows when you transform.
+- Changed how mobs with glowing parts, such as Vilgax and the Forever Knight, are drawn, so that shader packs don't
+  show them see-through. Their glowing parts still shine, and the rest of them now gets darker at night and flashes red
+  when hit, like other mobs.
+
 ## [1.20.1-2.2.0] - 27/12/2026
 
 All of the original series' aliens, a watch that saves your life, and new enemies who want to take it.

@@ -179,11 +179,20 @@ def circuitry(base="121418", line="3dff4a", scale=0.5, seed=51):
 
 # ------------------------------------------------------------------ model
 class Cube:
-    def __init__(self, bone, lo, size, mat, inflate=0.0, ao=True, glowmask=True, alpha=1.0):
+    def __init__(self, bone, lo, size, mat, inflate=0.0, ao=True, glowmask=True, alpha=1.0, rot=None, pivot=None):
         self.bone, self.lo, self.size = bone, np.array(lo, float), np.array(size, float)
         self.hi = self.lo + self.size
         self.mat, self.inflate, self.ao, self.glowmask, self.alpha = mat, inflate, ao, glowmask, alpha
         self.uv = {}
+        # a fixed tilt of this cube alone, in clip degrees, about pivot (its own centre if none is given)
+        self.rot = rot
+        self.pivot = self.lo + self.size / 2 if pivot is None else np.array(pivot, float)
+
+    def turn(self):
+        """(R, t) taking the upright cube to where its tilt puts it."""
+        rx, ry, rz = self.rot
+        R = rot_matrix(-rx, -ry, rz)
+        return R, self.pivot - R @ self.pivot
 
 
 class Bone:
@@ -196,6 +205,9 @@ class Model:
         self.name, self.tex_w, self.tex_h = name, tex_w * D // 2, tex_h * D // 2
         self.bones, self.cubes, self.decals = {}, [], []
         self.ao_strength = ao_strength
+        self.density = D  # texels per unit; a giant needs fewer
+        self.cull_hidden = False  # skip faces buried in another cube of the same bone
+        self.palette = False  # save the texture as an 8-bit PNG, far smaller for a noisy hide
         self.bone("root", (0, 0, 0))
 
     def bone(self, name, pivot, parent="root"):
@@ -224,14 +236,30 @@ class Model:
             w, h = c.size[ui], c.size[vi]
             if w <= 0 or h <= 0:
                 continue
+            if self.cull_hidden and self._buried(c, name):
+                continue
             # a flat plane only needs its two big faces
             yield name, np.array(n, float), np.array(start(c.lo, c.hi), float), np.array(u, float), np.array(v, float), w, h
+
+    def _buried(self, c, face):
+        """Whether another cube of the same bone covers the whole face, so no pose can show it."""
+        axis = 0 if face in ("east", "west") else 1 if face in ("up", "down") else 2
+        out = face in ("east", "up", "south")
+        at = c.hi[axis] if out else c.lo[axis]
+        others = [a for a in range(3) if a != axis]
+        for o in self.bones[c.bone].cubes:
+            if o is c or o.alpha < 1 or o.inflate or c.inflate or o.rot or c.rot:
+                continue
+            beyond = o.lo[axis] <= at < o.hi[axis] if out else o.lo[axis] < at <= o.hi[axis]
+            if beyond and all(o.lo[a] <= c.lo[a] and o.hi[a] >= c.hi[a] for a in others):
+                return True
+        return False
 
     def pack(self):
         rects = []
         for ci, c in enumerate(self.cubes):
             for name, n, s, u, v, w, h in self._faces(c):
-                rects.append((max(1, round(w * D)), max(1, round(h * D)), ci, name))
+                rects.append((max(1, round(w * self.density)), max(1, round(h * self.density)), ci, name))
         rects.sort(key=lambda r: -r[1])
         x = y = row_h = 0
         for pw, ph, ci, name in rects:
@@ -254,15 +282,15 @@ class Model:
         d /= np.linalg.norm(d, axis=1, keepdims=True)
         O = P + n * 0.02
         L = 3.5
+        lo, hi = P.min(0) - L - 0.05, P.max(0) + L + 0.05
+        near = np.nonzero((self._ao_hi >= lo).all(1) & (self._ao_lo <= hi).all(1))[0]
         occ = np.zeros(len(P))
         for dk in d:
             inv = 1 / np.where(np.abs(dk) < 1e-9, 1e-9, dk)
             tmin_all = np.full(len(P), np.inf)
-            for c in self.cubes:
-                if not c.ao:
-                    continue
-                t1 = (c.lo - O) * inv
-                t2 = (c.hi - O) * inv
+            for i in near:
+                t1 = (self._ao_lo[i] - O) * inv
+                t2 = (self._ao_hi[i] - O) * inv
                 tn = np.minimum(t1, t2).max(1)
                 tf = np.maximum(t1, t2).min(1)
                 hit = (tf >= np.maximum(tn, 0)) & (tn < L) & (tn > 0.01)
@@ -272,6 +300,9 @@ class Model:
 
     def bake(self):
         self.pack()
+        solid = [c for c in self.cubes if c.ao and not c.rot]
+        self._ao_lo = np.array([c.lo for c in solid]).reshape(-1, 3)
+        self._ao_hi = np.array([c.hi for c in solid]).reshape(-1, 3)
         tex = np.zeros((self.tex_h, self.tex_w, 4))
         gm = np.zeros((self.tex_h, self.tex_w, 4))
         ys = [c.lo[1] for c in self.cubes] + [c.hi[1] for c in self.cubes]
@@ -284,6 +315,10 @@ class Model:
                 b = (jj.ravel() + 0.5) / ph
                 P = s + np.outer(a * w, u) + np.outer(b * h, v)
                 surf = Surf(P, n, c, name)
+                if c.rot:
+                    R, t = c.turn()
+                    P, n = P @ R.T + t, R @ n
+                    surf.P, surf.n = P, n
                 surf.x, surf.y = a * w, b * h  # face coords in units, from the top-left as seen from outside
                 surf.w, surf.h = w, h
                 rgb, emit = c.mat(surf)
@@ -311,10 +346,22 @@ class Model:
         self.gm = gm
         return tex, gm
 
-    def save_textures(self, path, glow_path=None):
-        Image.fromarray((self.tex * 255).astype(np.uint8), "RGBA").save(path)
+    def save_textures(self, path, glow_path=None, under_layer=False):
+        """under_layer: the game draws the mask over this texture (GlowLayer), so the texture
+        gives up as much colour as the mask adds, and the two sum to the glow colour."""
+        rgba = (self.tex * 255).astype(np.uint8)
+        mask = (self.gm * 255).astype(np.uint8)
+        lit = mask[..., 3:] / 255.0
+        # the game adds this colour and ignores alpha, so unlit texels have to be black
+        mask[..., :3] = (mask[..., :3] * lit).round().astype(np.uint8)
+        if under_layer:
+            rgba[..., :3] = (rgba[..., :3] * (1 - lit)).round().astype(np.uint8)
+        if self.palette:
+            palette_image(rgba, self.gm[..., 3] > 0).save(path, optimize=True)
+        else:
+            Image.fromarray(rgba, "RGBA").save(path)
         if glow_path is not None and self.gm[..., 3].max() > 0:
-            Image.fromarray((self.gm * 255).astype(np.uint8), "RGBA").save(glow_path)
+            Image.fromarray(mask, "RGBA").save(glow_path)
             return True
         return False
 
@@ -331,6 +378,9 @@ class Model:
                       "size": [round(v, 4) for v in c.size], "uv": {}}
                 if c.inflate:
                     cu["inflate"] = c.inflate
+                if c.rot:
+                    cu["pivot"] = [round(v, 4) for v in (-c.pivot[0], c.pivot[1], c.pivot[2])]
+                    cu["rotation"] = [round(float(v), 4) for v in c.rot]
                 for face, (x, y, pw, ph) in c.uv.items():
                     if face in ("up", "down"):
                         cu["uv"][face] = {"uv": [x + pw, y + ph], "uv_size": [-pw, -ph]}
@@ -356,6 +406,26 @@ class Model:
 
     def save_geo(self, path):
         path.write_text(json.dumps(self.geo(), indent="\t"))
+
+
+def palette_image(rgba, glowing):
+    """rgba (alpha on or off only) as a palette image. Glowing texels get colours of their own,
+    because there are few of them and the game takes their colour from this texture."""
+    out = np.full(rgba.shape[:2], 255, np.uint8)
+    palette = []
+    opaque = rgba[..., 3] > 0
+    for texels, colours in ((opaque & ~glowing, 127), (opaque & glowing, 64)):
+        if not texels.any():
+            continue
+        strip = Image.fromarray(rgba[..., :3][texels][None], "RGB")
+        q = strip.quantize(colours, method=Image.Quantize.MEDIANCUT, kmeans=3,
+                           dither=Image.Dither.NONE)
+        out[texels] = np.asarray(q)[0] + len(palette) // 3
+        palette += (q.getpalette() + [0] * (colours * 3))[:colours * 3]
+    image = Image.fromarray(out, "P")
+    image.putpalette((palette + [0] * 768)[:768])
+    image.info["transparency"] = 255
+    return image
 
 
 # ------------------------------------------------------------------ preview renderer
@@ -406,6 +476,7 @@ class Scene:
         self.light /= np.linalg.norm(self.light)
 
     def project(self, p):
+        """Screen positions and depths (greater is nearer) of world points."""
         q = (self.view @ (p - self.center).T).T
         # camera looks along +Z (from the north side), so screen x is -X, screen y is -Y
         return np.stack([self.W / 2 - q[:, 0] * self.zoom, self.H / 2 - q[:, 1] * self.zoom], 1), -q[:, 2]
@@ -416,6 +487,9 @@ class Scene:
         tex, gm = model.tex, model.gm
         for c in sorted(model.cubes, key=lambda c: c.alpha < 1):  # translucent parts last
             R, t = xf[c.bone]
+            if c.rot:
+                CR, Ct = c.turn()
+                R, t = R @ CR, R @ Ct + t
             infl = c.inflate
             lo, hi = c.lo - infl, c.hi + infl
             for name, (n, start, u, v, ui, vi) in FACES.items():

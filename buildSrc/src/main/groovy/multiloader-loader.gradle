@@ -41,3 +41,11 @@ tasks.named('sourcesJar', Jar) {
     dependsOn(configurations.commonResources)
     from(configurations.commonResources)
 }
+
+// A failed test leaves its mobs and blocks in the saved world, which then fails the next run too.
+def resetGameTestWorld = tasks.register('resetGameTestWorld', Delete) {
+    delete(layout.buildDirectory.dir('gametest/world'))
+}
+tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+    dependsOn(resetGameTestWorld)
+}

@@ -23,6 +23,12 @@ IDS = [a for a in ARGS if "/" not in a]
 ASSETS = Path(_PATHS[0]) if _PATHS else HERE.parents[1] / "common/src/main/resources/assets/bentenmod"
 
 
+# drawn with client/renderer/GlowLayer, so their textures are dark where they glow
+GLOW_LAYER = {"diagon_colossus", "diagon_serpent", "diagon_tentacle", "esoterica", "forever_knight",
+              "heart_shrine", "lucubra", "mutant_bat", "mutant_frog", "null_guardian", "null_void_prisoner",
+              "plumber", "prison_warden", "rustbucket", "sixsix", "sixsix_missile", "techadon", "vilgax", "zs_skayr"}
+
+
 def write(name, assets, clips_only):
     geo, anim, tex = (assets / d / "entity" for d in ("geo", "animations", "textures"))
     (anim / f"{name}.animation.json").write_text(anim_text(name, clips.ANIMATIONS[name]()))
@@ -34,7 +40,7 @@ def write(name, assets, clips_only):
     m = creatures.CREATURES[name]()
     m.bake()
     m.save_geo(geo / f"{name}.geo.json")
-    glowing = m.save_textures(tex / f"{name}.png", tex / f"{name}_glowmask.png")
+    glowing = m.save_textures(tex / f"{name}.png", tex / f"{name}_glowmask.png", name in GLOW_LAYER)
     top = max(c.hi[1] for c in m.cubes)
     return f"{name:20s} {len(m.cubes):3d} cubes  {m.tex_w}x{m.tex_h}  height={top:.1f}px  glow={glowing}"
 

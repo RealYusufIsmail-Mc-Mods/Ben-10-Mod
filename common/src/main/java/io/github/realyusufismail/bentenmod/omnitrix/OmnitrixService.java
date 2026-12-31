@@ -15,6 +15,7 @@
  */
 package io.github.realyusufismail.bentenmod.omnitrix;
 
+import io.github.realyusufismail.bentenmod.entity.rustbucket.RustbucketEntity;
 import io.github.realyusufismail.bentenmod.advancement.OmnitrixTriggers;
 import io.github.realyusufismail.bentenmod.alien.AlienDefinition;
 import io.github.realyusufismail.bentenmod.alien.Aliens;
@@ -22,7 +23,9 @@ import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
 import io.github.realyusufismail.bentenmod.core.init.ItemInit;
 import io.github.realyusufismail.bentenmod.entity.CrabEntity;
 import io.github.realyusufismail.bentenmod.entity.BossChatter;
+import io.github.realyusufismail.bentenmod.rift.RiftFight;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundUpdateMobEffectPacket;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
@@ -64,7 +67,7 @@ public final class OmnitrixService {
                         : definition.power().map(power -> power.cooldownTicks()).orElse(0),
                 definition == null ? 0
                         : definition.secondaryPower().map(power -> power.cooldownTicks()).orElse(0),
-                AlienHud.of(definition));
+                AlienHud.of(definition), OmnitrixPowerService.secondPowerUntil(player));
     }
 
     /** Tracking clients need appearance and dimensions, while unlocks belong to the owner. */
@@ -73,7 +76,7 @@ public final class OmnitrixService {
         return new OmnitrixSnapshot(state.playerId(), state.currentAlien(), state.expiresAt(),
                 state.equipped(), List.of(), state.width(), state.height(), state.timeoutDisabled(),
                 state.rechargeUntil(), 0, state.transitionId(), state.transitionKind(), 0, 0, 0,
-                AlienHud.EMPTY);
+                AlienHud.EMPTY, state.secondPowerUntil());
     }
 
     public static Optional<AlienDefinition> activeDefinition(ServerPlayer player) {
@@ -131,9 +134,10 @@ public final class OmnitrixService {
         if (!player.getAbilities().instabuild && !state.isUnlocked(alien)) {
             return false;
         }
-        // forms no bigger than the player always fit; the rest would end up stuck in a low tunnel
+        // forms no bigger than the player always fit; the rest would end up stuck in a low tunnel.
+        // In the Rustbucket there is no room to judge: it puts a rider who is too big outside
         if ((definition.height() > player.getBbHeight() || definition.width() > player.getBbWidth())
-                && !player.isSpectator()) {
+                && !player.isSpectator() && !(player.getVehicle() instanceof RustbucketEntity)) {
             Vec3 room = GiantForm.findRoom(player, definition, 0.001);
             if (room == null) {
                 player.displayClientMessage(
@@ -176,6 +180,7 @@ public final class OmnitrixService {
         OmnitrixPowerService.cancelOngoing(player);
         if (!alive) {
             revert(player);
+            RiftFight.onRespawn(player);
         } else {
             reapplyForm(player);
         }
@@ -184,7 +189,20 @@ public final class OmnitrixService {
 
     /** A new dimension may not have room for a giant where the player arrives. */
     public static void onDimensionChange(ServerPlayer player) {
+        OmnitrixPowerService.cancelOngoing(player);
         reapplyForm(player);
+        resyncClient(player);
+    }
+
+    /**
+     * A change of dimension gives the client a new player without abilities or effects, and
+     * {@code ServerPlayer.teleportTo} does not send them again.
+     */
+    private static void resyncClient(ServerPlayer player) {
+        player.onUpdateAbilities();
+        player.getActiveEffects()
+            .forEach(effect -> player.connection
+                .send(new ClientboundUpdateMobEffectPacket(player.getId(), effect)));
     }
 
     private static void reapplyForm(ServerPlayer player) {
@@ -255,18 +273,15 @@ public final class OmnitrixService {
     public static boolean tryFailSafe(ServerPlayer player, DamageSource source) {
         boolean totem = player.getMainHandItem().is(Items.TOTEM_OF_UNDYING)
                 || player.getOffhandItem().is(Items.TOTEM_OF_UNDYING);
-        if (!totem) {
-            // a lethal hit ends a roll or charge whether the fail-safe fires or the player dies
-            OmnitrixPowerService.cancelOngoing(player);
-        }
-        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
-                || player.getMainHandItem().is(Items.TOTEM_OF_UNDYING)
-                || player.getOffhandItem().is(Items.TOTEM_OF_UNDYING)) {
+        if (totem) {
             return false;
         }
         OmnitrixSavedData data = OmnitrixSavedData.get(player.serverLevel());
         OmnitrixSavedData.PlayerState state = data.getOrCreate(player);
-        if (!state.equipped() || state.currentAlien() == null) {
+        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || !state.equipped()
+                || state.currentAlien() == null) {
+            // the player dies, which ends anything a power had running
+            OmnitrixPowerService.cancelOngoing(player);
             return false;
         }
         long now = player.serverLevel().getServer().overworld().getGameTime();
@@ -276,6 +291,8 @@ public final class OmnitrixService {
         data.setDirty();
         restoreHumanSize(player);
         player.setHealth(FAIL_SAFE_HEALTH);
+        // after the health: the player lives, so a power that was running may still let go
+        OmnitrixPowerService.cancelOngoing(player);
         // Like a totem: clears poison/wither so the player isn't killed straight after. Effects
         // granted by the alien form are dropped with it.
         player.removeAllEffects();
@@ -294,6 +311,7 @@ public final class OmnitrixService {
     /** Expires forms and reapplies their JSON hitbox after vanilla pose/dimension refreshes. */
     public static boolean tick(ServerPlayer player, long overworldTime) {
         io.github.realyusufismail.bentenmod.worldgen.NullVoidRescue.tick(player);
+        RiftFight.tick(player);
         OmnitrixSavedData data = OmnitrixSavedData.get(player.serverLevel());
         OmnitrixSavedData.PlayerState state = data.getOrCreate(player);
         OmnitrixPowerService.tick(player, overworldTime);

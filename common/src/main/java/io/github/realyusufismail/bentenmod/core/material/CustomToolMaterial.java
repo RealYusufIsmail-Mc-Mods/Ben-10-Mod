@@ -23,35 +23,40 @@ import java.util.function.Supplier;
 
 public enum CustomToolMaterial implements Tier {
     // Ladder: iron level 2 / 250 uses, diamond level 3 / 1561, netherite level 4 / 2031.
-    // Attack damage and speed are set per item class, not here.
-    SWORD(3, 1561, 10, () -> Ingredient.of(ItemInit.LEGENDARY.get())),
-    HEATBLAST_SWORD(3, 1561, 10, () -> Ingredient.of(ItemInit.FIRE.get())),
-    BLACK_DIAMOND_SWORD(3, 1561, 10, () -> Ingredient.of(ItemInit.BLACK_DIAMOND.get())),
-    BLACK_DIAMOND_AXE(3, 1561, 10, () -> Ingredient.of(ItemInit.BLACK_DIAMOND.get())),
-    BLACK_DIAMOND_PICKAXE(3, 1561, 10, () -> Ingredient.of(ItemInit.BLACK_DIAMOND.get())),
-    BLACK_DIAMOND_SHOVEL(3, 1561, 10, () -> Ingredient.of(ItemInit.BLACK_DIAMOND.get())),
-    BLACK_DIAMOND_HOE(3, 1561, 10, () -> Ingredient.of(ItemInit.BLACK_DIAMOND.get())),
-    INFINITUM_SWORD(4, 2031, 15, () -> Ingredient.of(ItemInit.INFINITUM.get())),
-    INFINITUM_AXE(4, 2031, 15, () -> Ingredient.of(ItemInit.INFINITUM.get())),
-    INFINITUM_PICKAXE(4, 2031, 15, () -> Ingredient.of(ItemInit.INFINITUM.get())),
-    INFINITUM_SHOVEL(4, 2031, 15, () -> Ingredient.of(ItemInit.INFINITUM.get())),
-    INFINITUM_HOE(4, 2031, 15, () -> Ingredient.of(ItemInit.INFINITUM.get())),
-    AXE(3, 1561, 10, () -> Ingredient.of(ItemInit.RUBY.get())),
-    IMPERIUM_SWORD(4, 2031, 15, () -> Ingredient.of(ItemInit.IMPERIUM.get())),
-    IMPERIUM_PICKAXE(4, 2031, 15, () -> Ingredient.of(ItemInit.IMPERIUM.get())),
-    IMPERIUM_PICKAXE_UPGRADED(4, 2300, 18, () -> Ingredient.of(ItemInit.IMPERIUM.get())),
-    IMPERIUM_AXE(4, 2031, 15, () -> Ingredient.of(ItemInit.IMPERIUM.get()));
+    // Mining speed and damage bonus match diamond (level 3) and netherite (level 4). Each item's
+    // own damage and attack speed modifiers are added on top, in ItemInit.
+    SWORD(3, 1561, 8f, 3f, 10, () -> Ingredient.of(ItemInit.LEGENDARY.get())),
+    HEATBLAST_SWORD(3, 1561, 8f, 3f, 10, () -> Ingredient.of(ItemInit.FIRE.get())),
+    BLACK_DIAMOND_SWORD(3, 1561, 8f, 3f, 10, () -> Ingredient.of(ItemInit.BLACK_DIAMOND.get())),
+    BLACK_DIAMOND_AXE(3, 1561, 8f, 3f, 10, () -> Ingredient.of(ItemInit.BLACK_DIAMOND.get())),
+    BLACK_DIAMOND_PICKAXE(3, 1561, 8f, 3f, 10, () -> Ingredient.of(ItemInit.BLACK_DIAMOND.get())),
+    BLACK_DIAMOND_SHOVEL(3, 1561, 8f, 3f, 10, () -> Ingredient.of(ItemInit.BLACK_DIAMOND.get())),
+    BLACK_DIAMOND_HOE(3, 1561, 8f, 3f, 10, () -> Ingredient.of(ItemInit.BLACK_DIAMOND.get())),
+    INFINITUM_SWORD(4, 2031, 9f, 4f, 15, () -> Ingredient.of(ItemInit.INFINITUM.get())),
+    INFINITUM_AXE(4, 2031, 9f, 4f, 15, () -> Ingredient.of(ItemInit.INFINITUM.get())),
+    INFINITUM_PICKAXE(4, 2031, 9f, 4f, 15, () -> Ingredient.of(ItemInit.INFINITUM.get())),
+    INFINITUM_SHOVEL(4, 2031, 9f, 4f, 15, () -> Ingredient.of(ItemInit.INFINITUM.get())),
+    INFINITUM_HOE(4, 2031, 9f, 4f, 15, () -> Ingredient.of(ItemInit.INFINITUM.get())),
+    AXE(3, 1561, 8f, 3f, 10, () -> Ingredient.of(ItemInit.RUBY.get())),
+    IMPERIUM_SWORD(4, 2031, 9f, 4f, 15, () -> Ingredient.of(ItemInit.IMPERIUM.get())),
+    IMPERIUM_PICKAXE(4, 2031, 9f, 4f, 15, () -> Ingredient.of(ItemInit.IMPERIUM.get())),
+    IMPERIUM_PICKAXE_UPGRADED(4, 2300, 10f, 4f, 18, () -> Ingredient.of(ItemInit.IMPERIUM.get())),
+    IMPERIUM_AXE(4, 2031, 9f, 4f, 15, () -> Ingredient.of(ItemInit.IMPERIUM.get()));
 
 
     private final int harvestLevel;
     private final int maxUses;
+    private final float miningSpeed;
+    private final float attackDamageBonus;
     private final int enchantability;
     private final Ingredient repairMaterial;
 
-    CustomToolMaterial(int harvestLevel, int maxUses, int enchantability,
-            Supplier<Ingredient> repairMaterial) {
+    CustomToolMaterial(int harvestLevel, int maxUses, float miningSpeed, float attackDamageBonus,
+            int enchantability, Supplier<Ingredient> repairMaterial) {
         this.harvestLevel = harvestLevel;
         this.maxUses = maxUses;
+        this.miningSpeed = miningSpeed;
+        this.attackDamageBonus = attackDamageBonus;
         this.enchantability = enchantability;
         this.repairMaterial = repairMaterial.get();
     }
@@ -61,20 +66,16 @@ public enum CustomToolMaterial implements Tier {
         return this.maxUses;
     }
 
-    /**
-     * The speed which is 4 + this value. 4 is the speed of the fist.
-     *
-     * @return value is set to 0 as the main speed is set in the item class
-     */
+    /** @return how fast the tool breaks the blocks it is made for (a bare hand is 1) */
     @Override
     public float getSpeed() {
-        return 0f;
+        return this.miningSpeed;
     }
 
-    /** @return This is set to 0 as the main attack damage is set in the item class */
+    /** @return damage added to the item's own attack damage modifier */
     @Override
     public float getAttackDamageBonus() {
-        return 0f;
+        return this.attackDamageBonus;
     }
 
     @Override
