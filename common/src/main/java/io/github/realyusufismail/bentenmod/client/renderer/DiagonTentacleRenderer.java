@@ -19,12 +19,11 @@ import io.github.realyusufismail.bentenmod.BenTenMod;
 import io.github.realyusufismail.bentenmod.entity.DiagonTentacleEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import software.bernie.geckolib.model.DefaultedEntityGeoModel;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 public class DiagonTentacleRenderer extends CollapsingRenderer<DiagonTentacleEntity> {
     public DiagonTentacleRenderer(EntityRendererProvider.Context context) {
         super(context, new DefaultedEntityGeoModel<>(BenTenMod.getModIdAndName("diagon_tentacle")));
-        addRenderLayer(new AutoGlowingGeoLayer<>(this));
+        addRenderLayer(new GlowLayer<>(this));
         this.shadowRadius = 0.9F;
     }
 }

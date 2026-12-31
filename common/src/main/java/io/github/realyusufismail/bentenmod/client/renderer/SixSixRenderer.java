@@ -17,11 +17,10 @@ package io.github.realyusufismail.bentenmod.client.renderer;
 
 import io.github.realyusufismail.bentenmod.entity.SixSixEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 public class SixSixRenderer extends CollapsingRenderer<SixSixEntity> {
     public SixSixRenderer(EntityRendererProvider.Context context) {
         super(context, new CreatureGeoModel<>("sixsix", "head", "body", 60.0F, 40.0F, 9.0F));
-        addRenderLayer(new AutoGlowingGeoLayer<>(this));
+        addRenderLayer(new GlowLayer<>(this));
     }
 }

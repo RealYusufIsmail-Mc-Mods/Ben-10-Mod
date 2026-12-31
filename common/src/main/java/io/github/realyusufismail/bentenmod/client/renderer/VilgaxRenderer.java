@@ -17,11 +17,10 @@ package io.github.realyusufismail.bentenmod.client.renderer;
 
 import io.github.realyusufismail.bentenmod.entity.VilgaxEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 public class VilgaxRenderer extends CollapsingRenderer<VilgaxEntity> {
     public VilgaxRenderer(EntityRendererProvider.Context context) {
         super(context, new CreatureGeoModel<>("vilgax", "head", "body", 60.0F, 35.0F, 6.0F));
-        addRenderLayer(new AutoGlowingGeoLayer<>(this));
+        addRenderLayer(new GlowLayer<>(this));
     }
 }

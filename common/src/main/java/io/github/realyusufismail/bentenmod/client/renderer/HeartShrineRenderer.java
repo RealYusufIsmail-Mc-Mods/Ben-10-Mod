@@ -19,11 +19,10 @@ import io.github.realyusufismail.bentenmod.BenTenMod;
 import io.github.realyusufismail.bentenmod.entity.HeartShrineEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import software.bernie.geckolib.model.DefaultedEntityGeoModel;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 public class HeartShrineRenderer extends CollapsingRenderer<HeartShrineEntity> {
     public HeartShrineRenderer(EntityRendererProvider.Context context) {
         super(context, new DefaultedEntityGeoModel<>(BenTenMod.getModIdAndName("heart_shrine")));
-        addRenderLayer(new AutoGlowingGeoLayer<>(this));
+        addRenderLayer(new GlowLayer<>(this));
     }
 }

@@ -50,6 +50,8 @@ def write(m, geo_dir, tex_dir, anim):
     m.save_geo(geo_dir / f"{m.name}.geo.json")
     tex_name = "omnitrix_device" if m.name == "omnitrix" else m.name
     glowing = m.save_textures(tex_dir / f"{tex_name}.png", tex_dir / f"{tex_name}_glowmask.png")
+    if m.name == "ditto":  # his clones have a GlowLayer and the player's Ditto has none
+        m.save_textures(tex_dir / "ditto_clone.png", tex_dir / "ditto_clone_glowmask.png", under_layer=True)
     (ASSETS / "animations" / f"{m.name}.animation.json").write_text(anim)
     return glowing
 

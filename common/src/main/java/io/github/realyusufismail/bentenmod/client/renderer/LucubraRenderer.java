@@ -17,11 +17,10 @@ package io.github.realyusufismail.bentenmod.client.renderer;
 
 import io.github.realyusufismail.bentenmod.entity.LucubraEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 public class LucubraRenderer extends CollapsingRenderer<LucubraEntity> {
     public LucubraRenderer(EntityRendererProvider.Context context) {
         super(context, new CreatureGeoModel<>("lucubra", "head", null, 35.0F, 20.0F, 10.0F));
-        addRenderLayer(new AutoGlowingGeoLayer<>(this));
+        addRenderLayer(new GlowLayer<>(this));
     }
 }
