@@ -105,7 +105,7 @@ final class AlienMovementController extends PlayerClockController {
         String name = alien.getPath();
         String clip;
         this.rate = 1.0;
-        // it starts out tiny, and a blend into that would show the alien at full size first
+        // the change starts out tiny, and a blend into it would show the alien at full size first
         setTransitionLength(this.animatable.isTransforming() ? 0 : BLEND_TICKS);
         if (this.animatable.isTransforming()) {
             return state.setAndContinue(RawAnimation.begin().thenPlay(clipName(name, "transform")));
