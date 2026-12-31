@@ -77,6 +77,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   - Entries show the advancements that belong to them as Goals, ticked off as you earn them.
 
 ### Fixed
+- The green flash when you transform fills the screen as one burst instead of repeating as small ones, and the sparks no
+  longer hang in front of your eyes in first person (#218).
 - Wildvine and Snare-oh now tell you when there is nothing to grab, instead of doing nothing without a word.
 - Your alien's glowing parts, such as Heatblast's flames, Upgrade's circuits and the Omnitrix badge, now glow in the
   dark, as Ditto's clones already did. This includes the arm you see in first person.

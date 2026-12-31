@@ -55,6 +55,7 @@ import io.github.realyusufismail.bentenmod.OmnitrixNetwork;
 import io.github.realyusufismail.bentenmod.client.omnitrix.AlienPanelHud;
 import io.github.realyusufismail.bentenmod.client.omnitrix.DialAccess;
 import io.github.realyusufismail.bentenmod.client.omnitrix.OmnitrixDialScreen;
+import io.github.realyusufismail.bentenmod.client.omnitrix.OmnitrixFlashOverlay;
 import io.github.realyusufismail.bentenmod.client.omnitrix.OmnitrixGuideScreen;
 import io.github.realyusufismail.bentenmod.client.omnitrix.PortalTravelEffect;
 import io.github.realyusufismail.bentenmod.client.screen.OmnitrixCrafterScreen;
@@ -86,7 +87,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.network.FriendlyByteBuf;
 import org.lwjgl.glfw.GLFW;
 
@@ -203,23 +203,7 @@ public class BenTenModFabricClient implements ClientModInitializer {
             ScreenShake.reset();
         });
         HudRenderCallback.EVENT.register((graphics, tickDelta) -> {
-            float alpha = OmnitrixFlash.alpha(tickDelta);
-            if (alpha > 0) {
-                int width = Minecraft.getInstance().getWindow().getGuiScaledWidth();
-                int height = Minecraft.getInstance().getWindow().getGuiScaledHeight();
-                if (OmnitrixFlash.isTimeoutFlash()) {
-                    graphics.fill(0, 0, width, height, (int) (alpha * 92) << 24 | 0xC10C12);
-                } else {
-                    RenderSystem.enableBlend();
-                    RenderSystem.setShaderColor(1, 1, 1, alpha);
-                    graphics.blit(
-                            new net.minecraft.resources.ResourceLocation("bentenmod",
-                                    "textures/misc/omnitrix_flash.png"),
-                            0, 0, 0, 0, width, height, 256, 256);
-                    RenderSystem.setShaderColor(1, 1, 1, 1);
-                    RenderSystem.disableBlend();
-                }
-            }
+            OmnitrixFlashOverlay.render(graphics, tickDelta);
             OmnitrixHud.render(graphics, Minecraft.getInstance());
             PortalTravelEffect.render(graphics, tickDelta);
         });
