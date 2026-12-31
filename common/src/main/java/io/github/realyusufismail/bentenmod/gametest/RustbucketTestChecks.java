@@ -1211,6 +1211,37 @@ public final class RustbucketTestChecks {
         done(helper, feet);
     }
 
+    public static void rustbucketInventoryKeyPicksTheInventory(GameTestHelper helper) {
+        BlockPos feet = arena(helper);
+        RustbucketEntity vehicle = park(helper, feet);
+        ServerPlayer owner = seatedOwner(helper, vehicle, feet);
+        List<Packet<?>> sent = new ArrayList<>();
+        ServerPlayer guest = rider(helper, "rvGuest", feet.offset(-3, 0, 0), sent);
+        helper.assertFalse(RustbucketEntity.keepsOwnInventory(guest), "taken from him on foot");
+        board(helper, guest, vehicle);
+        ServerPlayer operator = operator(helper, vehicle, feet);
+
+        helper.assertFalse(RustbucketEntity.keepsOwnInventory(owner),
+                "the owner's key missed the storage");
+        helper.assertTrue(RustbucketEntity.keepsOwnInventory(guest),
+                "a guest's key goes to a locked storage");
+        helper.assertFalse(RustbucketEntity.keepsOwnInventory(operator),
+                "an operator's key missed the storage");
+        // a client that asks for it all the same
+        pressInventory(guest);
+        helper.assertTrue(guest.containerMenu == guest.inventoryMenu, "a guest opened it");
+        helper.assertTrue(told(sent, "message.bentenmod.rustbucket_locked"), "no message");
+
+        useBadgeOutside(helper, vehicle, owner);
+        helper.assertFalse(RustbucketEntity.keepsOwnInventory(guest),
+                "a guest's key missed a shared storage");
+        pressInventory(guest);
+        helper.assertTrue(guest.containerMenu instanceof ChestMenu,
+                "a guest couldn't open a shared one");
+        guest.closeContainer();
+        done(helper, feet);
+    }
+
     public static void rustbucketRidersShootOut(GameTestHelper helper) {
         BlockPos feet = arena(helper);
         RustbucketEntity vehicle = park(helper, feet);
@@ -3472,7 +3503,7 @@ public final class RustbucketTestChecks {
         return player;
     }
 
-    private static ServerPlayer seatedOwner(GameTestHelper helper, RustbucketEntity vehicle,
+    static ServerPlayer seatedOwner(GameTestHelper helper, RustbucketEntity vehicle,
             BlockPos feet) {
         ServerPlayer owner = rider(helper, "rvOwner", feet.offset(3, 0, 0), new ArrayList<>());
         vehicle.setOwner(owner.getUUID());
@@ -3603,7 +3634,7 @@ public final class RustbucketTestChecks {
         done(helper, feet);
     }
 
-    private static BlockPos arena(GameTestHelper helper) {
+    static BlockPos arena(GameTestHelper helper) {
         BlockPos feet = SecondPowerTestChecks.arena(helper, 6, 8, 8, 6);
         GameTestChecks.atEnd(helper, () -> clear(helper, feet));
         return feet;
@@ -3758,7 +3789,7 @@ public final class RustbucketTestChecks {
                     entity -> entity.getItem().is(item));
     }
 
-    private static void done(GameTestHelper helper, BlockPos feet) {
+    static void done(GameTestHelper helper, BlockPos feet) {
         clear(helper, feet);
         GameTestChecks.finish(helper);
     }

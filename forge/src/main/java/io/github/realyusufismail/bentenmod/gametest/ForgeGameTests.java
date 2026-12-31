@@ -2539,4 +2539,39 @@ public class ForgeGameTests {
     public static void rustbucketMissileLoadsNothing(GameTestHelper helper) {
         RustbucketMissileTestChecks.rustbucketMissileLoadsNothing(helper);
     }
+
+    @GameTest(template = "empty", batch = "rv_inventory_key")
+    public static void rustbucketInventoryKeyPicksTheInventory(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketInventoryKeyPicksTheInventory(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_feel_hud_reads")
+    public static void rustbucketHudReadsTheVehicle(GameTestHelper helper) {
+        RustbucketFeelTestChecks.rustbucketHudReadsTheVehicle(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_feel_hud_clear")
+    public static void rustbucketHudKeepsClear(GameTestHelper helper) {
+        RustbucketFeelTestChecks.rustbucketHudKeepsClear(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_feel_loops")
+    public static void rustbucketLoopsPlayOnlyWhenDriven(GameTestHelper helper) {
+        RustbucketFeelTestChecks.rustbucketLoopsPlayOnlyWhenDriven(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_feel_camera")
+    public static void rustbucketCameraSitsBack(GameTestHelper helper) {
+        RustbucketFeelTestChecks.rustbucketCameraSitsBack(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_content_recipes")
+    public static void rustbucketRecipesResolve(GameTestHelper helper) {
+        RustbucketContentTestChecks.rustbucketRecipesResolve(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_content_advancement")
+    public static void rustbucketAdvancementLoads(GameTestHelper helper) {
+        RustbucketContentTestChecks.rustbucketAdvancementLoads(helper);
+    }
 }

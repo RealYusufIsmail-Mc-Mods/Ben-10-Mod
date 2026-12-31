@@ -29,9 +29,6 @@ ADVANCEMENT_DIR = GENERATED_RESOURCES / "data" / "bentenmod" / "advancements"
 WIKI_SOURCE = ROOT / "wiki"
 OUTPUT = ROOT / "build" / "wiki"
 
-# registered, but not yet obtainable in a release (#124)
-UNRELEASED_ITEMS = {"rustbucket"}
-
 CURSEFORGE_URL = "https://www.curseforge.com/minecraft/mc-mods/ben-ten-mod"
 GITHUB_URL = "https://github.com/RealYusufIsmail/Ben-10-Mod"
 RELEASES_URL = f"{GITHUB_URL}/releases"
@@ -47,6 +44,7 @@ NAV = [
 
 # Shown in the "Reference" menu: lookup tables rather than the guided path.
 NAV_REFERENCE = [
+    ("rustbucket.html", "Rustbucket", "rustbucket"),
     ("items.html", "Items & blocks", "items"),
     ("recipes.html", "Recipes", "recipes"),
     ("ores-and-armour.html", "Ores & armour", "ores"),
@@ -151,7 +149,7 @@ class WikiBuilder:
         self.progression = (ROOT / "docs" / "design" / "progression.md").read_text(encoding="utf-8")
         self.roadmap = (ROOT / "docs" / "design" / "roadmap.md").read_text(encoding="utf-8")
         self.changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-        self.item_ids = sorted(key.removeprefix("item.bentenmod.") for key in self.lang if key.startswith("item.bentenmod.") and key.removeprefix("item.bentenmod.") not in UNRELEASED_ITEMS)
+        self.item_ids = sorted(key.removeprefix("item.bentenmod.") for key in self.lang if key.startswith("item.bentenmod."))
         self.block_ids = sorted(key.removeprefix("block.bentenmod.") for key in self.lang if key.startswith("block.bentenmod."))
         self.recipe_outputs = defaultdict(list)
         self.loot_sources = defaultdict(list)
@@ -831,6 +829,7 @@ class WikiBuilder:
             ("getting-started.html", "Getting started", "Find or build the watch, bind it, and open the dial."),
             ("omnitrix.html", "The Omnitrix", "Transformation time, recharge, Master Control and creative mode."),
             ("aliens.html", f"{total.capitalize()} aliens", "Forms, passive abilities, powers and DNA sources, with 3D previews."),
+            ("rustbucket.html", "The Rustbucket", "Grandpa Max's RV: how to get it, drive it, arm it and repair it."),
             ("items.html", "Items & blocks", "The item and block registry with source recipes and drops."),
             ("recipes.html", "Recipes", "Every Crafter, crafting-table, smelting and blasting recipe."),
             ("ores-and-armour.html", "Ores & armour", "Ore placement data and the armour set bonuses."),
@@ -934,7 +933,7 @@ class WikiBuilder:
     </section>
     <section class="content-section" id="field-guide"><h2 class="section-heading">The Field Guide</h2>
       <p>{escaped(field_guide)} is given when you first join. You can also craft it with a book and lime dye using the {guide_recipe_link}.</p>
-      <p>The book's chapters cover the crash site, controls, alien DNA, timeout and recharge, armour, bosses, the Null Void, Master Control and Diagon's rift.</p>
+      <p>The book's chapters cover the crash site, controls, alien DNA, timeout and recharge, armour, bosses, the Null Void, Master Control, Diagon's rift and the Rustbucket.</p>
     </section>
   </article>
   <aside class="side-panel casing"><h2>At a glance</h2><ul><li>First three forms: Heatblast, Four Arms and XLR8.</li><li>G opens the dial.</li><li>Scan listed creatures or blocks to unlock the other forms.</li><li>The Field Guide arrives on first join.</li></ul></aside>
@@ -1155,6 +1154,146 @@ class WikiBuilder:
   </div>
 </div>"""
         return self.page(name, f"Size, passive abilities, active power and DNA source for {name}, with animated 3D previews.", "aliens", content, depth=1)
+
+    @staticmethod
+    def rustbucket_numbers() -> dict[str, float]:
+        """The vehicle's numbers, read from the constants in its Java sources."""
+        folder = COMMON / "main" / "java" / "io" / "github" / "realyusufismail" / "bentenmod" / "entity" / "rustbucket"
+        numbers = {}
+        for name, prefix in (("RustbucketEntity", ""), ("RustbucketDrive", ""), ("RustbucketSeats", ""),
+                             ("RustbucketWeapons", ""), ("RustbucketMissileEntity", "MISSILE_"), ("RustbucketFall", "FALL_")):
+            source = (folder / f"{name}.java").read_text(encoding="utf-8")
+            for constant, value in re.findall(r"static final (?:float|double|int) ([A-Z_]+) =\s*([0-9]+(?:\.[0-9]+)?)F?;", source):
+                numbers[prefix + constant] = float(value)
+            for constant, degrees in re.findall(r"static final double ([A-Z_]+) =\s*Math\.toRadians\(([0-9.]+)\);", source):
+                numbers[prefix + constant] = float(degrees)
+        return numbers
+
+    def rustbucket_viewer(self) -> str:
+        """The mod's own model in the 3D viewer, with the item icon where there's no WebGL."""
+        res = MAIN_RESOURCES / "assets" / "bentenmod"
+        sources = {
+            "geo": (res / "geo" / "entity" / "rustbucket.geo.json", "rustbucket.geo.json"),
+            "anim": (res / "animations" / "entity" / "rustbucket.animation.json", "rustbucket.animation.json"),
+            "texture": (res / "textures" / "entity" / "rustbucket.png", "rustbucket.png"),
+            "glow": (res / "textures" / "entity" / "rustbucket_glowmask.png", "rustbucket_glow.png"),
+        }
+        target = OUTPUT / "assets" / "models"
+        target.mkdir(parents=True, exist_ok=True)
+        parts = ['data-alien="rustbucket"', 'data-name="Rustbucket"', 'data-primary="idle,thrusters_out,panels_open,ram_out,wreck"']
+        for key, (source, name) in sources.items():
+            shutil.copy2(source, target / name)
+            parts.append(f'data-{key}="assets/models/{name}"')
+        icon = self.icon_file("bentenmod:rustbucket", "item")
+        return f'''<figure class="clip-viewer has-3d" data-clip-viewer data-alien-viewer {" ".join(parts)}>
+  <div class="clip-stage">
+    <img class="clip-image" src="{escaped(icon)}" alt="The Rustbucket's item icon">
+  </div>
+  <div class="clip-tabs" hidden></div>
+  <figcaption class="image-caption"><span class="caption-3d">The model from the mod, with a Missile Pod fitted. Drag to rotate, scroll to zoom, double-click to reset.</span><span class="caption-flat">The item's icon. The 3D model needs JavaScript and WebGL.</span></figcaption>
+</figure>'''
+
+    def rustbucket_recipe(self, slug: str) -> str:
+        return "".join(self.recipe_card(row, "") for row in self.recipe_rows if row["slug"] == slug)
+
+    def render_rustbucket(self) -> str:
+        n = self.rustbucket_numbers()
+
+        def whole(value: float) -> str:
+            return f"{value:g}"
+
+        def seconds(ticks: float) -> str:
+            return f"{ticks / 20:g}"
+
+        def speed(per_tick: float) -> str:
+            return f"{per_tick * 20:g} blocks a second"
+
+        keys = "".join(
+            f'<tr><th scope="row">{key}</th><td>{escaped(action)}</td></tr>'
+            for key, action in (
+                ("Right-click the ground", "Park a packed Rustbucket. It faces away from you and needs room, with ground under it."),
+                ("Right-click it", "Get in."),
+                ("<kbd>Shift</kbd>", "Get out."),
+                ("Movement keys", "Drive and steer."),
+                ("Sprint, driving forward", "Thrusters."),
+                ("<kbd>V</kbd>", "Laser cannons, from the driver's seat."),
+                ("<kbd>B</kbd>", "Missile, from the driver's seat, with a Missile Pod fitted."),
+                ("<kbd>E</kbd>", "From a seat: the storage, if you may use it. Otherwise your own inventory."),
+                ("Sneak and right-click it", "Open the storage from outside."),
+                ("Right-click with a Plumber Badge", "Share it, or lock it again. From outside."),
+                ("Right-click with an iron ingot", "Repair it."),
+                ("Right-click with a Missile Pod", "Fit the pod."),
+                ("Sneak and hit it with an empty hand", "Pack it up."),
+            ))
+        ram_from = speed(n["RAM_SPEED"])
+        content = self.page_heading("Vehicle", "The Rustbucket",
+                                    "Grandpa Max's RV: four seats, storage, thrusters, laser cannons and a place for missiles.")
+        content += f'''<div class="alien-detail">
+  {self.rustbucket_viewer()}
+  <div class="article-copy">
+    <section id="get"><h2 class="section-heading">Get one</h2>
+      <p>Craft it in the Omnitrix Crafter. Right-click the ground to park it: whoever parks it owns it.</p>
+      {self.rustbucket_recipe("rustbucket")}
+      <p>Driving it for the first time earns the <a href="advancements.html#story-advancements">Road Trip</a> advancement.</p>
+    </section>
+    <section class="content-section" id="seats"><h2 class="section-heading">Seats</h2>
+      <p>It seats {whole(n["COUNT"])} players, two in front and two behind. The wheel, front left, goes to the first rider aboard who may drive. Only players ride. Way Big is too big to get in. While it is locked, guests can take at most {whole(n["COUNT"] - 1)} of the seats, and the owner can always get in: if it is full, the last guest to board is put out.</p>
+      <p>In third person the camera sits {whole(n["CAMERA_EXTRA"])} blocks further back for everyone aboard.</p>
+    </section>
+    <section class="content-section" id="controls"><h2 class="section-heading">Controls</h2>
+      <div class="table-scroll"><table class="key-table"><thead><tr><th>Do this</th><th>What happens</th></tr></thead><tbody>{keys}</tbody></table></div>
+      <p>Keys are the default ones. The driver sees health, energy, speed and, with a pod, the missile on the screen.</p>
+    </section>
+    <section class="content-section" id="driving"><h2 class="section-heading">Driving</h2>
+      <p>It cruises at {speed(n["CRUISE"])}, reaches {speed(n["THRUST"])} on the thrusters and reverses at {speed(n["REVERSE"])}. It climbs ledges one block high. It floats on water and lava, where it crawls at {speed(n["CRUISE"] / 4)} and the thrusters stay off. It does not go through portals, and it stops at the world border.</p>
+      <p>Energy runs up to {whole(n["MAX_ENERGY"])}. The thrusters burn {whole(n["THRUST_COST"] * 20)} a second. After {seconds(n["REFILL_DELAY"])} seconds without the thrusters or a weapon it refills at {whole(n["REFILL"] * 20)} a second. Once it has run dry, the thrusters wait until there is {whole(n["RELIGHT_ENERGY"])} again.</p>
+      <p>A drop of more than {whole(n["FALL_SAFE"])} blocks costs {n["FALL_DAMAGE"]:g} health for each block above that. Water and lava break a fall. If it falls out of the world, it comes back to the last place it stood on the ground, as a wreck.</p>
+    </section>
+    <section class="content-section" id="weapons"><h2 class="section-heading">Weapons</h2>
+      <p>The driver's power keys work the weapons, even while transformed. Passengers can't use alien powers from inside.</p>
+      <p><strong>Laser cannons</strong> (<kbd>V</kbd>): {whole(n["BEAM_DAMAGE"])} damage, up to {whole(n["BEAM_RANGE"])} blocks along your view, for {whole(n["BEAM_COST"])} energy, every {seconds(n["BEAM_WAIT"])} seconds. Blocks stop the beam.</p>
+      <p><strong>Missiles</strong> (<kbd>B</kbd>): see the <a href="missile-pod.html">Missile Pod</a>.</p>
+      <p><strong>Ram</strong>: with the thrusters lit and going forward faster than {ram_from}, what you drive into takes up to {whole(n["RAM_DAMAGE"])} damage, more the faster you go, and is shoved aside. Bosses take the damage but are not moved.</p>
+      <p>The weapons spare everyone aboard, your team, your own pets and, where PvP rules protect them, other players.</p>
+    </section>
+    <section class="content-section" id="locking"><h2 class="section-heading">Locking and sharing</h2>
+      <p>It starts locked. Others may ride along, but only you (and server operators) can drive it or open its storage. Right-click it from outside with a Plumber Badge to share it, and anyone can drive it and use the storage. Do it again to lock it: riders who aren't allowed are put out.</p>
+    </section>
+    <section class="content-section" id="storage"><h2 class="section-heading">Storage</h2>
+      <p>It holds {whole(n["STORAGE_SIZE"])} stacks, as much as a double chest. Press <kbd>E</kbd> in a seat, or sneak and right-click it. If you may not use it, <kbd>E</kbd> opens your own inventory.</p>
+    </section>
+    <section class="content-section" id="repair"><h2 class="section-heading">Health, repair and wrecks</h2>
+      <p>It has {whole(n["MAX_HEALTH"])} health. While it works, hits, arrows, blasts and lightning aimed at riders land on the vehicle instead. Lava costs it {whole(n["LAVA_DAMAGE"])} health a second without burning the riders. With PvP off, other players can't damage it.</p>
+      <p>Each iron ingot repairs {whole(n["REPAIR_PER_INGOT"])} health. At zero it becomes a smoking wreck: it is not destroyed and keeps its storage, but nobody can get in or drive it until it is back to {whole(n["WORKING_HEALTH"])} health.</p>
+    </section>
+    <section class="content-section" id="packing"><h2 class="section-heading">Packing it up</h2>
+      <p>Empty the storage, have everyone get out, then sneak and hit it with an empty hand. Only the owner or an operator can. The item keeps its health, energy, Missile Pod and name. It stops being shared, and whoever parks it next owns it.</p>
+    </section>
+  </div>
+</div>'''
+        return self.page("The Rustbucket", "Grandpa Max's RV in the Ben 10 Mod: crafting, seats, controls, weapons, storage and repair.", "rustbucket", content)
+
+    def render_missile_pod(self) -> str:
+        n = self.rustbucket_numbers()
+        content = self.page_heading("Vehicle upgrade", "Missile Pod", "A rack of homing missiles for the Rustbucket's roof.")
+        content += f'''<div class="article-layout">
+  <article class="article-copy">
+    <section id="get"><h2 class="section-heading">Get one</h2>
+      <p>Craft it in the Omnitrix Crafter. The Techadon Core comes from <a href="bosses.html">Techadon</a>.</p>
+      {self.rustbucket_recipe("missile_pod")}
+    </section>
+    <section class="content-section" id="fit"><h2 class="section-heading">Fit it</h2>
+      <p>Right-click your <a href="rustbucket.html">Rustbucket</a> with the pod, without sneaking. Only the owner or an operator can, and each vehicle takes one. It stays on when the Rustbucket is packed up, and it doesn't come off.</p>
+    </section>
+    <section class="content-section" id="fire"><h2 class="section-heading">Fire it</h2>
+      <p>From the driver's seat, press <kbd>B</kbd>. Each missile costs {n["MISSILE_COST"]:g} energy, and the next is ready after {n["MISSILE_WAIT"] / 20:g} seconds.</p>
+      <p>It homes on the living thing nearest your crosshair that you can see, within {n["HOMING_CONE"]:g} degrees of it and {n["HOMING_RANGE"]:g} blocks. With nothing there, it flies straight.</p>
+      <p>The blast does {n["MISSILE_DAMAGE"]:g} damage within {n["MISSILE_BLAST_RADIUS"]:g} blocks. It doesn't reach through walls and never breaks blocks. It spares everyone aboard, your team, your own pets and, where PvP rules protect them, other players.</p>
+    </section>
+  </article>
+  <aside class="side-panel casing"><h2>At a glance</h2><ul><li>One per Rustbucket.</li><li><kbd>B</kbd> at the wheel.</li><li>{n["MISSILE_COST"]:g} energy a shot.</li><li>No block damage.</li></ul></aside>
+</div>'''
+        return self.page("Missile Pod", "The Rustbucket's Missile Pod: recipe, fitting and what its missiles do.", "rustbucket", content)
 
     def render_items(self) -> str:
         self.load_loot()
@@ -1594,6 +1733,8 @@ class WikiBuilder:
             "getting-started.html": self.render_getting_started(),
             "omnitrix.html": self.render_omnitrix(),
             "aliens.html": self.render_aliens(),
+            "rustbucket.html": self.render_rustbucket(),
+            "missile-pod.html": self.render_missile_pod(),
             "items.html": self.render_items(),
             "recipes.html": self.render_recipes(),
             "ores-and-armour.html": self.render_ores_armour(),

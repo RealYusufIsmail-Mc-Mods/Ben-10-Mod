@@ -34,7 +34,8 @@ public final class OmnitrixGuideScreen extends Screen {
             "equipping_the_dial", "aliens_and_dna", "more_aliens", "giants_and_monsters",
             "timeout_and_recharge", "ores_and_armour", "omnitrix_cow", "forever_knights",
             "techadon", "animos_mutants", "sixsix", "bosses", "null_void", "missions",
-            "master_control", "rift", "diagon", "diagon_minions");
+            "master_control", "rift", "diagon", "diagon_minions", "rustbucket",
+            "rustbucket_driving", "rustbucket_sharing", "rustbucket_repairs");
 
     private int page;
 

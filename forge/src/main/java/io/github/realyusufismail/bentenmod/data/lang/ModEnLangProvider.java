@@ -200,6 +200,15 @@ public class ModEnLangProvider extends LanguageProvider {
         add("death.attack.bentenmod.rustbucket", "%1$s was taken out by %2$s's Rustbucket");
         add("death.attack.bentenmod.rustbucket.item", "%1$s was taken out by %2$s's Rustbucket");
         add("message.bentenmod.rustbucket_health", "Rustbucket health: %s / %s");
+        add("hud.bentenmod.rustbucket.health", "HP");
+        add("hud.bentenmod.rustbucket.energy", "EN");
+        add("hud.bentenmod.rustbucket.speed", "SPD");
+        add("hud.bentenmod.rustbucket.missile", "MSL");
+        add("hud.bentenmod.rustbucket.blocks_a_second", "%sm/s");
+        add("hud.bentenmod.rustbucket.seconds", "%ss");
+        add("hud.bentenmod.rustbucket.ready", "READY");
+        add("hud.bentenmod.rustbucket.low", "LOW");
+        add("hud.bentenmod.rustbucket.wreck", "WRECK");
         add("message.bentenmod.rift_projector_refused",
                 "The Null Void Projector does not work inside the rift.");
         add("message.bentenmod.rift_beacon_refused",
@@ -481,6 +490,27 @@ public class ModEnLangProvider extends LanguageProvider {
         add("guide.bentenmod.chapter.diagon_minions.title", "Diagon's servants");
         add("guide.bentenmod.chapter.diagon_minions.body",
                 "Lucubra climb walls and leap onto your head unless you wear a helmet. Esoterica step behind you to strike. Tentacles burst up, mark a strip and slam it: hit one while it lies there. Cutting one off staggers Diagon.");
+        add("guide.bentenmod.chapter.rustbucket.title", "The Rustbucket");
+        add("guide.bentenmod.chapter.rustbucket.body",
+                "Grandpa Max's RV. Craft it in the Omnitrix Crafter from iron blocks, glass, "
+                        + "coal blocks, a blast furnace and Legendary Casing. Right-click the "
+                        + "ground to park it, then right-click it to get in. Sneak to get out. "
+                        + "It seats four.");
+        add("guide.bentenmod.chapter.rustbucket_driving.title", "At the wheel");
+        add("guide.bentenmod.chapter.rustbucket_driving.body",
+                "Drive with your movement keys and sprint for thrusters, which use energy. "
+                        + "V fires the lasers, and ramming on thrusters hurts. A Missile Pod "
+                        + "(Techadon Core, TNT, iron blocks, dispenser) adds a missile on B.");
+        add("guide.bentenmod.chapter.rustbucket_sharing.title", "Locks and storage");
+        add("guide.bentenmod.chapter.rustbucket_sharing.body",
+                "Guests may ride a locked one, but only you may drive it. Right-click it "
+                        + "with a Plumber Badge to share or lock it. For its 54 storage slots, sneak "
+                        + "and right-click it, or press E in a seat.");
+        add("guide.bentenmod.chapter.rustbucket_repairs.title", "Repairs and packing");
+        add("guide.bentenmod.chapter.rustbucket_repairs.body",
+                "At zero health it is a wreck. Iron ingots repair it, and it runs again at "
+                        + "50 health. To pack it, empty the storage, let everyone out, then sneak and "
+                        + "hit it with an empty hand.");
         item(EntityTypesInit.CRAB_SPAWN_EGG, "Kraab Spawn Egg");
         item(EntityTypesInit.VILGAX_SPAWN_EGG, "Vilgax Spawn Egg");
         item(EntityTypesInit.VILGAX_DRONE_SPAWN_EGG, "Vilgax Drone Spawn Egg");
@@ -581,6 +611,7 @@ public class ModEnLangProvider extends LanguageProvider {
         // story advancements (bentenmod:story/<name>)
         advancement("story.root", "Ben 10",
                 "Something strange fell from the sky. Find the Omnitrix.");
+        advancement("story.road_trip", "Road Trip", "Drive the Rustbucket.");
         advancement("story.get_omnitrix", "It's Hero Time!",
                 "Craft the Omnitrix Watch at an Omnitrix Crafter.");
         advancement("story.first_transformation", "Go Hero!",

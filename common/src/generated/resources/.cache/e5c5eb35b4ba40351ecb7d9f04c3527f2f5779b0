@@ -1,4 +1,4 @@
-// 1.20.1	2026-12-30T06:48:23.261807	Advancements
+// 1.20.1	2026-12-31T07:08:36.352238904	Advancements
 8a6723c7649f4b3986affbacfe34e49f5d2a75e9 data/bentenmod/advancements/ascalon.json
 d28a9405ede8fc800ff84c906250b7e3938541be data/bentenmod/advancements/black_diamond_armour.json
 b1d3fb9cd739c30bdffbf75581bbd7dac2572ee7 data/bentenmod/advancements/black_diamond_block.json
@@ -58,6 +58,7 @@ f7e8ddc34a56a55f562ffb5b609bb113f26c019c data/bentenmod/advancements/story/get_o
 601340d3317cba983ad18b749a45a9624f7f5b0d data/bentenmod/advancements/story/master_control.json
 fcdbb0f9f972de435ad34f94c6ba17728d53e997 data/bentenmod/advancements/story/null_void_glider.json
 7abd6e70e84936e0cbc34b0047c99574b5815533 data/bentenmod/advancements/story/return_home.json
+fe7a87a3f01570b55ebad34a56912449dc1f1382 data/bentenmod/advancements/story/road_trip.json
 e9b3752f093153451fb439eba11b958233a412d8 data/bentenmod/advancements/story/root.json
 abb6464c568e98560db6f38f555744f8aa3a8b93 data/bentenmod/advancements/story/summon_vilgax.json
 a245c5b0493be1828908f565dbb4cbbd2e0c1948 data/bentenmod/advancements/story/thunder_clap.json

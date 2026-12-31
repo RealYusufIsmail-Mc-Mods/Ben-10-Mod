@@ -15,6 +15,7 @@
  */
 package io.github.realyusufismail.bentenmod.client;
 
+import io.github.realyusufismail.bentenmod.client.rustbucket.RustbucketInventoryKey;
 import io.github.realyusufismail.bentenmod.core.init.BlockInit;
 import net.minecraft.client.renderer.RenderType;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
@@ -158,6 +159,7 @@ public class BenTenModFabricClient implements ClientModInitializer {
                 });
         ClientPlayNetworking.registerGlobalReceiver(OmnitrixNetwork.PORTAL_TRAVEL_EFFECT, (client,
                 handler, buffer, responseSender) -> client.execute(PortalTravelEffect::trigger));
+        ClientTickEvents.START_CLIENT_TICK.register(RustbucketInventoryKey::beforeKeys);
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (USE_ALIEN_POWER.isDown() && client.player != null
                     && ClientOmnitrixState.sendsPowerKeys(client.player) && client.screen == null

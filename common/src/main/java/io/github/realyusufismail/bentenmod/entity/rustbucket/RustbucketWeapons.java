@@ -63,7 +63,7 @@ final class RustbucketWeapons {
             new DustParticleOptions(new Vector3f(0.23F, 0.9F, 1.0F), 1.0F);
     private static final double PARTICLE_SPACING = 0.8;
 
-    private static final float MISSILE_COST = 35.0F;
+    static final float MISSILE_COST = 35.0F;
     static final int MISSILE_WAIT = 100;
     private static final double HOMING_RANGE = 32.0;
     /** As far off the crosshair as one may be and still be homed on. */
@@ -115,6 +115,7 @@ final class RustbucketWeapons {
         }
         if (this.missileWait > 0) {
             this.missileWait--;
+            showMissileWait();
         }
         if (this.messageWait > 0) {
             this.messageWait--;
@@ -214,6 +215,7 @@ final class RustbucketWeapons {
             return;
         }
         this.missileWait = MISSILE_WAIT;
+        showMissileWait();
         loose(driver, from, eye(driver, pose));
     }
 
@@ -306,6 +308,11 @@ final class RustbucketWeapons {
 
     void setMissileWait(int ticks) {
         this.missileWait = Mth.clamp(ticks, 0, MISSILE_WAIT);
+        showMissileWait();
+    }
+
+    private void showMissileWait() {
+        this.vehicle.setMissileSeconds((this.missileWait + 19) / 20);
     }
 
     private void shoot(ServerPlayer driver) {

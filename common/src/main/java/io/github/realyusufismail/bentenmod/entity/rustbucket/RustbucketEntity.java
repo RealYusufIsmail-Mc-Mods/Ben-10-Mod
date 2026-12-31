@@ -16,6 +16,7 @@
 package io.github.realyusufismail.bentenmod.entity.rustbucket;
 
 import io.github.realyusufismail.bentenmod.BenTenMod;
+import io.github.realyusufismail.bentenmod.advancement.OmnitrixTriggers;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
 import io.github.realyusufismail.bentenmod.core.init.ItemInit;
 import io.github.realyusufismail.bentenmod.entity.animation.EntityLoopController;
@@ -110,6 +111,9 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
     public static final ResourceKey<DamageType> DAMAGE_TYPE =
             ResourceKey.create(Registries.DAMAGE_TYPE, BenTenMod.getModIdAndName("rustbucket"));
 
+    /** Extra blocks the third-person camera sits back for whoever is aboard. */
+    public static final double CAMERA_EXTRA = 6.0;
+
     public static final float MAX_HEALTH = 200.0F;
     /** A wreck works again from here. */
     public static final float WORKING_HEALTH = 50.0F;
@@ -176,6 +180,10 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
     private static final EntityDataAccessor<Boolean> PANELS =
             SynchedEntityData.defineId(RustbucketEntity.class, EntityDataSerializers.BOOLEAN);
 
+    // the wait is the server's, and whole seconds change seldom enough to send
+    private static final EntityDataAccessor<Integer> MISSILE_SECONDS =
+            SynchedEntityData.defineId(RustbucketEntity.class, EntityDataSerializers.INT);
+
     // not a Container itself, or hoppers would empty a locked vehicle
     private final SimpleContainer storage = new SimpleContainer(STORAGE_SIZE) {
         @Override
@@ -240,6 +248,7 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
         this.entityData.define(WHEEL, -1);
         this.entityData.define(THRUSTING, false);
         this.entityData.define(PANELS, false);
+        this.entityData.define(MISSILE_SECONDS, 0);
     }
 
     @Override
@@ -337,6 +346,20 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
         return this.velocity;
     }
 
+    /** Seconds until the pod can fire again, rounded up, as the server last said. */
+    public int missileSeconds() {
+        return this.entityData.get(MISSILE_SECONDS);
+    }
+
+    void setMissileSeconds(int seconds) {
+        this.entityData.set(MISSILE_SECONDS, seconds);
+    }
+
+    /** How far along the ground it went in the last tick, on whichever side this is asked. */
+    public double groundSpeed() {
+        return Math.hypot(getX() - this.xOld, getZ() - this.zOld);
+    }
+
     public boolean hasMissilePod() {
         return this.entityData.get(MISSILE_POD);
     }
@@ -366,6 +389,15 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
     /** Whether he may use what is inside: the owner, or anyone once it is shared. */
     public boolean mayUse(Player player) {
         return isShared() || isOwnerOrBypasses(player);
+    }
+
+    /**
+     * Whether the inventory key opens the player's own inventory from his seat in a Rustbucket, as
+     * he may not use its storage. Asked by his client, which knows the owner, whether it is shared
+     * and its own permission level. The server judges the storage for itself.
+     */
+    public static boolean keepsOwnInventory(Player player) {
+        return player.getVehicle() instanceof RustbucketEntity vehicle && !vehicle.mayUse(player);
     }
 
     /** Who is at the wheel. Nobody drives a wreck. */
@@ -494,12 +526,14 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
         }
         runThrusters();
         this.weapons.ram();
-        boolean moved = this.tickedPosition != null
-                && (!position().equals(this.tickedPosition) || getYRot() != this.tickedYRot);
+        Vec3 before = this.tickedPosition;
+        boolean moved =
+                before != null && (!position().equals(before) || getYRot() != this.tickedYRot);
         this.tickedPosition = position();
         this.tickedYRot = getYRot();
         if (moved) {
             shoveAside();
+            countAsRoadTrip(before);
         }
         if (driver() != null) {
             this.stance.tick(this);
@@ -509,6 +543,14 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
         resyncFormerDriver(moved);
         setDeltaMovement(Vec3.ZERO);
         tickParts();
+    }
+
+    /** Turning on the spot isn't driving it anywhere. */
+    private void countAsRoadTrip(Vec3 before) {
+        if (driver() instanceof ServerPlayer driver
+                && position().subtract(before).horizontalDistanceSqr() > STOPPED * STOPPED) {
+            OmnitrixTriggers.EVENT.trigger(driver, OmnitrixTriggers.EVENT_ROAD_TRIP);
+        }
     }
 
     private void tickClient() {

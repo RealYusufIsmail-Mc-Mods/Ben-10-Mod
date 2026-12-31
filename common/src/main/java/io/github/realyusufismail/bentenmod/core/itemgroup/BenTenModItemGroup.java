@@ -67,6 +67,8 @@ public class BenTenModItemGroup {
                 ItemInit.PLUMBER_HELMET, ItemInit.PLUMBER_CHESTPLATE, ItemInit.PLUMBER_LEGGINGS,
                 ItemInit.PLUMBER_BOOTS, ItemInit.NULL_VOID_PROJECTOR, ItemInit.NULL_VOID_GLIDER,
                 ItemInit.CELL_KEY,
+                // Grandpa Max's Rustbucket and its upgrade
+                ItemInit.RUSTBUCKET, ItemInit.MISSILE_POD,
                 // Bosses: the summoning item, then what mobs drop
                 ItemInit.VILGAX_BEACON, ItemInit.VILGAX_CORE, ItemInit.KRAAB_CLAW,
                 ItemInit.TECHADON_CORE, ItemInit.ANIMO_MUTAGEN, ItemInit.NULL_GUARDIAN_MEMBRANE,
@@ -122,18 +124,11 @@ public class BenTenModItemGroup {
             .toList();
     }
 
-    /** Not ready to be had yet, so kept out of the tab. */
-    public static Set<Item> hiddenItems() {
-        // until it can be driven and seen (#124)
-        return Set.of(ItemInit.RUSTBUCKET.get(), ItemInit.MISSILE_POD.get());
-    }
-
     /** The sorted items, then any that were left out, so nothing is ever missing from the tab. */
     public static Set<Item> displayOrder() {
         Set<Item> items = new LinkedHashSet<>(sortedItems());
         // Block items and spawn eggs are registered in ItemInit.ITEMS too, so this covers them.
         ItemInit.ITEMS.getEntries().forEach(item -> items.add(item.get().asItem()));
-        items.removeAll(hiddenItems());
         return items;
     }
 

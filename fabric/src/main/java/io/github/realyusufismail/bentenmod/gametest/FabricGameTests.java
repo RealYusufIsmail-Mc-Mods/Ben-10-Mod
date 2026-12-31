@@ -2455,4 +2455,39 @@ public class FabricGameTests implements FabricGameTest {
     public void rustbucketMissileLoadsNothing(GameTestHelper helper) {
         RustbucketMissileTestChecks.rustbucketMissileLoadsNothing(helper);
     }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_inventory_key")
+    public void rustbucketInventoryKeyPicksTheInventory(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketInventoryKeyPicksTheInventory(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_feel_hud_reads")
+    public void rustbucketHudReadsTheVehicle(GameTestHelper helper) {
+        RustbucketFeelTestChecks.rustbucketHudReadsTheVehicle(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_feel_hud_clear")
+    public void rustbucketHudKeepsClear(GameTestHelper helper) {
+        RustbucketFeelTestChecks.rustbucketHudKeepsClear(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_feel_loops")
+    public void rustbucketLoopsPlayOnlyWhenDriven(GameTestHelper helper) {
+        RustbucketFeelTestChecks.rustbucketLoopsPlayOnlyWhenDriven(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_feel_camera")
+    public void rustbucketCameraSitsBack(GameTestHelper helper) {
+        RustbucketFeelTestChecks.rustbucketCameraSitsBack(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_content_recipes")
+    public void rustbucketRecipesResolve(GameTestHelper helper) {
+        RustbucketContentTestChecks.rustbucketRecipesResolve(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_content_advancement")
+    public void rustbucketAdvancementLoads(GameTestHelper helper) {
+        RustbucketContentTestChecks.rustbucketAdvancementLoads(helper);
+    }
 }
