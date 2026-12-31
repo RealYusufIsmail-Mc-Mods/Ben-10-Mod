@@ -47,7 +47,7 @@ import java.util.Map;
 
 /** A green hologram of an alien, drawn in GUIs such as the Omnitrix dial. */
 public final class AlienHologram implements GeoAnimatable {
-    private static final Map<ResourceLocation, Float> HEIGHTS = new HashMap<>();
+    private static final Map<ResourceLocation, Size> SIZES = new HashMap<>();
     private static Renderer renderer;
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
@@ -63,12 +63,9 @@ public final class AlienHologram implements GeoAnimatable {
      */
     public void render(GuiGraphics graphics, ResourceLocation alien, float x, float y, float height,
             float spinDegrees, float alpha) {
-        if (renderer == null) {
-            renderer = new Renderer();
-        }
         this.alienId = alien;
         this.alpha = alpha;
-        float scale = height / modelHeight(alien);
+        float scale = height / size(alien).height();
         PoseStack pose = graphics.pose();
         pose.pushPose();
         pose.translate(x, y, 150);
@@ -86,13 +83,24 @@ public final class AlienHologram implements GeoAnimatable {
         pose.popPose();
     }
 
-    private static float modelHeight(ResourceLocation alien) {
-        return HEIGHTS.computeIfAbsent(alien, id -> {
+    /**
+     * The tallest the alien can be drawn and still stay within the box whichever way it has turned.
+     */
+    public static float heightWithin(ResourceLocation alien, float maxHeight, float maxWidth) {
+        Size size = size(alien);
+        return Math.min(maxHeight, maxWidth * size.height() / (2 * size.radius()));
+    }
+
+    private static Size size(ResourceLocation alien) {
+        if (renderer == null) {
+            renderer = new Renderer();
+        }
+        return SIZES.computeIfAbsent(alien, id -> {
             BakedGeoModel model = renderer.getGeoModel().getBakedModel(AlienGeoModel.modelOf(id));
-            float[] bounds = {Float.MAX_VALUE, -Float.MAX_VALUE};
+            float[] bounds = {Float.MAX_VALUE, -Float.MAX_VALUE, 0};
             model.topLevelBones().forEach(bone -> extendBounds(bone, bounds));
             float height = bounds[1] - bounds[0];
-            return height > 0.1f ? height : 2;
+            return new Size(height > 0.1f ? height : 2, bounds[2] > 0.05f ? bounds[2] : 0.5f);
         });
     }
 
@@ -105,6 +113,8 @@ public final class AlienHologram implements GeoAnimatable {
                 for (GeoVertex vertex : quad.vertices()) {
                     bounds[0] = Math.min(bounds[0], vertex.position().y());
                     bounds[1] = Math.max(bounds[1], vertex.position().y());
+                    bounds[2] = Math.max(bounds[2], (float) Math.hypot(vertex.position().x(),
+                            vertex.position().z()));
                 }
             }
         }
@@ -113,7 +123,7 @@ public final class AlienHologram implements GeoAnimatable {
 
     /** Forget cached model sizes after a resource reload. */
     public static void clearCache() {
-        HEIGHTS.clear();
+        SIZES.clear();
     }
 
     @Override
@@ -135,6 +145,9 @@ public final class AlienHologram implements GeoAnimatable {
     @Override
     public double getTick(Object instance) {
         return RenderUtils.getCurrentTick();
+    }
+
+    private record Size(float height, float radius) {
     }
 
     private static final class Renderer extends GeoObjectRenderer<AlienHologram> {

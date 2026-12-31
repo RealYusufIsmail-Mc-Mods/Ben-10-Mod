@@ -969,8 +969,18 @@ public class ForgeGameTests {
     }
 
     @GameTest(template = "empty")
-    public static void guideChaptersAreShownWhole(GameTestHelper helper) {
-        GameTestChecks.guideChaptersAreShownWhole(helper);
+    public static void guideEntriesHaveTheirText(GameTestHelper helper) {
+        FieldGuideTestChecks.guideEntriesHaveTheirText(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void guideAliensComeFromTheData(GameTestHelper helper) {
+        FieldGuideTestChecks.guideAliensComeFromTheData(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void guideTextFitsThePages(GameTestHelper helper) {
+        FieldGuideTestChecks.guideTextFitsThePages(helper);
     }
 
     @GameTest(template = "empty")

@@ -905,8 +905,18 @@ public class FabricGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
-    public void guideChaptersAreShownWhole(GameTestHelper helper) {
-        GameTestChecks.guideChaptersAreShownWhole(helper);
+    public void guideEntriesHaveTheirText(GameTestHelper helper) {
+        FieldGuideTestChecks.guideEntriesHaveTheirText(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void guideAliensComeFromTheData(GameTestHelper helper) {
+        FieldGuideTestChecks.guideAliensComeFromTheData(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void guideTextFitsThePages(GameTestHelper helper) {
+        FieldGuideTestChecks.guideTextFitsThePages(helper);
     }
 
     @GameTest(template = EMPTY_STRUCTURE)

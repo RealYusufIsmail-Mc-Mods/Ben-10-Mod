@@ -53,6 +53,8 @@ public final class FieldGuide {
     public static final int TEXT_WIDTH = 128;
     /** How many wrapped lines a lead or a fact may take with the default keys. */
     public static final int TEXT_LINES = 3;
+    /** The room for an entry's name in the list, in GUI pixels. */
+    public static final int ROW_TEXT_WIDTH = 103;
     public static final String UNLOCKED = "guide.bentenmod.unlocked";
     public static final String LOCKED = "guide.bentenmod.locked";
 
