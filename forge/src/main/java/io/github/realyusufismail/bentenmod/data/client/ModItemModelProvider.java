@@ -122,8 +122,18 @@ public class ModItemModelProvider extends ItemModelProvider {
         else if (itemAsAsString.equals(PLUMBER_BOOTS.get().toString()))
             item(PLUMBER_BOOTS.get().toString());
         else if (itemAsAsString.equals(OMNITRIX_WATCH.get().toString()))
+            // at its own size the 3D watch would hide a quarter of the screen
             getBuilder(OMNITRIX_WATCH.get().toString())
-                .parent(new ModelFile.UncheckedModelFile(mcLoc("builtin/entity")));
+                .parent(new ModelFile.UncheckedModelFile(mcLoc("builtin/entity")))
+                .transforms()
+                .transform(ItemDisplayContext.FIRST_PERSON_RIGHT_HAND)
+                .translation(0, 1, 0)
+                .scale(0.5F)
+                .end()
+                .transform(ItemDisplayContext.THIRD_PERSON_RIGHT_HAND)
+                .translation(0, 1, 1)
+                .scale(0.5F)
+                .end();
         else if (itemAsAsString.equals(FIRE.get().toString()))
             item(FIRE.get().toString());
         else if (itemAsAsString.equals(RUBY.get().toString()))
