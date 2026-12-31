@@ -574,7 +574,7 @@ public class ModEnLangProvider extends LanguageProvider {
         add("guide.bentenmod.entry.sixsix.fact.beat",
                 "Blades out? Sidestep: he dives where you were.");
         add("guide.bentenmod.entry.sixsix.fact.tip",
-                "Racks tip: six missiles. Run sideways or hide.");
+                "He tips his racks to fire. Run sideways or hide.");
         add("guide.bentenmod.entry.sixsix.fact.drops", "Always one of his wrist blades.");
         add("guide.bentenmod.entry.kraab.title", "Kraab");
         add("guide.bentenmod.entry.kraab.lead", "A bounty hunter who can track your Omnitrix.");
