@@ -17,6 +17,7 @@ import aliens
 import animate
 import clips
 import creatures
+import rustbucket
 from export_creatures import ASSETS
 from motion import Rig
 
@@ -193,6 +194,83 @@ def diagon_check(name, anims, rig, solid):
     return bad, info
 
 
+def vehicle_check(name, anims, rig):
+    """The Rustbucket: the bones and clips the renderer names, its size, and what its riders need clear."""
+    bad, info = [], []
+    model = creatures.CREATURES[name]()
+    bones = {"body", "steer_fl", "steer_fr", "wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr", "steering_wheel",
+             "panel_left", "panel_right", "emitter_left", "emitter_right", "ram", "thruster_left", "thruster_right",
+             "thruster_rear", "missile_pod", "dish_a", "dish_b", "antenna_a", "antenna_b"}
+    if bones - set(rig.pivot):
+        bad.append(f"{name}: no bones {sorted(bones - set(rig.pivot))}")
+    if {"idle", "panels_open", "ram_out", "thrusters_out", "wreck"} - set(anims):
+        bad.append(f"{name}: clips are {sorted(anims)}")
+
+    def corners(c):
+        pts = np.array([(x, y, z) for x in (c.lo[0], c.hi[0]) for y in (c.lo[1], c.hi[1]) for z in (c.lo[2], c.hi[2])])
+        if c.rot:
+            R, t = c.turn()
+            pts = pts @ R.T + t
+        return pts
+
+    solid = {}
+    for c in model.cubes:
+        solid.setdefault(c.bone, []).extend(corners(c))
+    solid = {b: np.array(v) for b, v in solid.items()}
+    loose = ("dish_", "antenna_")
+    lo = np.min([v.min(0) for b, v in solid.items() if not b.startswith(loose)], axis=0)
+    hi = np.max([v.max(0) for b, v in solid.items() if not b.startswith(loose)], axis=0)
+    info.append(f"{name}: {len(model.cubes)} cubes, x {lo[0]:.1f}..{hi[0]:.1f}, y {lo[1]:.1f}..{hi[1]:.1f}, "
+                f"z {lo[2]:.1f}..{hi[2]:.1f}")
+    if lo[0] < -28.4 or hi[0] > 28.4 or lo[1] < -0.01 or hi[1] > 49.61 or lo[2] < -61.01 \
+            or hi[2] > 60.81:
+        bad.append(f"{name}: outside its size limits")
+    if max(v[:, 1].max() for v in solid.values()) > 55.61:
+        bad.append(f"{name}: a dish or antenna reaches more than 6px above the roof")
+
+    for x, z in rustbucket.SEATS:
+        room = np.array([x - 4.0, 19.01, z - 4.0]), np.array([x + 4.0, 46.0, z + 4.0])
+        for c in model.cubes:
+            p = corners(c)
+            if c.bone != "missile_pod" and (p.min(0) < room[1]).all() and (p.max(0) > room[0]).all():
+                bad.append(f"{name}: a {c.bone} cube at {c.lo.tolist()} is inside the seat at {x}, {z}")
+
+    eye = np.array([rustbucket.SEATS[0][0], rustbucket.EYE, rustbucket.SEATS[0][1]])
+    blocked = set()
+    for up in np.linspace(-15, 25, 21):
+        for turn in np.linspace(-25, 45, 29):
+            # angles off straight ahead as the screen shows them, so the glass's edges stay straight
+            ray = np.array([math.tan(math.radians(turn)), math.tan(math.radians(up)), -1.0])
+            for c in model.cubes:
+                start, aim = eye, ray
+                if c.rot:
+                    R, t = c.turn()
+                    start, aim = R.T @ (eye - t), R.T @ ray
+                aim = np.where(np.abs(aim) < 1e-9, 1e-9, aim)
+                t1, t2 = (c.lo - start) / aim, (c.hi - start) / aim
+                if max(np.minimum(t1, t2).max(), 0) <= np.maximum(t1, t2).min():
+                    blocked.add((c.bone, tuple(c.lo.tolist()), int(up), int(turn)))
+    if blocked:
+        bad.append(f"{name}: the driver's view ahead is blocked, first by {sorted(blocked)[0]}")
+
+    for short, clip in anims.items():
+        used = set(clip["bones"])
+        own = {"panels_open": ("panel_", "emitter_"), "ram_out": ("ram",), "thrusters_out": ("thruster_",),
+               "idle": ("body", "antenna_", "dish_")}.get(short)
+        if own and any(not b.startswith(own) for b in used):
+            bad.append(f"{name}.{short}: moves {sorted(used)}")
+        if short != "idle":
+            ticks = clip["animation_length"] * 20
+            if clip.get("loop") != "hold_on_last_frame" or not 8 <= ticks <= 12:
+                bad.append(f"{name}.{short}: should play once in 8 to 12 ticks and hold, takes {ticks:.0f}")
+    low = min((solid[b] @ w[b][0].T + w[b][1])[:, 1].min() for b in solid if not b.startswith(("steer", "wheel"))
+              for w in poses(rig, anims["wreck"], (anims["wreck"]["animation_length"],), False))
+    info.append(f"{name}.wreck: the body's lowest point is {low:.1f}px up")
+    if low < 0:
+        bad.append(f"{name}.wreck: the body goes through the floor")
+    return bad, info
+
+
 def check(name):
     bad, info = [], []
     anims, geo_bones, rig, solid = load(name)
@@ -203,7 +281,7 @@ def check(name):
     low = lambda w, b: solid[b] @ w[b][0].T + w[b][1]
     start = {}
     for short, clip in anims.items():
-        tag, L, loop = f"{name}.{short}", clip["animation_length"], bool(clip.get("loop"))
+        tag, L, loop = f"{name}.{short}", clip["animation_length"], clip.get("loop") is True
         missing = set(clip["bones"]) - set(rig.pivot)
         if missing:
             bad.append(f"{tag}: no such bones {sorted(missing)}")
@@ -263,12 +341,15 @@ def check(name):
             info.append(f"{tag}: strike fastest at tick {after[np.argmax(speed)]:.1f}, damage at {wind}")
             if speed[window].max() < 0.9 * speed.max():
                 bad.append(f"{tag}: fastest at tick {after[np.argmax(speed)]:.1f} but the damage is at {wind}")
-        if not loop and short not in ("death", "graze") and "idle" in start and (name, short) not in LIES_DOWN:
+        if name != "rustbucket" and not loop and short not in ("death", "graze") and "idle" in start and (name, short) not in LIES_DOWN:
             off = max(np.linalg.norm(spot[b][-1] - start["idle"][b]) for b in spot if b not in ("tongue", "charge"))
             if off > 3.5 * max(1.0, max(p[1] for p in rig.pivot.values()) / 36):  # a giant's pixels are small
                 bad.append(f"{tag}: ends {off:.1f}px away from the idle pose")
     if name in ("diagon_colossus", "diagon_serpent"):
         more_bad, more_info = diagon_check(name, anims, rig, solid)
+        bad, info = bad + more_bad, info + more_info
+    if name == "rustbucket":
+        more_bad, more_info = vehicle_check(name, anims, rig)
         bad, info = bad + more_bad, info + more_info
     if name == "diagon_tentacle":
         more_bad, more_info = tentacle_arc_check(anims, rig, solid)

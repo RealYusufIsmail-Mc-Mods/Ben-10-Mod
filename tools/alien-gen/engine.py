@@ -179,11 +179,20 @@ def circuitry(base="121418", line="3dff4a", scale=0.5, seed=51):
 
 # ------------------------------------------------------------------ model
 class Cube:
-    def __init__(self, bone, lo, size, mat, inflate=0.0, ao=True, glowmask=True, alpha=1.0):
+    def __init__(self, bone, lo, size, mat, inflate=0.0, ao=True, glowmask=True, alpha=1.0, rot=None, pivot=None):
         self.bone, self.lo, self.size = bone, np.array(lo, float), np.array(size, float)
         self.hi = self.lo + self.size
         self.mat, self.inflate, self.ao, self.glowmask, self.alpha = mat, inflate, ao, glowmask, alpha
         self.uv = {}
+        # a fixed tilt of this cube alone, in clip degrees, about pivot (its own centre if none is given)
+        self.rot = rot
+        self.pivot = self.lo + self.size / 2 if pivot is None else np.array(pivot, float)
+
+    def turn(self):
+        """(R, t) taking the upright cube to where its tilt puts it."""
+        rx, ry, rz = self.rot
+        R = rot_matrix(-rx, -ry, rz)
+        return R, self.pivot - R @ self.pivot
 
 
 class Bone:
@@ -239,7 +248,7 @@ class Model:
         at = c.hi[axis] if out else c.lo[axis]
         others = [a for a in range(3) if a != axis]
         for o in self.bones[c.bone].cubes:
-            if o is c or o.alpha < 1 or o.inflate or c.inflate:
+            if o is c or o.alpha < 1 or o.inflate or c.inflate or o.rot or c.rot:
                 continue
             beyond = o.lo[axis] <= at < o.hi[axis] if out else o.lo[axis] < at <= o.hi[axis]
             if beyond and all(o.lo[a] <= c.lo[a] and o.hi[a] >= c.hi[a] for a in others):
@@ -291,7 +300,7 @@ class Model:
 
     def bake(self):
         self.pack()
-        solid = [c for c in self.cubes if c.ao]
+        solid = [c for c in self.cubes if c.ao and not c.rot]
         self._ao_lo = np.array([c.lo for c in solid]).reshape(-1, 3)
         self._ao_hi = np.array([c.hi for c in solid]).reshape(-1, 3)
         tex = np.zeros((self.tex_h, self.tex_w, 4))
@@ -306,6 +315,10 @@ class Model:
                 b = (jj.ravel() + 0.5) / ph
                 P = s + np.outer(a * w, u) + np.outer(b * h, v)
                 surf = Surf(P, n, c, name)
+                if c.rot:
+                    R, t = c.turn()
+                    P, n = P @ R.T + t, R @ n
+                    surf.P, surf.n = P, n
                 surf.x, surf.y = a * w, b * h  # face coords in units, from the top-left as seen from outside
                 surf.w, surf.h = w, h
                 rgb, emit = c.mat(surf)
@@ -365,6 +378,9 @@ class Model:
                       "size": [round(v, 4) for v in c.size], "uv": {}}
                 if c.inflate:
                     cu["inflate"] = c.inflate
+                if c.rot:
+                    cu["pivot"] = [round(v, 4) for v in (-c.pivot[0], c.pivot[1], c.pivot[2])]
+                    cu["rotation"] = [round(float(v), 4) for v in c.rot]
                 for face, (x, y, pw, ph) in c.uv.items():
                     if face in ("up", "down"):
                         cu["uv"][face] = {"uv": [x + pw, y + ph], "uv_size": [-pw, -ph]}
@@ -460,6 +476,7 @@ class Scene:
         self.light /= np.linalg.norm(self.light)
 
     def project(self, p):
+        """Screen positions and depths (greater is nearer) of world points."""
         q = (self.view @ (p - self.center).T).T
         # camera looks along +Z (from the north side), so screen x is -X, screen y is -Y
         return np.stack([self.W / 2 - q[:, 0] * self.zoom, self.H / 2 - q[:, 1] * self.zoom], 1), -q[:, 2]
@@ -470,6 +487,9 @@ class Scene:
         tex, gm = model.tex, model.gm
         for c in sorted(model.cubes, key=lambda c: c.alpha < 1):  # translucent parts last
             R, t = xf[c.bone]
+            if c.rot:
+                CR, Ct = c.turn()
+                R, t = R @ CR, R @ Ct + t
             infl = c.inflate
             lo, hi = c.lo - infl, c.hi + infl
             for name, (n, start, u, v, ui, vi) in FACES.items():
