@@ -421,7 +421,8 @@ public final class OmnitrixPowerService {
         } else if (power.type().equals(PowerTypes.CANNON_ROLL.id())) {
             cannonRoll(player, now);
         } else if (power.type().equals(PowerTypes.VINE_GRAB.id())) {
-            return vineGrab(player, level, now);
+            return vineGrab(player, level, now)
+                    || refuse(player, "message.bentenmod.grab_missed");
         } else if (power.type().equals(PowerTypes.DITTO_SPLIT.id())) {
             return dittoSplit(player, level);
         } else if (power.type().equals(PowerTypes.EYE_BEAM.id())) {
@@ -434,7 +435,7 @@ public final class OmnitrixPowerService {
             howl(player, level);
         } else if (power.type().equals(PowerTypes.BANDAGE_GRAB.id())) {
             if (!bandageGrab(player, level)) {
-                return false;
+                return refuse(player, "message.bentenmod.grab_missed");
             }
             // reaching out pulls him back together
             if (LastingPowers.isRunning(player, PowerTypes.SLIP_PAST)) {
@@ -478,7 +479,8 @@ public final class OmnitrixPowerService {
         } else if (power.type().equals(PowerTypes.TAKE_OVER.id())) {
             return TakeOver.use(player);
         } else if (power.type().equals(PowerTypes.RECALL_CLONES.id())) {
-            return recallClones(player, player.serverLevel());
+            return recallClones(player, player.serverLevel())
+                    || refuse(player, "message.bentenmod.recall_no_clones");
         } else {
             return false;
         }
@@ -739,6 +741,13 @@ public final class OmnitrixPowerService {
                     direction.z * 0.1);
             player.hurtMarked = true;
         }
+    }
+
+    /** Says why nothing happened; always false, so the power costs no cooldown. */
+    private static boolean refuse(ServerPlayer player, String message) {
+        player.displayClientMessage(net.minecraft.network.chat.Component.translatable(message),
+                true);
+        return false;
     }
 
     /** Wildvine: pulls a mob in the crosshair to the player, or the player to a block. */
