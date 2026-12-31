@@ -26,7 +26,7 @@ ASSETS = Path(_PATHS[0]) if _PATHS else HERE.parents[1] / "common/src/main/resou
 # drawn with client/renderer/GlowLayer, so their textures are dark where they glow
 GLOW_LAYER = {"diagon_colossus", "diagon_serpent", "diagon_tentacle", "esoterica", "forever_knight",
               "heart_shrine", "lucubra", "mutant_bat", "mutant_frog", "null_guardian", "null_void_prisoner",
-              "plumber", "prison_warden", "sixsix", "sixsix_missile", "techadon", "vilgax", "zs_skayr"}
+              "plumber", "prison_warden", "rustbucket", "sixsix", "sixsix_missile", "techadon", "vilgax", "zs_skayr"}
 
 
 def write(name, assets, clips_only):

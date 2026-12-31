@@ -2242,6 +2242,65 @@ def plumber():
     return {"idle": idle.spec(), "walk": walk.spec(), "talk": talk.spec(), "salute": salute.spec()}
 
 
+# ------------------------------------------------------------------ the Rustbucket (#124)
+def held(clip):
+    """Plays once and stays in its last pose."""
+    length, _, bones = clip.spec()
+    return length, "hold_on_last_frame", bones
+
+
+def rustbucket():
+    """A vehicle: the wheels, steering and steering wheel are turned in code."""
+    rig = Rig.of(creatures.rustbucket())
+
+    idle = Clip(rig, 6.0, True)
+    idle.fn("body", lambda u: (0, 0.22 * wave(u, 30) + 0.08 * wave(u, 48), 0), "pos")
+    idle.fn("antenna_a", lambda u: (1.6 * wave(u, 2, 0.2), 0, 3.0 * wave(u, 3)))
+    idle.fn("antenna_b", lambda u: (2.0 * wave(u, 3, 0.55), 0, 2.4 * wave(u, 2, 0.3)))
+    idle.fn("dish_a", lambda u: (0, 360.0 * u, 0))
+
+    def ease(clip, bone, value, ch="rot", over=0.0, start=0.0, end=1.0):
+        """From rest to value between start and end (fractions of the clip), overshooting by `over`."""
+        def f(u):
+            p = float(smooth((u - start) / (end - start)))
+            k = p + over * math.sin(math.pi * p) * p
+            return tuple(k * v for v in value)
+        clip.fn(bone, f, ch)
+
+    panels = Clip(rig, 0.55)
+    ease(panels, "panel_left", (0, 0, -104), over=0.12)
+    ease(panels, "panel_right", (0, 0, 104), over=0.12)
+    ease(panels, "emitter_left", (-1.6, 0, 0), "pos", start=0.45)
+    ease(panels, "emitter_right", (1.6, 0, 0), "pos", start=0.45)
+
+    ram = Clip(rig, 0.4)
+    ease(ram, "ram", (0, 0, -6.5), "pos", over=0.18)
+
+    thrusters = Clip(rig, 0.6)
+    ease(thrusters, "thruster_left", (-6.0, 0, 0), "pos", over=0.08)
+    ease(thrusters, "thruster_right", (6.0, 0, 0), "pos", over=0.08)
+    ease(thrusters, "thruster_rear_lid", (112, 0, 0), over=0.08, end=0.55)
+    ease(thrusters, "thruster_rear", (0, 0, 8.0), "pos", start=0.35)
+
+    # sunk on the driver's front tyre: a hatch hanging off, an antenna folded over, a dish nodding
+    wreck = Clip(rig, 0.6)
+    fall = dict(start=0.0, end=0.7, over=0.1)
+    ease(wreck, "body", (3.4, 0, 5.0), **fall)
+    ease(wreck, "body", (0, -1.0, 0), "pos", **fall)
+    ease(wreck, "steer_fl", (0, 17, 11), **fall)
+    ease(wreck, "steer_fl", (0, -0.24, 0), "scl", end=0.6)
+    ease(wreck, "steer_fl", (-0.6, -1.9, 0), "pos", end=0.6)
+    ease(wreck, "panel_right", (14, 0, 46), start=0.2, over=0.25)
+    ease(wreck, "panel_left", (-14, 0, -13), start=0.35, over=0.3)
+    ease(wreck, "antenna_a", (20, 0, 82), start=0.3, over=0.1)
+    ease(wreck, "antenna_b", (-28, 0, -20), start=0.4)
+    ease(wreck, "dish_a", (38, 25, 34), start=0.25, over=0.2)
+    wreck.scl["steer_fl"] = wreck.scl["steer_fl"] + 1.0
+
+    return {"idle": idle.spec(), "panels_open": held(panels), "ram_out": held(ram),
+            "thrusters_out": held(thrusters), "wreck": held(wreck)}
+
+
 ANIMATIONS = {"vilgax": vilgax, "vilgax_drone": vilgax_drone, "zs_skayr": zs_skayr, "kraab": kraab_clips,
               "null_void_prisoner": null_void_prisoner, "null_guardian": null_guardian, "lepidopterran": lepidopterran,
               "prison_warden": prison_warden, "omnitrix_cow": omnitrix_cow, "forever_knight": forever_knight,
@@ -2249,4 +2308,5 @@ ANIMATIONS = {"vilgax": vilgax, "vilgax_drone": vilgax_drone, "zs_skayr": zs_ska
               "sixsix_missile": sixsix_missile,
               "crystal_shard": crystal_shard, "heart_shrine": heart_shrine, "lucubra": lucubra,
               "esoterica": esoterica, "diagon_tentacle": diagon_tentacle,
-              "diagon_colossus": diagon_colossus, "diagon_serpent": diagon_serpent}
+              "diagon_colossus": diagon_colossus, "diagon_serpent": diagon_serpent,
+              "rustbucket": rustbucket}

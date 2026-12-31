@@ -10,6 +10,7 @@ import numpy as np
 
 from aliens import eye, omnitrix_symbol, on, soft, stripe
 from engine import Model, crystal, fbm, flat, glow, hexrgb, metal, mix, skin, vnoise
+from rustbucket import rustbucket
 
 RED = "ff2a1a"
 RED_HOT = "ffc0b0"
@@ -2051,4 +2052,4 @@ CREATURES = {"vilgax": vilgax, "vilgax_drone": vilgax_drone, "zs_skayr": zs_skay
              "sixsix": sixsix, "sixsix_missile": sixsix_missile,
              "crystal_shard": crystal_shard, "heart_shrine": heart_shrine, "lucubra": lucubra,
              "esoterica": esoterica, "diagon_tentacle": diagon_tentacle,
-             "diagon_colossus": diagon_colossus, "diagon_serpent": diagon_serpent}
+             "diagon_colossus": diagon_colossus, "diagon_serpent": diagon_serpent, "rustbucket": rustbucket}
