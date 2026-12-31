@@ -48,6 +48,12 @@ public final class RustbucketStance {
     /** How much further out it is once the panels are open. */
     public static final double EMITTER_SLIDE = 1.6 / 16;
 
+    /** Where the warheads are in the pod: how far up and ahead. */
+    public static final double POD_HEIGHT = 48.8 / 16;
+    public static final double POD_AHEAD = -4.5 / 16;
+    /** Between the roof and a missile that starts over it. */
+    private static final double LAUNCH_CLEARANCE = 0.05;
+
     public static final double WHEEL_RADIUS = 8.0 / 16;
     public static final double HALF_TRACK = 18.6 / 16;
     /** How far ahead of the vehicle's position each axle is. */
@@ -203,6 +209,16 @@ public final class RustbucketStance {
         double side = EMITTER_SIDE + EMITTER_SLIDE;
         return List.of(leaning(vehicle, yRot, -side, EMITTER_HEIGHT, EMITTER_AHEAD, pose),
                 leaning(vehicle, yRot, side, EMITTER_HEIGHT, EMITTER_AHEAD, pose));
+    }
+
+    /**
+     * Where a missile starts: at the pod as the body leans, raised clear of the boxes, which stay
+     * level.
+     */
+    public static Vec3 launch(Vec3 vehicle, float yRot, Pose pose) {
+        Vec3 pod = leaning(vehicle, yRot, 0.0, POD_HEIGHT, POD_AHEAD, pose);
+        double roof = vehicle.y + RustbucketBoxes.HEIGHT + LAUNCH_CLEARANCE;
+        return new Vec3(pod.x, Math.max(pod.y, roof), pod.z);
     }
 
     /** Where a rider sits on a leaning body: his eyes go where the seat's do. */

@@ -125,7 +125,7 @@ public class BenTenModItemGroup {
     /** Not ready to be had yet, so kept out of the tab. */
     public static Set<Item> hiddenItems() {
         // until it can be driven and seen (#124)
-        return Set.of(ItemInit.RUSTBUCKET.get());
+        return Set.of(ItemInit.RUSTBUCKET.get(), ItemInit.MISSILE_POD.get());
     }
 
     /** The sorted items, then any that were left out, so nothing is ever missing from the tab. */

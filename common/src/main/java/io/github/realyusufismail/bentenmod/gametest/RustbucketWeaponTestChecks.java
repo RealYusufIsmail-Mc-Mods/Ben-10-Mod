@@ -85,7 +85,7 @@ public final class RustbucketWeaponTestChecks {
 
     private RustbucketWeaponTestChecks() {}
 
-    private record Gun(RustbucketEntity vehicle, ServerPlayer driver, List<Packet<?>> sent) {
+    record Gun(RustbucketEntity vehicle, ServerPlayer driver, List<Packet<?>> sent) {
     }
 
     public static void rustbucketBeamHitsWhereHeLooks(GameTestHelper helper) {
@@ -971,26 +971,26 @@ public final class RustbucketWeaponTestChecks {
         done(helper, feet);
     }
 
-    private static BlockPos range(GameTestHelper helper) {
+    static BlockPos range(GameTestHelper helper) {
         BlockPos feet = SecondPowerTestChecks.arena(helper, 6, 12, 46, 10);
         GameTestChecks.atEnd(helper, () -> sweep(helper, feet));
         return feet;
     }
 
-    private static void sweep(GameTestHelper helper, BlockPos feet) {
+    static void sweep(GameTestHelper helper, BlockPos feet) {
         AABB area = new AABB(helper.absolutePos(feet)).inflate(60.0, 12.0, 60.0);
         helper.getLevel()
             .getEntities((Entity) null, area, entity -> !(entity instanceof Player))
             .forEach(Entity::discard);
     }
 
-    private static void done(GameTestHelper helper, BlockPos feet) {
+    static void done(GameTestHelper helper, BlockPos feet) {
         sweep(helper, feet);
         GameTestChecks.finish(helper);
     }
 
     /** A vehicle with its owner at the wheel. */
-    private static Gun gun(GameTestHelper helper, BlockPos feet) {
+    static Gun gun(GameTestHelper helper, BlockPos feet) {
         RustbucketEntity vehicle = park(helper, feet);
         List<Packet<?>> sent = new ArrayList<>();
         ServerPlayer driver = rider(helper, "rvGunner", feet.offset(5, 0, 0), sent);
@@ -1003,7 +1003,7 @@ public final class RustbucketWeaponTestChecks {
         return new Gun(vehicle, driver, sent);
     }
 
-    private static ServerPlayer aboard(GameTestHelper helper, BlockPos feet,
+    static ServerPlayer aboard(GameTestHelper helper, BlockPos feet,
             RustbucketEntity vehicle, String name) {
         ServerPlayer player = rider(helper, name, feet.offset(5, 0, 0), new ArrayList<>());
         board(helper, player, vehicle);
@@ -1011,12 +1011,12 @@ public final class RustbucketWeaponTestChecks {
         return player;
     }
 
-    private static Vec3 spot(Gun gun, double left, double ahead) {
+    static Vec3 spot(Gun gun, double left, double ahead) {
         return gun.vehicle().position().add(left, 0.0, ahead);
     }
 
     /** A husk that stays put, with health to spare and no armour, so damage can be read off it. */
-    private static Husk dummy(GameTestHelper helper, BlockPos feet, Vec3 at) {
+    static Husk dummy(GameTestHelper helper, BlockPos feet, Vec3 at) {
         Husk husk = GameTestChecks.still(helper, EntityType.HUSK, feet.offset(5, 0, -5));
         husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(500.0);
         husk.getAttribute(Attributes.ARMOR).setBaseValue(0.0);
@@ -1026,7 +1026,7 @@ public final class RustbucketWeaponTestChecks {
     }
 
     /** What the first mission counts, a breath from death. */
-    private static LivingEntity prey(GameTestHelper helper, BlockPos feet, Vec3 at) {
+    static LivingEntity prey(GameTestHelper helper, BlockPos feet, Vec3 at) {
         var prey = GameTestChecks.still(helper, EntityTypesInit.LEPIDOPTERAN.get(),
                 feet.offset(5, 0, -5));
         prey.setHealth(0.5F);
@@ -1034,7 +1034,7 @@ public final class RustbucketWeaponTestChecks {
         return prey;
     }
 
-    private static DiagonTentacleEntity tentacle(GameTestHelper helper, BlockPos pos) {
+    static DiagonTentacleEntity tentacle(GameTestHelper helper, BlockPos pos) {
         DiagonTentacleEntity tentacle =
                 GameTestChecks.spawn(helper, EntityTypesInit.DIAGON_TENTACLE.get(), pos);
         // no picking its own targets
@@ -1043,7 +1043,7 @@ public final class RustbucketWeaponTestChecks {
         return tentacle;
     }
 
-    private static List<HitboxPartEntity> partsOf(GameTestHelper helper, LivingEntity owner) {
+    static List<HitboxPartEntity> partsOf(GameTestHelper helper, LivingEntity owner) {
         return helper.getLevel()
             .getEntitiesOfClass(HitboxPartEntity.class, owner.getBoundingBox().inflate(16.0),
                     part -> part.owner() == owner)
@@ -1052,7 +1052,7 @@ public final class RustbucketWeaponTestChecks {
             .toList();
     }
 
-    private static void aim(ServerPlayer player, Vec3 at) {
+    static void aim(ServerPlayer player, Vec3 at) {
         player.lookAt(EntityAnchorArgument.Anchor.EYES, at);
     }
 
@@ -1071,7 +1071,7 @@ public final class RustbucketWeaponTestChecks {
         }
     }
 
-    private static void rest(RustbucketEntity vehicle, int ticks) {
+    static void rest(RustbucketEntity vehicle, int ticks) {
         for (int tick = 0; tick < ticks; tick++) {
             vehicle.tick();
         }
@@ -1146,7 +1146,7 @@ public final class RustbucketWeaponTestChecks {
     }
 
     /** A drop of one block under part of it, in the vehicle's own blocks to its left and ahead. */
-    private static void dig(GameTestHelper helper, Gun gun, double left, double toLeft,
+    static void dig(GameTestHelper helper, Gun gun, double left, double toLeft,
             double ahead, double toAhead) {
         Vec3 at = gun.vehicle().position();
         for (double x = left; x <= toLeft; x += 0.1) {
@@ -1165,7 +1165,7 @@ public final class RustbucketWeaponTestChecks {
                 vehicle.seatOf(gun.driver()), 0.0F, vehicle.stance().pose(1.0F));
     }
 
-    private static void lookAhead(ServerPlayer player) {
+    static void lookAhead(ServerPlayer player) {
         player.setYRot(0.0F);
         player.setYHeadRot(0.0F);
         player.setXRot(0.0F);
@@ -1200,14 +1200,14 @@ public final class RustbucketWeaponTestChecks {
         }
     }
 
-    private static void assertDamage(GameTestHelper helper, LivingEntity target, float damage,
+    static void assertDamage(GameTestHelper helper, LivingEntity target, float damage,
             String what) {
         float dealt = target.getMaxHealth() - target.getHealth();
         helper.assertTrue(Math.abs(dealt - damage) < 0.01F,
                 what + " took " + dealt + ", not " + damage);
     }
 
-    private static void assertUnhurt(GameTestHelper helper, LivingEntity target, String who) {
+    static void assertUnhurt(GameTestHelper helper, LivingEntity target, String who) {
         assertDamage(helper, target, 0.0F, who);
     }
 
@@ -1223,7 +1223,7 @@ public final class RustbucketWeaponTestChecks {
                 "the wrong death message");
     }
 
-    private static long count(List<Packet<?>> sent, String key) {
+    static long count(List<Packet<?>> sent, String key) {
         return sent.stream()
             .filter(packet -> packet instanceof ClientboundSystemChatPacket chat
                     && chat.content().getContents() instanceof TranslatableContents text
@@ -1238,14 +1238,14 @@ public final class RustbucketWeaponTestChecks {
             .size();
     }
 
-    private static void allowPvp(GameTestHelper helper, boolean allowed) {
+    static void allowPvp(GameTestHelper helper, boolean allowed) {
         var server = helper.getLevel().getServer();
         boolean before = server.isPvpAllowed();
         server.setPvpAllowed(allowed);
         GameTestChecks.atEnd(helper, () -> server.setPvpAllowed(before));
     }
 
-    private static void team(GameTestHelper helper, ServerPlayer player, Entity other) {
+    static void team(GameTestHelper helper, ServerPlayer player, Entity other) {
         var scoreboard = helper.getLevel().getScoreboard();
         var team = scoreboard.addPlayerTeam("rvTeam");
         scoreboard.addPlayerToTeam(player.getScoreboardName(), team);
@@ -1262,7 +1262,7 @@ public final class RustbucketWeaponTestChecks {
         }
     }
 
-    private static List<BlockState> states(GameTestHelper helper, BlockPos feet) {
+    static List<BlockState> states(GameTestHelper helper, BlockPos feet) {
         return BlockPos
             .betweenClosedStream(helper.absolutePos(feet.offset(-6, -1, -6)),
                     helper.absolutePos(feet.offset(6, 4, 40)))

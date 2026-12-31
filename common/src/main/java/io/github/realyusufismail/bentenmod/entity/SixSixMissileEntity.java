@@ -20,6 +20,7 @@ import io.github.realyusufismail.bentenmod.entity.part.PartSearch;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -28,6 +29,7 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import javax.annotation.Nullable;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
@@ -37,7 +39,8 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
  * One of SixSix's missiles. It leaves the rack wide, then turns toward its target, but only so far
- * each tick: running across its path shakes it off. The blast hurts, and never breaks blocks.
+ * each tick: running across its path shakes it off. The blast hurts, and never breaks blocks. A
+ * missile of another kind overrides how hard, how far and how fast, whom and as what.
  */
 public class SixSixMissileEntity extends ThrowableProjectile implements GeoEntity {
     private static final RawAnimation SPIN =
@@ -65,7 +68,27 @@ public class SixSixMissileEntity extends ThrowableProjectile implements GeoEntit
     }
 
     public void launch(Vec3 heading) {
-        shoot(heading.x, heading.y, heading.z, (float) SPEED, 0.0F);
+        shoot(heading.x, heading.y, heading.z, (float) speed(), 0.0F);
+    }
+
+    protected float damage() {
+        return DAMAGE;
+    }
+
+    protected double blastRadius() {
+        return BLAST_RADIUS;
+    }
+
+    protected double speed() {
+        return SPEED;
+    }
+
+    protected double turn() {
+        return TURN;
+    }
+
+    protected int maxAge() {
+        return MAX_AGE_TICKS;
     }
 
     @Override
@@ -85,20 +108,28 @@ public class SixSixMissileEntity extends ThrowableProjectile implements GeoEntit
             steer();
         }
         super.tick();
-        if (!this.level().isClientSide && !isRemoved() && this.tickCount >= MAX_AGE_TICKS) {
+        if (!this.level().isClientSide && !isRemoved() && this.tickCount >= maxAge()) {
             explode();
         }
     }
 
     private void steer() {
         Vec3 heading = getDeltaMovement().normalize();
-        if (this.tickCount > BOOST_TICKS && this.target != null && this.target.isAlive()
-                && this.target.level() == this.level()) {
-            Vec3 wanted = this.target.getBoundingBox().getCenter().subtract(position()).normalize();
-            heading = heading.scale(1.0 - TURN).add(wanted.scale(TURN)).normalize();
+        Vec3 point = this.tickCount > BOOST_TICKS ? homingPoint() : null;
+        if (point != null) {
+            Vec3 wanted = point.subtract(position()).normalize();
+            heading = heading.scale(1.0 - turn()).add(wanted.scale(turn())).normalize();
         }
-        setDeltaMovement(heading.scale(SPEED));
+        setDeltaMovement(heading.scale(speed()));
         this.hasImpulse = true;
+    }
+
+    /** What it turns toward, or null to fly straight on. */
+    @Nullable
+    protected Vec3 homingPoint() {
+        return this.target != null && this.target.isAlive() && this.target.level() == this.level()
+                ? this.target.getBoundingBox().getCenter()
+                : null;
     }
 
     @Override
@@ -122,12 +153,34 @@ public class SixSixMissileEntity extends ThrowableProjectile implements GeoEntit
             .getType() == HitResult.Type.MISS;
     }
 
-    /** Hurts everything close by except the shooter, once. */
+    @Nullable
+    private LivingEntity shooter() {
+        return getOwner() instanceof LivingEntity living ? living : null;
+    }
+
+    /** Whom the blast may hurt. */
+    protected boolean isVictim(LivingEntity entity) {
+        return entity.isAlive() && !entity.is(shooter());
+    }
+
+    /** Whether the blast gets to this box of a victim, one inside the square around it. */
+    protected boolean reaches(PartSearch.Reached reached) {
+        return isExposed(reached.centre());
+    }
+
+    protected DamageSource blastSource() {
+        return damageSources().mobProjectile(this, shooter());
+    }
+
+    protected void strike(LivingEntity victim) {
+        victim.hurt(blastSource(), damage());
+    }
+
+    /** Hurts everything close by that it may, once. */
     private void explode() {
-        LivingEntity owner = getOwner() instanceof LivingEntity living ? living : null;
-        for (var reached : PartSearch.living(this.level(), getBoundingBox().inflate(BLAST_RADIUS),
-                e -> e.isAlive() && !e.is(owner), found -> isExposed(found.centre()))) {
-            reached.target().hurt(damageSources().mobProjectile(this, owner), DAMAGE);
+        for (var reached : PartSearch.living(this.level(), getBoundingBox().inflate(blastRadius()),
+                this::isVictim, this::reaches)) {
+            strike(reached.target());
         }
         if (this.level() instanceof ServerLevel server) {
             server.sendParticles(ParticleTypes.EXPLOSION, getX(), getY(), getZ(), 1, 0.0, 0.0, 0.0,

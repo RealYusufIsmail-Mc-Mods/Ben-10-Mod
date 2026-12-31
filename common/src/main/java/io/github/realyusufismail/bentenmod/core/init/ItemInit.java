@@ -109,6 +109,10 @@ public class ItemInit {
     public static final RegistryObject<Item> RUSTBUCKET = ITEMS.register("rustbucket",
             () -> new RustbucketItem(new Item.Properties().stacksTo(1)));
 
+    /** Fitted to a Rustbucket by using it on one. */
+    public static final RegistryObject<Item> MISSILE_POD =
+            ITEMS.register("missile_pod", () -> new Item(new Item.Properties().stacksTo(1)));
+
     public static final RegistryObject<Item> PLUMBER_HELMET =
             ITEMS.register("plumber_helmet", () -> new ArmorItem(PlumberArmorMaterial.PLUMBER,
                     ArmorItem.Type.HELMET, new Item.Properties()));

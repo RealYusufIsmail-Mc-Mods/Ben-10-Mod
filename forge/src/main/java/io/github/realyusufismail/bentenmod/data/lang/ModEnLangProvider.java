@@ -120,6 +120,7 @@ public class ModEnLangProvider extends LanguageProvider {
         item(ItemInit.TECHADON_CORE, "Techadon Core");
         item(ItemInit.SIXSIX_WRIST_BLADE, "SixSix's Wrist Blade");
         item(ItemInit.RUSTBUCKET, "Rustbucket");
+        item(ItemInit.MISSILE_POD, "Missile Pod");
         item(ItemInit.ANIMO_MUTAGEN, "Animo Mutagen");
         item(ItemInit.IMPERIUM_PICKAXE, "Imperium Pickaxe");
         item(ItemInit.IMPERIUM_PICKAXE_UPGRADED, "Ultimate Imperium Pickaxe");
@@ -191,6 +192,10 @@ public class ModEnLangProvider extends LanguageProvider {
         add("message.bentenmod.rustbucket_full", "No seat free");
         add("message.bentenmod.rustbucket_no_powers", "Not from in here");
         add("message.bentenmod.rustbucket_no_energy", "Not enough energy");
+        add("message.bentenmod.rustbucket_no_pod", "No Missile Pod fitted");
+        add("message.bentenmod.rustbucket_has_pod", "It already has a Missile Pod");
+        add("message.bentenmod.rustbucket_pod_not_owner", "Only the owner can fit it");
+        add("message.bentenmod.rustbucket_pod_blocked", "Something is in the pod's way");
         // the second is for a driver holding a renamed item
         add("death.attack.bentenmod.rustbucket", "%1$s was taken out by %2$s's Rustbucket");
         add("death.attack.bentenmod.rustbucket.item", "%1$s was taken out by %2$s's Rustbucket");
@@ -517,6 +522,7 @@ public class ModEnLangProvider extends LanguageProvider {
         entity(EntityTypesInit.DIAGON_TENTACLE.get(), "Diagon Tentacle");
         entity(EntityTypesInit.HITBOX_PART.get(), "Hitbox Part");
         entity(EntityTypesInit.RUSTBUCKET.get(), "Rustbucket");
+        entity(EntityTypesInit.RUSTBUCKET_MISSILE.get(), "Rustbucket Missile");
         entity(EntityTypesInit.RUSTBUCKET_PART.get(), "Rustbucket");
         entity(EntityTypesInit.LUCUBRA.get(), "Lucubra");
         entity(EntityTypesInit.ESOTERICA.get(), "Esoterica");

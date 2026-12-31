@@ -2429,4 +2429,79 @@ public class ForgeGameTests {
     public static void rustbucketBeamLoadsNothing(GameTestHelper helper) {
         RustbucketWeaponTestChecks.rustbucketBeamLoadsNothing(helper);
     }
+
+    @GameTest(template = "empty", batch = "rv_m_needs_the_pod")
+    public static void rustbucketMissileNeedsThePod(GameTestHelper helper) {
+        RustbucketMissileTestChecks.rustbucketMissileNeedsThePod(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_m_pod_fits")
+    public static void rustbucketMissilePodFits(GameTestHelper helper) {
+        RustbucketMissileTestChecks.rustbucketMissilePodFits(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_m_homes_and_hits")
+    public static void rustbucketMissileHomesAndHits(GameTestHelper helper) {
+        RustbucketMissileTestChecks.rustbucketMissileHomesAndHits(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_m_homes_on_what_he_sees")
+    public static void rustbucketMissileHomesOnWhatHeSees(GameTestHelper helper) {
+        RustbucketMissileTestChecks.rustbucketMissileHomesOnWhatHeSees(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_m_homes_on_a_limb")
+    public static void rustbucketMissileHomesOnALimb(GameTestHelper helper) {
+        RustbucketMissileTestChecks.rustbucketMissileHomesOnALimb(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_m_blast")
+    public static void rustbucketMissileBlast(GameTestHelper helper) {
+        RustbucketMissileTestChecks.rustbucketMissileBlast(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_m_spares_its_riders")
+    public static void rustbucketMissileSparesItsRiders(GameTestHelper helper) {
+        RustbucketMissileTestChecks.rustbucketMissileSparesItsRiders(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_m_and_other_rustbuckets")
+    public static void rustbucketMissileAndOtherRustbuckets(GameTestHelper helper) {
+        RustbucketMissileTestChecks.rustbucketMissileAndOtherRustbuckets(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_m_breaks_nothing")
+    public static void rustbucketMissileBreaksNothing(GameTestHelper helper) {
+        RustbucketMissileTestChecks.rustbucketMissileBreaksNothing(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_m_is_paced")
+    public static void rustbucketMissileIsPaced(GameTestHelper helper) {
+        RustbucketMissileTestChecks.rustbucketMissileIsPaced(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_m_starts_clear")
+    public static void rustbucketMissileStartsClear(GameTestHelper helper) {
+        RustbucketMissileTestChecks.rustbucketMissileStartsClear(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_m_judges_at_the_blast")
+    public static void rustbucketMissileJudgesAtTheBlast(GameTestHelper helper) {
+        RustbucketMissileTestChecks.rustbucketMissileJudgesAtTheBlast(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_m_survives_a_save")
+    public static void rustbucketMissileSurvivesASave(GameTestHelper helper) {
+        RustbucketMissileTestChecks.rustbucketMissileSurvivesASave(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_m_flies_by_itself")
+    public static void rustbucketMissileFliesByItself(GameTestHelper helper) {
+        RustbucketMissileTestChecks.rustbucketMissileFliesByItself(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_m_loads_nothing")
+    public static void rustbucketMissileLoadsNothing(GameTestHelper helper) {
+        RustbucketMissileTestChecks.rustbucketMissileLoadsNothing(helper);
+    }
 }

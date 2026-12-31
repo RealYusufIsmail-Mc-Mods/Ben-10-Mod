@@ -15,11 +15,15 @@
  */
 package io.github.realyusufismail.bentenmod.entity.rustbucket;
 
+import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
 import io.github.realyusufismail.bentenmod.entity.part.PartSearch;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixPowerService;
 import io.github.realyusufismail.bentenmod.omnitrix.PowerTargets;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -44,9 +48,9 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 /**
- * What a {@link RustbucketEntity} fights with, on the server: the beam from its side panels, which
- * the driver fires, and the ram, which hurts what he drives into with the thrusters lit. Nothing
- * here takes a position, a speed or a rate from a client.
+ * What a {@link RustbucketEntity} fights with, on the server: the beam from its side panels and the
+ * missiles from its pod, which the driver fires, and the ram, which hurts what he drives into with
+ * the thrusters lit. Nothing here takes a position, a speed, a target or a rate from a client.
  */
 final class RustbucketWeapons {
     private static final float BEAM_DAMAGE = 8.0F;
@@ -58,6 +62,12 @@ final class RustbucketWeapons {
     private static final DustParticleOptions BEAM =
             new DustParticleOptions(new Vector3f(0.23F, 0.9F, 1.0F), 1.0F);
     private static final double PARTICLE_SPACING = 0.8;
+
+    private static final float MISSILE_COST = 35.0F;
+    static final int MISSILE_WAIT = 100;
+    private static final double HOMING_RANGE = 32.0;
+    /** As far off the crosshair as one may be and still be homed on. */
+    private static final double HOMING_CONE = Math.toRadians(30.0);
 
     /** At the thrusters' top speed, and in proportion below it. */
     private static final float RAM_DAMAGE = 18.0F;
@@ -74,6 +84,7 @@ final class RustbucketWeapons {
     private final RustbucketEntity vehicle;
     private int age;
     private int beamWait;
+    private int missileWait;
     private int messageWait;
     private int panelsLeft;
     @Nullable
@@ -101,6 +112,9 @@ final class RustbucketWeapons {
         this.age++;
         if (this.beamWait > 0) {
             this.beamWait--;
+        }
+        if (this.missileWait > 0) {
+            this.missileWait--;
         }
         if (this.messageWait > 0) {
             this.messageWait--;
@@ -173,6 +187,127 @@ final class RustbucketWeapons {
         }
     }
 
+    /** The one at the wheel has asked for a missile. */
+    void launch(ServerPlayer driver) {
+        if (this.vehicle.isWreck()) {
+            refuse(driver, "message.bentenmod.rustbucket_wreck");
+            return;
+        }
+        if (this.vehicle.driver() != driver) {
+            return;
+        }
+        if (!this.vehicle.hasMissilePod()) {
+            refuse(driver, "message.bentenmod.rustbucket_no_pod");
+            return;
+        }
+        if (this.missileWait > 0) {
+            return;
+        }
+        RustbucketStance.Pose pose = this.vehicle.stance().pose(1.0F);
+        Vec3 from =
+                RustbucketStance.launch(this.vehicle.position(), this.vehicle.getYRot(), pose);
+        if (!hasRoom(driver, from)) {
+            refuse(driver, "message.bentenmod.rustbucket_pod_blocked");
+            return;
+        }
+        if (!this.vehicle.drawEnergy(MISSILE_COST)) {
+            refuse(driver, "message.bentenmod.rustbucket_no_energy");
+            return;
+        }
+        this.missileWait = MISSILE_WAIT;
+        loose(driver, from, eye(driver, pose));
+    }
+
+    /** Nothing solid where it would start, nor between there and him. */
+    private static boolean hasRoom(ServerPlayer driver, Vec3 from) {
+        AABB missile = EntityTypesInit.RUSTBUCKET_MISSILE.get().getDimensions().makeBoundingBox(from);
+        return isClear(driver, driver.getEyePosition(), from)
+                && !driver.level().getBlockCollisions(null, missile).iterator().hasNext();
+    }
+
+    private void loose(ServerPlayer driver, Vec3 from, Vec3 eye) {
+        ServerLevel level = driver.serverLevel();
+        Vec3 look = driver.getLookAngle();
+        RustbucketMissileEntity missile =
+                new RustbucketMissileEntity(driver, this.vehicle, from);
+        Sighted sighted = sight(driver, eye, look);
+        Vec3 at;
+        if (sighted != null) {
+            missile.home(sighted.target(), sighted.point());
+            at = sighted.point();
+        } else {
+            Vec3 end = RustbucketEdges.loadedTo(level, eye, eye.add(look.scale(BEAM_RANGE)));
+            BlockHitResult wall = clip(driver, eye, end);
+            at = wall.getType() == HitResult.Type.MISS ? end : wall.getLocation();
+        }
+        missile.launch(at.subtract(from).normalize());
+        level.addFreshEntity(missile);
+        level.sendParticles(ParticleTypes.CLOUD, from.x, from.y, from.z, 6, 0.2, 0.1, 0.2, 0.02);
+        level.playSound(null, from.x, from.y, from.z, SoundEvents.FIREWORK_ROCKET_LAUNCH,
+                SoundSource.NEUTRAL, 1.5F, 0.8F);
+    }
+
+    /** What a missile is to home on, and where on it. */
+    private record Sighted(LivingEntity target, Vec3 point) {
+    }
+
+    /** The one nearest the crosshair, and then nearest him, of those in range that he can see. */
+    @Nullable
+    private Sighted sight(ServerPlayer driver, Vec3 eye, Vec3 look) {
+        List<PartSearch.Reached> boxes = new ArrayList<>();
+        // turning each box down has the search offer every one, a limb as much as a body
+        PartSearch.living(this.vehicle.level(), new AABB(eye, eye).inflate(HOMING_RANGE),
+                living -> living.attackable() && !living.isInvisibleTo(driver)
+                        && isTarget(driver, this.vehicle.getUUID(), living),
+                reached -> {
+                    boxes.add(reached);
+                    return false;
+                });
+        return boxes.stream()
+            .filter(reached -> distance(reached, eye) <= HOMING_RANGE
+                    && offAim(reached.box(), eye, look) <= HOMING_CONE
+                    && seen(driver, eye, reached.box()) != null)
+            .min(Comparator
+                .<PartSearch.Reached>comparingDouble(reached -> offAim(reached.box(), eye, look))
+                .thenComparingDouble(reached -> distance(reached, eye)))
+            .map(reached -> new Sighted(reached.target(), seen(driver, eye, reached.box())))
+            .orElse(null);
+    }
+
+    private static double distance(PartSearch.Reached reached, Vec3 eye) {
+        return PowerTargets.nearest(reached.box(), eye).distanceTo(eye);
+    }
+
+    /** The angle between the crosshair and the nearest of a box, none when it is on it. */
+    private static double offAim(AABB box, Vec3 eye, Vec3 look) {
+        if (box.clip(eye, eye.add(look.scale(2 * HOMING_RANGE))).isPresent()) {
+            return 0.0;
+        }
+        double along = Math.max(box.getCenter().subtract(eye).dot(look), 0.0);
+        Vec3 toward =
+                PowerTargets.nearest(box, eye.add(look.scale(along))).subtract(eye).normalize();
+        return Math.acos(Mth.clamp(toward.dot(look), -1.0, 1.0));
+    }
+
+    /** The middle of a box, or failing that the top, as far as he can see either. */
+    @Nullable
+    private static Vec3 seen(ServerPlayer driver, Vec3 eye, AABB box) {
+        Vec3 middle = box.getCenter();
+        if (isClear(driver, eye, middle)) {
+            return middle;
+        }
+        Vec3 top = new Vec3(middle.x, box.maxY - 0.1, middle.z);
+        return isClear(driver, eye, top) ? top : null;
+    }
+
+    int missileWait() {
+        return this.missileWait;
+    }
+
+    void setMissileWait(int ticks) {
+        this.missileWait = Mth.clamp(ticks, 0, MISSILE_WAIT);
+    }
+
     private void shoot(ServerPlayer driver) {
         ServerLevel level = driver.serverLevel();
         RustbucketStance.Pose pose = this.vehicle.stance().pose(1.0F);
@@ -181,8 +316,8 @@ final class RustbucketWeapons {
                 eye.add(driver.getLookAngle().scale(BEAM_RANGE)));
         BlockHitResult wall = clip(driver, eye, end);
         Vec3 limit = wall.getType() == HitResult.Type.MISS ? end : wall.getLocation();
-        PartSearch.Struck struck =
-                PartSearch.ray(driver, eye, limit, living -> isTarget(driver, living));
+        PartSearch.Struck struck = PartSearch.ray(driver, eye, limit,
+                living -> isTarget(driver, this.vehicle.getUUID(), living));
         // a ray takes a little more than the box, which would reach one behind a pane
         if (struck != null && clip(driver, eye, PowerTargets.nearest(struck.box(), struck.point()))
             .getType() != HitResult.Type.MISS) {
@@ -197,7 +332,7 @@ final class RustbucketWeapons {
         }
         send(level, driver, ParticleTypes.ELECTRIC_SPARK, impact, 8, 0.1);
         if (struck != null) {
-            PowerTargets.hit(struck.target(), source(driver), BEAM_DAMAGE);
+            PowerTargets.hit(struck.target(), source(this.vehicle, driver), BEAM_DAMAGE);
         }
     }
 
@@ -210,6 +345,15 @@ final class RustbucketWeapons {
         Vec3 leaning = RustbucketStance.seat(this.vehicle.position(), this.vehicle.getYRot(),
                 this.vehicle.seatOf(driver), 0.0F, pose);
         return clip(driver, level, leaning).getType() == HitResult.Type.MISS ? leaning : level;
+    }
+
+    /** Whether no block is in the way, as one in a chunk that isn't here is taken to be. */
+    static boolean isClear(Entity asker, Vec3 from, Vec3 to) {
+        return RustbucketEdges.loadedTo(asker.level(), from, to).equals(to)
+                && asker.level()
+                    .clip(new ClipContext(from, to, ClipContext.Block.COLLIDER,
+                            ClipContext.Fluid.NONE, asker))
+                    .getType() == HitResult.Type.MISS;
     }
 
     /** As far as the chunks are loaded, since a ray would load the ones it went into. */
@@ -252,11 +396,11 @@ final class RustbucketWeapons {
         Vec3 ahead = RustbucketBoxes.heading(this.vehicle.getYRot());
         Vec3 right = new Vec3(-ahead.z, 0.0, ahead.x);
         for (PartSearch.Reached reached : PartSearch.living(this.vehicle.level(), front,
-                living -> isTarget(driver, living) && !living.isPassenger()
+                living -> isTarget(driver, this.vehicle.getUUID(), living) && !living.isPassenger()
                         && !this.rams.containsKey(living.getUUID()))) {
             LivingEntity target = reached.target();
             // a hit that is turned away counts too, or a raised shield would be worn out at once
-            boolean hurt = PowerTargets.hit(target, source(driver), damage);
+            boolean hurt = PowerTargets.hit(target, source(this.vehicle, driver), damage);
             this.rams.put(target.getUUID(), new Ram(this.age, hurt));
             if (hurt) {
                 double side = reached.position().subtract(position).dot(right) < 0.0 ? -SHOVE_ASIDE
@@ -275,11 +419,13 @@ final class RustbucketWeapons {
     }
 
     /**
-     * Never anyone aboard, nor what is spared, nor what carries one who is: a blow to a mount would
-     * throw its rider with it.
+     * Never anyone aboard the vehicle with that id, nor what is spared, nor what carries one who
+     * is: a blow to a mount would throw its rider with it.
      */
-    private boolean isTarget(ServerPlayer driver, LivingEntity living) {
-        if (!living.isAlive() || living.isSpectator() || living.getVehicle() == this.vehicle
+    static boolean isTarget(ServerPlayer driver, UUID vehicle, LivingEntity living) {
+        Entity ridden = living.getVehicle();
+        if (!living.isAlive() || living.isSpectator()
+                || ridden != null && ridden.getUUID().equals(vehicle)
                 || isSpared(driver, living)) {
             return false;
         }
@@ -297,9 +443,10 @@ final class RustbucketWeapons {
                 || entity instanceof Player player && !driver.canHarmPlayer(player);
     }
 
-    private DamageSource source(ServerPlayer driver) {
-        var types = this.vehicle.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE);
-        return new DamageSource(types.getHolderOrThrow(RustbucketEntity.DAMAGE_TYPE), this.vehicle,
+    /** The vehicle or its missile the direct cause, and its driver the other. */
+    static DamageSource source(Entity direct, @Nullable Entity driver) {
+        var types = direct.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE);
+        return new DamageSource(types.getHolderOrThrow(RustbucketEntity.DAMAGE_TYPE), direct,
                 driver);
     }
 }
