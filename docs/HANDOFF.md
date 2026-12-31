@@ -23,7 +23,8 @@ Read this first when you start, resume, or come back from a context compaction. 
 - Damage type `bentenmod:rustbucket` (hand-written JSON): direct entity the vehicle, causing entity the driver, so kills, drops and boss credit are his and no alien's melee bonus applies. No tags: shields can block it, armour and enchantments work as usual.
 - Synced `panels` flag (not saved): out for 40 ticks after a shot, shut on a wreck or a change of driver. The `panels` and `ram` controllers (the latter follows `thrusting`) replace `weapons`.
 - Tests: `gametest/RustbucketWeaponTestChecks` (22).
-- Verified on GitHub: `build`, the data run without a diff, and both suites three times each (Forge 446, Fabric 435). 23 guards were switched off one at a time and each failed a test. Nothing has been seen in a client.
+- Verified on GitHub: `build`, the data run without a diff, and both suites 24 times each (Forge 446, Fabric 435). 23 guards were switched off one at a time and each failed a test. Nothing has been seen in a client.
+- A flake already in `1.20.1` is fixed here: `takeOverFinishesAFurnace` pays out experience as it replaces furnaces, 12 blocks along from `diagonFinishesDyingAfterAReload` at the same height, and an orb at the edge of its floor failed that test. A test that leaves orbs, items or projectiles should discard them in `atEnd`, as its neighbours in the grid can see them.
 - Open for the review: a modified client can still back off at the full travel limit and run in again, which the once-a-second limit per target bounds; on a slope the beam follows the server's level eye.
 - Check in a client, on both loaders:
   - V at the wheel fires, both as a human and as an alien (no alien power); a passenger gets "Not from in here" or nothing; on foot V and B are as before.
