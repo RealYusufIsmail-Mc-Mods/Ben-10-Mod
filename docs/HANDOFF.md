@@ -14,6 +14,13 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 ## Done (newest first)
 
+### 2026-12-31: mobs see-through with a shader pack (#199), branch `t3/199-glow`
+
+- Cause, read in GeckoLib 4.8.6 and the shipped PNGs: the glow masks held material colour in texels with alpha 0, and `GeoGlowingTextureMeta.fromExistingImage` takes any non-zero texel as part of the glow. So for every mask but Diagon's three, GeckoLib moved nearly the whole model out of the base texture into its glow pass (translucent, full bright, writes depth). Not confirmed in a client.
+- `client/renderer/GlowLayer` replaces `AutoGlowingGeoLayer` in all 18 renderers: `RenderType.eyes` with the mask as an ordinary texture, nothing edited. `save_textures` now multiplies the mask's colour by its alpha, and the 39 masks were regenerated (equal to the old ones premultiplied). `glowMasksMatchTheirTextures` checks the listed textures; add a new glowing mob to it.
+- Changed with shaders off: the unlit parts of these mobs are now lit by the world (darker at night, red when hit). `eyes` adds to the lit base, so glows are stronger by day; Zs'Skayr's green (46% of his lit texels) comes out near white-cyan.
+- Not verified: Gradle has not been run and nothing has been seen in a client, with a shader pack or without.
+
 ### 2026-12-30: Rustbucket, build 3a of 6, driving on land (#124), branch `t3/124-driving` (on top of `t3/124-riding`)
 
 - `RustbucketDrive.step` (velocity, yaw, throttle, steer, thrust) is the side-neutral tick; `RustbucketEntity.drive` collides it and is what the driver's client and the tests call. Cruise 0.5, thrust 0.8, reverse 0.2 blocks a tick; acceleration 0.02 (0.03 on thrusters), coasting 0.012, braking 0.04; turning 1.5 degrees on the spot up to 4.5 at cruise. Steering is boat-like: left is left in reverse too.

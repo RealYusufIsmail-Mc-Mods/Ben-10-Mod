@@ -340,7 +340,10 @@ class Model:
         else:
             Image.fromarray(rgba, "RGBA").save(path)
         if glow_path is not None and self.gm[..., 3].max() > 0:
-            Image.fromarray((self.gm * 255).astype(np.uint8), "RGBA").save(glow_path)
+            mask = (self.gm * 255).astype(np.uint8)
+            # the game adds this colour and ignores alpha, so unlit texels have to be black
+            mask[..., :3] = (mask[..., :3] * (mask[..., 3:] / 255.0)).round().astype(np.uint8)
+            Image.fromarray(mask, "RGBA").save(glow_path)
             return True
         return False
 

@@ -18,12 +18,11 @@ package io.github.realyusufismail.bentenmod.client.renderer;
 import io.github.realyusufismail.bentenmod.entity.PlumberEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 public class PlumberRenderer extends GeoEntityRenderer<PlumberEntity> {
     public PlumberRenderer(EntityRendererProvider.Context context) {
         super(context, new CreatureGeoModel<>("plumber", "head", "body", 60.0F, 35.0F, 12.0F));
-        addRenderLayer(new AutoGlowingGeoLayer<>(this));
+        addRenderLayer(new GlowLayer<>(this));
         this.shadowRadius = 0.5F;
     }
 }

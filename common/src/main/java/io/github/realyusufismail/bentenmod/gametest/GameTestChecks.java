@@ -6212,6 +6212,44 @@ public final class GameTestChecks {
         helper.succeed();
     }
 
+    /**
+     * The textures of the renderers with a {@code GlowLayer} ship a mask of the same size. The mask
+     * is added to the screen whatever its alpha, so an unlit texel has to be black.
+     */
+    public static void glowMasksMatchTheirTextures(GameTestHelper helper) {
+        for (String name : new String[] {"alien/ditto", "diagon_colossus", "diagon_serpent",
+                "diagon_tentacle", "esoterica", "forever_knight", "heart_shrine", "lucubra",
+                "mutant_bat", "mutant_frog", "null_guardian", "null_void_prisoner", "plumber",
+                "prison_warden", "sixsix", "sixsix_missile", "techadon", "vilgax", "zs_skayr"}) {
+            var texture = shippedEntityImage(helper, name);
+            var mask = shippedEntityImage(helper, name + "_glowmask");
+            helper.assertTrue(
+                    mask.getWidth() == texture.getWidth()
+                            && mask.getHeight() == texture.getHeight(),
+                    name + "'s glow mask is not the size of its texture");
+            for (int argb : mask.getRGB(0, 0, mask.getWidth(), mask.getHeight(), null, 0,
+                    mask.getWidth())) {
+                int alpha = argb >>> 24;
+                helper.assertTrue(
+                        (argb >> 16 & 0xFF) <= alpha && (argb >> 8 & 0xFF) <= alpha
+                                && (argb & 0xFF) <= alpha,
+                        name + "'s glow mask has colour brighter than its alpha");
+            }
+        }
+        helper.succeed();
+    }
+
+    private static java.awt.image.BufferedImage shippedEntityImage(GameTestHelper helper,
+            String name) {
+        String path = "/assets/bentenmod/textures/entity/" + name + ".png";
+        try (var stream = GameTestChecks.class.getResourceAsStream(path)) {
+            helper.assertTrue(stream != null, path + " is not on the classpath");
+            return javax.imageio.ImageIO.read(stream);
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     /** Every advancement has a title and a description in the shipped en_us lang file. */
     public static void advancementsHaveText(GameTestHelper helper) {
         com.google.gson.JsonObject lang;

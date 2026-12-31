@@ -19,7 +19,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.realyusufismail.bentenmod.entity.DiagonEntity;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 public class DiagonRenderer extends CollapsingRenderer<DiagonEntity> {
     private static final float COLOSSUS_SHADOW = 5.0F;
@@ -27,7 +26,7 @@ public class DiagonRenderer extends CollapsingRenderer<DiagonEntity> {
 
     public DiagonRenderer(EntityRendererProvider.Context context) {
         super(context, new DiagonGeoModel());
-        addRenderLayer(new AutoGlowingGeoLayer<>(this));
+        addRenderLayer(new GlowLayer<>(this));
     }
 
     @Override
