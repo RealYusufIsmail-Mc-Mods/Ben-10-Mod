@@ -547,10 +547,11 @@ public final class RustbucketWeaponTestChecks {
         assertDamage(helper, stopped, 0.0F, "a hop after stopping");
         stopped.discard();
 
-        // at a run, one big step back and three short ones forward, which is still behind
+        // at a run, one big step back and three short ones forward, which is still behind; the run
+        // is fast enough that the step back counted as no bigger than a run would leave some of it
         for (int tick = 0; tick < 8; tick++) {
             vehicle.setEnergy(RustbucketEntity.MAX_ENERGY);
-            send(helper, gun, now, TOP);
+            send(helper, gun, now, 1.0);
         }
         now[0] += 500_000_000L;
         send(helper, gun, now, -4.0);
