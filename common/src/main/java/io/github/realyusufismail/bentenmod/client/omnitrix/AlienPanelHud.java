@@ -145,7 +145,7 @@ public final class AlienPanelHud {
         for (Row row : rows) {
             contentWidth = Math.max(contentWidth, row.width(font));
         }
-        int width = Math.min(maxWidth, contentWidth + PADDING * 2);
+        int width = Math.min(maxWidth, contentWidth + PADDING * 2 + 2); // 2: the green edge
         int height = rows.size() * LINE + PADDING * 2 - 2;
         int left = screenWidth - MARGIN - width;
         int top = topBelowEffects(client);
