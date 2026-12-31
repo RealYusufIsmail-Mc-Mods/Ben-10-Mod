@@ -2155,4 +2155,39 @@ public class FabricGameTests implements FabricGameTest {
     public void rustbucketCrawlsForItsServerToo(GameTestHelper helper) {
         RustbucketTestChecks.rustbucketCrawlsForItsServerToo(helper);
     }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_assets")
+    public void rustbucketAssetsMatchCode(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketAssetsMatchCode(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_stance")
+    public void rustbucketStanceLeansWithTheGround(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketStanceLeansWithTheGround(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_ease")
+    public void rustbucketStanceEasesAndSnaps(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketStanceEasesAndSnaps(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_lean_seats")
+    public void rustbucketLeaningSeatsMatchTheModel(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketLeaningSeatsMatchTheModel(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_wheels")
+    public void rustbucketWheelsRollAndSteer(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketWheelsRollAndSteer(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_thrusting")
+    public void rustbucketThrustingFollowsTheEnergy(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketThrustingFollowsTheEnergy(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_stance_moves_nothing")
+    public void rustbucketStanceMovesNothing(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketStanceMovesNothing(helper);
+    }
 }

@@ -17,6 +17,8 @@ package io.github.realyusufismail.bentenmod.entity.rustbucket;
 
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
 import io.github.realyusufismail.bentenmod.core.init.ItemInit;
+import io.github.realyusufismail.bentenmod.entity.animation.ActionController;
+import io.github.realyusufismail.bentenmod.entity.animation.EntityLoopController;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixPowerService;
 import io.github.realyusufismail.bentenmod.omnitrix.PowerTargets;
 import java.util.List;
@@ -69,13 +71,36 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
  * Grandpa Max's RV. A plain entity, not a living one, so that powers which search for living things
  * leave it alone. Its own box is the middle one of {@link RustbucketBoxes}; a
  * {@link RustbucketPartEntity} stands in for each of the other two.
  */
-public class RustbucketEntity extends Entity implements HasCustomInventoryScreen {
+public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInventoryScreen {
+    public static final RawAnimation IDLE =
+            RawAnimation.begin().thenLoop("animation.rustbucket.idle");
+    public static final RawAnimation THRUSTERS_OUT =
+            RawAnimation.begin().thenPlayAndHold("animation.rustbucket.thrusters_out");
+    public static final RawAnimation WRECKED =
+            RawAnimation.begin().thenPlayAndHold("animation.rustbucket.wreck");
+    /** These two are on the "weapons" controller, which nothing triggers yet. */
+    public static final RawAnimation PANELS_OPEN =
+            RawAnimation.begin().thenPlayAndHold("animation.rustbucket.panels_open");
+    public static final RawAnimation RAM_OUT =
+            RawAnimation.begin().thenPlayAndHold("animation.rustbucket.ram_out");
+
+    /** The model reaches this far from the position at any yaw, its thrusters out. */
+    private static final double CULLING_REACH = 5.0;
+    /** A lean on a ledge, or a climb still being eased, takes it this far under its base. */
+    private static final double CULLING_BELOW = 3.0;
+    private static final double CULLING_ABOVE = 5.0;
+
     public static final float MAX_HEALTH = 200.0F;
     /** A wreck works again from here. */
     public static final float WORKING_HEALTH = 50.0F;
@@ -137,6 +162,8 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
     // the entity id, as only the server knows who is an operator
     private static final EntityDataAccessor<Integer> WHEEL =
             SynchedEntityData.defineId(RustbucketEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> THRUSTING =
+            SynchedEntityData.defineId(RustbucketEntity.class, EntityDataSerializers.BOOLEAN);
 
     // not a Container itself, or hoppers would empty a locked vehicle
     private final SimpleContainer storage = new SimpleContainer(STORAGE_SIZE) {
@@ -182,6 +209,8 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
     private boolean toldFormerDriver;
 
     private final RustbucketFollow follow = new RustbucketFollow();
+    private final RustbucketStance stance = new RustbucketStance();
+    private final AnimatableInstanceCache animatableCache = GeckoLibUtil.createInstanceCache(this);
 
     public RustbucketEntity(EntityType<? extends RustbucketEntity> type, Level level) {
         super(type, level);
@@ -197,6 +226,47 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
         this.entityData.define(SHARED, false);
         this.entityData.define(OWNER, Optional.empty());
         this.entityData.define(WHEEL, -1);
+        this.entityData.define(THRUSTING, false);
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers
+            .add(new EntityLoopController<>(this, "idle", 4, () -> driver() == null ? null : IDLE));
+        controllers.add(new EntityLoopController<>(this, "thrusters", 0,
+                () -> isThrusting() ? THRUSTERS_OUT : null));
+        controllers.add(new ActionController<>(this, "weapons", 0)
+            .triggerableAnim("panels_open", PANELS_OPEN)
+            .triggerableAnim("ram_out", RAM_OUT));
+        controllers
+            .add(new EntityLoopController<>(this, "wreck", 0, () -> isWreck() ? WRECKED : null));
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.animatableCache;
+    }
+
+    /** So that what a stopped clip moved eases back. */
+    @Override
+    public double getBoneResetTime() {
+        return 5.0;
+    }
+
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        return new AABB(getX() - CULLING_REACH, getY() - CULLING_BELOW, getZ() - CULLING_REACH,
+                getX() + CULLING_REACH, getY() + CULLING_ABOVE, getZ() + CULLING_REACH);
+    }
+
+    /** Whether the thrusters are burning, as the server last said. */
+    public boolean isThrusting() {
+        return this.entityData.get(THRUSTING);
+    }
+
+    /** How it looks on the ground, which only a client keeps up. */
+    public RustbucketStance stance() {
+        return this.stance;
     }
 
     public float health() {
@@ -396,6 +466,7 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
             this.velocity = Vec3.ZERO;
             follow();
         }
+        this.stance.tick(this);
     }
 
     /**
@@ -497,8 +568,10 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
     /** The server burns the energy, from the keys the driver's client says he holds. */
     private void runThrusters() {
         Player driver = driver();
-        if (driver != null && driver.isSprinting() && driver.zza > 0.0F && thrustersReady()
-                && !liquid().wet(getY())) {
+        boolean thrusting = driver != null && driver.isSprinting() && driver.zza > 0.0F
+                && thrustersReady() && !liquid().wet(getY());
+        this.entityData.set(THRUSTING, thrusting);
+        if (thrusting) {
             setEnergy(energy() - THRUST_COST);
             this.unusedTicks = 0;
         } else if (this.unusedTicks < REFILL_DELAY) {
@@ -762,7 +835,7 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
      * Whether something within {@code depth} under a box would hold it up there: blocks, another
      * vehicle, a shulker. Never its own parts or riders.
      */
-    private boolean isCarried(Vec3 position, float yRot, double depth) {
+    boolean isCarried(Vec3 position, float yRot, double depth) {
         return RustbucketBoxes.all(position, yRot)
             .stream()
             .anyMatch(box -> !level().noCollision(this, below(box, depth)));
@@ -1053,8 +1126,12 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
         if (!hasPassenger(passenger)) {
             return;
         }
-        Vec3 seat = RustbucketSeats.position(position(), getYRot(), seatOf(passenger),
-                passenger.getEyeHeight());
+        // on a client he goes with the body, or he would sit through its floor or roof
+        Vec3 seat = level().isClientSide
+                ? RustbucketStance.seat(position(), getYRot(), seatOf(passenger),
+                        passenger.getEyeHeight(), this.stance.pose(1.0F))
+                : RustbucketSeats.position(position(), getYRot(), seatOf(passenger),
+                        passenger.getEyeHeight());
         callback.accept(passenger, seat.x, seat.y, seat.z);
         if (!isWreck()) {
             this.cabin.keepOutOfCabin(passenger);
