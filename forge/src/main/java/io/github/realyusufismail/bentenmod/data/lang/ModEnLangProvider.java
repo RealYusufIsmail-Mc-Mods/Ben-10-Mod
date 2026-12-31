@@ -177,6 +177,9 @@ public class ModEnLangProvider extends LanguageProvider {
         add("message.bentenmod.rift_key_no_room", "There is no room for a rift portal here.");
         add("message.bentenmod.rift_portal_open", "Your last rift portal is still open.");
         add("message.bentenmod.rift_key_returned", "The rift gives your Rift Key back.");
+        add("message.bentenmod.grab_missed", "There is nothing to grab there.");
+        add("message.bentenmod.recall_no_clones", "You have no clones to recall.");
+        add("message.bentenmod.rift_leave_fight", "Hold %s to leave the fight.");
         add("message.bentenmod.rift_rescued", "The rift pulls you back to the arrival platform.");
         add("message.bentenmod.rift_peaceful", "Diagon won't wake in Peaceful.");
         add("message.bentenmod.diagon_too_far", "Diagon is too far away to feel that.");
@@ -604,7 +607,8 @@ public class ModEnLangProvider extends LanguageProvider {
                 "A Rift Key from the Omnitrix Crafter opens the way to Diagon.");
         add("guide.bentenmod.entry.diagons_rift.fact.craft",
                 "Vilgax Core, Ectonurite Shard, Infinitum and a Null Crystal.");
-        add("guide.bentenmod.entry.diagons_rift.fact.how", "A gate on the arrival pad leads home.");
+        add("guide.bentenmod.entry.diagons_rift.fact.how",
+                "The arrival pad's gate leads home. In a fight, hold %s.");
         add("guide.bentenmod.entry.diagons_rift.fact.tip",
                 "If everyone leaves or dies, the fight starts over.");
         add("guide.bentenmod.entry.diagon.title", "Diagon");

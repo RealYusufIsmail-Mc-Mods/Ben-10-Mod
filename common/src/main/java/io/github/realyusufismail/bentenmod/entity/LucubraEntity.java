@@ -91,6 +91,8 @@ public class LucubraEntity extends Monster implements GeoEntity, RiftMob {
     private static final double STRIKE_REACH_FACTOR = 1.1;
     public static final int LATCH_TICKS = 60;
     public static final int LATCH_COOLDOWN_TICKS = 100;
+    /** When one lets go the others this near wait too, or they would take turns on one head. */
+    private static final double SWARM_RANGE = 32.0;
     private static final int LEAP_COOLDOWN_TICKS = 30;
     private static final int LATCH_DAMAGE_INTERVAL = 20;
     /** Short, and renewed while it clings, so they wear off by themselves whatever happens. */
@@ -340,6 +342,10 @@ public class LucubraEntity extends Monster implements GeoEntity, RiftMob {
         if (player.level() != this.level()) {
             return;
         }
+        this.level()
+            .getEntitiesOfClass(LucubraEntity.class, getBoundingBox().inflate(SWARM_RANGE))
+            .forEach(other -> other.latchCooldown =
+                    Math.max(other.latchCooldown, LATCH_COOLDOWN_TICKS));
         Vec3 side = Vec3.directionFromRotation(0.0F, player.getYRot()).scale(1.1);
         Vec3 beside = player.position().add(side);
         boolean room =
