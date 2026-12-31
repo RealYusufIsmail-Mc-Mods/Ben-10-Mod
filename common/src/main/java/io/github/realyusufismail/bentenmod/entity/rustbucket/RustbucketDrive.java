@@ -29,6 +29,8 @@ public final class RustbucketDrive {
     public static final double CRUISE = 0.5;
     public static final double THRUST = 0.8;
     public static final double REVERSE = 0.2;
+    /** In water or lava, whichever way. */
+    public static final double CRAWL = CRUISE / 4;
     /** Degrees a tick, from cruising speed up. */
     public static final float TURN = 4.5F;
     /** Degrees a tick on the spot, so that it can leave a corner. */
@@ -45,7 +47,7 @@ public final class RustbucketDrive {
 
     private RustbucketDrive() {}
 
-    /** The velocity to move by, and the yaw to turn to once it has moved. */
+    /** The velocity to move by along the ground, and the yaw to turn to once it has moved. */
     public record Step(Vec3 velocity, float yRot) {
         /** Where the boxes are when it stands at {@code position} after turning. */
         public List<AABB> boxes(Vec3 position) {
@@ -57,29 +59,32 @@ public final class RustbucketDrive {
      * @param throttle from -1, back, to 1, forwards
      * @param steer from -1, right, to 1, left, as a rider's {@code xxa} is
      * @param thrust whether the thrusters are lit, which only counts going forwards
+     * @param wet whether it is in water or lava, where it crawls and the thrusters do nothing
      */
     public static Step step(Vec3 velocity, float yRot, float throttle, float steer, boolean thrust,
-            boolean falls) {
+            boolean wet) {
         float ahead = input(throttle);
         Vec3 heading = RustbucketBoxes.heading(yRot);
         double speed = velocity.horizontalDistance();
         if (velocity.x * heading.x + velocity.z * heading.z < 0.0) {
             speed = -speed;
         }
-        double target = ahead < 0.0F ? ahead * REVERSE : ahead * (thrust ? THRUST : CRUISE);
+        boolean boost = thrust && !wet;
+        double target = ahead < 0.0F ? ahead * (wet ? CRAWL : REVERSE)
+                : ahead * (wet ? CRAWL : boost ? THRUST : CRUISE);
         double rate;
         if (speed * ahead < 0.0) {
             rate = BRAKING;
         } else if (Math.abs(target) <= Math.abs(speed)) {
-            rate = COASTING;
+            // the water stops it far sooner than rolling would
+            rate = wet ? BRAKING : COASTING;
         } else {
-            rate = thrust ? THRUST_ACCELERATION : ACCELERATION;
+            rate = boost ? THRUST_ACCELERATION : ACCELERATION;
         }
         speed += Mth.clamp(target - speed, -rate, rate);
         float turn = PIVOT + (TURN - PIVOT) * (float) Math.min(Math.abs(speed) / CRUISE, 1.0);
         // kept wrapped, as the server has it, so that both sides snap it to the same heading
-        return new Step(
-                new Vec3(heading.x * speed, falls ? fall(velocity.y) : 0.0, heading.z * speed),
+        return new Step(new Vec3(heading.x * speed, 0.0, heading.z * speed),
                 Mth.wrapDegrees(yRot - input(steer) * turn));
     }
 

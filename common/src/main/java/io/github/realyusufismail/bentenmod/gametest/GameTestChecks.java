@@ -6230,8 +6230,8 @@ public final class GameTestChecks {
                     name + "'s glow mask is not the size of its texture");
             int[] under = texture.getRGB(0, 0, texture.getWidth(), texture.getHeight(), null, 0,
                     texture.getWidth());
-            int[] over = mask.getRGB(0, 0, mask.getWidth(), mask.getHeight(), null, 0,
-                    mask.getWidth());
+            int[] over =
+                    mask.getRGB(0, 0, mask.getWidth(), mask.getHeight(), null, 0, mask.getWidth());
             for (int i = 0; i < over.length; i++) {
                 int alpha = over[i] >>> 24;
                 helper.assertTrue(brightest(over[i]) <= alpha,
