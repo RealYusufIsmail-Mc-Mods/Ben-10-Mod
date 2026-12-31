@@ -232,6 +232,9 @@ COVER_EDGE = rgb("#08150c")
 PAPER = rgb("#e8ebe1")
 PAPER_SHADE = rgb("#c3c9ba")
 SCREEN = rgb("#0d1f14")
+# light enough for the dark watch, the crafter and the darkest aliens to stand out
+TAB = rgb("#3f7050")
+WINDOW = rgb("#24513a")
 
 
 def rounded(c, x0, y0, x1, y1, col, cut=2):
@@ -259,7 +262,7 @@ def build_book(c):
 def build_tab(c, x, y):
     """A tab that sits behind the cover: the book is drawn over its right end."""
     rounded(c, x, y, x + 27, y + 23, COVER_EDGE, 3)
-    rounded(c, x + 1, y + 1, x + 27, y + 22, rgb("#0f2616"), 3)
+    rounded(c, x + 1, y + 1, x + 27, y + 22, TAB, 3)
     c.rect(x + 3, y + 1, x + 21, y + 1, COVER_HI)
 
 
@@ -274,13 +277,13 @@ def build_open_tab(c, x, y):
 def build_screen(c, x, y, w, h):
     """The dark window the alien's hologram stands in."""
     rounded(c, x, y, x + w - 1, y + h - 1, COVER_EDGE, 3)
-    rounded(c, x + 1, y + 1, x + w - 2, y + h - 2, SCREEN, 3)
+    rounded(c, x + 1, y + 1, x + w - 2, y + h - 2, WINDOW, 3)
     for row in range(y + 3, y + h - 2, 3):
-        c.rect(x + 2, row, x + w - 3, row, shade(SCREEN, 1.25))
+        c.rect(x + 2, row, x + w - 3, row, shade(WINDOW, 1.12))
     cx, cy = x + w - 33, y + h - 7
     for dy in range(-3, 4):
         half = int(round(22 * math.sqrt(max(0.0, 1 - (dy / 3.5) ** 2))))
-        c.rect(cx - half, cy + dy, cx + half, cy + dy, rgb("#16402a"))
+        c.rect(cx - half, cy + dy, cx + half, cy + dy, rgb("#3a7a55"))
 
 
 def build_guide_gui():
