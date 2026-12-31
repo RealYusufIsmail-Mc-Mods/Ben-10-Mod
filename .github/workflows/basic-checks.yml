@@ -46,3 +46,27 @@ jobs:
           cache-provider: basic
       - name: Check
         run: ./gradlew test
+
+  game-tests:
+    name: "GameTests (${{ matrix.loader }})"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        loader: [forge, fabric]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up JDK
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: ${{ env.DISTRIBUTION }}
+          java-version: ${{ env.JAVA_VERSION }}
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic
+      - name: Run
+        run: |
+          set -o pipefail
+          ./gradlew :${{ matrix.loader }}:runGameTestServer | tee gametest.log
+          grep -E 'All [0-9]+ required tests passed' gametest.log
