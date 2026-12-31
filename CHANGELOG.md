@@ -67,6 +67,15 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
     everyone get out, then sneak and hit it with an empty hand.
   - A "Road Trip" advancement, Field Guide pages and engine sounds.
 
+### Changed
+- The Omnitrix Field Guide is rebuilt as an open book (#212). Six tabs down the side (Start here, Aliens, Items and
+  crafting, Enemies, Bosses and places, Plumbers & Rustbucket), a list on the left page and one entry on the right,
+  with short labelled facts instead of blocks of text.
+  - Every alien has its own entry: the turning alien, both powers with your own keys, where its DNA comes from and
+    whether you have unlocked it. On a server you have joined, the book shows the aliens that come with the mod.
+  - Click, use the mouse wheel, or use the arrow keys or WASD. The book reopens where you left it.
+  - Entries show the advancements that belong to them as Goals, ticked off as you earn them.
+
 ### Fixed
 - Wildvine and Snare-oh now tell you when there is nothing to grab, instead of doing nothing without a word.
 - Your alien's glowing parts, such as Heatblast's flames, Upgrade's circuits and the Omnitrix badge, now glow in the
@@ -74,8 +83,6 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Aliens that fly can still fly, and potion effects still work, after travelling to or from the Null Void.
 - The mod's own swords, axes, pickaxes, shovels and hoes now do the damage, swing and mine like diamond or netherite
   tools. Before, swords dealt 1 damage and pickaxes could not break stone.
-- Long Field Guide chapters run on to a second page. Before, their last lines were cut off. The page number no longer
-  sits on the frame.
 - The key for turning back into a human (H) now works while the dial is open, as its hint says, and the hint shows the
   key you have set.
 - The Omnitrix no longer fills the corner of the screen while you hold it.

@@ -6,13 +6,22 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 - **Branches:** every 2.2.0 PR is merged into `1.20.1`. The release itself is `release/2.2.0` (#170).
 - **Release in progress: 2.3.0 "Diagon"**, next row.
-- **2.3.0 "Diagon":** Diagon (#122) and Plumber missions (#123) are built but not seen in a client. Second powers (#164) are built, also not seen in a client. Left, in order: alien polish (#128). The Rustbucket (#124) is finished with build 6 on `t3/124-release`, not merged and not seen in a client. It has to ship before 3.0.0 (Alien Force, from February 2027), because Alien X needs Diagon's DNA.
+- **2.3.0 "Diagon":** Diagon (#122) and Plumber missions (#123) are built but not seen in a client. Second powers (#164) are built, also not seen in a client. Left, in order: the Field Guide redesign (#212, branch `t3/212-field-guide`), then the release. The alien polish pass (#128) moved to 3.0.0. The Rustbucket (#124) is finished with build 6 on `t3/124-release`, not merged and not seen in a client. It has to ship before 3.0.0 (Alien Force, from February 2027), because Alien X needs Diagon's DNA.
 - **Routing (2026-12-08):** Opus plans and reviews; Sonnet writes the code; Haiku scouts and checks diffs; Gemini gives optional reviews. See skill `build-loop`. Exception: the user asked for Opus to do the #133 animation work itself.
 - **Latest release:** 2.2.0 "The Original Series" (2026-12-27; the user gave the go for CurseForge). `publishCurseForge` reads `CURSEFORGE_TOKEN` from `~/.zshenv` (run through `zsh -c`); uploads need the `Client`/`Server` game versions.
 - **Client check:** nothing in 2.2.0 has had an in-game pass, and neither have the 2.1.0 round-3 fixes. NeoForge: the Forge jar runs on a NeoForge 47.1.106 server (2026-12-27: loads, all 15 mobs spawn, Null Void, loot, clean stop). The NeoForge client is untested.
 - **GitHub:** `1.20.1` is the default branch since 2026-12-27, so `Closes #N` works again. `main` is old and only has two Dependabot bumps of its own. Open issues sit in milestones 2.2.0 and 2.3.0.
 
 ## Done (newest first)
+
+### 2026-12-31: the Field Guide is an open book (#212), branch `t3/212-field-guide`
+
+- `omnitrix/FieldGuide` holds the tabs, entries, facts and goals; `client/omnitrix/OmnitrixGuideScreen` only draws them. `GuidePages` and the `chapter.*` keys are gone. Text keys are `guide.bentenmod.entry.<id>.*`, shared labels `guide.bentenmod.fact.*`.
+- Goals: an advancement goes on an entry with one line in `FieldGuide.GOALS`. Done or not comes from the client's own advancements (`ClientAdvancements.Listener`). A test fails if a `story/` advancement is on no entry.
+- Limits, tested: a lead or fact is at most 3 lines of 128 GUI pixels with the default keys, an entry's name 103.
+- `Aliens.DATA` is server data. A client with no server of its own shows `FieldGuide.shippedAliens()`, the jar's JSON, so another pack's aliens and changes are not in the book there.
+- The wiki takes its getting started, timer, Master Control and Null Void text from the new keys, and power names from `power.bentenmod.*` (Diamondhead's is now "Crystal Shards", as in game).
+- Not seen in a client. Check on both loaders: every tab and entry at GUI scales 2 to 4 and at 320 x 240; mouse, wheel, arrows, WASD, Tab, Escape and the inventory key; reopening; the page sound; the narrator; each alien's hologram (Way Big, Cannonbolt, Ripjaws) and locked or unlocked; a goal ticking while the book is open, its tooltip, and the list's tick; a rebound key; a dedicated server.
 
 ### 2026-12-31: 2.3.0 played in a real client on GitHub (#124, #128, #199, #203), branch `t3/124-client-fixes`
 

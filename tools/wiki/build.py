@@ -154,7 +154,6 @@ class WikiBuilder:
         self.recipe_outputs = defaultdict(list)
         self.loot_sources = defaultdict(list)
         self.worldgen = self.load_worldgen()
-        self.power_names = self.load_power_names()
         self.recipe_rows = self.load_recipes()
         self.item_rows = self.load_item_rows()
         self.boss_rows = self.load_bosses()
@@ -176,22 +175,11 @@ class WikiBuilder:
                 return self.lang[f"block.bentenmod.{path}"]
         return readable_id(path)
 
-    def load_power_names(self) -> dict[str, str]:
-        guide = self.lang.get("guide.bentenmod.chapter.aliens_and_dna.body", "")
-        alien_ids_by_name = {
-            self.lang.get(f"alien.bentenmod.{alien_id}", readable_id(alien_id)).casefold(): alien_id
-            for alien_id in self.aliens
-        }
-        result = {}
-        for sentence in guide.split("."):
-            if ":" not in sentence:
-                continue
-            alien_name, power_detail = sentence.strip().split(":", 1)
-            alien_id = alien_ids_by_name.get(alien_name.strip().casefold())
-            if alien_id:
-                # the guide names both powers; the second has a section of its own
-                result[alien_id] = power_detail.split(",", 1)[0].split(" and ")[0].strip()
-        return result
+    def guide_text(self, entry: str, *parts: str, keys: tuple[str, ...] = ()) -> str:
+        """Parts of a Field Guide entry as one paragraph, its keys shown as the defaults."""
+        text = " ".join(self.lang[f"guide.bentenmod.entry.{entry}.{part}"] for part in parts)
+        return text % tuple(self.key_letters[f"key.bentenmod.{key}"] if key != "sneak" else "Shift"
+                            for key in keys) if keys else text
 
     def load_release(self) -> tuple[str, str]:
         match = re.search(r"^## \[([^\]]+)\][^\n]*\n\n([^\n]+)", self.changelog, re.MULTILINE)
@@ -894,9 +882,16 @@ class WikiBuilder:
         return self.page("Home", "A player guide to the Ben 10 Mod for Minecraft 1.20.1.", "home", content)
 
     def render_getting_started(self) -> str:
-        guide = self.lang.get("guide.bentenmod.chapter.getting_started.body", "")
-        finding = self.lang.get("guide.bentenmod.chapter.finding_the_omnitrix.body", "")
-        controls = self.lang.get("guide.bentenmod.chapter.equipping_the_dial.body", "")
+        guide = self.guide_text("getting_started", "lead", "fact.how", "fact.tip")
+        finding = " ".join([
+            self.guide_text("finding_the_omnitrix", "lead", "fact.how"),
+            self.guide_text("crafting_the_omnitrix", "lead", "fact.step1", "fact.step2", "fact.step3"),
+        ])
+        controls = " ".join([
+            self.guide_text("using_the_dial", "lead", "fact.keys", "fact.how", "fact.tip", keys=("omnitrix",)),
+            self.guide_text("your_powers", "lead", "fact.keys", keys=("use_alien_power", "use_alien_secondary_power")),
+            self.guide_text("your_powers", "fact.how", keys=("revert_to_human",)),
+        ])
         crash = self.worldgen.get("omnitrix_crash_site", {})
         chance = crash.get("chance")
         crash_rate = f"The current placed-feature data attempts a crash site once per {chance} chunks." if chance else "The crash site is a rare world-generation feature."
@@ -933,7 +928,7 @@ class WikiBuilder:
     </section>
     <section class="content-section" id="field-guide"><h2 class="section-heading">The Field Guide</h2>
       <p>{escaped(field_guide)} is given when you first join. You can also craft it with a book and lime dye using the {guide_recipe_link}.</p>
-      <p>The book's chapters cover the crash site, controls, alien DNA, timeout and recharge, armour, bosses, the Null Void, Master Control, Diagon's rift and the Rustbucket.</p>
+      <p>The book has a tab each for the basics, every alien, items and crafting, enemies, bosses and places, and the Plumbers and the Rustbucket.</p>
     </section>
   </article>
   <aside class="side-panel casing"><h2>At a glance</h2><ul><li>First three forms: Heatblast, Four Arms and XLR8.</li><li>G opens the dial.</li><li>Scan listed creatures or blocks to unlock the other forms.</li><li>The Field Guide arrives on first join.</li></ul></aside>
@@ -948,8 +943,8 @@ class WikiBuilder:
         recharge_explicit = [alien["recharge_ticks"] for alien in self.aliens.values() if "recharge_ticks" in alien]
         recharge_value = recharge_explicit[0] if recharge_explicit else self.default_recharge
         recharge_text = self.ticks(recharge_value)
-        timer_copy = self.lang.get("guide.bentenmod.chapter.timeout_and_recharge.body", "")
-        master_copy = self.lang.get("guide.bentenmod.chapter.master_control.body", "")
+        timer_copy = self.guide_text("time_and_recharge", "lead", "fact.how", "fact.tip")
+        master_copy = self.guide_text("master_control", "lead", "fact.where", "fact.how", "fact.tip")
         creative_copy = next((line.strip()[2:] for line in self.changelog.splitlines() if line.strip().startswith("- In creative mode,")), "Creative mode puts every alien on the dial.")
         death_copy = "Death changes the player back to human form; the current code applies that revert during respawn."
         content = self.page_heading("Watch systems", "The Omnitrix", "The dial selects a form, the HUD tracks its timer, and the Field Guide explains the limits.")
@@ -1119,7 +1114,7 @@ class WikiBuilder:
         duration = self.ticks(data.get("duration_ticks", 6000))
         power = data.get("power", {})
         power_type = power.get("type", "").rsplit(":", 1)[-1]
-        power_name = self.power_names.get(slug, self.lang.get(f"power.bentenmod.{power_type}", readable_id(power_type)))
+        power_name = self.lang.get(f"power.bentenmod.{power_type}", readable_id(power_type))
         cooldown = power.get("cooldown_ticks")
         cooldown_text = self.ticks(cooldown) if cooldown is not None else "No cooldown listed"
         starter = data.get("unlocked_by_default", False)
@@ -1629,7 +1624,8 @@ class WikiBuilder:
         return self.page("Advancements", "Every advancement in the Ben 10 and Alien Tech tabs, with what to do and the reward.", "advancements", content)
 
     def render_null_void(self) -> str:
-        guide = self.lang.get("guide.bentenmod.chapter.null_void.body", "")
+        guide = " ".join((self.guide_text("null_void", "lead", "fact.craft", "fact.how"),
+                          self.guide_text("sky_prisons", "lead", "fact.how")))
         fortress = self.placed.get("null_void_fortress", {})
         chance = next((part.get("chance") for part in fortress.get("placement", []) if part.get("type") == "minecraft:rarity_filter"), None)
         rarity = f"The fortress placement filter is 1 in {chance} chunks." if chance else "The fortress is a rare feature."

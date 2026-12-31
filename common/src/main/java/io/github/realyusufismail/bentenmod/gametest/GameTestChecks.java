@@ -74,7 +74,6 @@ import io.github.realyusufismail.bentenmod.entity.NullVoidPrisonerEntity;
 import io.github.realyusufismail.bentenmod.entity.NullVoidSpawns;
 import io.github.realyusufismail.bentenmod.entity.PlumberBoltEntity;
 import io.github.realyusufismail.bentenmod.entity.PrisonWardenEntity;
-import io.github.realyusufismail.bentenmod.omnitrix.GuidePages;
 import io.github.realyusufismail.bentenmod.omnitrix.DialSections;
 import io.github.realyusufismail.bentenmod.omnitrix.AlienHud;
 import io.github.realyusufismail.bentenmod.omnitrix.FourArmsMoves;
@@ -6311,19 +6310,6 @@ public final class GameTestChecks {
         } catch (java.io.IOException e) {
             throw new IllegalStateException(e);
         }
-    }
-
-    /** A Field Guide chapter longer than a page runs on to another: no line of it is left out. */
-    public static void guideChaptersAreShownWhole(GameTestHelper helper) {
-        for (int count = 1; count <= 5 * GuidePages.LINES; count++) {
-            List<Integer> lines = java.util.stream.IntStream.range(0, count).boxed().toList();
-            var pages = GuidePages.split(lines);
-            helper.assertTrue(pages.stream().allMatch(page -> page.size() <= GuidePages.LINES),
-                    "a page of a chapter " + count + " lines long is longer than the screen shows");
-            helper.assertTrue(pages.stream().flatMap(List::stream).toList().equals(lines),
-                    "lines of a chapter " + count + " lines long were lost");
-        }
-        helper.succeed();
     }
 
     /** Every advancement has a title and a description in the shipped en_us lang file. */
