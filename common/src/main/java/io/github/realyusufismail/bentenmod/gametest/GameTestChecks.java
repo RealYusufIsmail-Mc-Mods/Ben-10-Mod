@@ -889,8 +889,7 @@ public final class GameTestChecks {
                 "an item is listed twice in the creative tab order");
         var unsorted = ItemInit.ITEMS.getEntries()
             .stream()
-            .filter(item -> !sorted.contains(item.get().asItem())
-                    && !BenTenModItemGroup.hiddenItems().contains(item.get()))
+            .filter(item -> !sorted.contains(item.get().asItem()))
             .map(item -> item.getId().getPath())
             .toList();
         helper.assertTrue(unsorted.isEmpty(),
@@ -6160,7 +6159,7 @@ public final class GameTestChecks {
             "story/fail_safe", "story/defeat_kraab", "story/summon_vilgax", "story/defeat_vilgax",
             "story/enter_null_void", "story/null_void_glider", "story/return_home",
             "story/defeat_zs_skayr", "story/master_control", "story/enter_diagon_rift",
-            "story/defeat_diagon", "story/first_mission", "story/all_missions"};
+            "story/defeat_diagon", "story/first_mission", "story/all_missions", "story/road_trip"};
 
     private static net.minecraft.advancements.Advancement advancement(GameTestHelper helper,
             String path) {

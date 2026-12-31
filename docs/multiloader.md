@@ -43,6 +43,8 @@ entities, which Fabric doesn't have.
 | Entity attributes | `BenTenMod.registerEntityAttributes` | `EntityAttributeCreationEvent` | `FabricDefaultAttributeRegistry` |
 | Ores in biomes | `ModOrePlacements.OVERWORLD_ORES` / `NETHER_ORES` | biome modifier JSON (data run) | `BiomeModifications.addFeature` |
 | Screens, renderers, model layers, item colours | client classes | `BenTenModForgeClient` events | `BenTenModFabricClient` registries |
+| Keys that must be read before vanilla does | a `beforeKeys` method in common (`RustbucketInventoryKey`) | `ClientTickEvent` (START) | `ClientTickEvents.START_CLIENT_TICK` |
+| How far back the third-person camera sits | `util/CameraDistance` | `ViewportEvent.ComputeCameraAngles` | `GiantCameraMixin` |
 | Data generation | — | `forge/.../data` | uses the generated output |
 | Data-pack JSON (aliens, armour sets) | `BenTenMod.reloadListeners()` | `AddReloadListenerEvent` | `ResourceManagerHelper` (wrapped with an id) |
 | Ability ticking | `AbilityTicker.tick` / `forget` | `PlayerTickEvent` (END) / `PlayerLoggedOutEvent` | `ServerTickEvents.END_SERVER_TICK` / `ServerPlayConnectionEvents.DISCONNECT` |

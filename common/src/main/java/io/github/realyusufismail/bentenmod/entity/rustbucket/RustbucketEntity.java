@@ -16,6 +16,7 @@
 package io.github.realyusufismail.bentenmod.entity.rustbucket;
 
 import io.github.realyusufismail.bentenmod.BenTenMod;
+import io.github.realyusufismail.bentenmod.advancement.OmnitrixTriggers;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
 import io.github.realyusufismail.bentenmod.core.init.ItemInit;
 import io.github.realyusufismail.bentenmod.entity.animation.EntityLoopController;
@@ -525,12 +526,14 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
         }
         runThrusters();
         this.weapons.ram();
-        boolean moved = this.tickedPosition != null
-                && (!position().equals(this.tickedPosition) || getYRot() != this.tickedYRot);
+        Vec3 before = this.tickedPosition;
+        boolean moved =
+                before != null && (!position().equals(before) || getYRot() != this.tickedYRot);
         this.tickedPosition = position();
         this.tickedYRot = getYRot();
         if (moved) {
             shoveAside();
+            countAsRoadTrip(before);
         }
         if (driver() != null) {
             this.stance.tick(this);
@@ -540,6 +543,14 @@ public class RustbucketEntity extends Entity implements GeoEntity, HasCustomInve
         resyncFormerDriver(moved);
         setDeltaMovement(Vec3.ZERO);
         tickParts();
+    }
+
+    /** Turning on the spot isn't driving it anywhere. */
+    private void countAsRoadTrip(Vec3 before) {
+        if (driver() instanceof ServerPlayer driver
+                && position().subtract(before).horizontalDistanceSqr() > STOPPED * STOPPED) {
+            OmnitrixTriggers.EVENT.trigger(driver, OmnitrixTriggers.EVENT_ROAD_TRIP);
+        }
     }
 
     private void tickClient() {

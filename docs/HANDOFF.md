@@ -2,17 +2,39 @@
 
 Read this first when you start, resume, or come back from a context compaction. It records what has been done, what was decided, and what comes next, so work can continue without the original conversation. Keep it current: update it after every milestone (see "How to update" at the bottom). `CLAUDE.md` has the stable project rules; this file has the moving state.
 
-## Current state (2026-12-30)
+## Current state (2026-12-31)
 
 - **Branches:** every 2.2.0 PR is merged into `1.20.1`. The release itself is `release/2.2.0` (#170).
 - **Release in progress: 2.3.0 "Diagon"**, next row.
-- **2.3.0 "Diagon":** Diagon (#122) and Plumber missions (#123) are built but not seen in a client. Second powers (#164) are built, also not seen in a client. Left, in order: Rustbucket (#124: builds 1 to 4 of 6 and 5a, beam and ram, and 5b, missiles and pod, done, not seen in a client; 6 is next), alien polish (#128). It has to ship before 3.0.0 (Alien Force, from February 2027), because Alien X needs Diagon's DNA.
+- **2.3.0 "Diagon":** Diagon (#122) and Plumber missions (#123) are built but not seen in a client. Second powers (#164) are built, also not seen in a client. Left, in order: alien polish (#128). The Rustbucket (#124) is finished with build 6 on `t3/124-release`, not merged and not seen in a client. It has to ship before 3.0.0 (Alien Force, from February 2027), because Alien X needs Diagon's DNA.
 - **Routing (2026-12-08):** Opus plans and reviews; Sonnet writes the code; Haiku scouts and checks diffs; Gemini gives optional reviews. See skill `build-loop`. Exception: the user asked for Opus to do the #133 animation work itself.
 - **Latest release:** 2.2.0 "The Original Series" (2026-12-27; the user gave the go for CurseForge). `publishCurseForge` reads `CURSEFORGE_TOKEN` from `~/.zshenv` (run through `zsh -c`); uploads need the `Client`/`Server` game versions.
 - **Client check:** nothing in 2.2.0 has had an in-game pass, and neither have the 2.1.0 round-3 fixes. NeoForge: the Forge jar runs on a NeoForge 47.1.106 server (2026-12-27: loads, all 15 mobs spawn, Null Void, loot, clean stop). The NeoForge client is untested.
 - **GitHub:** `1.20.1` is the default branch since 2026-12-27, so `Closes #N` works again. `main` is old and only has two Dependabot bumps of its own. Open issues sit in milestones 2.2.0 and 2.3.0.
 
 ## Done (newest first)
+
+### 2026-12-31: Rustbucket, build 6, feel and release content (#124), branch `t3/124-release`
+
+- Inventory key from a seat: `RustbucketInventoryKey.beforeKeys` (start of the client tick, both loaders) takes the key when `RustbucketEntity.keepsOwnInventory` and opens the player's own inventory. No mixin. The client can decide: owner and sharing are synced, and it knows its own permission level. The server still refuses the storage.
+- HUD (`client/rustbucket/RustbucketHud`, numbers in `RustbucketReadout`), driver only: health, energy, speed, and the missile with a pod. Right of the Omnitrix timer, or top left where the window is under 425 GUI pixels wide. The missile's wait is synced in whole seconds, as only the server has it.
+- Camera: `util/CameraDistance` for the vehicle (6) and giants (10), used by the Fabric mixin and Forge's camera event. Forge now zooms once, from the eye, so walls are checked along the whole way.
+- Sound: `RustbucketSounds` loops vanilla `MINECART_INSIDE` and `ELYTRA_FLYING`, one per vehicle and kind, stopped by `RustbucketNoise.plays`, a change of level or a reset.
+- Getting it: Crafter recipes for the vehicle and the Missile Pod, "Road Trip" (`story/road_trip`, for travelling with a driver, not turning on the spot), both in the creative tab, four Field Guide pages, wiki `rustbucket.html` and `missile-pod.html`. `hiddenItems` and `UNRELEASED_ITEMS` are gone.
+- Found, not changed: six older Field Guide pages are longer than the 12 lines the screen shows, so their ends are cut off (`aliens_and_dna`, `more_aliens`, `animos_mutants`, `forever_knights`, `sixsix`, `techadon`).
+- Nothing of the whole vehicle has been seen in a client. Check on both loaders:
+  - Getting it: both recipes in the Crafter, the two creative tab entries, the icons, the advancement toast on first driving, the four Field Guide pages.
+  - Parking and packing: it parks facing away with a fitting message when there is no room; sneak-hit packs it; the packed item keeps health, energy, pod and name.
+  - Looks, with and without a shader pack: wheels on the ground; all four seats in first person, human and several alien forms, no heads through the roof or feet through the floor; a lean climbing, descending and over a one-block step, level over a ditch and on water; wheels, steering wheel and front wheels turning the right way; thrusters, panels and ram sliding; a wreck slumps and doesn't glow; the pod shows only when fitted; two vehicles side by side keep their own wheels; it doesn't vanish at the screen's edge.
+  - Driving: acceleration, coasting, turning, Sprint and FOV, stairs, bridging ditches, beside walls, a tall drop, no rubber-banding also at 150 ms or more and on a loaded server, getting out at speed, the wheel passing to a passenger, the return from the void, a world border and unloaded chunks, lily pads on a dedicated server, portal overlays.
+  - Water and lava: floating height, rider feet and camera, the climb out up a bank, no flames on anyone crossing lava (a rider who boarded burning still burns).
+  - A second player: sees the same lean, wheels and flames; walking against it and standing on it while it moves; with PvP off, driving at a player by a drop.
+  - Weapons: V and B at the wheel as human and alien, a passenger refused, on foot unchanged; both beams meet the crosshair from the leaning emitters, also on slopes and beside a wall; the missile leaves the pod and curves onto the target; ram at cruise and on thrusters; death messages; PvP, a team-mate and a pet.
+  - E: from a seat it opens the storage for the owner, and the player's own inventory for a guest in a locked one, with the key rebound too; riders' crosshairs reach through the walls.
+  - HUD at GUI scales 1 to 4, with the alien panel, a boss bar, chat, subtitles, a narrow window and F1 and F3; the missile's countdown.
+  - Camera: third person both ways, beside walls and under a roof; giants too.
+  - Sound: the engine follows speed and the thrusters join it; both stop on getting out, wrecking, packing, unloading, leaving the world and changing dimension, and never pile up after getting in and out quickly.
+  - Logging out while seated, then back in.
 
 ### 2026-12-31: Rustbucket, build 5b, missiles and the Missile Pod (#124), branch `t3/124-missiles`
 
@@ -27,12 +49,7 @@ Read this first when you start, resume, or come back from a context compaction. 
 - Renderer: `FlightRenderer` with SixSix's missile model on both loaders.
 - Tests: `gametest/RustbucketMissileTestChecks` (22). Missiles are ticked by hand, except in `rustbucketMissileFliesByItself`.
 - Verified on GitHub: `build`, the data run without a diff, and both suites 24 times each (Forge 477, Fabric 466). Guards were switched off one at a time, 17 on the first build and 4 on the review fixes, and each failed a test. The first run found that a turn of 0.2 a tick could not hit anybody walking across; it is 0.35. Nothing has been seen in a client.
-- Check in a client, on both loaders:
-  - Fit a pod: it appears on the roof, the item goes, the icon and messages read well.
-  - The second power key at the wheel fires a missile from the pod, with the model, smoke, sound and blast; as a human and as an alien.
-  - It curves onto what is under the crosshair, on flat ground and with the body leaning; without a target it lands where aimed.
-  - It doesn't jitter or visibly clip the vehicle for the driver or an onlooker on a dedicated server with some lag.
-  - With two players: PvP on and off, a team-mate, a pet, and a death message.
+- Client check: the build 6 entry has the whole list for the vehicle.
 
 ### 2026-12-31: Rustbucket, build 5a, beam and ram (#124), branch `t3/124-weapons`
 
@@ -48,23 +65,14 @@ Read this first when you start, resume, or come back from a context compaction. 
 - Verified on GitHub: `build`, the data run without a diff, and both suites 24 times each (Forge 446, Fabric 435). 23 guards were switched off one at a time and each failed a test. Nothing has been seen in a client.
 - A flake already in `1.20.1` is fixed here: `takeOverFinishesAFurnace` pays out experience as it replaces furnaces. The batch order differs between runs, and when it lands just before `diagonFinishesDyingAfterAReload`, 12 blocks along at the same height, an orb at the edge of its floor failed that test. A test that leaves orbs, items or projectiles should discard them in `atEnd`, as its neighbours in the grid can see them.
 - Accepted at review: a modified client can still back off at the full travel limit and run in again, which the once-a-second limit per target bounds; lag only ever costs the driver.
-- Check in a client, on both loaders:
-  - V at the wheel fires, both as a human and as an alien (no alien power); a passenger gets "Not from in here" or nothing; on foot V and B are as before.
-  - The panels open with the shot, both beams leave the emitters and meet at the crosshair, the sound plays, the panels close two seconds after the last shot; the ram slides out with the thrusters and back.
-  - Aim on a slope, nose up, nose down and rolled over a one-block step: the beam meets the crosshair and leaves the leaning emitters, also right after getting in and beside a wall. The server eases its own lean from its own view of the vehicle, so while driving over a step the two can be a few ticks apart.
-  - Ram mobs at cruise (pushed, unhurt) and on thrusters (hurt, thrown), on a dedicated server with some lag; another player with PvP off is only pushed.
-  - A death message for the beam and the ram.
+- Client check: the build 6 entry has the whole list for the vehicle.
 
 ### 2026-12-31: Rustbucket, build 4b, both loaders draw it (#124), branch `t3/124-renderer`
 
 - `RustbucketRenderer` and `RustbucketGeoModel` replace `NoopRenderer` (the parts keep it). The entity is a `GeoEntity`: `idle` with somebody at the wheel, `thrusters_out` from a new synced `thrusting` flag, `wreck` while wrecked. `panels_open` and `ram_out` are triggerable on the `weapons` controller and nothing triggers them.
 - `RustbucketStance` (looks only, ticked by the client, one per entity): the body leans to the ground under the four wheels, within one step; level afloat, in the air, or where a wheel has nothing within a step. It eases halfway a tick, takes climbs out of the height and snaps on a move over 3 blocks. It also turns the wheels and steering. On a client `positionRider` sits riders on the leaning body; the server's boxes, position, seats and exits are unchanged.
 - Not run by any test: the renderer, the model and the client branch of `positionRider`. Nothing has been seen in a client.
-- Check in a client, on both loaders, with and without a shader pack:
-  - It stands on flat ground with its wheels touching, the nose leads when driving, and the driver sits front left behind the wheel; all four seats, several forms, no heads through the roof or feet through the floor.
-  - Climbing and descending one block and stairs reads as a lean, with no jump of the body or the camera; a ledge under one side rolls it; level over a ditch, in water and in the air.
-  - Wheels turn forwards and backwards at road speed; front wheels and steering wheel turn the right way, also in reverse; thrusters slide out and back; a wreck slumps and doesn't glow; the missile pod shows only when fitted and doesn't glow when hidden; two vehicles side by side keep their own wheels and tilt.
-  - A second player watching sees the same lean, wheels and flames; it doesn't disappear at the screen's edge; the shadow fits; arrows from a seat go where aimed on a slope.
+- Client check: the build 6 entry has the whole list for the vehicle.
 - Next: build 5, weapons.
 
 ### 2026-12-31: the alien at full size before it grows (#203), branch `t3/203-full-size`
@@ -100,7 +108,7 @@ Read this first when you start, resume, or come back from a context compaction. 
 - Server: in water or lava each block of travel costs more, so a modified client gets the same 25% over an honest one as on land; a driver running in fast may lose 0.03 a tick (his game loses 0.04). The floating rise allowance is 0.12 a tick for a rise of 0.1.
 - Getting out goes to a dry side, then to the surface of water two or more deep, then the roof. A climb from under water is capped at draft plus bank (2.0).
 - Known limits: a water source at the foot of a two-block wall lets a floating vehicle climb it; with fire damage off or in spawn protection the server's fire flag still shows flames on a rider in lava; a move the server refuses can leave the driver's game without a lily pad that is still there.
-- Check in a client: floating height, rider feet and camera in water and lava; no flames on the driver, passengers or others watching while crossing lava (survival and creative), and a rider who boarded burning still burning; the jump climbing out up a bank; fall damage and wrecking; holding at unloaded chunks; driving a dedicated server's vehicle through lily pads without a stop or rubber-banding; portal overlays; running into water at full speed with 150 ms or more of lag without being put back.
+- Client check: the build 6 entry has the whole list for the vehicle.
 - Refactor before build 5 (weapons), as its own change: packet judging (`Claim`, the allowances, `ceiling`, `judge`) in one class; rider shielding, fire and exits in another; weapons later in their own.
 - Split done, no behaviour change (branch `t3/124-split`): `RustbucketJudge` (what a driver may claim), `RustbucketCabin` (what reaches riders), `RustbucketExits` (getting out). Next: the rest of build 4, the renderer.
 
@@ -118,7 +126,8 @@ Read this first when you start, resume, or come back from a context compaction. 
 - Living things in the way are moved sideways while it moves, unhurt, against blocks only; players are given speed. `unshakable` targets are left where they are. With PvP off a player is only shoved where there is ground and no lava or fire along the whole slide; otherwise he stops the vehicle (claims refused; an unmanned one stops rolling).
 - Other clients follow through `lerpTo` (`RustbucketFollow`): a packet that repeats the current position or yaw keeps the old target, and the yaw stays wrapped. Boxes turn in the 1/256 steps packets carry; seats turn with the true yaw.
 - Tests: in `gametest/RustbucketTestChecks`, the driver has his own copy of the client's vehicle and a fake clock. All synchronous except `rustbucketReturnsToUnloadedGround`, which waits for the chunk.
-- Nothing has been seen in a client. The client's own `tickClient` branch is only tested through `follow` and `drive`. Look at, on both loaders: acceleration, coasting and turning feel; Sprint lighting the thrusters and FOV; climbing steps and stairs; bridging ditches; turning beside walls; no rubber-banding, also at 150 ms or more and on a loaded server; getting out at speed; a second player watching it drive and turn (heading after a turn, circling); the wheel passing to a passenger at speed; a passenger's view in turns; driving off a tall drop; walking against and standing on it while it moves; with PvP off, driving at a player by a drop (expect the driver to judder against him); the return from the void (the vehicle may vanish for a moment on the riders' clients if the place wasn't loaded).
+- Nothing has been seen in a client. The client's own `tickClient` branch is only tested through `follow` and `drive`.
+- Client check: the build 6 entry has the whole list for the vehicle.
 - Left open: a modified client can do 1.0 block a tick with or without energy, can hold itself up to a block above the ground, and can glide down slowly (more than 0.03125 a tick isn't floating, as for a player in vanilla).
 - Next: build 3b. Water (crawl at 25% and float), lava at 4 damage a second (the type is fire immune, so the vehicle applies it), falls over 8 blocks hurting the vehicle and never the riders, the client holding still when a box touches an unloaded chunk, and tall forms' feet reaching about 0.3 below the base. Today water and lava drive like land. Floating will need the server to allow a rise in water, which it now refuses without ground within a step. Don't use vanilla `fallDistance` for the vehicle: `move` clips before `super.move`, so vanilla never sees a landing and a driven vehicle only adds to it; ten one-block drops would read as a ten-block fall.
 
@@ -615,7 +624,7 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 ## Next
 
-1. 2.3.0: Rustbucket (#124, with an Opus plan first), alien polish (#128).
+1. 2.3.0: review and merge `t3/124-release` (Rustbucket, closes #124), then alien polish (#128).
 2. In-game check on both loaders of everything in 2.3.0 so far (rift, Diagon, missions), and of the open 2.2.0 checklists (#121, #131-#134, #138, #140, #141, #163).
 3. Wiki: boss previews (Vilgax, drone, Zs'Skayr, prisoner) as clips from `creatures.py`/`export_creatures.py`, same approach as `animate.py` (left out of #127).
 4. For the user: whether to ship a 2.2.1 for the tool bug in 2.2.0 (swords deal 1 damage, the mod's pickaxes can't break stone; fixed in `1.20.1` by #180).

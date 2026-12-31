@@ -163,6 +163,8 @@ public class StoryAdvancements implements ForgeAdvancementProvider.AdvancementGe
         add("all_missions", firstMission, new ItemStack(ItemInit.PLUMBER_DATA_CORE.get()),
                 FrameType.CHALLENGE, 150, false, "missions",
                 OmnitrixTriggers.EVENT.of(OmnitrixTriggers.EVENT_ALL_MISSIONS));
+        add("road_trip", root, new ItemStack(ItemInit.RUSTBUCKET.get()), FrameType.GOAL, 50, false,
+                "drive", OmnitrixTriggers.EVENT.of(OmnitrixTriggers.EVENT_ROAD_TRIP));
         add("master_control", zsSkayr, new ItemStack(ItemInit.MASTER_CONTROL.get()),
                 FrameType.CHALLENGE, 150, false, "use",
                 OmnitrixTriggers.EVENT.of(OmnitrixTriggers.EVENT_MASTER_CONTROL));

@@ -2564,4 +2564,14 @@ public class ForgeGameTests {
     public static void rustbucketCameraSitsBack(GameTestHelper helper) {
         RustbucketFeelTestChecks.rustbucketCameraSitsBack(helper);
     }
+
+    @GameTest(template = "empty", batch = "rv_content_recipes")
+    public static void rustbucketRecipesResolve(GameTestHelper helper) {
+        RustbucketContentTestChecks.rustbucketRecipesResolve(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_content_advancement")
+    public static void rustbucketAdvancementLoads(GameTestHelper helper) {
+        RustbucketContentTestChecks.rustbucketAdvancementLoads(helper);
+    }
 }

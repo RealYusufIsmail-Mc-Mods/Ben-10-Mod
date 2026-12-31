@@ -1,4 +1,4 @@
-// 1.20.1	2026-12-30T02:19:04.329609	Recipes
+// 1.20.1	2026-12-31T07:08:36.346970889	Recipes
 6967b407270a3a15512b6ab7c026a5d97d1996b0 data/bentenmod/advancements/recipes/building_blocks/black_diamond_block.json
 7fc4cf132030a0da06d788cd846b19b19d072dc1 data/bentenmod/advancements/recipes/building_blocks/fire_block.json
 e1074eacb8a9dbad0e7ca4dc2778def74f4841c8 data/bentenmod/advancements/recipes/building_blocks/imperium_block.json
@@ -82,6 +82,7 @@ a0c0f0d626c933c3d733a0e9283bf7567ac7bbb7 data/bentenmod/advancements/recipes/mis
 029d27995fd8cfca0be63c13c5d0f11956ac6d00 data/bentenmod/advancements/recipes/misc/legendary_ore.json
 3737dcc07d49a11dd2901c8ef63a8c7f2a3d7559 data/bentenmod/advancements/recipes/misc/legendary_ore_blasting_smelt.json
 9964fd2d45cb9f464a64334c2de0719120a1694d data/bentenmod/advancements/recipes/misc/legendary_ore_smelt.json
+84d3253fa2bfe4ddbf11e0832410f596424de4cc data/bentenmod/advancements/recipes/misc/missile_pod.json
 1fbaf9ee6fecee6f4333146b7ca0fc64e19c8b37 data/bentenmod/advancements/recipes/misc/null_void_projector.json
 96b521f89fdd2c701e891ad4647e850e24bf0747 data/bentenmod/advancements/recipes/misc/omnitrix.json
 2ace936b08c9061ef4609299cecc002ddf440edf data/bentenmod/advancements/recipes/misc/omnitrix_core.json
@@ -116,6 +117,7 @@ d5b1028587df20ef51a8f0b10e15f8cfdef0852b data/bentenmod/advancements/recipes/too
 cc805c9ac17cedfdf5c8b59b3fb19c63aa020e1b data/bentenmod/advancements/recipes/tools/infinitum_sword.json
 229b58d83dc2ac935a9c4f15966799f3de09d4ca data/bentenmod/advancements/recipes/tools/null_void_glider.json
 ecd54705823eb4af3aa85edf34eeb673b09b834e data/bentenmod/advancements/recipes/tools/sword.json
+5a37b804b10956185cd765805a7eb13e0cd40e60 data/bentenmod/advancements/recipes/transportation/rustbucket.json
 dd07916b6bf3dcd2ebaa85a42e65d7e0ad969a17 data/bentenmod/recipes/axe.json
 1d8206db2af1f803f11101e43213a2b9850e8bc2 data/bentenmod/recipes/black_diamond.json
 160277096f3b7331616d015ec78ae277a8c350ec data/bentenmod/recipes/black_diamond_axe.json
@@ -194,6 +196,7 @@ d241a870b2d8ef6f97c147d09c2978ed924a281f data/bentenmod/recipes/legendary_ore.js
 19dc6e943f378ebf0e0e843bfdb42611cd64b0a1 data/bentenmod/recipes/legendary_ore_smelt.json
 ab4160a52b071b82a67817d28abda945879f339d data/bentenmod/recipes/leggings.json
 1f3964576bbf54d823ca731834edddea6383c2d7 data/bentenmod/recipes/leggings_blasting_smelt.json
+88d8bc751c7710f03584d1b89faada1db4d46731 data/bentenmod/recipes/missile_pod.json
 5e6687bc69f60a4d7bab61a0db43a3dec88c4052 data/bentenmod/recipes/null_void_glider.json
 d063ac699af6b8646f09c6678423f7ae291a943e data/bentenmod/recipes/null_void_projector.json
 593c2b93a08ece048b7d250c4dc08dcb1c7ba2f2 data/bentenmod/recipes/null_void_stone_bricks.json
@@ -217,6 +220,7 @@ e703367a786efa5828cff09c750285b3fb4bce41 data/bentenmod/recipes/ruby.json
 0ace4acfcde07acdba9c40d28f96a3fe3be8d9eb data/bentenmod/recipes/ruby_block.json
 1b6699d0c290e47d2e4d340d2d3391760f1384e8 data/bentenmod/recipes/ruby_ore_blasting_smelt.json
 bd635b83091b768632776009c729d6fe68f7335d data/bentenmod/recipes/ruby_ore_smelt.json
+2f5fe23d927b8edbabf8c95ef1e6ee342ca085de data/bentenmod/recipes/rustbucket.json
 b2d8732a44030f4bea1ee07aa4ddfdde0e09cb8c data/bentenmod/recipes/speed.json
 182105beaaeac616e30348104d66e5f68fd1f439 data/bentenmod/recipes/speed_block.json
 fbe8bed81713cb17846932ec3d5c8a0754bc9b80 data/bentenmod/recipes/speed_ore_blasting_smelt.json

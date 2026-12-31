@@ -11,8 +11,6 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from build import UNRELEASED_ITEMS
-
 
 ROOT = Path(__file__).resolve().parents[2]
 SITE = ROOT / "build" / "wiki"
@@ -58,8 +56,6 @@ def local_target(source: Path, reference: str, site_root: Path) -> tuple[Path | 
 
 def source_inventory() -> tuple[dict[str, set[str]], dict[str, set[str]]]:
     language = json.loads(LANG.read_text(encoding="utf-8"))
-    for item in UNRELEASED_ITEMS:
-        del language[f"item.bentenmod.{item}"]
     expected = {
         "data-registry-id": {
             f"bentenmod:{key.removeprefix('item.bentenmod.')}"

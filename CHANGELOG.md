@@ -51,6 +51,21 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
     middle. Nothing uses the DNA yet. If everyone leaves or dies first, the next visit starts the fight over.
   - A "The Heart Stops" advancement, Field Guide pages, and spawn eggs for Diagon, the Lucubra and the Esoterica. A
     Diagon from a spawn egg drops no DNA.
+- The Rustbucket, Grandpa Max's RV, which you can drive.
+  - Craft it in the Omnitrix Crafter: three iron blocks on top; glass, Legendary Casing, glass; coal block, blast
+    furnace, coal block. Right-click the ground to park it.
+  - Four seats. Right-click to get in and sneak to get out. The third-person camera sits further back while you are
+    aboard.
+  - Drive with your movement keys, and sprint for thrusters. It climbs one-block ledges and floats on water and lava.
+    The driver sees its health, energy and speed on screen.
+  - At the wheel, the power key (V) fires laser cannons and ramming with the thrusters lit hurts. A Missile Pod (a
+    Techadon Core, two TNT, two iron blocks and a dispenser) adds homing missiles on the second power key (B).
+  - It is locked to you: others can ride, but not drive or open its 54 storage slots until you share it by
+    right-clicking it with a Plumber Badge. Your inventory key (E) opens the storage from a seat, or your own
+    inventory if you aren't allowed in the storage.
+  - Iron ingots repair it. At no health it is a wreck until repaired, not destroyed. To pack it up, empty its storage, have
+    everyone get out, then sneak and hit it with an empty hand.
+  - A "Road Trip" advancement, Field Guide pages and engine sounds.
 
 ### Fixed
 - Aliens that fly can still fly, and potion effects still work, after travelling to or from the Null Void.

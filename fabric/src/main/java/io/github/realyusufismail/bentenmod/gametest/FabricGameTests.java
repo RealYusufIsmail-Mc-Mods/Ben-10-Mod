@@ -2480,4 +2480,14 @@ public class FabricGameTests implements FabricGameTest {
     public void rustbucketCameraSitsBack(GameTestHelper helper) {
         RustbucketFeelTestChecks.rustbucketCameraSitsBack(helper);
     }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_content_recipes")
+    public void rustbucketRecipesResolve(GameTestHelper helper) {
+        RustbucketContentTestChecks.rustbucketRecipesResolve(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_content_advancement")
+    public void rustbucketAdvancementLoads(GameTestHelper helper) {
+        RustbucketContentTestChecks.rustbucketAdvancementLoads(helper);
+    }
 }

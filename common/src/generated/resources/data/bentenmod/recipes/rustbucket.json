@@ -1,0 +1,29 @@
+{
+  "type": "bentenmod:omnitrix_crafter_shaped",
+  "category": "misc",
+  "key": {
+    "B": {
+      "item": "minecraft:blast_furnace"
+    },
+    "C": {
+      "item": "bentenmod:legendary_casing"
+    },
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "I": {
+      "item": "minecraft:iron_block"
+    },
+    "K": {
+      "item": "minecraft:coal_block"
+    }
+  },
+  "pattern": [
+    "III",
+    "GCG",
+    "KBK"
+  ],
+  "result": {
+    "item": "bentenmod:rustbucket"
+  }
+}
