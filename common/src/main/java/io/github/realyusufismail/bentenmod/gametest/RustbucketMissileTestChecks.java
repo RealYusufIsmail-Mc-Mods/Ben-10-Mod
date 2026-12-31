@@ -216,7 +216,8 @@ public final class RustbucketMissileTestChecks {
 
         RustbucketEntity theirOwn = park(helper, feet.offset(0, 0, 22));
         theirOwn.setOwner(owner.getUUID());
-        ServerPlayer operator = rider(helper, "rvOperator", feet.offset(5, 0, 6), new ArrayList<>());
+        ServerPlayer operator =
+                rider(helper, "rvOperator", feet.offset(5, 0, 6), new ArrayList<>());
         op(helper, operator);
         use(operator, theirOwn, pod());
         helper.assertTrue(theirOwn.hasMissilePod(), "an operator couldn't fit it");
@@ -570,8 +571,8 @@ public final class RustbucketMissileTestChecks {
         lookAhead(gun.driver());
         RustbucketMissileEntity missile = launch(helper, gun);
         // flat along them, low enough to be in what each of them feels for
-        missile.setPos(
-                Vec3.atBottomCenterOf(helper.absolutePos(feet.offset(-3, 0, 6))).add(0.0, 0.05, 0.0));
+        missile.setPos(Vec3.atBottomCenterOf(helper.absolutePos(feet.offset(-3, 0, 6)))
+            .add(0.0, 0.05, 0.0));
         missile.setDeltaMovement(0.0, 0.0, 1.2);
         fly(helper, missile);
         for (BlockPos pos : triggers) {
@@ -931,8 +932,7 @@ public final class RustbucketMissileTestChecks {
     private static Crew crewed(GameTestHelper helper, BlockPos feet) {
         RustbucketEntity other = park(helper, feet.offset(0, 0, 14));
         other.setYRot(90.0F);
-        ServerPlayer theirs =
-                rider(helper, "rvTheirs", feet.offset(5, 0, 14), new ArrayList<>());
+        ServerPlayer theirs = rider(helper, "rvTheirs", feet.offset(5, 0, 14), new ArrayList<>());
         other.setOwner(theirs.getUUID());
         board(helper, theirs, other);
         ServerPlayer second = aboard(helper, feet, other, "rvSecond");
@@ -942,11 +942,15 @@ public final class RustbucketMissileTestChecks {
         return new Crew(other, theirs, second);
     }
 
-    /** One of SixSix's, set off where it starts by what it starts inside. */
+    /**
+     * One of SixSix's at the end of its flight, which goes off within a tick of where it is. A
+     * projectile doesn't meet a box that it starts inside, so it could not be flown into one.
+     */
     private static void rocket(GameTestHelper helper, LivingEntity owner, Vec3 from,
             LivingEntity target) {
         SixSixMissileEntity missile = new SixSixMissileEntity(owner, from, target);
         missile.launch(new Vec3(0.0, 0.0, 1.0));
+        missile.tickCount = 59;
         helper.assertTrue(helper.getLevel().addFreshEntity(missile), "it wasn't added");
         fly(helper, missile);
     }
@@ -961,8 +965,8 @@ public final class RustbucketMissileTestChecks {
 
     /**
      * Puts a mock player where the server looks one up by id, and nowhere else: he is not among its
-     * players, so nothing ticks him, saves him or sends to him. The map is found by its type, as its
-     * name depends on the mappings.
+     * players, so nothing ticks him, saves him or sends to him. The map is found by its type, as
+     * its name depends on the mappings.
      */
     @SuppressWarnings("unchecked")
     private static void listById(GameTestHelper helper, ServerPlayer player) {
