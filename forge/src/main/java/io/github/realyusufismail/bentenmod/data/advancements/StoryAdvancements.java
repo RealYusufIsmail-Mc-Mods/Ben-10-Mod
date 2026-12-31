@@ -54,14 +54,23 @@ public class StoryAdvancements implements ForgeAdvancementProvider.AdvancementGe
 
     private Advancement add(String name, Advancement parent, ItemStack icon, FrameType frame,
             int xp, boolean hidden, String criterion, CriterionTriggerInstance trigger) {
+        return save(builder(name, parent, icon, frame, xp, hidden).addCriterion(criterion, trigger),
+                name);
+    }
+
+    private Advancement.Builder builder(String name, Advancement parent, ItemStack icon,
+            FrameType frame, int xp, boolean hidden) {
         Advancement.Builder builder = Advancement.Builder.advancement()
             .parent(parent)
             .display(icon, title(name), description(name), null, frame, true,
-                    frame != FrameType.TASK, hidden)
-            .addCriterion(criterion, trigger);
+                    frame != FrameType.TASK, hidden);
         if (xp > 0) {
             builder.rewards(AdvancementRewards.Builder.experience(xp));
         }
+        return builder;
+    }
+
+    private Advancement save(Advancement.Builder builder, String name) {
         return builder.save(consumer, BenTenMod.getId("story/" + name).toString());
     }
 
@@ -163,10 +172,36 @@ public class StoryAdvancements implements ForgeAdvancementProvider.AdvancementGe
         add("all_missions", firstMission, new ItemStack(ItemInit.PLUMBER_DATA_CORE.get()),
                 FrameType.CHALLENGE, 150, false, "missions",
                 OmnitrixTriggers.EVENT.of(OmnitrixTriggers.EVENT_ALL_MISSIONS));
-        add("road_trip", root, new ItemStack(ItemInit.RUSTBUCKET.get()), FrameType.GOAL, 50, false,
+        Advancement roadTrip = add("road_trip", root, new ItemStack(ItemInit.RUSTBUCKET.get()), FrameType.GOAL, 50, false,
                 "drive", OmnitrixTriggers.EVENT.of(OmnitrixTriggers.EVENT_ROAD_TRIP));
         add("master_control", zsSkayr, new ItemStack(ItemInit.MASTER_CONTROL.get()),
                 FrameType.CHALLENGE, 150, false, "use",
                 OmnitrixTriggers.EVENT.of(OmnitrixTriggers.EVENT_MASTER_CONTROL));
+
+        // the book, the second powers and what the story walks past
+        add("read_guide", root, new ItemStack(ItemInit.OMNITRIX_GUIDE.get()), FrameType.TASK, 0,
+                false, "read", OmnitrixTriggers.EVENT.of(OmnitrixTriggers.EVENT_READ_GUIDE));
+        add("second_power", firstTransform,
+                new ItemStack(net.minecraft.world.item.Items.BLAZE_POWDER), FrameType.TASK, 0, false,
+                "use", OmnitrixTriggers.EVENT.of(OmnitrixTriggers.EVENT_SECOND_POWER));
+        add("way_big", firstTransform,
+                new ItemStack(net.minecraft.world.item.Items.SCULK_CATALYST), FrameType.GOAL, 50,
+                false, "transform", OmnitrixTriggers.TRANSFORMED.of(alien("waybig")));
+        Advancement knight = add("defeat_forever_knight", firstTransform,
+                new ItemStack(ItemInit.FOREVER_KNIGHT_SWORD.get()), FrameType.TASK, 0, false, "kill",
+                killed(EntityTypesInit.FOREVER_KNIGHT.get()));
+        Advancement techadon = add("defeat_techadon", knight,
+                new ItemStack(ItemInit.TECHADON_CORE.get()), FrameType.GOAL, 50, false, "kill",
+                killed(EntityTypesInit.TECHADON.get()));
+        add("defeat_sixsix", techadon, new ItemStack(ItemInit.SIXSIX_WRIST_BLADE.get()),
+                FrameType.GOAL, 50, false, "kill", killed(EntityTypesInit.SIXSIX.get()));
+        save(builder("animo_mutants", firstTransform, new ItemStack(ItemInit.ANIMO_MUTAGEN.get()),
+                FrameType.GOAL, 50, false)
+            .addCriterion("frog", killed(EntityTypesInit.MUTANT_FROG.get()))
+            .addCriterion("bat", killed(EntityTypesInit.MUTANT_BAT.get())), "animo_mutants");
+        add("prison_vault", enter, new ItemStack(ItemInit.CELL_KEY.get()), FrameType.GOAL, 50, false,
+                "open", OmnitrixTriggers.EVENT.of(OmnitrixTriggers.EVENT_PRISON_VAULT));
+        add("missile_away", roadTrip, new ItemStack(ItemInit.MISSILE_POD.get()), FrameType.GOAL, 50,
+                false, "fire", OmnitrixTriggers.EVENT.of(OmnitrixTriggers.EVENT_MISSILE_AWAY));
     }
 }

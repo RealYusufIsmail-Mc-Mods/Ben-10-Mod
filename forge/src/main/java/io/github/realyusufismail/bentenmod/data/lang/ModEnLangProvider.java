@@ -806,6 +806,17 @@ public class ModEnLangProvider extends LanguageProvider {
         advancement("story.defeat_diagon", "The Heart Stops", "Defeat Diagon in his rift.");
         advancement("story.master_control", "Master Control",
                 "Use Master Control on your Omnitrix.");
+        advancement("story.read_guide", "Do Your Homework", "Open the Omnitrix Field Guide.");
+        advancement("story.second_power", "Double Trouble", "Use an alien's second power.");
+        advancement("story.way_big", "Sky High", "Transform into Way Big.");
+        advancement("story.defeat_forever_knight", "Good Knight", "Defeat a Forever Knight.");
+        advancement("story.defeat_techadon", "Scrap Metal", "Defeat a Techadon.");
+        advancement("story.defeat_sixsix", "Bounty Cancelled", "Defeat SixSix.");
+        advancement("story.animo_mutants", "Back to the Lab",
+                "Defeat a Mutant Frog and a Mutant Bat.");
+        advancement("story.prison_vault", "Inside Job", "Open the Prison Vault with a Cell Key.");
+        advancement("story.missile_away", "Special Delivery",
+                "Fire a missile from the Rustbucket.");
     }
 
     private void advancement(String key, String title, String description) {

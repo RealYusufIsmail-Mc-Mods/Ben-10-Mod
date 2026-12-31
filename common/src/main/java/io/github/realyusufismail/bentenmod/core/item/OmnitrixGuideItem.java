@@ -15,7 +15,9 @@
  */
 package io.github.realyusufismail.bentenmod.core.item;
 
+import io.github.realyusufismail.bentenmod.advancement.OmnitrixTriggers;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixClientHooks;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
@@ -34,6 +36,8 @@ public class OmnitrixGuideItem extends Item {
         ItemStack stack = player.getItemInHand(hand);
         if (level.isClientSide) {
             OmnitrixClientHooks.openGuide();
+        } else if (player instanceof ServerPlayer reader) {
+            OmnitrixTriggers.EVENT.trigger(reader, OmnitrixTriggers.EVENT_READ_GUIDE);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }

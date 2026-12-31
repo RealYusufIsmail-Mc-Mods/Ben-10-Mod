@@ -15,6 +15,7 @@
  */
 package io.github.realyusufismail.bentenmod.entity.rustbucket;
 
+import io.github.realyusufismail.bentenmod.advancement.OmnitrixTriggers;
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
 import io.github.realyusufismail.bentenmod.entity.part.PartSearch;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixPowerService;
@@ -242,7 +243,9 @@ final class RustbucketWeapons {
             at = wall.getType() == HitResult.Type.MISS ? end : wall.getLocation();
         }
         missile.launch(at.subtract(from).normalize());
-        level.addFreshEntity(missile);
+        if (level.addFreshEntity(missile)) {
+            OmnitrixTriggers.EVENT.trigger(driver, OmnitrixTriggers.EVENT_MISSILE_AWAY);
+        }
         level.sendParticles(ParticleTypes.CLOUD, from.x, from.y, from.z, 6, 0.2, 0.1, 0.2, 0.02);
         level.playSound(null, from.x, from.y, from.z, SoundEvents.FIREWORK_ROCKET_LAUNCH,
                 SoundSource.NEUTRAL, 1.5F, 0.8F);

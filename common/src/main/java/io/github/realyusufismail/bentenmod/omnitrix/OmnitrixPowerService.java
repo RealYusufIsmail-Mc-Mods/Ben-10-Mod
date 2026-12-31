@@ -262,6 +262,9 @@ public final class OmnitrixPowerService {
         cooldowns.put(player.getUUID(), now + power.cooldownTicks());
         LAST_READY_MESSAGE.remove(player.getUUID());
         OmnitrixTriggers.POWER_USED.trigger(player, power.type());
+        if (secondary) {
+            OmnitrixTriggers.EVENT.trigger(player, OmnitrixTriggers.EVENT_SECOND_POWER);
+        }
         return true;
     }
 

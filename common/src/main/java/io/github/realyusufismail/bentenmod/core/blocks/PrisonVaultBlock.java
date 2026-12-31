@@ -15,6 +15,7 @@
  */
 package io.github.realyusufismail.bentenmod.core.blocks;
 
+import io.github.realyusufismail.bentenmod.advancement.OmnitrixTriggers;
 import io.github.realyusufismail.bentenmod.core.init.ItemInit;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -42,6 +43,7 @@ import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.server.level.ServerPlayer;
 
 public class PrisonVaultBlock extends Block {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
@@ -100,6 +102,9 @@ public class PrisonVaultBlock extends Block {
         ItemStack key = player.getItemInHand(hand);
         if (!player.getAbilities().instabuild) {
             key.shrink(1);
+        }
+        if (player instanceof ServerPlayer opener) {
+            OmnitrixTriggers.EVENT.trigger(opener, OmnitrixTriggers.EVENT_PRISON_VAULT);
         }
         var table = serverLevel.getServer().getLootData().getLootTable(LOOT_TABLE);
         var params = new LootParams.Builder(serverLevel)

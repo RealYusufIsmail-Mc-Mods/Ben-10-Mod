@@ -6179,7 +6179,10 @@ public final class GameTestChecks {
             "story/fail_safe", "story/defeat_kraab", "story/summon_vilgax", "story/defeat_vilgax",
             "story/enter_null_void", "story/null_void_glider", "story/return_home",
             "story/defeat_zs_skayr", "story/master_control", "story/enter_diagon_rift",
-            "story/defeat_diagon", "story/first_mission", "story/all_missions", "story/road_trip"};
+            "story/defeat_diagon", "story/first_mission", "story/all_missions", "story/road_trip",
+            "story/read_guide", "story/second_power", "story/way_big", "story/defeat_forever_knight",
+            "story/defeat_techadon", "story/defeat_sixsix", "story/animo_mutants",
+            "story/prison_vault", "story/missile_away"};
 
     private static net.minecraft.advancements.Advancement advancement(GameTestHelper helper,
             String path) {
