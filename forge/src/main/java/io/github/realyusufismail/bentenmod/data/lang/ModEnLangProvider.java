@@ -664,7 +664,7 @@ public class ModEnLangProvider extends LanguageProvider {
         add("guide.bentenmod.entry.repairs_and_packing.fact.pack",
                 "Empty it, get everyone out, then hold %s and punch it.");
         add("guide.bentenmod.entry.alien_cannonbolt.fact.tip",
-                "Press %s again to open the shell early.");
+                "%s again opens the shell.");
         add("guide.bentenmod.entry.alien_wildvine.fact.tip",
                 "Pulls mobs to you, or swings you to blocks.");
         add("guide.bentenmod.entry.alien_ditto.fact.tip",

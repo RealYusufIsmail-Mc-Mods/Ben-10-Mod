@@ -311,7 +311,7 @@
   "guide.bentenmod.dna_none": "No DNA to scan",
   "guide.bentenmod.dna_or": "%s or %s",
   "guide.bentenmod.dna_start": "Yours from the start",
-  "guide.bentenmod.entry.alien_cannonbolt.fact.tip": "Press %s again to open the shell early.",
+  "guide.bentenmod.entry.alien_cannonbolt.fact.tip": "%s again opens the shell.",
   "guide.bentenmod.entry.alien_ditto.fact.tip": "Clones draw enemies off until you recall them to heal.",
   "guide.bentenmod.entry.alien_eyeguy.fact.tip": "The eye beam sets targets alight.",
   "guide.bentenmod.entry.alien_waybig.fact.tip": "Needs open space. Lasts two minutes and recharges for two.",
