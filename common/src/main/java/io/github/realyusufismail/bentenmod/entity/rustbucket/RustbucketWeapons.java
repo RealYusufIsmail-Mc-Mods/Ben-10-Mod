@@ -84,6 +84,8 @@ final class RustbucketWeapons {
     private final double[] advances = new double[SPEED_TICKS];
     /** How far ahead it went in the last tick. */
     private double advance;
+    /** What the thrusters could have it doing by now, which its speed is never counted above. */
+    private double ramp;
     /** What the ram counts it as doing. */
     private double speed;
     private final Map<UUID, Ram> rams = new HashMap<>();
@@ -119,7 +121,8 @@ final class RustbucketWeapons {
 
     /**
      * From where the server has had the vehicle. It picks up no faster than the thrusters make it,
-     * so a client that hops or jitters it gets no more out of the ram than one that drives.
+     * so a client that hops or jitters it gets no more out of the ram than one that drives. The
+     * ramp falls no faster either, so that one late packet doesn't cost an honest driver a run-up.
      */
     private void measure() {
         Vec3 now = this.vehicle.position();
@@ -130,8 +133,10 @@ final class RustbucketWeapons {
         // only forwards is cut short, so it never counts as doing more than it did
         this.advances[this.age % SPEED_TICKS] = Math.min(this.advance, 2 * RustbucketDrive.THRUST);
         double average = Arrays.stream(this.advances).sum() / SPEED_TICKS;
-        this.speed = Mth.clamp(Math.min(average, this.speed + RustbucketDrive.THRUST_ACCELERATION),
-                0.0, RustbucketDrive.THRUST);
+        double change = RustbucketDrive.THRUST_ACCELERATION;
+        this.ramp = Mth.clamp(Mth.clamp(average, this.ramp - change, this.ramp + change), 0.0,
+                RustbucketDrive.THRUST);
+        this.speed = Mth.clamp(average, 0.0, this.ramp);
     }
 
     /** The one at the wheel has asked for a shot. */

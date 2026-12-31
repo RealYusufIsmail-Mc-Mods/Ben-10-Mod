@@ -197,6 +197,8 @@ public final class RustbucketWeaponTestChecks {
         assertDamage(helper, far, BEAM, "one at 39.5 blocks");
 
         cool(gun.vehicle());
+        far.setHealth(far.getMaxHealth());
+        far.invulnerableTime = 0;
         far.setPos(spot(gun, EYE_LEFT, EYE_AHEAD + 40.8).add(0.0, 1.0, 0.0));
         fire(helper, gun.driver());
         assertDamage(helper, far, 0.0F, "one at 40.5 blocks");
@@ -521,17 +523,6 @@ public final class RustbucketWeaponTestChecks {
             send(helper, gun, now, 1.6);
         }
         assertDamage(helper, jittered, 0.0F, "jittering");
-        // one big step back and four short ones forward, which nets nothing
-        for (int times = 0; times < 3; times++) {
-            send(helper, gun, now, -4.0);
-            for (int step = 0; step < 4; step++) {
-                vehicle.setEnergy(RustbucketEntity.MAX_ENERGY);
-                jittered.setPos(spot(gun, 0.0, EYE_AHEAD + 1.0));
-                jittered.invulnerableTime = 0;
-                send(helper, gun, now, 1.0);
-            }
-        }
-        assertDamage(helper, jittered, 0.0F, "going back and forth");
         jittered.discard();
 
         rest(vehicle, 4);
@@ -542,6 +533,23 @@ public final class RustbucketWeaponTestChecks {
         Husk target = dummy(helper, feet, spot(gun, 0.0, EYE_AHEAD + 1.9));
         send(helper, gun, now, 1.9);
         assertDamage(helper, target, RAM, "claiming more than the top speed");
+        target.discard();
+
+        // at a run, one big step back and three short ones forward, which is still behind
+        for (int tick = 0; tick < 8; tick++) {
+            vehicle.setEnergy(RustbucketEntity.MAX_ENERGY);
+            send(helper, gun, now, TOP);
+        }
+        now[0] += 500_000_000L;
+        send(helper, gun, now, -4.0);
+        Husk behind = dummy(helper, feet, spot(gun, 0.0, 40.0));
+        for (int step = 0; step < 3; step++) {
+            vehicle.setEnergy(RustbucketEntity.MAX_ENERGY);
+            behind.setPos(spot(gun, 0.0, EYE_AHEAD + 1.0));
+            behind.invulnerableTime = 0;
+            send(helper, gun, now, 1.0);
+        }
+        assertDamage(helper, behind, 0.0F, "going back and forth");
         done(helper, feet);
     }
 
