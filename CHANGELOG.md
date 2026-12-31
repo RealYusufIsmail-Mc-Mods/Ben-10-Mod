@@ -8,6 +8,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Fixed
 - Joining a server could fail because Omnitrix Crafter recipes were sent without their category (#232). Broken since
   2.1.0. Only the server needs the update.
+- Forge: joining a server failed because the server didn't know about the Omnitrix Crafter's recipe book. Broken since
+  2.0.0. Only the server needs the update.
 
 ## [1.20.1-2.3.0] - 31/12/2026
 
