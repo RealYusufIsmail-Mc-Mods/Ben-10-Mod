@@ -16,10 +16,9 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 ### 2026-12-31: advancements that match the Field Guide (#213), branch `t3/213-advancements`
 
-- Built on `t3/212-field-guide`; merge that first. Nine new `story/` advancements in `StoryAdvancements`, each on a book entry through `FieldGuide.GOALS`. New `EVENT` ids for the guide, a second power, the Prison Vault and a missile; the kills are vanilla's, so they count whenever vanilla gives the player the kill.
-- Wrong advancement texts of both tabs corrected; ids unchanged.
-- Tests: `AdvancementTestChecks` and `rustbucketMissileIsSpecialDelivery`, each with a near miss, on both loaders.
-- Not seen in a client: the tab's layout with 32 advancements, the toasts, and the book's goal lines on the new pages (Rustbucket "At the wheel", Null Void with four goals).
+- Nine new `story/` advancements, each on a book entry (`FieldGuide.GOALS`); wrong advancement texts corrected, ids unchanged.
+- GitHub: Forge 497 and Fabric 486 GameTests passed, three runs each; data run clean.
+- Not seen in a client: the tab's layout, the toasts, and the goal lines on the book pages.
 
 ### 2026-12-31: the Field Guide is an open book (#212), branch `t3/212-field-guide`
 
