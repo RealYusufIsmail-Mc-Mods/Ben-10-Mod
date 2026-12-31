@@ -542,9 +542,8 @@ public class ModEnLangProvider extends LanguageProvider {
                 "No more recharge, unless the watch has to save your life.");
         add("guide.bentenmod.entry.forever_knights.title", "Forever Knights");
         add("guide.bentenmod.entry.forever_knights.lead",
-                "Armoured patrols of two or three. Plains and forests, at night.");
-        add("guide.bentenmod.entry.forever_knights.fact.beat",
-                "Step back when the sword rises after its short wind-up.");
+                "Night patrols of two or three: plains, forests.");
+        add("guide.bentenmod.entry.forever_knights.fact.beat", "Step back when the sword goes up.");
         add("guide.bentenmod.entry.forever_knights.fact.tip",
                 "A raised shield weakens front hits and arrows. Go round or wait.");
         add("guide.bentenmod.entry.forever_knights.fact.drops",
@@ -554,8 +553,7 @@ public class ModEnLangProvider extends LanguageProvider {
                 "A rare, heavy robot of deserts, badlands and the Null Void.");
         add("guide.bentenmod.entry.techadon.fact.beat",
                 "Arm raised? Get out of sight. Up close, dodge its stomp.");
-        add("guide.bentenmod.entry.techadon.fact.tip",
-                "It is slow, has 120 health and barely gets knocked back.");
+        add("guide.bentenmod.entry.techadon.fact.tip", "Slow, with 120 health. Hard to push back.");
         add("guide.bentenmod.entry.techadon.fact.drops", "Always a Techadon Core.");
         add("guide.bentenmod.entry.mutant_frogs.title", "Mutant frogs");
         add("guide.bentenmod.entry.mutant_frogs.lead", "Animo's experiments. They roam at night.");
@@ -574,9 +572,9 @@ public class ModEnLangProvider extends LanguageProvider {
         add("guide.bentenmod.entry.sixsix.lead",
                 "A hunter after your Omnitrix. Under open sky, he visits every few days.");
         add("guide.bentenmod.entry.sixsix.fact.beat",
-                "When his blades slide out, sidestep: he dives where you stood.");
+                "Blades out? Sidestep: he dives where you were.");
         add("guide.bentenmod.entry.sixsix.fact.tip",
-                "When his racks tip, six missiles come. Run sideways or hide.");
+                "He tips his racks to fire. Run sideways or hide.");
         add("guide.bentenmod.entry.sixsix.fact.drops", "Always one of his wrist blades.");
         add("guide.bentenmod.entry.kraab.title", "Kraab");
         add("guide.bentenmod.entry.kraab.lead", "A bounty hunter who can track your Omnitrix.");
@@ -646,10 +644,9 @@ public class ModEnLangProvider extends LanguageProvider {
         add("guide.bentenmod.entry.the_rustbucket.fact.keys", "%s gets you out.");
         add("guide.bentenmod.entry.at_the_wheel.title", "At the wheel");
         add("guide.bentenmod.entry.at_the_wheel.lead", "The driver drives and shoots.");
-        add("guide.bentenmod.entry.at_the_wheel.fact.keys",
-                "Move to drive. %s: thrusters, which use energy.");
+        add("guide.bentenmod.entry.at_the_wheel.fact.keys", "%s: thrusters. They use energy.");
         add("guide.bentenmod.entry.at_the_wheel.fact.how",
-                "%s fires the lasers. Ramming on thrusters hurts.");
+                "%s: lasers. Ramming on thrusters hurts.");
         add("guide.bentenmod.entry.at_the_wheel.fact.craft",
                 "Missile Pod: Techadon Core, TNT, iron blocks, dispenser. Fires on %s.");
         add("guide.bentenmod.entry.locks_and_storage.title", "Locks and storage");
@@ -666,15 +663,13 @@ public class ModEnLangProvider extends LanguageProvider {
                 "Use iron ingots on it. It runs again at 50 health.");
         add("guide.bentenmod.entry.repairs_and_packing.fact.pack",
                 "Empty it, get everyone out, then hold %s and punch it.");
-        add("guide.bentenmod.entry.alien_cannonbolt.fact.tip",
-                "Press %s again to open the shell early.");
+        add("guide.bentenmod.entry.alien_cannonbolt.fact.tip", "%s again opens the shell.");
         add("guide.bentenmod.entry.alien_wildvine.fact.tip",
                 "Pulls mobs to you, or swings you to blocks.");
         add("guide.bentenmod.entry.alien_ditto.fact.tip",
                 "Clones draw enemies off until you recall them to heal.");
         add("guide.bentenmod.entry.alien_eyeguy.fact.tip", "The eye beam sets targets alight.");
-        add("guide.bentenmod.entry.alien_waybig.fact.tip",
-                "Needs open space. Lasts two minutes and recharges for two.");
+        add("guide.bentenmod.entry.alien_waybig.fact.tip", "Lasts 2 min. Needs room.");
         item(EntityTypesInit.CRAB_SPAWN_EGG, "Kraab Spawn Egg");
         item(EntityTypesInit.VILGAX_SPAWN_EGG, "Vilgax Spawn Egg");
         item(EntityTypesInit.VILGAX_DRONE_SPAWN_EGG, "Vilgax Drone Spawn Egg");
@@ -727,7 +722,7 @@ public class ModEnLangProvider extends LanguageProvider {
         advancement("root", "Alien Tech", "Mine the metals behind the Omnitrix.");
         advancement("black_diamond_scrap", "Dark Debris", "Collect Black Diamond scrap.");
         advancement("black_diamond_ingot", "Black Diamond Forged",
-                "Smelt scrap into a Black Diamond ingot.");
+                "Craft a Black Diamond from 4 scrap and 4 gold ingots.");
         advancement("black_diamond_block", "Pitch Black Block", "Craft a Black Diamond block.");
         advancement("black_diamond_armour", "Suited in Black",
                 "Craft any piece of Black Diamond armour.");
@@ -744,14 +739,15 @@ public class ModEnLangProvider extends LanguageProvider {
         advancement("omnitrix_ore", "Alien Metal", "Mine raw Omnitrix ore.");
         advancement("omnitrix_ingot", "Omnitrix Alloy", "Smelt an Omnitrix ingot.");
         advancement("omnitrix_block", "Solid Alloy", "Craft an Omnitrix block.");
-        advancement("omnitrix_apple", "Hero Snack", "Craft an Omnitrix Apple.");
+        advancement("omnitrix_apple", "Hero Snack",
+                "Craft an Omnitrix Apple, or get one from an Omnitrix Cow.");
         advancement("enchanted_omnitrix_apple", "Ultimate Snack",
-                "Craft an Enchanted Omnitrix Apple.");
-        advancement("ruby_ore", "Red Gem Rush", "Mine Ruby ore.");
-        advancement("ruby_ingot", "Ruby Refined", "Smelt Ruby ore into a Ruby.");
+                "Craft an Enchanted Omnitrix Apple, or get one from an Omnitrix Cow.");
+        advancement("ruby_ore", "Red Gem Rush", "Mine Ruby ore with Silk Touch.");
+        advancement("ruby_ingot", "Ruby Refined", "Get a Ruby from Ruby ore.");
         advancement("ruby_block", "Seeing Red", "Craft a Ruby block.");
         advancement("ruby_apple", "Ruby Snack", "Craft a Ruby Apple.");
-        advancement("ruby_axe", "Ruby Chopper", "Craft a Ruby axe.");
+        advancement("ruby_axe", "Ruby Chopper", "Craft the Axe Slayer.");
         advancement("imperium_ore", "Imperium Strike", "Mine raw Imperium ore.");
         advancement("imperium_ingot", "Imperium Smelted", "Smelt an Imperium ingot.");
         advancement("imperium_block", "Imperial Block", "Craft an Imperium block.");
@@ -768,7 +764,8 @@ public class ModEnLangProvider extends LanguageProvider {
         advancement("ascalon", "Ascalon Rises", "Craft the Ascalon sword.");
         advancement("knight_armour", "Armour of Legend", "Craft any piece of Knight armour.");
         advancement("infinitum_scrap", "Infinite Debris", "Collect Infinitum scrap.");
-        advancement("infinitum_ingot", "Infinitum Forged", "Smelt an Infinitum ingot.");
+        advancement("infinitum_ingot", "Infinitum Forged",
+                "Craft Infinitum from 4 scrap and 4 gold ingots.");
         advancement("infinitum_block", "Infinite Mass", "Craft an Infinitum block.");
         advancement("infinitum_armour", "Infinite Defence", "Craft any piece of Infinitum armour.");
         advancement("infinitum_tools", "Infinite Toolkit", "Craft any Infinitum tool or sword.");
@@ -777,7 +774,7 @@ public class ModEnLangProvider extends LanguageProvider {
                 "Something strange fell from the sky. Find the Omnitrix.");
         advancement("story.road_trip", "Road Trip", "Drive the Rustbucket.");
         advancement("story.get_omnitrix", "It's Hero Time!",
-                "Craft the Omnitrix Watch at an Omnitrix Crafter.");
+                "Craft an Omnitrix Watch, or find one at a crash site.");
         advancement("story.first_transformation", "Go Hero!",
                 "Wear the Omnitrix and transform into an alien.");
         advancement("story.first_scan", "DNA Sample",
@@ -808,6 +805,17 @@ public class ModEnLangProvider extends LanguageProvider {
         advancement("story.defeat_diagon", "The Heart Stops", "Defeat Diagon in his rift.");
         advancement("story.master_control", "Master Control",
                 "Use Master Control on your Omnitrix.");
+        advancement("story.read_guide", "Do Your Homework", "Open the Omnitrix Field Guide.");
+        advancement("story.second_power", "Double Trouble", "Use an alien's second power.");
+        advancement("story.way_big", "Sky High", "Transform into Way Big.");
+        advancement("story.defeat_forever_knight", "Good Knight", "Defeat a Forever Knight.");
+        advancement("story.defeat_techadon", "Scrap Metal", "Defeat a Techadon.");
+        advancement("story.defeat_sixsix", "Bounty Cancelled", "Defeat SixSix.");
+        advancement("story.animo_mutants", "Back to the Lab",
+                "Defeat a Mutant Frog and a Mutant Bat.");
+        advancement("story.prison_vault", "Inside Job", "Open the Prison Vault with a Cell Key.");
+        advancement("story.missile_away", "Special Delivery",
+                "Fire a missile from the Rustbucket.");
     }
 
     private void advancement(String key, String title, String description) {
@@ -913,10 +921,10 @@ public class ModEnLangProvider extends LanguageProvider {
 
         add("advancements.bentenmod.story.first_mission.title", "Deputised");
         add("advancements.bentenmod.story.first_mission.description",
-                "Finish a mission for a Plumber");
+                "Finish a mission for a Plumber.");
         add("advancements.bentenmod.story.all_missions.title", "Officer of the Year");
         add("advancements.bentenmod.story.all_missions.description",
-                "Finish every Plumber mission");
+                "Finish every Plumber mission.");
 
     }
 }

@@ -1,0 +1,60 @@
+{
+  "parent": "bentenmod:story/first_transformation",
+  "criteria": {
+    "bat": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "bentenmod:mutant_bat"
+            }
+          }
+        ]
+      },
+      "trigger": "minecraft:player_killed_entity"
+    },
+    "frog": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "bentenmod:mutant_frog"
+            }
+          }
+        ]
+      },
+      "trigger": "minecraft:player_killed_entity"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancements.bentenmod.story.animo_mutants.description"
+    },
+    "frame": "goal",
+    "hidden": false,
+    "icon": {
+      "item": "bentenmod:animo_mutagen"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancements.bentenmod.story.animo_mutants.title"
+    }
+  },
+  "requirements": [
+    [
+      "frog"
+    ],
+    [
+      "bat"
+    ]
+  ],
+  "rewards": {
+    "experience": 50
+  },
+  "sends_telemetry_event": true
+}

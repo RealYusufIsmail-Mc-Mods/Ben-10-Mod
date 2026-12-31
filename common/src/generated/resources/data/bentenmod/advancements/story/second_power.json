@@ -1,0 +1,32 @@
+{
+  "parent": "bentenmod:story/first_transformation",
+  "criteria": {
+    "use": {
+      "conditions": {
+        "event": "second_power"
+      },
+      "trigger": "bentenmod:event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.bentenmod.story.second_power.description"
+    },
+    "frame": "task",
+    "hidden": false,
+    "icon": {
+      "item": "minecraft:blaze_powder"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancements.bentenmod.story.second_power.title"
+    }
+  },
+  "requirements": [
+    [
+      "use"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

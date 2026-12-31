@@ -146,6 +146,37 @@ public final class RustbucketMissileTestChecks {
         done(helper, feet);
     }
 
+    public static void rustbucketMissileIsSpecialDelivery(GameTestHelper helper) {
+        BlockPos feet = clearRange(helper);
+        Gun gun = gun(helper, feet);
+        RustbucketEntity vehicle = gun.vehicle();
+        lookAhead(gun.driver());
+
+        press(helper, gun.driver());
+        AdvancementTestChecks.assertNotEarned(helper, gun.driver(), "missile_away",
+                "a press with no pod");
+        vehicle.useWeapon(gun.driver(), false);
+        AdvancementTestChecks.assertNotEarned(helper, gun.driver(), "missile_away", "the beam");
+
+        vehicle.setMissilePod(true);
+        ServerPlayer passenger = aboard(helper, feet, vehicle, "rvPassenger");
+        vehicle.useWeapon(passenger, true);
+        AdvancementTestChecks.assertNotEarned(helper, passenger, "missile_away",
+                "a passenger's press");
+
+        vehicle.setEnergy(0.0F);
+        press(helper, gun.driver());
+        helper.assertTrue(missiles(helper, vehicle).isEmpty(), "fired with no energy");
+        AdvancementTestChecks.assertNotEarned(helper, gun.driver(), "missile_away",
+                "a press with no energy");
+
+        launch(helper, gun);
+        AdvancementTestChecks.assertEarned(helper, gun.driver(), "missile_away");
+        AdvancementTestChecks.assertNotEarned(helper, gun.driver(), "second_power",
+                "the pod's key");
+        done(helper, feet);
+    }
+
     public static void rustbucketMissilePodFits(GameTestHelper helper) {
         BlockPos feet = clearRange(helper);
         RustbucketEntity vehicle = park(helper, feet);
