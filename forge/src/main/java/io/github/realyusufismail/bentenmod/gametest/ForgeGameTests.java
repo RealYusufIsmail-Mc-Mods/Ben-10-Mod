@@ -2465,6 +2465,41 @@ public class ForgeGameTests {
         RustbucketMissileTestChecks.rustbucketMissileNeedsThePod(helper);
     }
 
+    @GameTest(template = "empty", batch = "adv_guide")
+    public static void readingTheGuideDoesYourHomework(GameTestHelper helper) {
+        AdvancementTestChecks.readingTheGuideDoesYourHomework(helper, advancementPlayer(helper, "advGuide"));
+    }
+
+    @GameTest(template = "empty", batch = "adv_second")
+    public static void onlyASecondPowerThatWentOffIsDoubleTrouble(GameTestHelper helper) {
+        AdvancementTestChecks.onlyASecondPowerThatWentOffIsDoubleTrouble(helper, advancementPlayer(helper, "advSecond"));
+    }
+
+    @GameTest(template = "empty", batch = "adv_waybig")
+    public static void onlyWayBigIsSkyHigh(GameTestHelper helper) {
+        AdvancementTestChecks.onlyWayBigIsSkyHigh(helper, advancementPlayer(helper, "advWayBig"));
+    }
+
+    @GameTest(template = "empty", batch = "adv_hunters")
+    public static void defeatingTheHuntersCounts(GameTestHelper helper) {
+        AdvancementTestChecks.defeatingTheHuntersCounts(helper, advancementPlayer(helper, "advHunters"));
+    }
+
+    @GameTest(template = "empty", batch = "adv_frogs")
+    public static void backToTheLabNeedsBothMutants(GameTestHelper helper) {
+        AdvancementTestChecks.backToTheLabNeedsBothMutants(helper, advancementPlayer(helper, "advFrogs"), advancementPlayer(helper, "advBoth"));
+    }
+
+    @GameTest(template = "empty", batch = "adv_opener")
+    public static void insideJobNeedsTheKey(GameTestHelper helper) {
+        AdvancementTestChecks.insideJobNeedsTheKey(helper, advancementPlayer(helper, "advOpener"), advancementPlayer(helper, "advLate"));
+    }
+
+    @GameTest(template = "empty", batch = "adv_missile")
+    public static void rustbucketMissileIsSpecialDelivery(GameTestHelper helper) {
+        RustbucketMissileTestChecks.rustbucketMissileIsSpecialDelivery(helper);
+    }
+
     @GameTest(template = "empty", batch = "rv_m_pod_fits")
     public static void rustbucketMissilePodFits(GameTestHelper helper) {
         RustbucketMissileTestChecks.rustbucketMissilePodFits(helper);
