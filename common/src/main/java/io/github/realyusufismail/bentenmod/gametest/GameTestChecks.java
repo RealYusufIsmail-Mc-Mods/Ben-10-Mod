@@ -4110,6 +4110,12 @@ public final class GameTestChecks {
                 "the middle of a 7x7 island is not accepted as a landing");
         helper.assertFalse(NullVoidProjectorItem.hasFooting(level, rim, 2),
                 "the rim of an island is accepted as a landing");
+        // from the west rim, 0 looks along it, 90 off it and -90 across the island
+        float turned = NullVoidProjectorItem.yawOverGround(level, rim, 90.0F);
+        helper.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(turned + 90.0F)) < 50.0F,
+                "someone facing the drop was turned to " + turned + ", not over the island");
+        helper.assertTrue(NullVoidProjectorItem.yawOverGround(level, rim, -90.0F) == -90.0F,
+                "someone already facing the longest way over the island was turned");
         helper.succeed();
     }
 

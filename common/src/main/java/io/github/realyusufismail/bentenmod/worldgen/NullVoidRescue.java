@@ -87,10 +87,12 @@ public final class NullVoidRescue {
             }
             target = new Vec3(landing.getX() + 0.5, landing.getY(), landing.getZ() + 0.5);
         }
-        player.teleportTo(level, target.x, target.y, target.z, java.util.Set.of(), player.getYRot(),
+        float yaw = NullVoidProjectorItem.yawOverGround(level, BlockPos.containing(target),
+                player.getYRot());
+        player.teleportTo(level, target.x, target.y, target.z, java.util.Set.of(), yaw,
                 player.getXRot());
         // A player without a live connection (tests) is not moved by teleportTo alone.
-        player.moveTo(target.x, target.y, target.z, player.getYRot(), player.getXRot());
+        player.moveTo(target.x, target.y, target.z, yaw, player.getXRot());
         player.setDeltaMovement(Vec3.ZERO);
         player.hurtMarked = true;
         level.playSound(null, player.blockPosition(), SoundEvents.ENDERMAN_TELEPORT,
