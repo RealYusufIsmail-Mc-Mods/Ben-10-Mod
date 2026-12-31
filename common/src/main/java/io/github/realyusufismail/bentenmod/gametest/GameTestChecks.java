@@ -1994,6 +1994,11 @@ public final class GameTestChecks {
             .thenIdle(5)
             .thenExecute(() -> diagon[0].setHealth(400.0F))
             .thenExecuteAfter(DiagonEntity.TRANSITION_TICKS + 2, () -> {
+                // one an earlier test left may be lying about, or still on its way here
+                helper.getLevel()
+                    .getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class,
+                            around.inflate(8.0))
+                    .forEach(net.minecraft.world.entity.Entity::discard);
                 diagon[0].setHealth(1.0F);
                 diagon[0].hurt(diagon[0].damageSources().playerAttack(player), 40.0F);
                 helper.assertTrue(diagon[0].isDeadOrDying(), "he did not die");
@@ -2005,9 +2010,12 @@ public final class GameTestChecks {
             })
             .thenExecuteAfter(DiagonEntity.DEATH_TICKS - 60, () -> {
                 helper.assertTrue(!diagon[0].isRemoved() && ends[0] == 0, "he was gone too soon");
-                helper.assertTrue(helper.getLevel()
-                    .getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, around)
-                    .isEmpty(), "experience came before the end");
+                var early = helper.getLevel()
+                    .getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, around);
+                helper.assertTrue(early.isEmpty(), "experience came before the end: " + early.stream()
+                    .map(orb -> "value " + orb.getValue() + " aged " + orb.tickCount + " at "
+                            + orb.position())
+                    .toList());
             })
             .thenExecuteAfter(15, () -> {
                 helper.assertTrue(diagon[0].isRemoved(), "the death never finished");

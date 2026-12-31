@@ -1922,6 +1922,11 @@ public final class SecondPowerTestChecks {
         become(helper, player, feet, "upgrade");
         BlockPos spot = feet.offset(0, 1, 3);
         player.lookAt(EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(helper.absolutePos(spot)));
+        // a furnace that is replaced pays out what it owes, and the orbs outlive the test
+        GameTestChecks.atEnd(helper, () -> helper.getLevel()
+            .getEntitiesOfClass(ExperienceOrb.class,
+                    new AABB(helper.absolutePos(spot)).inflate(8.0))
+            .forEach(Entity::discard));
 
         AbstractFurnaceBlockEntity furnace = furnace(helper, spot, Blocks.FURNACE, Items.RAW_IRON);
         useSecond(helper, player, "Take Over");
