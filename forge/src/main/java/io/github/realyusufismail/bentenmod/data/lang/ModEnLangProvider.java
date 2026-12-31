@@ -177,7 +177,7 @@ public class ModEnLangProvider extends LanguageProvider {
         add("message.bentenmod.rift_key_no_room", "There is no room for a rift portal here.");
         add("message.bentenmod.rift_portal_open", "Your last rift portal is still open.");
         add("message.bentenmod.rift_key_returned", "The rift gives your Rift Key back.");
-        add("message.bentenmod.grab_missed", "There is nothing to grab there.");
+        add("message.bentenmod.grab_missed", "There is nothing here you can grab.");
         add("message.bentenmod.recall_no_clones", "You have no clones to recall.");
         add("message.bentenmod.rift_leave_fight", "Hold %s to leave the fight.");
         add("message.bentenmod.rift_rescued", "The rift pulls you back to the arrival platform.");
@@ -476,13 +476,12 @@ public class ModEnLangProvider extends LanguageProvider {
         add("guide.bentenmod.entry.getting_started.fact.tip",
                 "You start with Heatblast, Four Arms and XLR8.");
         add("guide.bentenmod.entry.using_the_dial.title", "Using the dial");
-        add("guide.bentenmod.entry.using_the_dial.lead", "Pick your alien on the dial.");
+        add("guide.bentenmod.entry.using_the_dial.lead", "Pick your alien.");
         add("guide.bentenmod.entry.using_the_dial.fact.keys",
                 "Press %s, or right-click the air with empty hands, as a human.");
         add("guide.bentenmod.entry.using_the_dial.fact.how",
                 "Turn the wheel, pick an alien and click it.");
-        add("guide.bentenmod.entry.using_the_dial.fact.tip",
-                "Ten aliens show at once. Up and Down change section.");
+        add("guide.bentenmod.entry.using_the_dial.fact.tip", "Up and Down show more aliens.");
         add("guide.bentenmod.entry.your_powers.title", "Your powers");
         add("guide.bentenmod.entry.your_powers.lead", "Every alien has two powers of its own.");
         add("guide.bentenmod.entry.your_powers.fact.keys",
@@ -596,8 +595,11 @@ public class ModEnLangProvider extends LanguageProvider {
                 "Null Void Projector: a Vilgax Core and Infinitum, in the Omnitrix Crafter.");
         add("guide.bentenmod.entry.null_void.fact.how",
                 "Use the Projector to open a portal. Use it there again to go home.");
-        add("guide.bentenmod.entry.null_void.fact.tip",
-                "Sky prisons hold loot. The warden's key opens the Prison Vault.");
+        add("guide.bentenmod.entry.sky_prisons.title", "Sky prisons");
+        add("guide.bentenmod.entry.sky_prisons.lead",
+                "Prisons float in the Null Void, with chests of loot inside.");
+        add("guide.bentenmod.entry.sky_prisons.fact.how",
+                "Beat the warden for the Cell Key. It opens the Prison Vault.");
         add("guide.bentenmod.entry.zs_skayr.title", "Zs'Skayr");
         add("guide.bentenmod.entry.zs_skayr.lead", "The dark ghost who rules the fortress.");
         add("guide.bentenmod.entry.zs_skayr.fact.where", "The rare fortress in the Null Void.");
@@ -640,7 +642,7 @@ public class ModEnLangProvider extends LanguageProvider {
         add("guide.bentenmod.entry.the_rustbucket.fact.craft",
                 "Iron and coal blocks, glass, blast furnace, Legendary Casing.");
         add("guide.bentenmod.entry.the_rustbucket.fact.how",
-                "Right-click the ground to park it, then right-click it to get in.");
+                "Place it, then right-click it to get in.");
         add("guide.bentenmod.entry.the_rustbucket.fact.keys", "%s gets you out.");
         add("guide.bentenmod.entry.at_the_wheel.title", "At the wheel");
         add("guide.bentenmod.entry.at_the_wheel.lead", "The driver drives and shoots.");
@@ -665,7 +667,7 @@ public class ModEnLangProvider extends LanguageProvider {
         add("guide.bentenmod.entry.repairs_and_packing.fact.pack",
                 "Empty it, get everyone out, then hold %s and punch it.");
         add("guide.bentenmod.entry.alien_cannonbolt.fact.tip",
-                "Bowls mobs over. Press %s again to open the shell early.");
+                "Press %s again to open the shell early.");
         add("guide.bentenmod.entry.alien_wildvine.fact.tip",
                 "Pulls mobs to you, or swings you to blocks.");
         add("guide.bentenmod.entry.alien_ditto.fact.tip",

@@ -1624,7 +1624,8 @@ class WikiBuilder:
         return self.page("Advancements", "Every advancement in the Ben 10 and Alien Tech tabs, with what to do and the reward.", "advancements", content)
 
     def render_null_void(self) -> str:
-        guide = self.guide_text("null_void", "lead", "fact.craft", "fact.how", "fact.tip")
+        guide = " ".join((self.guide_text("null_void", "lead", "fact.craft", "fact.how"),
+                          self.guide_text("sky_prisons", "lead", "fact.how")))
         fortress = self.placed.get("null_void_fortress", {})
         chance = next((part.get("chance") for part in fortress.get("placement", []) if part.get("type") == "minecraft:rarity_filter"), None)
         rarity = f"The fortress placement filter is 1 in {chance} chunks." if chance else "The fortress is a rare feature."
