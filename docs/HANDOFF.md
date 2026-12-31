@@ -6,13 +6,25 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 - **Branches:** every 2.2.0 PR is merged into `1.20.1`. The release itself is `release/2.2.0` (#170).
 - **Release in progress: 2.3.0 "Diagon"**, next row.
-- **2.3.0 "Diagon":** Diagon (#122) and Plumber missions (#123) are built but not seen in a client. Second powers (#164) are built, also not seen in a client. Left, in order: Rustbucket (#124: builds 1 to 3 of 6 done; 4, model and renderer, is next), alien polish (#128). It has to ship before 3.0.0 (Alien Force, from February 2027), because Alien X needs Diagon's DNA.
+- **2.3.0 "Diagon":** Diagon (#122) and Plumber missions (#123) are built but not seen in a client. Second powers (#164) are built, also not seen in a client. Left, in order: Rustbucket (#124: builds 1 to 4 of 6 done, not seen in a client; 5, weapons, is next), alien polish (#128). It has to ship before 3.0.0 (Alien Force, from February 2027), because Alien X needs Diagon's DNA.
 - **Routing (2026-12-08):** Opus plans and reviews; Sonnet writes the code; Haiku scouts and checks diffs; Gemini gives optional reviews. See skill `build-loop`. Exception: the user asked for Opus to do the #133 animation work itself.
 - **Latest release:** 2.2.0 "The Original Series" (2026-12-27; the user gave the go for CurseForge). `publishCurseForge` reads `CURSEFORGE_TOKEN` from `~/.zshenv` (run through `zsh -c`); uploads need the `Client`/`Server` game versions.
 - **Client check:** nothing in 2.2.0 has had an in-game pass, and neither have the 2.1.0 round-3 fixes. NeoForge: the Forge jar runs on a NeoForge 47.1.106 server (2026-12-27: loads, all 15 mobs spawn, Null Void, loot, clean stop). The NeoForge client is untested.
 - **GitHub:** `1.20.1` is the default branch since 2026-12-27, so `Closes #N` works again. `main` is old and only has two Dependabot bumps of its own. Open issues sit in milestones 2.2.0 and 2.3.0.
 
 ## Done (newest first)
+
+### 2026-12-31: Rustbucket, build 4b, both loaders draw it (#124), branch `t3/124-renderer`
+
+- `RustbucketRenderer` and `RustbucketGeoModel` replace `NoopRenderer` (the parts keep it). The entity is a `GeoEntity`: `idle` with somebody at the wheel, `thrusters_out` from a new synced `thrusting` flag, `wreck` while wrecked. `panels_open` and `ram_out` are triggerable on the `weapons` controller and nothing triggers them.
+- `RustbucketStance` (looks only, ticked by the client, one per entity): the body leans to the ground under the four wheels, within one step; level afloat, in the air, or where a wheel has nothing within a step. It eases halfway a tick, takes climbs out of the height and snaps on a move over 3 blocks. It also turns the wheels and steering. On a client `positionRider` sits riders on the leaning body; the server's boxes, position, seats and exits are unchanged.
+- Not run by any test: the renderer, the model and the client branch of `positionRider`. Nothing has been seen in a client.
+- Check in a client, on both loaders, with and without a shader pack:
+  - It stands on flat ground with its wheels touching, the nose leads when driving, and the driver sits front left behind the wheel; all four seats, several forms, no heads through the roof or feet through the floor.
+  - Climbing and descending one block and stairs reads as a lean, with no jump of the body or the camera; a ledge under one side rolls it; level over a ditch, in water and in the air.
+  - Wheels turn forwards and backwards at road speed; front wheels and steering wheel turn the right way, also in reverse; thrusters slide out and back; a wreck slumps and doesn't glow; the missile pod shows only when fitted and doesn't glow when hidden; two vehicles side by side keep their own wheels and tilt.
+  - A second player watching sees the same lean, wheels and flames; it doesn't disappear at the screen's edge; the shadow fits; arrows from a seat go where aimed on a slope.
+- Next: build 5, weapons.
 
 ### 2026-12-31: the alien at full size before it grows (#203), branch `t3/203-full-size`
 

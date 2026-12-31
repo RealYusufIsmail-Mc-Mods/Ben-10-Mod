@@ -6221,7 +6221,7 @@ public final class GameTestChecks {
         for (String name : new String[] {"alien/ditto_clone", "diagon_colossus", "diagon_serpent",
                 "diagon_tentacle", "esoterica", "forever_knight", "heart_shrine", "lucubra",
                 "mutant_bat", "mutant_frog", "null_guardian", "null_void_prisoner", "plumber",
-                "prison_warden", "sixsix", "sixsix_missile", "techadon", "vilgax", "zs_skayr"}) {
+                "prison_warden", "rustbucket", "sixsix", "sixsix_missile", "techadon", "vilgax", "zs_skayr"}) {
             var texture = shippedEntityImage(helper, name);
             var mask = shippedEntityImage(helper, name + "_glowmask");
             helper.assertTrue(

@@ -24,6 +24,7 @@ import io.github.realyusufismail.bentenmod.client.renderer.KraabRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.VilgaxDroneRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.VilgaxRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.DiagonRenderer;
+import io.github.realyusufismail.bentenmod.client.renderer.RustbucketRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.DiagonTentacleRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.DittoCloneRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.NullVoidPrisonerRenderer;
@@ -261,7 +262,7 @@ public class BenTenModFabricClient implements ClientModInitializer {
         EntityRendererRegistry.register(EntityTypesInit.DIAGON_TENTACLE.get(),
                 DiagonTentacleRenderer::new);
         EntityRendererRegistry.register(EntityTypesInit.HITBOX_PART.get(), NoopRenderer::new);
-        EntityRendererRegistry.register(EntityTypesInit.RUSTBUCKET.get(), NoopRenderer::new);
+        EntityRendererRegistry.register(EntityTypesInit.RUSTBUCKET.get(), RustbucketRenderer::new);
         EntityRendererRegistry.register(EntityTypesInit.RUSTBUCKET_PART.get(), NoopRenderer::new);
         EntityRendererRegistry.register(EntityTypesInit.HEART_SHRINE.get(),
                 HeartShrineRenderer::new);

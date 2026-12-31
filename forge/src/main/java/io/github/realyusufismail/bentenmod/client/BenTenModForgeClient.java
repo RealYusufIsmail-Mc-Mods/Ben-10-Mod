@@ -30,6 +30,7 @@ import io.github.realyusufismail.bentenmod.client.renderer.KraabRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.VilgaxDroneRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.VilgaxRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.DiagonRenderer;
+import io.github.realyusufismail.bentenmod.client.renderer.RustbucketRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.DiagonTentacleRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.DittoCloneRenderer;
 import io.github.realyusufismail.bentenmod.client.renderer.NullVoidPrisonerRenderer;
@@ -374,7 +375,7 @@ public final class BenTenModForgeClient {
         event.registerEntityRenderer(EntityTypesInit.DIAGON_TENTACLE.get(),
                 DiagonTentacleRenderer::new);
         event.registerEntityRenderer(EntityTypesInit.HITBOX_PART.get(), NoopRenderer::new);
-        event.registerEntityRenderer(EntityTypesInit.RUSTBUCKET.get(), NoopRenderer::new);
+        event.registerEntityRenderer(EntityTypesInit.RUSTBUCKET.get(), RustbucketRenderer::new);
         event.registerEntityRenderer(EntityTypesInit.RUSTBUCKET_PART.get(), NoopRenderer::new);
         event.registerEntityRenderer(EntityTypesInit.HEART_SHRINE.get(), HeartShrineRenderer::new);
         event.registerEntityRenderer(EntityTypesInit.LUCUBRA.get(), LucubraRenderer::new);

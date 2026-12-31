@@ -2239,4 +2239,39 @@ public class ForgeGameTests {
     public static void rustbucketCrawlsForItsServerToo(GameTestHelper helper) {
         RustbucketTestChecks.rustbucketCrawlsForItsServerToo(helper);
     }
+
+    @GameTest(template = "empty", batch = "rv_assets")
+    public static void rustbucketAssetsMatchCode(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketAssetsMatchCode(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_stance")
+    public static void rustbucketStanceLeansWithTheGround(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketStanceLeansWithTheGround(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_ease")
+    public static void rustbucketStanceEasesAndSnaps(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketStanceEasesAndSnaps(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_lean_seats")
+    public static void rustbucketLeaningSeatsMatchTheModel(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketLeaningSeatsMatchTheModel(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_wheels")
+    public static void rustbucketWheelsRollAndSteer(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketWheelsRollAndSteer(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_thrusting")
+    public static void rustbucketThrustingFollowsTheEnergy(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketThrustingFollowsTheEnergy(helper);
+    }
+
+    @GameTest(template = "empty", batch = "rv_stance_moves_nothing")
+    public static void rustbucketStanceMovesNothing(GameTestHelper helper) {
+        RustbucketTestChecks.rustbucketStanceMovesNothing(helper);
+    }
 }

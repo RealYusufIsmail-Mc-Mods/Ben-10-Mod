@@ -118,11 +118,11 @@ public final class RustbucketSeats {
         return boxes.stream().anyMatch(rider::intersects);
     }
 
-    private static Vec3 at(Vec3 vehicle, float yRot, double forward, double right) {
+    static Vec3 at(Vec3 vehicle, float yRot, double forward, double right) {
         return vehicle.add(ahead(yRot).scale(forward)).add(right(yRot).scale(right));
     }
 
-    private static Vec3 ahead(float yRot) {
+    static Vec3 ahead(float yRot) {
         return Vec3.directionFromRotation(0.0F, yRot);
     }
 
@@ -131,11 +131,11 @@ public final class RustbucketSeats {
         return new Vec3(-ahead.z, 0, ahead.x);
     }
 
-    private static double row(int seat) {
+    static double row(int seat) {
         return seat < 2 ? FRONT_ROW : BACK_ROW;
     }
 
-    private static double side(int seat) {
+    static double side(int seat) {
         return seat % 2 == 0 ? -SIDE : SIDE;
     }
 }
