@@ -1033,8 +1033,8 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
     }
 
     /**
-     * Whether water or lava carries it as high as it claims to be: round where it set off, which its
-     * client judged by, or round where it says it is.
+     * Whether water or lava carries it as high as it claims to be: round where it set off, which
+     * its client judged by, or round where it says it is.
      */
     private boolean floatsUp(RustbucketLiquid setOff, Vec3 to, float yRot) {
         return setOff.floatsAt(to.y)
@@ -1247,9 +1247,10 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
     }
 
     /**
-     * The first side with something safe to stand on, then the surface of deep water beside it, then
-     * the roof. Failing those, the vehicle's own floor: its boxes don't hold whoever starts inside them,
-     * so he can walk out. A spot beside it over a drop is for when blocks fill that floor too.
+     * The first side with something safe to stand on, then the surface of deep water beside it,
+     * then the roof. Failing those, the vehicle's own floor: its boxes don't hold whoever starts
+     * inside them, so he can walk out. A spot beside it over a drop is for when blocks fill that
+     * floor too.
      */
     @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {

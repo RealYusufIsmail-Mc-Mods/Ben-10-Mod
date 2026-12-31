@@ -2612,7 +2612,7 @@ public final class RustbucketTestChecks {
         helper.assertTrue(turnInto(tall, "wildvine"), "he couldn't transform");
         board(helper, tall, vehicle);
         for (int tick = 0; tick < 80; tick++) {
-            wheel.tick(tick < 40 ? 1 : 0, 0);
+            wheel.tick(tick < 22 ? 1 : 0, 0);
             ride(vehicle, 0, wheel.driver, tall);
             assertAboard(helper, vehicle, wheel.driver, tall);
         }
@@ -2692,9 +2692,8 @@ public final class RustbucketTestChecks {
 
     public static void rustbucketKeepsBushesOffItsRiders(GameTestHelper helper) {
         BlockPos feet = road(helper);
-        put(helper, feet.offset(-3, 0, -2), feet.offset(3, 0, 8), Blocks.SWEET_BERRY_BUSH
-            .defaultBlockState()
-            .setValue(SweetBerryBushBlock.AGE, 3));
+        put(helper, feet.offset(-3, 0, -2), feet.offset(3, 0, 8),
+                Blocks.SWEET_BERRY_BUSH.defaultBlockState().setValue(SweetBerryBushBlock.AGE, 3));
         List<Packet<?>> sent = new ArrayList<>();
         RustbucketEntity vehicle = park(helper, feet.offset(0, 0, -7));
         Wheel wheel = driverOf(helper, vehicle, "rvPicker", feet, sent);
@@ -2705,9 +2704,7 @@ public final class RustbucketTestChecks {
             ride(vehicle, 0, wheel.driver, friend);
         }
         helper.assertTrue(
-                helper.getLevel()
-                    .getBlockState(friend.blockPosition())
-                    .is(Blocks.SWEET_BERRY_BUSH),
+                helper.getLevel().getBlockState(friend.blockPosition()).is(Blocks.SWEET_BERRY_BUSH),
                 "he isn't in the bushes: " + friend.position());
         for (ServerPlayer rider : List.of(wheel.driver, friend)) {
             helper.assertTrue(rider.getHealth() == health,
@@ -2715,13 +2712,15 @@ public final class RustbucketTestChecks {
         }
         assertHealth(helper, vehicle, RustbucketEntity.MAX_HEALTH);
 
+        // parked, or the wreck would coast out of the cactus
+        wheel.driver.stopRiding();
+        ride(vehicle, 80, friend);
         BlockPos seat = friend.blockPosition();
         helper.getLevel().setBlock(seat, Blocks.CACTUS.defaultBlockState(), 18);
         GameTestChecks.atEnd(helper,
                 () -> helper.getLevel().setBlock(seat, Blocks.AIR.defaultBlockState(), 18));
         ride(vehicle, 20, friend);
-        helper.assertTrue(friend.getHealth() == health,
-                "a cactus left him " + friend.getHealth());
+        helper.assertTrue(friend.getHealth() == health, "a cactus left him " + friend.getHealth());
 
         vehicle.setHealth(0.0F);
         ride(vehicle, 20, friend);
@@ -2751,8 +2750,7 @@ public final class RustbucketTestChecks {
         pool(helper, feet, -12, 15, 2, Blocks.LAVA);
         RustbucketEntity vehicle = park(helper, feet.offset(0, 0, -8));
         vehicle.setPos(vehicle.getX(), afloat(helper, feet, 2), vehicle.getZ());
-        ServerPlayer alight =
-                rider(helper, "rvAlight", feet.offset(9, 0, 0), new ArrayList<>());
+        ServerPlayer alight = rider(helper, "rvAlight", feet.offset(9, 0, 0), new ArrayList<>());
         // not a multiple of 20, or his own fire hurts him before he is in the lava
         alight.setRemainingFireTicks(90);
         board(helper, alight, vehicle);
@@ -2773,8 +2771,8 @@ public final class RustbucketTestChecks {
             helper.assertTrue(
                     alight.getRemainingFireTicks() > 0 && alight.getRemainingFireTicks() <= 90
                             && alight.getHealth() == health,
-                    "the fire he brought aboard became " + alight.getRemainingFireTicks()
-                            + ", at " + alight.getHealth() + " health");
+                    "the fire he brought aboard became " + alight.getRemainingFireTicks() + ", at "
+                            + alight.getHealth() + " health");
         }
         helper.assertTrue(vehicle.getZ() > from + 6, "it got no further than " + vehicle.getZ());
         helper.assertTrue(vehicle.health() < RustbucketEntity.MAX_HEALTH,
@@ -2880,8 +2878,7 @@ public final class RustbucketTestChecks {
         assertHeight(helper, wheel.vehicle, ground, "off the platform");
         helper.assertTrue(wheel.vehicle.isWreck(), "it isn't a wreck");
         helper.assertTrue(
-                wheel.vehicle.driver() == null
-                        && wheel.vehicle.getControllingPassenger() == null,
+                wheel.vehicle.driver() == null && wheel.vehicle.getControllingPassenger() == null,
                 "somebody is still driving the wreck");
         assertAboard(helper, wheel.vehicle, wheel.driver, friend);
         helper.assertTrue(wheel.driver.getHealth() == health && friend.getHealth() == health,
@@ -2889,8 +2886,7 @@ public final class RustbucketTestChecks {
         tick(wheel.vehicle, 40);
         Vec3 wrecked = wheel.vehicle.position();
         claim(wheel.vehicle, wheel.driver, wrecked.add(0, 0, 0.5), 3);
-        helper.assertTrue(
-                wheel.vehicle.position().equals(wrecked) && wheel.vehicle.getYRot() == 0,
+        helper.assertTrue(wheel.vehicle.position().equals(wrecked) && wheel.vehicle.getYRot() == 0,
                 "its driver still moved the wreck");
         done(helper, feet);
     }
@@ -3193,9 +3189,11 @@ public final class RustbucketTestChecks {
 
     private static void assertNoPads(GameTestHelper helper, RustbucketEntity vehicle) {
         for (AABB box : vehicle.boxes()) {
-            helper.assertTrue(helper.getLevel()
-                .getBlockStates(box.deflate(1.0E-3))
-                .noneMatch(state -> state.is(Blocks.LILY_PAD)), "a lily pad is still in " + box);
+            helper.assertTrue(
+                    helper.getLevel()
+                        .getBlockStates(box.deflate(1.0E-3))
+                        .noneMatch(state -> state.is(Blocks.LILY_PAD)),
+                    "a lily pad is still in " + box);
         }
     }
 

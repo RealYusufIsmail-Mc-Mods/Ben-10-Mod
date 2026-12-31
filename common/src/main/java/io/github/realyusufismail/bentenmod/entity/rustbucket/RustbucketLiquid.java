@@ -138,8 +138,8 @@ final class RustbucketLiquid {
     }
 
     /**
-     * The highest ledge it gets up from {@code base}: from afloat, one a block above the water. From
-     * further under it climbs no more than from afloat.
+     * The highest ledge it gets up from {@code base}: from afloat, one a block above the water.
+     * From further under it climbs no more than from afloat.
      */
     double climb(double base) {
         return this.surface - base >= DRAFT - SLACK

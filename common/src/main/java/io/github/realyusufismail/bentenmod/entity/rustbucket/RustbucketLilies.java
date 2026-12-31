@@ -25,9 +25,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * Lily pads, which would otherwise be ledges to a {@link RustbucketEntity} afloat. It breaks them as
- * a boat does, whatever {@code mobGriefing} says. A driver's client only takes them out of its own
- * level, so that they don't stop it before the server has heard of the move.
+ * Lily pads, which would otherwise be ledges to a {@link RustbucketEntity} afloat. It breaks them
+ * as a boat does, whatever {@code mobGriefing} says. A driver's client only takes them out of its
+ * own level, so that they don't stop it before the server has heard of the move.
  */
 final class RustbucketLilies {
     private static final double SLACK = 1.0E-3;
