@@ -68,9 +68,12 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   - A "Road Trip" advancement, Field Guide pages and engine sounds.
 
 ### Fixed
+- Your alien's glowing parts, such as Heatblast's flames, Upgrade's circuits and the Omnitrix badge, now glow in the
+  dark, as Ditto's clones already did. This includes the arm you see in first person.
 - Aliens that fly can still fly, and potion effects still work, after travelling to or from the Null Void.
 - The mod's own swords, axes, pickaxes, shovels and hoes now do the damage, swing and mine like diamond or netherite
   tools. Before, swords dealt 1 damage and pickaxes could not break stone.
+- Long Field Guide chapters run on to a second page. Before, their last lines were cut off.
 - Blocking Vilgax's slam or a mutant frog's tongue now stops you being thrown or dragged.
 - Fixed the alien showing at full size for a moment before it grows when you transform.
 - Changed how mobs with glowing parts, such as Vilgax and the Forever Knight, are drawn, so that shader packs don't

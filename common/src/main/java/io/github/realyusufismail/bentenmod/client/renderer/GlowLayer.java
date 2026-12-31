@@ -23,8 +23,10 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.core.animatable.GeoAnimatable;
+import software.bernie.geckolib.core.object.Color;
 import software.bernie.geckolib.renderer.GeoRenderer;
 import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 
@@ -36,11 +38,11 @@ import java.util.Optional;
  * Adds a texture's {@code _glowmask.png} on top of the model, as vanilla draws spider eyes. It
  * writes no depth and leaves the base texture whole, unlike GeckoLib's {@code AutoGlowingGeoLayer},
  * which shader packs draw see-through. The mask's colour is added as it is: unlit texels have to be
- * black.
+ * black, and the texture under them darkened by as much as they add, so everything that draws such
+ * a texture has to draw its mask too.
  */
 public class GlowLayer<T extends GeoAnimatable> extends GeoRenderLayer<T> {
-    // renderers, and so their layers, are rebuilt when resources reload
-    private final Map<ResourceLocation, Optional<RenderType>> types = new HashMap<>();
+    private final Map<ResourceLocation, Mask> masks = new HashMap<>();
 
     public GlowLayer(GeoRenderer<T> renderer) {
         super(renderer);
@@ -50,21 +52,40 @@ public class GlowLayer<T extends GeoAnimatable> extends GeoRenderLayer<T> {
     public void render(PoseStack poseStack, T animatable, BakedGeoModel bakedModel,
             RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer,
             float partialTick, int packedLight, int packedOverlay) {
-        Optional<RenderType> glow =
-                types.computeIfAbsent(getTextureResource(animatable), GlowLayer::glowType);
-        if (glow.isPresent()) {
-            getRenderer().reRender(bakedModel, poseStack, bufferSource, animatable, glow.get(),
-                    bufferSource.getBuffer(glow.get()), partialTick, LightTexture.FULL_BRIGHT,
-                    OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
+        Color tint = tint(animatable, partialTick, packedOverlay);
+        if (tint == null) {
+            return;
         }
+        glowType(animatable, bakedModel).ifPresent(glow -> getRenderer().reRender(bakedModel,
+                poseStack, bufferSource, animatable, glow, bufferSource.getBuffer(glow),
+                partialTick, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
+                tint.getRedFloat(), tint.getGreenFloat(), tint.getBlueFloat(), 1.0F));
     }
 
-    private static Optional<RenderType> glowType(ResourceLocation texture) {
-        ResourceLocation mask = new ResourceLocation(texture.getNamespace(),
-                texture.getPath().replace(".png", "_glowmask.png"));
-        return Minecraft.getInstance()
-            .getResourceManager()
-            .getResource(mask)
-            .map(resource -> RenderType.eyes(mask));
+    /**
+     * What the mask's colour is multiplied by, or null for no glow. The glow is added to what is
+     * behind it, so alpha does nothing: fade it by darkening the colour.
+     */
+    @Nullable
+    public Color tint(T animatable, float partialTick, int packedOverlay) {
+        return Color.WHITE;
+    }
+
+    /** How to draw this animatable's glow, or nothing if its texture has no mask. */
+    public Optional<RenderType> glowType(T animatable, BakedGeoModel bakedModel) {
+        ResourceLocation texture = getTextureResource(animatable);
+        Mask mask = masks.get(texture);
+        // a resource reload bakes new models, and may add or take away the mask. Renderers kept
+        // outside the dispatcher outlive one
+        if (mask == null || mask.model() != bakedModel) {
+            mask = new Mask(bakedModel,
+                    GlowMasks.find(Minecraft.getInstance().getResourceManager(), texture)
+                        .map(RenderType::eyes));
+            masks.put(texture, mask);
+        }
+        return mask.type();
+    }
+
+    private record Mask(BakedGeoModel model, Optional<RenderType> type) {
     }
 }

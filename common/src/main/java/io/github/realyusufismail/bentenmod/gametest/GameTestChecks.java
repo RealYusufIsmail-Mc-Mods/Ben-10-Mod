@@ -15,6 +15,7 @@
  */
 package io.github.realyusufismail.bentenmod.gametest;
 
+import io.github.realyusufismail.bentenmod.client.renderer.GlowMasks;
 import net.minecraft.gametest.framework.GameTestListener;
 import net.minecraft.gametest.framework.GameTestInfo;
 import java.lang.reflect.Field;
@@ -73,6 +74,7 @@ import io.github.realyusufismail.bentenmod.entity.NullVoidPrisonerEntity;
 import io.github.realyusufismail.bentenmod.entity.NullVoidSpawns;
 import io.github.realyusufismail.bentenmod.entity.PlumberBoltEntity;
 import io.github.realyusufismail.bentenmod.entity.PrisonWardenEntity;
+import io.github.realyusufismail.bentenmod.omnitrix.GuidePages;
 import io.github.realyusufismail.bentenmod.omnitrix.DialSections;
 import io.github.realyusufismail.bentenmod.omnitrix.AlienHud;
 import io.github.realyusufismail.bentenmod.omnitrix.FourArmsMoves;
@@ -6221,34 +6223,59 @@ public final class GameTestChecks {
     }
 
     /**
-     * The textures of the renderers with a {@code GlowLayer} ship a mask of the same size. The mask
-     * is added to the screen whatever its alpha, so an unlit texel has to be black, and the texture
-     * under a lit one has to leave room for it: black under a fully lit texel.
+     * The textures of the renderers with a {@code GlowLayer}, every alien's among them, ship a mask
+     * of the same size. The mask is added to the screen whatever its alpha, so an unlit texel has
+     * to be black, and the texture under a lit one has to leave room for it: black under a fully
+     * lit texel.
      */
     public static void glowMasksMatchTheirTextures(GameTestHelper helper) {
-        for (String name : new String[] {"alien/ditto_clone", "diagon_colossus", "diagon_serpent",
-                "diagon_tentacle", "esoterica", "forever_knight", "heart_shrine", "lucubra",
-                "mutant_bat", "mutant_frog", "null_guardian", "null_void_prisoner", "plumber",
-                "prison_warden", "rustbucket", "sixsix", "sixsix_missile", "techadon", "vilgax",
-                "zs_skayr"}) {
-            var texture = shippedEntityImage(helper, name);
-            var mask = shippedEntityImage(helper, name + "_glowmask");
-            helper.assertTrue(
-                    mask.getWidth() == texture.getWidth()
-                            && mask.getHeight() == texture.getHeight(),
-                    name + "'s glow mask is not the size of its texture");
-            int[] under = texture.getRGB(0, 0, texture.getWidth(), texture.getHeight(), null, 0,
-                    texture.getWidth());
-            int[] over =
-                    mask.getRGB(0, 0, mask.getWidth(), mask.getHeight(), null, 0, mask.getWidth());
-            for (int i = 0; i < over.length; i++) {
-                int alpha = over[i] >>> 24;
-                helper.assertTrue(brightest(over[i]) <= alpha,
-                        name + "'s glow mask has colour brighter than its alpha");
-                helper.assertTrue(under[i] >>> 24 == 0 || brightest(under[i]) <= 255 - alpha,
-                        name + "'s texture is not dark enough under its glow");
-            }
+        for (String name : new String[] {"diagon_colossus", "diagon_serpent", "diagon_tentacle",
+                "esoterica", "forever_knight", "heart_shrine", "lucubra", "mutant_bat",
+                "mutant_frog", "null_guardian", "null_void_prisoner", "plumber", "prison_warden",
+                "rustbucket", "sixsix", "sixsix_missile", "techadon", "vilgax", "zs_skayr"}) {
+            assertGlowMaskMatches(helper, name);
         }
+        var shipped = Aliens.DATA.all()
+            .keySet()
+            .stream()
+            .filter(id -> id.getNamespace().equals(BenTenMod.MOD_ID))
+            .toList();
+        helper.assertTrue(!shipped.isEmpty(), "no aliens are loaded");
+        shipped.forEach(id -> assertGlowMaskMatches(helper, "alien/" + id.getPath()));
+        helper.succeed();
+    }
+
+    private static void assertGlowMaskMatches(GameTestHelper helper, String name) {
+        var texture = shippedEntityImage(helper, name);
+        var mask = shippedEntityImage(helper, name + "_glowmask");
+        helper.assertTrue(
+                mask.getWidth() == texture.getWidth() && mask.getHeight() == texture.getHeight(),
+                name + "'s glow mask is not the size of its texture");
+        int[] under = texture.getRGB(0, 0, texture.getWidth(), texture.getHeight(), null, 0,
+                texture.getWidth());
+        int[] over = mask.getRGB(0, 0, mask.getWidth(), mask.getHeight(), null, 0, mask.getWidth());
+        for (int i = 0; i < over.length; i++) {
+            int alpha = over[i] >>> 24;
+            helper.assertTrue(brightest(over[i]) <= alpha,
+                    name + "'s glow mask has colour brighter than its alpha");
+            helper.assertTrue(under[i] >>> 24 == 0 || brightest(under[i]) <= 255 - alpha,
+                    name + "'s texture is not dark enough under its glow");
+        }
+    }
+
+    /** An alien from another mod or a data pack may ship no glow mask: then there is no layer. */
+    public static void aTextureWithoutAGlowMaskHasNoGlow(GameTestHelper helper) {
+        var texture = new ResourceLocation("otherpack", "textures/entity/alien/plain.png");
+        var mask = new ResourceLocation("otherpack", "textures/entity/alien/plain_glowmask.png");
+        helper.assertTrue(GlowMasks.find(asked -> java.util.Optional.empty(), texture).isEmpty(),
+                "a mask was found where no pack has one");
+        var found = GlowMasks
+            .find(asked -> asked.equals(mask)
+                    ? java.util.Optional.of(new net.minecraft.server.packs.resources.Resource(null,
+                            java.io.InputStream::nullInputStream))
+                    : java.util.Optional.empty(), texture);
+        helper.assertTrue(found.equals(java.util.Optional.of(mask)),
+                "the mask beside the texture was not found: " + found);
         helper.succeed();
     }
 
@@ -6265,6 +6292,19 @@ public final class GameTestChecks {
         } catch (java.io.IOException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    /** A Field Guide chapter longer than a page runs on to another: no line of it is left out. */
+    public static void guideChaptersAreShownWhole(GameTestHelper helper) {
+        for (int count = 1; count <= 5 * GuidePages.LINES; count++) {
+            List<Integer> lines = java.util.stream.IntStream.range(0, count).boxed().toList();
+            var pages = GuidePages.split(lines);
+            helper.assertTrue(pages.stream().allMatch(page -> page.size() <= GuidePages.LINES),
+                    "a page of a chapter " + count + " lines long is longer than the screen shows");
+            helper.assertTrue(pages.stream().flatMap(List::stream).toList().equals(lines),
+                    "lines of a chapter " + count + " lines long were lost");
+        }
+        helper.succeed();
     }
 
     /** Every advancement has a title and a description in the shipped en_us lang file. */

@@ -16,12 +16,15 @@
 package io.github.realyusufismail.bentenmod.client.omnitrix;
 
 import io.github.realyusufismail.bentenmod.BenTenMod;
+import io.github.realyusufismail.bentenmod.omnitrix.GuidePages;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FormattedCharSequence;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public final class OmnitrixGuideScreen extends Screen {
@@ -37,10 +40,22 @@ public final class OmnitrixGuideScreen extends Screen {
             "master_control", "rift", "diagon", "diagon_minions", "rustbucket",
             "rustbucket_driving", "rustbucket_sharing", "rustbucket_repairs");
 
+    private final List<Page> pages = new ArrayList<>();
     private int page;
 
     public OmnitrixGuideScreen() {
         super(Component.translatable("screen.bentenmod.guide"));
+    }
+
+    @Override
+    protected void init() {
+        pages.clear();
+        for (String chapter : CHAPTERS) {
+            List<FormattedCharSequence> lines = font
+                .split(Component.translatable("guide.bentenmod.chapter." + chapter + ".body"), 154);
+            GuidePages.split(lines).forEach(part -> pages.add(new Page(chapter, part)));
+        }
+        page = Math.min(page, pages.size() - 1);
     }
 
     @Override
@@ -55,19 +70,17 @@ public final class OmnitrixGuideScreen extends Screen {
         int y = (height - PAGE_SIZE) / 2;
         graphics.blit(PAGE, x, y, 0, 0, PAGE_SIZE, PAGE_SIZE, 256, 256);
 
-        String chapter = CHAPTERS.get(page);
+        Page shown = pages.get(page);
         graphics.drawCenteredString(font,
-                Component.translatable("guide.bentenmod.chapter." + chapter + ".title"),
+                Component.translatable("guide.bentenmod.chapter." + shown.chapter() + ".title"),
                 x + PAGE_SIZE / 2, y + 17, 0x26322B);
-        List<net.minecraft.util.FormattedCharSequence> lines = font
-            .split(Component.translatable("guide.bentenmod.chapter." + chapter + ".body"), 154);
         int lineY = y + 39;
-        for (int index = 0; index < Math.min(lines.size(), 12); index++) {
-            graphics.drawString(font, lines.get(index), x + 19, lineY, 0x393D36, false);
+        for (FormattedCharSequence line : shown.lines()) {
+            graphics.drawString(font, line, x + 19, lineY, 0x393D36, false);
             lineY += 10;
         }
         graphics.drawCenteredString(font,
-                Component.translatable("guide.bentenmod.page", page + 1, CHAPTERS.size()),
+                Component.translatable("guide.bentenmod.page", page + 1, pages.size()),
                 x + PAGE_SIZE / 2, y + PAGE_SIZE - 15, 0x4A5549);
 
         int buttonY = y + PAGE_SIZE - 31;
@@ -88,7 +101,7 @@ public final class OmnitrixGuideScreen extends Screen {
             return true;
         }
         if (keyCode == GLFW.GLFW_KEY_RIGHT || keyCode == GLFW.GLFW_KEY_D) {
-            page = Math.min(CHAPTERS.size() - 1, page + 1);
+            page = Math.min(pages.size() - 1, page + 1);
             return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
@@ -106,7 +119,7 @@ public final class OmnitrixGuideScreen extends Screen {
             return true;
         }
         if (contains(mouseX, mouseY, x + PAGE_SIZE - 13 - BUTTON_WIDTH, y)) {
-            page = Math.min(CHAPTERS.size() - 1, page + 1);
+            page = Math.min(pages.size() - 1, page + 1);
             return true;
         }
         return super.mouseClicked(mouseX, mouseY, button);
@@ -115,5 +128,8 @@ public final class OmnitrixGuideScreen extends Screen {
     private static boolean contains(double mouseX, double mouseY, int x, int y) {
         return mouseX >= x && mouseX < x + BUTTON_WIDTH && mouseY >= y
                 && mouseY < y + BUTTON_HEIGHT;
+    }
+
+    private record Page(String chapter, List<FormattedCharSequence> lines) {
     }
 }

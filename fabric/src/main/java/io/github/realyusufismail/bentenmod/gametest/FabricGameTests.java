@@ -900,6 +900,16 @@ public class FabricGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void aTextureWithoutAGlowMaskHasNoGlow(GameTestHelper helper) {
+        GameTestChecks.aTextureWithoutAGlowMaskHasNoGlow(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void guideChaptersAreShownWhole(GameTestHelper helper) {
+        GameTestChecks.guideChaptersAreShownWhole(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void advancementsHaveText(GameTestHelper helper) {
         GameTestChecks.advancementsHaveText(helper);
     }
