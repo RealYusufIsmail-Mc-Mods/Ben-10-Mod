@@ -527,7 +527,7 @@ def anim_json(name, spec):
     for an, (length, looping, bones) in spec.items():
         entry = {"animation_length": length, "bones": bones}
         if looping:
-            entry = {"loop": True, **entry}
+            entry = {"loop": looping, **entry}
         anims[f"animation.{name}.{an}"] = entry
     return {"format_version": "1.8.0", "animations": anims}
 
