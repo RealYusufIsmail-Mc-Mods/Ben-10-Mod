@@ -195,6 +195,12 @@ public final class OmnitrixPowerService {
         if (!player.isAlive() || player.isSpectator()) {
             return false;
         }
+        // at a Rustbucket's wheel the keys work its weapons, and no Omnitrix state changes
+        if (player.getVehicle() instanceof RustbucketEntity vehicle
+                && RustbucketEntity.isAtWheel(player)) {
+            vehicle.useWeapon(player, secondary);
+            return false;
+        }
         AlienDefinition definition = OmnitrixService.activeDefinition(player).orElse(null);
         if (definition == null) {
             return false;

@@ -198,12 +198,13 @@ public final class BenTenModForgeClient {
     private static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase == TickEvent.Phase.END) {
             var client = Minecraft.getInstance();
-            if (USE_ALIEN_POWER.isDown() && isTransformed(client) && client.player != null
-                    && client.screen == null && POWER_REPEAT.tryFire(client.level.getGameTime())) {
+            if (USE_ALIEN_POWER.isDown() && client.player != null
+                    && ClientOmnitrixState.sendsPowerKeys(client.player) && client.screen == null
+                    && POWER_REPEAT.tryFire(client.level.getGameTime())) {
                 OmnitrixNetwork.requestPower();
             }
-            if (USE_ALIEN_SECONDARY_POWER.isDown() && isTransformed(client) && client.player != null
-                    && client.screen == null
+            if (USE_ALIEN_SECONDARY_POWER.isDown() && client.player != null
+                    && ClientOmnitrixState.sendsPowerKeys(client.player) && client.screen == null
                     && SECONDARY_POWER_REPEAT.tryFire(client.level.getGameTime())) {
                 OmnitrixNetwork.requestSecondaryPower();
             }

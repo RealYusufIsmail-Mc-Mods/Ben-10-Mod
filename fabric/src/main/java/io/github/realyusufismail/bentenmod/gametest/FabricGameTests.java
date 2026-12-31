@@ -2190,4 +2190,159 @@ public class FabricGameTests implements FabricGameTest {
     public void rustbucketStanceMovesNothing(GameTestHelper helper) {
         RustbucketTestChecks.rustbucketStanceMovesNothing(helper);
     }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_w_beam_hits_where_he_looks")
+    public void rustbucketBeamHitsWhereHeLooks(GameTestHelper helper) {
+        RustbucketWeaponTestChecks.rustbucketBeamHitsWhereHeLooks(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_w_beam_spares_its_own")
+    public void rustbucketBeamSparesItsOwn(GameTestHelper helper) {
+        RustbucketWeaponTestChecks.rustbucketBeamSparesItsOwn(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_w_beam_stops_at_blocks")
+    public void rustbucketBeamStopsAtBlocks(GameTestHelper helper) {
+        RustbucketWeaponTestChecks.rustbucketBeamStopsAtBlocks(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_w_beam_has_a_range")
+    public void rustbucketBeamHasARange(GameTestHelper helper) {
+        RustbucketWeaponTestChecks.rustbucketBeamHasARange(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_w_beam_is_paced")
+    public void rustbucketBeamIsPaced(GameTestHelper helper) {
+        RustbucketWeaponTestChecks.rustbucketBeamIsPaced(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_w_beam_needs_a_working_vehicle")
+    public void rustbucketBeamNeedsAWorkingVehicle(GameTestHelper helper) {
+        RustbucketWeaponTestChecks.rustbucketBeamNeedsAWorkingVehicle(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_w_keys_are_the_drivers")
+    public void rustbucketKeysAreTheDrivers(GameTestHelper helper) {
+        RustbucketWeaponTestChecks.rustbucketKeysAreTheDrivers(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_w_power_keys_are_sent_from_the_wheel")
+    public void rustbucketPowerKeysAreSentFromTheWheel(GameTestHelper helper) {
+        RustbucketWeaponTestChecks.rustbucketPowerKeysAreSentFromTheWheel(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_w_beam_hits_a_limb")
+    public void rustbucketBeamHitsALimb(GameTestHelper helper) {
+        RustbucketWeaponTestChecks.rustbucketBeamHitsALimb(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_w_beam_and_other_rustbuckets")
+    public void rustbucketBeamAndOtherRustbuckets(GameTestHelper helper) {
+        RustbucketWeaponTestChecks.rustbucketBeamAndOtherRustbuckets(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_w_weapon_flags_clear")
+    public void rustbucketWeaponFlagsClear(GameTestHelper helper) {
+        RustbucketWeaponTestChecks.rustbucketWeaponFlagsClear(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_w_ram_needs_thrusters")
+    public void rustbucketRamNeedsThrusters(GameTestHelper helper) {
+        RustbucketWeaponTestChecks.rustbucketRamNeedsThrusters(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_w_ram_grows_with_speed")
+    public void rustbucketRamGrowsWithSpeed(GameTestHelper helper) {
+        RustbucketWeaponTestChecks.rustbucketRamGrowsWithSpeed(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_w_ram_hits_once_a_second")
+    public void rustbucketRamHitsOnceASecond(GameTestHelper helper) {
+        RustbucketWeaponTestChecks.rustbucketRamHitsOnceASecond(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_w_ram_only_going_forwards")
+    public void rustbucketRamOnlyGoingForwards(GameTestHelper helper) {
+        RustbucketWeaponTestChecks.rustbucketRamOnlyGoingForwards(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_w_ram_takes_no_claimed_speed")
+    public void rustbucketRamTakesNoClaimedSpeed(GameTestHelper helper) {
+        RustbucketWeaponTestChecks.rustbucketRamTakesNoClaimedSpeed(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_w_ram_spares_friends")
+    public void rustbucketRamSparesFriends(GameTestHelper helper) {
+        RustbucketWeaponTestChecks.rustbucketRamSparesFriends(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_w_ram_throws_aside")
+    public void rustbucketRamThrowsAside(GameTestHelper helper) {
+        RustbucketWeaponTestChecks.rustbucketRamThrowsAside(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_w_ram_counts_a_boss_once")
+    public void rustbucketRamCountsABossOnce(GameTestHelper helper) {
+        RustbucketWeaponTestChecks.rustbucketRamCountsABossOnce(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_w_kills_count_for_the_driver")
+    public void rustbucketKillsCountForTheDriver(GameTestHelper helper) {
+        RustbucketWeaponTestChecks.rustbucketKillsCountForTheDriver(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_w_weapons_are_no_alien_punch")
+    public void rustbucketWeaponsAreNoAlienPunch(GameTestHelper helper) {
+        RustbucketWeaponTestChecks.rustbucketWeaponsAreNoAlienPunch(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_w_weapons_break_nothing")
+    public void rustbucketWeaponsBreakNothing(GameTestHelper helper) {
+        RustbucketWeaponTestChecks.rustbucketWeaponsBreakNothing(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_w_beam_spares_mounts")
+    public void rustbucketBeamSparesMounts(GameTestHelper helper) {
+        RustbucketWeaponTestChecks.rustbucketBeamSparesMounts(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_w_ram_spares_mounts")
+    public void rustbucketRamSparesMounts(GameTestHelper helper) {
+        RustbucketWeaponTestChecks.rustbucketRamSparesMounts(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_w_beam_passes_spared_players")
+    public void rustbucketBeamPassesSparedPlayers(GameTestHelper helper) {
+        RustbucketWeaponTestChecks.rustbucketBeamPassesSparedPlayers(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_w_ram_needs_its_run_lit")
+    public void rustbucketRamNeedsItsRunLit(GameTestHelper helper) {
+        RustbucketWeaponTestChecks.rustbucketRamNeedsItsRunLit(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_w_beam_follows_the_lean_nose_up")
+    public void rustbucketBeamFollowsTheLeanNoseUp(GameTestHelper helper) {
+        RustbucketWeaponTestChecks.rustbucketBeamFollowsTheLeanNoseUp(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_w_beam_follows_the_lean_nose_down")
+    public void rustbucketBeamFollowsTheLeanNoseDown(GameTestHelper helper) {
+        RustbucketWeaponTestChecks.rustbucketBeamFollowsTheLeanNoseDown(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_w_beam_follows_the_lean_on_its_side")
+    public void rustbucketBeamFollowsTheLeanOnItsSide(GameTestHelper helper) {
+        RustbucketWeaponTestChecks.rustbucketBeamFollowsTheLeanOnItsSide(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_w_beam_fires_beside_a_wall")
+    public void rustbucketBeamFiresBesideAWall(GameTestHelper helper) {
+        RustbucketWeaponTestChecks.rustbucketBeamFiresBesideAWall(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rv_w_beam_loads_nothing")
+    public void rustbucketBeamLoadsNothing(GameTestHelper helper) {
+        RustbucketWeaponTestChecks.rustbucketBeamLoadsNothing(helper);
+    }
 }

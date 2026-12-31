@@ -3347,7 +3347,7 @@ public final class RustbucketTestChecks {
     }
 
     /** A move packet that says whatever it likes. */
-    private static void claim(RustbucketEntity vehicle, ServerPlayer sender, Vec3 to, float yRot) {
+    static void claim(RustbucketEntity vehicle, ServerPlayer sender, Vec3 to, float yRot) {
         sender.connection.tick();
         Vec3 from = vehicle.position();
         float facing = vehicle.getYRot();
@@ -3391,7 +3391,7 @@ public final class RustbucketTestChecks {
         vehicle.tick();
     }
 
-    private static void keys(ServerPlayer driver, float forward, boolean sprint) {
+    static void keys(ServerPlayer driver, float forward, boolean sprint) {
         driver.connection
             .handlePlayerInput(new ServerboundPlayerInputPacket(0, forward, false, false));
         driver.connection.handlePlayerCommand(new ServerboundPlayerCommandPacket(driver,
@@ -3456,7 +3456,7 @@ public final class RustbucketTestChecks {
                 "the vehicle held him after " + (x - player.getX()));
     }
 
-    private static ServerPlayer rider(GameTestHelper helper, String name, BlockPos pos,
+    static ServerPlayer rider(GameTestHelper helper, String name, BlockPos pos,
             List<Packet<?>> sent) {
         ServerPlayer player = player(helper, name, pos, sent);
         player.setGameMode(GameType.SURVIVAL);
@@ -3480,14 +3480,13 @@ public final class RustbucketTestChecks {
         return owner;
     }
 
-    private static void board(GameTestHelper helper, ServerPlayer player,
-            RustbucketEntity vehicle) {
+    static void board(GameTestHelper helper, ServerPlayer player, RustbucketEntity vehicle) {
         player.interactOn(vehicle, InteractionHand.MAIN_HAND);
         helper.assertTrue(player.getVehicle() == vehicle, "he couldn't get in");
     }
 
     /** The watch, with every alien unlocked and the usual time limit. */
-    private static void wear(ServerPlayer player) {
+    static void wear(ServerPlayer player) {
         var state = OmnitrixSavedData.get(player.serverLevel()).getOrCreate(player);
         state.equip();
         Aliens.DATA.all().keySet().forEach(state::unlock);
@@ -3543,7 +3542,7 @@ public final class RustbucketTestChecks {
         player.setHealth(player.getMaxHealth());
     }
 
-    private static boolean told(List<Packet<?>> sent, String key) {
+    static boolean told(List<Packet<?>> sent, String key) {
         return sent.stream()
             .anyMatch(packet -> packet instanceof ClientboundSystemChatPacket chat
                     && chat.content().getContents() instanceof TranslatableContents text
@@ -3620,7 +3619,7 @@ public final class RustbucketTestChecks {
         }
     }
 
-    private static RustbucketEntity park(GameTestHelper helper, BlockPos pos) {
+    static RustbucketEntity park(GameTestHelper helper, BlockPos pos) {
         return GameTestChecks.spawn(helper, EntityTypesInit.RUSTBUCKET.get(), pos);
     }
 
@@ -3841,8 +3840,23 @@ public final class RustbucketTestChecks {
                 top = Math.max(top, origin.get(1).getAsDouble() + size.get(1).getAsDouble());
             }
         }
-        // the side thrusters slide out by 6 and the rear one by 8
-        double reach = Math.hypot(side + 6, along + 8) / 16;
+        JsonArray muzzle = bones.get(RustbucketStance.EMITTER).getAsJsonArray("pivot");
+        double slide = lastKey(clips, "panels_open", RustbucketStance.EMITTER, "position", 0);
+        // the file has X the other way round, in the clips as in the model
+        helper.assertTrue(
+                Math.abs(muzzle.get(0).getAsDouble() - RustbucketStance.EMITTER_SIDE * 16) < 1.0E-6
+                        && Math.abs(muzzle.get(1).getAsDouble()
+                                - RustbucketStance.EMITTER_HEIGHT * 16) < 1.0E-6
+                        && Math.abs(muzzle.get(2).getAsDouble()
+                                + RustbucketStance.EMITTER_AHEAD * 16) < 1.0E-6
+                        && Math.abs(slide - RustbucketStance.EMITTER_SLIDE * 16) < 1.0E-6,
+                "the beam doesn't leave from the emitter: " + muzzle + " and " + slide);
+
+        // the side thrusters slide out by 6 and the rear one by 8; the ram slides and the panels
+        // swing, at most to their own length beyond their hinges
+        double ram = Math.abs(lastKey(clips, "ram_out", "ram", "position", 2));
+        double panels = swept(bones.get("panel_left"));
+        double reach = Math.hypot(Math.max(side + 6, panels), along + Math.max(8, ram)) / 16;
         RustbucketEntity vehicle = EntityTypesInit.RUSTBUCKET.get().create(helper.getLevel());
         AABB culling = vehicle.getBoundingBoxForCulling();
         helper.assertTrue(
@@ -3850,6 +3864,41 @@ public final class RustbucketTestChecks {
                         && -culling.minZ >= reach && culling.maxY >= top / 16 && culling.minY <= -1,
                 "the model reaches " + reach + " out and " + top / 16 + " up, past " + culling);
         helper.succeed();
+    }
+
+    /** Where a clip leaves a bone, on one axis. */
+    private static double lastKey(JsonObject clips, String clip, String bone, String channel,
+            int axis) {
+        JsonObject keys = clips.getAsJsonObject("animation.rustbucket." + clip)
+            .getAsJsonObject("bones")
+            .getAsJsonObject(bone)
+            .getAsJsonObject(channel);
+        String last = keys.keySet()
+            .stream()
+            .max(java.util.Comparator.comparingDouble(Double::parseDouble))
+            .orElseThrow();
+        return keys.getAsJsonArray(last).get(axis).getAsDouble();
+    }
+
+    /** The furthest to the side any cube of a bone hinged along Z can get as it turns. */
+    private static double swept(JsonObject bone) {
+        JsonArray pivot = bone.getAsJsonArray("pivot");
+        double furthest = 0;
+        for (JsonElement cube : bone.getAsJsonArray("cubes")) {
+            JsonArray origin = cube.getAsJsonObject().getAsJsonArray("origin");
+            JsonArray size = cube.getAsJsonObject().getAsJsonArray("size");
+            for (int x = 0; x <= 1; x++) {
+                for (int y = 0; y <= 1; y++) {
+                    furthest = Math.max(furthest,
+                            Math.hypot(
+                                    origin.get(0).getAsDouble() + x * size.get(0).getAsDouble()
+                                            - pivot.get(0).getAsDouble(),
+                                    origin.get(1).getAsDouble() + y * size.get(1).getAsDouble()
+                                            - pivot.get(1).getAsDouble()));
+                }
+            }
+        }
+        return Math.abs(pivot.get(0).getAsDouble()) + furthest;
     }
 
     private static JsonObject asset(GameTestHelper helper, String path) {

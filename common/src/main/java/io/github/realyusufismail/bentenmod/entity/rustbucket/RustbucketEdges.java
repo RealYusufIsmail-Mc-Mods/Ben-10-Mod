@@ -16,15 +16,18 @@
 package io.github.realyusufismail.bentenmod.entity.rustbucket;
 
 import java.util.List;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /**
- * Where a {@link RustbucketEntity} stops short of anything solid: at chunks that aren't here and at
- * the world border.
+ * Where a {@link RustbucketEntity} stops short of anything solid, at chunks that aren't here and at
+ * the world border, and where a ray from it stops at the former.
  */
 final class RustbucketEdges {
     private static final double SLACK = 1.0E-3;
@@ -48,6 +51,21 @@ final class RustbucketEdges {
         int maxZ = Mth.floor(inner.maxZ);
         return isLoaded(level, minX, minZ) && isLoaded(level, minX, maxZ)
                 && isLoaded(level, maxX, minZ) && isLoaded(level, maxX, maxZ);
+    }
+
+    /** As far along the way from one place to another as the chunks are here. */
+    static Vec3 loadedTo(Level level, Vec3 from, Vec3 to) {
+        // the walk a clip makes, so that it is the same blocks that are asked about
+        BlockPos away = BlockGetter.traverseBlocks(from, to, level,
+                (world, pos) -> isLoaded(world, pos.getX(), pos.getZ()) ? null : pos.immutable(),
+                world -> null);
+        if (away == null) {
+            return to;
+        }
+        // a hair short, or the last block of a ray to there would be the one over the edge
+        return new AABB(away).clip(from, to)
+            .orElse(from)
+            .subtract(to.subtract(from).normalize().scale(SLACK));
     }
 
     static boolean areLoaded(Level level, List<AABB> boxes) {
