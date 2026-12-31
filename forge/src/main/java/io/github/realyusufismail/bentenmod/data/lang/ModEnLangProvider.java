@@ -663,8 +663,7 @@ public class ModEnLangProvider extends LanguageProvider {
                 "Use iron ingots on it. It runs again at 50 health.");
         add("guide.bentenmod.entry.repairs_and_packing.fact.pack",
                 "Empty it, get everyone out, then hold %s and punch it.");
-        add("guide.bentenmod.entry.alien_cannonbolt.fact.tip",
-                "%s again opens the shell.");
+        add("guide.bentenmod.entry.alien_cannonbolt.fact.tip", "%s again opens the shell.");
         add("guide.bentenmod.entry.alien_wildvine.fact.tip",
                 "Pulls mobs to you, or swings you to blocks.");
         add("guide.bentenmod.entry.alien_ditto.fact.tip",
