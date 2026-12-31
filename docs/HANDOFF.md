@@ -49,7 +49,7 @@ Read this first when you start, resume, or come back from a context compaction. 
 - Known limits: a water source at the foot of a two-block wall lets a floating vehicle climb it; with fire damage off or in spawn protection the server's fire flag still shows flames on a rider in lava; a move the server refuses can leave the driver's game without a lily pad that is still there.
 - Check in a client: floating height, rider feet and camera in water and lava; no flames on the driver, passengers or others watching while crossing lava (survival and creative), and a rider who boarded burning still burning; the jump climbing out up a bank; fall damage and wrecking; holding at unloaded chunks; driving a dedicated server's vehicle through lily pads without a stop or rubber-banding; portal overlays; running into water at full speed with 150 ms or more of lag without being put back.
 - Refactor before build 5 (weapons), as its own change: packet judging (`Claim`, the allowances, `ceiling`, `judge`) in one class; rider shielding, fire and exits in another; weapons later in their own.
-- Next: that split of `RustbucketEntity`, then build 4 (model on `t3/124-model`, then the renderer).
+- Split done, no behaviour change (branch `t3/124-split`): `RustbucketJudge` (what a driver may claim), `RustbucketCabin` (what reaches riders), `RustbucketExits` (getting out). Next: the rest of build 4, the renderer.
 
 ### 2026-12-30: Rustbucket, build 3a of 6, driving on land (#124), branch `t3/124-driving` (on top of `t3/124-riding`)
 

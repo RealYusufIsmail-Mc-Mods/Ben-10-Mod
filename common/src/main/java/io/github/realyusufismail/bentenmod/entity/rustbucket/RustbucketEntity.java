@@ -17,17 +17,13 @@ package io.github.realyusufismail.bentenmod.entity.rustbucket;
 
 import io.github.realyusufismail.bentenmod.core.init.EntityTypesInit;
 import io.github.realyusufismail.bentenmod.core.init.ItemInit;
-import io.github.realyusufismail.bentenmod.core.init.TagsInit;
 import io.github.realyusufismail.bentenmod.omnitrix.OmnitrixPowerService;
 import io.github.realyusufismail.bentenmod.omnitrix.PowerTargets;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.LongSupplier;
 import javax.annotation.Nullable;
-import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.particles.ParticleTypes;
@@ -54,7 +50,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.SimpleMenuProvider;
-import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -103,33 +98,17 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
     private static final int GROUND_CHECK_TICKS = 10;
     /** The most seats taken by riders who may not drive, so that someone who may has one. */
     private static final int MOST_PASSENGERS = RustbucketSeats.COUNT - 1;
-    private static final double MAX_EXIT_DROP = 3.0;
-    /** As long as a player is safe from a second blow no stronger than the last. */
-    private static final int BLOW_PAUSE = 10;
     /** The most a living thing in the way is moved in a tick, a little over the top speed. */
     private static final double MOST_SHOVE = RustbucketDrive.THRUST + 0.1;
     private static final double MOST_PLAYER_SHOVE = 0.5;
     /** How much vanilla lets a box sink into a block in its own checks. */
-    private static final double TOUCHING = 0.0625;
-    /** Degrees a tick a driver's client may turn it beyond {@link RustbucketDrive#TURN}. */
-    private static final float TURN_HEADROOM = 1.0F;
-    /** Blocks a tick along the ground, with room beyond {@link RustbucketDrive#THRUST}. */
-    private static final double TRAVEL = 1.0;
-    /** In water or lava, with the same room in proportion beyond {@link RustbucketDrive#CRAWL}. */
-    private static final double WET_TRAVEL =
-            RustbucketDrive.CRAWL * TRAVEL / RustbucketDrive.THRUST;
-    /** What a driver who runs into water may lose of his speed a tick, a little under braking. */
-    private static final double WET_COAST = 0.03;
-    /** Blocks a tick the server lets it float up beyond {@link RustbucketLiquid#RISE}. */
-    private static final double BUOYANT_HEADROOM = 0.02;
-    /** How far a claimed height may be from where the server's own move ended. */
-    private static final double HEIGHT_TOLERANCE = 0.5;
+    static final double TOUCHING = 0.0625;
     /** A drop in one move that vanilla wouldn't count as floating. */
     private static final double REAL_DROP = 0.03125;
     /** Rounding in the height of one that rests on something. */
-    private static final double SLACK = 1.0E-3;
+    static final double SLACK = 1.0E-3;
     /** Rounding where two faces meet. */
-    private static final double FACE = 1.0E-5;
+    static final double FACE = 1.0E-5;
     /** Health lava costs it, once however many boxes are in, and the ticks between. */
     private static final float LAVA_DAMAGE = 4.0F;
     private static final int LAVA_PAUSE = 20;
@@ -182,47 +161,13 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
     private long lastHurtTick;
     private float lastAmount;
 
-    /** By attacker, what last landed here in place of on a rider. */
-    private final Map<UUID, Blow> riderBlows = new HashMap<>();
-    /** By rider, his fire ticks after his own last tick. */
-    private final Map<UUID, Integer> riderFire = new HashMap<>();
-
-    private record Blow(DamageSource source, long tick, float amount) {
-    }
-
-    private final RustbucketAllowance travel = new RustbucketAllowance(TRAVEL);
-    private final RustbucketAllowance rise = new RustbucketAllowance(RustbucketDrive.STEP_HEIGHT);
-    private final RustbucketAllowance turning =
-            new RustbucketAllowance(RustbucketDrive.TURN + TURN_HEADROOM);
-    /** A rise through water or lava that nothing holds up, hardly faster than it floats. */
-    private final RustbucketAllowance buoyant =
-            new RustbucketAllowance(RustbucketLiquid.RISE + BUOYANT_HEADROOM);
-    /** How fast along the ground the server has last let it go, which it may coast from. */
-    private double claimedSpeed;
-    private LongSupplier clock = Util::getNanos;
     private final RustbucketFall fall = new RustbucketFall();
     private int lavaWait;
-    /** The highest a driver's client may claim without ground within a step below. */
-    private double ceiling = Double.NaN;
+    private final RustbucketJudge judge = new RustbucketJudge(this);
+    final RustbucketCabin cabin = new RustbucketCabin(this);
     /** Where it was when the driver's last move packet reached {@link #move}. */
     @Nullable
-    private Claim claim;
-
-    private static final class Claim {
-        private final Vec3 from;
-        private final float yRot;
-        /** What a claim vanilla then takes back may have changed. */
-        private double fallen;
-        private float health;
-        private boolean wreck;
-        /** Whether the move to the claimed spot has been judged, so the next one puts it back. */
-        private boolean judged;
-
-        private Claim(Vec3 from, float yRot) {
-            this.from = from;
-            this.yRot = yRot;
-        }
-    }
+    private RustbucketJudge.Claim claim;
 
     private int unusedTicks;
     private boolean ranDry;
@@ -413,11 +358,11 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
         }
         burnInLava();
         if (getControllingPassenger() == null) {
-            this.claimedSpeed = this.velocity.horizontalDistance();
+            this.judge.claimedSpeed = this.velocity.horizontalDistance();
             if (!isResting()) {
                 settle();
             }
-            this.ceiling = getY();
+            this.judge.ceiling = getY();
         } else {
             this.adrift = false;
             this.afloat = false;
@@ -678,7 +623,7 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
      * A player who may not be shoved where the vehicle would take him up is as good as a wall. One
      * it is already in doesn't hold it, or it could never leave him.
      */
-    private boolean isBlockedByPlayer(Vec3 from, float fromYRot, Vec3 to, float toYRot) {
+    boolean isBlockedByPlayer(Vec3 from, float fromYRot, Vec3 to, float toYRot) {
         List<AABB> before = RustbucketBoxes.all(from, fromYRot);
         List<AABB> after = RustbucketBoxes.all(to, toYRot);
         AABB around = after.get(0).minmax(after.get(1)).minmax(after.get(2));
@@ -827,7 +772,7 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
      * Whether a driver's client may claim to be higher than it was there, having something under it
      * within a step. A box let a little way into a wall must not stand on that wall.
      */
-    private boolean hasFooting(Vec3 position, float yRot) {
+    boolean hasFooting(Vec3 position, float yRot) {
         return RustbucketBoxes.all(position, yRot)
             .stream()
             .anyMatch(box -> !level().noCollision(this,
@@ -863,8 +808,8 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
         }
         Vec3 wanted = movement;
         if (type == MoverType.PLAYER) {
-            this.claim = new Claim(position(), getYRot());
-            wanted = withinTravel(movement);
+            this.claim = new RustbucketJudge.Claim(position(), getYRot());
+            wanted = this.judge.withinTravel(movement);
         }
         Vec3 loaded = withinLoaded(wanted);
         clearLiliesAlong(loaded);
@@ -917,34 +862,9 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
         this.verticalCollisionBelow = grounded;
     }
 
-    /** Vanilla finds it short of where the driver's client claimed, and puts that client back. */
-    private Vec3 withinTravel(Vec3 movement) {
-        refillAllowances();
-        double across = movement.horizontalDistance();
-        if (isHostDriving() || this.travel.covers(across)) {
-            return movement;
-        }
-        double share = this.travel.left() / across;
-        return new Vec3(movement.x * share, movement.y, movement.z * share);
-    }
-
     /** Where the allowances get the time from. */
     public void setClock(LongSupplier clock) {
-        this.clock = clock;
-    }
-
-    private void refillAllowances() {
-        long now = this.clock.getAsLong();
-        this.travel.refill(now);
-        this.rise.refill(now);
-        this.buoyant.refill(now);
-        this.turning.refill(now);
-    }
-
-    /** The one playing his own world, whose distances vanilla doesn't judge either. */
-    private boolean isHostDriving() {
-        return getControllingPassenger() instanceof ServerPlayer driver
-                && driver.server.isSingleplayerOwner(driver.getGameProfile());
+        this.judge.clock = clock;
     }
 
     /**
@@ -954,7 +874,7 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
      */
     @Override
     public void absMoveTo(double x, double y, double z, float yRot, float xRot) {
-        Claim claim = this.claim;
+        RustbucketJudge.Claim claim = this.claim;
         if (claim == null) {
             super.absMoveTo(x, y, z, yRot, xRot);
             return;
@@ -975,105 +895,23 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
         tickPartPositions();
     }
 
-    private void judge(Claim claim, Vec3 to, float yRot, float xRot) {
+    private void judge(RustbucketJudge.Claim claim, Vec3 to, float yRot, float xRot) {
         claim.judged = true;
         claim.fallen = this.fall.fallen();
         claim.health = health();
         claim.wreck = isWreck();
-        refillAllowances();
-        if (Double.isNaN(this.ceiling)) {
-            this.ceiling = claim.from.y;
-        }
-        double across = to.subtract(claim.from).horizontalDistance();
-        double up = Math.max(0.0, to.y - claim.from.y);
-        float turn = Mth.wrapDegrees(yRot - claim.yRot);
-        float turned = turn;
-        if (!this.turning.covers(Math.abs(turn))) {
-            turned = Math.copySign((float) this.turning.left(), turn);
-        }
-        float heading = Mth.wrapDegrees(claim.yRot + turned);
-        RustbucketLiquid setOff = RustbucketLiquid.around(level(),
-                RustbucketBoxes.all(claim.from, claim.yRot), claim.from.y);
-        // in water or lava each block costs more, unless it is still losing the speed it came with
-        double limit =
-                setOff.wet(claim.from.y) ? Math.max(WET_TRAVEL, this.claimedSpeed - WET_COAST)
-                        : TRAVEL;
-        double cost = across * TRAVEL / limit;
-        boolean supported = hasFooting(to, heading);
-        boolean floats = floatsUp(setOff, to, heading);
-        boolean buoyed = !supported && floats && to.y > this.ceiling + SLACK;
-        // the server's own move has just ended where it is now, short of any floor or roof
-        boolean refused = !isHostDriving()
-                && (!this.travel.covers(cost) || !this.rise.covers(up)
-                        || buoyed && !this.buoyant.covers(up))
-                || Math.abs(to.y - getY()) > HEIGHT_TOLERANCE
-                || !supported && !floats && to.y > this.ceiling + SLACK
-                || entersBlock(claim, to, heading) || passesAnEdge(claim, to, heading)
-                || isBlockedByPlayer(claim.from, claim.yRot, to, heading);
-        if (refused) {
+        RustbucketJudge.Verdict verdict = this.judge.judge(claim, to, yRot);
+        if (verdict.refused()) {
             super.absMoveTo(claim.from.x, claim.from.y, claim.from.z, claim.yRot, xRot);
             this.velocity = Vec3.ZERO;
         } else {
-            this.travel.spend(cost);
-            this.claimedSpeed = Math.min(across, limit);
-            this.rise.spend(up);
-            this.turning.spend(Math.abs(turned));
-            if (buoyed) {
-                this.buoyant.spend(up);
-            }
-            this.ceiling = supported || floats ? to.y : Math.min(this.ceiling, to.y);
-            super.absMoveTo(to.x, to.y, to.z, heading, xRot);
+            super.absMoveTo(to.x, to.y, to.z, verdict.heading(), xRot);
             RustbucketLilies.clear(this, boxes());
             countFall(claim.from);
         }
-        if ((refused || turned != turn)
-                && getControllingPassenger() instanceof ServerPlayer driver) {
+        if (verdict.correct() && getControllingPassenger() instanceof ServerPlayer driver) {
             driver.connection.send(new ClientboundMoveVehiclePacket(this));
         }
-    }
-
-    /**
-     * Whether water or lava carries it as high as it claims to be: round where it set off, which
-     * its client judged by, or round where it says it is.
-     */
-    private boolean floatsUp(RustbucketLiquid setOff, Vec3 to, float yRot) {
-        return setOff.floatsAt(to.y)
-                || RustbucketLiquid.around(level(), RustbucketBoxes.all(to, yRot), to.y)
-                    .floatsAt(to.y);
-    }
-
-    /** Into an unloaded chunk or past the world border, which a client of its own stops at. */
-    private boolean passesAnEdge(Claim claim, Vec3 to, float yRot) {
-        List<AABB> before = RustbucketBoxes.all(claim.from, claim.yRot);
-        List<AABB> after = RustbucketBoxes.all(to, yRot);
-        for (int box = 0; box < after.size(); box++) {
-            if (RustbucketEdges.leaves(level(), before.get(box), after.get(box))) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /** Vanilla asks this of the middle box alone, which would let the ends through a wall. */
-    private boolean entersBlock(Claim claim, Vec3 to, float yRot) {
-        List<AABB> before = RustbucketBoxes.all(claim.from, claim.yRot);
-        List<AABB> after = RustbucketBoxes.all(to, yRot);
-        for (int box = 0; box < after.size(); box++) {
-            if (holdsBlock(after.get(box)) && !holdsBlock(before.get(box))) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /** A pad is no wall: one a turn brings it into is broken once the turn is accepted. */
-    private boolean holdsBlock(AABB box) {
-        for (var shape : level().getBlockCollisions(this, box.deflate(TOUCHING))) {
-            if (!RustbucketLilies.isLily(level(), shape)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     /** Flat first, and then up and over a ledge if that gets it further. */
@@ -1194,7 +1032,7 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
         if (guest != null) {
             guest.stopRiding();
         }
-        this.riderFire.put(passenger.getUUID(), passenger.getRemainingFireTicks());
+        this.cabin.riderFire.put(passenger.getUUID(), passenger.getRemainingFireTicks());
         if (passenger instanceof ServerPlayer player) {
             OmnitrixPowerService.cancelOngoing(player);
         }
@@ -1205,7 +1043,7 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
     protected void removePassenger(Entity passenger) {
         super.removePassenger(passenger);
         if (!level().isClientSide) {
-            this.riderFire.remove(passenger.getUUID());
+            this.cabin.riderFire.remove(passenger.getUUID());
             updateWheel();
         }
     }
@@ -1219,136 +1057,20 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
                 passenger.getEyeHeight());
         callback.accept(passenger, seat.x, seat.y, seat.z);
         if (!isWreck()) {
-            keepOutOfCabin(passenger);
+            this.cabin.keepOutOfCabin(passenger);
         }
         if (!level().isClientSide) {
-            this.riderFire.put(passenger.getUUID(), passenger.getRemainingFireTicks());
+            this.cabin.riderFire.put(passenger.getUUID(), passenger.getRemainingFireTicks());
         }
     }
 
-    /**
-     * What he is carried through lights him again each tick, on both sides, and freezes him on the
-     * server. A fire he brought aboard stays: the server's flag shows it whatever a client clears.
-     * The server needs this where a hit never reaches {@link #shields}, as with fire damage off.
-     */
-    private void keepOutOfCabin(Entity rider) {
-        if (level().isClientSide) {
-            rider.clearFire();
-            return;
-        }
-        if (rider.isInPowderSnow) {
-            rider.setTicksFrozen(0);
-        }
-        if (level().getBlockStates(rider.getBoundingBox().deflate(FACE))
-            .anyMatch(state -> state.is(BlockTags.FIRE)
-                    || state.getFluidState().is(FluidTags.LAVA))) {
-            putOutNewFire(rider);
-        }
-    }
-
-    /**
-     * The first side with something safe to stand on, then the surface of deep water beside it,
-     * then the roof. Failing those, the vehicle's own floor: its boxes don't hold whoever starts
-     * inside them, so he can walk out. A spot beside it over a drop is for when blocks fill that
-     * floor too.
-     */
     @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
-        int seat = RustbucketSeats.seatAt(position(), getYRot(), passenger.position());
-        Vec3 drop = null;
-        Vec3 water = null;
-        for (Vec3 exit : RustbucketSeats.exits(position(), getYRot(), seat, passenger.getBbWidth(),
-                passenger.getBbHeight())) {
-            BlockPos base = BlockPos.containing(exit);
-            // where it is a block deep he stands on the floor, as on a shore
-            if (isWater(base) && isWater(base.below())) {
-                water = water != null ? water : surfaceAt(passenger, exit);
-                continue;
-            }
-            Vec3 footing = footing(passenger, exit);
-            if (footing != null) {
-                return footing;
-            }
-            if (drop == null && isClear(passenger, exit)) {
-                drop = exit;
-            }
-        }
-        if (water != null) {
-            return water;
-        }
-        Vec3 roof = RustbucketSeats.roof(position(), getYRot(), seat);
-        if (isClear(passenger, roof)) {
-            return roof;
-        }
-        List<Vec3> inside = RustbucketSeats.inside(position(), getYRot(), seat);
-        for (Vec3 spot : inside) {
-            if (isFreeOfBlocks(passenger, spot)) {
-                return spot;
-            }
-        }
-        return drop != null ? drop : inside.get(0);
+        return RustbucketExits.find(this, passenger);
     }
 
-    /** Where he treads water there, or null when there is no room at the top of it. */
-    @Nullable
-    private Vec3 surfaceAt(LivingEntity passenger, Vec3 exit) {
-        BlockPos top = BlockPos.containing(exit);
-        while (isWater(top.above())) {
-            top = top.above();
-        }
-        Vec3 spot = new Vec3(exit.x,
-                top.getY() + level().getFluidState(top).getHeight(level(), top), exit.z);
-        return isClear(passenger, spot) ? spot : null;
-    }
-
-    private boolean isWater(BlockPos pos) {
-        return level().getFluidState(pos).is(FluidTags.WATER);
-    }
-
-    /**
-     * Where he would stand after getting out there, up a block or down a few, or null when that is
-     * into a block, into lava or over too long a drop.
-     */
-    @Nullable
-    private Vec3 footing(LivingEntity passenger, Vec3 exit) {
-        for (int up = 0; up <= 1; up++) {
-            Vec3 from = exit.add(0, up, 0);
-            if (!isClear(passenger, from)) {
-                continue;
-            }
-            double fall = -(up + MAX_EXIT_DROP);
-            AABB box = boxAt(passenger, from);
-            Vec3 moved =
-                    collideBoundingBox(passenger, new Vec3(0, fall, 0), box, level(), List.of());
-            AABB swept = box.expandTowards(moved);
-            if (touches(swept, FluidTags.LAVA)) {
-                return null;
-            }
-            if (moved.y > fall) {
-                return from.add(moved);
-            }
-            return touches(swept, FluidTags.WATER) ? from : null;
-        }
-        return null;
-    }
-
-    private boolean isClear(LivingEntity passenger, Vec3 feet) {
-        AABB box = boxAt(passenger, feet);
-        return level().noCollision(passenger, box) && !touches(box, FluidTags.LAVA);
-    }
-
-    private boolean isFreeOfBlocks(LivingEntity passenger, Vec3 feet) {
-        AABB box = boxAt(passenger, feet);
-        return !level().getBlockCollisions(passenger, box).iterator().hasNext()
-                && !touches(box, FluidTags.LAVA);
-    }
-
-    private boolean touches(AABB area, TagKey<Fluid> fluid) {
+    boolean touches(AABB area, TagKey<Fluid> fluid) {
         return RustbucketLiquid.touches(level(), List.of(area), fluid);
-    }
-
-    private static AABB boxAt(LivingEntity passenger, Vec3 feet) {
-        return passenger.getBoundingBox().move(feet.subtract(passenger.position()));
     }
 
     /**
@@ -1358,75 +1080,11 @@ public class RustbucketEntity extends Entity implements HasCustomInventoryScreen
      * @return true when the rider is not to be hurt by it
      */
     public static boolean shields(LivingEntity victim, DamageSource source, float amount) {
-        if (victim.level().isClientSide || !(victim instanceof Player rider) || !rider.isAlive()
-                || !(rider.getVehicle() instanceof RustbucketEntity vehicle)) {
-            return false;
-        }
-        // the cabin keeps out what it drives through, which never hurts the vehicle this way.
-        // Asked of an invulnerable rider too, or lava would still show him alight
-        if (!vehicle.isWreck() && source.is(TagsInit.DamageTypes.RUSTBUCKET_CABIN_KEEPS_OUT)) {
-            vehicle.putOutNewFire(rider);
-            return true;
-        }
-        if (rider.getAbilities().invulnerable || rider.isInvulnerableTo(source)) {
-            return false;
-        }
-        if (vehicle.isWreck() && !vehicle.isThisTicksBlow(source)
-                || !vehicle.isFromOutside(rider, source)) {
-            return false;
-        }
-        vehicle.takeForRider(source, amount);
-        vehicle.putOutNewFire(rider);
-        return true;
+        return RustbucketCabin.shields(victim, source, amount);
     }
 
-    private boolean isThisTicksBlow(DamageSource source) {
+    boolean isThisTicksBlow(DamageSource source) {
         return source == this.lastSource && level().getGameTime() == this.lastHurtTick;
-    }
-
-    /**
-     * What touches a rider every tick, as a slime does, counts on the invulnerability a hit gives
-     * him, which a shielded rider never gets. A shot already counts once.
-     */
-    private void takeForRider(DamageSource source, float amount) {
-        Entity attacker = source.getDirectEntity();
-        if (attacker == null || attacker instanceof Projectile) {
-            hurt(source, amount);
-            return;
-        }
-        long now = level().getGameTime();
-        this.riderBlows.values().removeIf(blow -> now - blow.tick() >= BLOW_PAUSE);
-        Blow last = this.riderBlows.get(attacker.getUUID());
-        // one blast that reaches several riders is left to hurt, which counts it once
-        if (last == null || last.source() == source && last.tick() == now) {
-            if (hurt(source, amount)) {
-                this.riderBlows.put(attacker.getUUID(), new Blow(source, now, amount));
-            }
-        } else if (amount > last.amount() && hurt(source, amount - last.amount())) {
-            this.riderBlows.put(attacker.getUUID(), new Blow(last.source(), last.tick(), amount));
-        }
-    }
-
-    /**
-     * Lava, fire, lightning and Fire Aspect light their target before the hit that is then turned
-     * away. A fire he had already stays.
-     */
-    private void putOutNewFire(Entity rider) {
-        int now = rider.getRemainingFireTicks();
-        rider.setRemainingFireTicks(
-                Math.min(now, this.riderFire.getOrDefault(rider.getUUID(), now)));
-    }
-
-    /** Blows, shots and blasts. Not what is already inside him, nor what another rider does. */
-    private boolean isFromOutside(Player rider, DamageSource source) {
-        Entity cause = source.getEntity();
-        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
-                || cause != null && cause != rider && cause.getVehicle() == this) {
-            return false;
-        }
-        Entity direct = source.getDirectEntity();
-        return source.is(DamageTypeTags.IS_EXPLOSION) || source.is(DamageTypeTags.IS_PROJECTILE)
-                || source.is(DamageTypeTags.IS_LIGHTNING) || direct != null && direct != rider;
     }
 
     /** Out of the seat before the player is saved, so that he is saved beside the vehicle. */
