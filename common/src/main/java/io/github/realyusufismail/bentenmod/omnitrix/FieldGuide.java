@@ -162,18 +162,18 @@ public final class FieldGuide {
                                 fact("drops")),
                         entry("diagons_servants", of(Items.ROTTEN_FLESH), fact("lucubra"),
                                 fact("esoterica"), fact("tentacles")))),
-                category("rustbucket", of(ItemInit.PLUMBER_BADGE),
-                        List.of(entry("plumber_missions", of(ItemInit.PLUMBER_DATA_CORE),
-                                fact("how"), fact("tip")),
-                                entry("the_rustbucket", of(ItemInit.RUSTBUCKET), fact("craft"),
-                                        fact("how"), fact("keys", "key.sneak")),
-                                entry("at_the_wheel", of(ItemInit.MISSILE_POD), fact("keys", "key.sprint"),
-                                        fact("how", POWER_KEY), fact("craft", SECOND_KEY)),
-                                entry("locks_and_storage", of(Items.CHEST),
-                                        fact("keys", "key.sneak", "key.inventory"), fact("how"),
-                                        fact("tip")),
-                                entry("repairs_and_packing", of(Items.IRON_INGOT), fact("repair"),
-                                        fact("pack", "key.sneak")))));
+                category("rustbucket", of(ItemInit.PLUMBER_BADGE), List.of(
+                        entry("plumber_missions", of(ItemInit.PLUMBER_DATA_CORE), fact("how"),
+                                fact("tip")),
+                        entry("the_rustbucket", of(ItemInit.RUSTBUCKET), fact("craft"), fact("how"),
+                                fact("keys", "key.sneak")),
+                        entry("at_the_wheel", of(ItemInit.MISSILE_POD), fact("keys", "key.sprint"),
+                                fact("how", POWER_KEY), fact("craft", SECOND_KEY)),
+                        entry("locks_and_storage", of(Items.CHEST),
+                                fact("keys", "key.sneak", "key.inventory"), fact("how"),
+                                fact("tip")),
+                        entry("repairs_and_packing", of(Items.IRON_INGOT), fact("repair"),
+                                fact("pack", "key.sneak")))));
     }
 
     /**
