@@ -4075,9 +4075,4 @@ public final class RustbucketTestChecks {
                         && Math.abs(pose.roll() - roll) < 1.0E-2,
                 when + " it is " + pose + ", want " + height + ", " + pitch + ", " + roll);
     }
-
-    private static void fill(GameTestHelper helper, BlockPos from, BlockPos to,
-            net.minecraft.world.level.block.Block block) {
-        BlockPos.betweenClosed(from, to).forEach(pos -> helper.setBlock(pos, block));
-    }
 }
