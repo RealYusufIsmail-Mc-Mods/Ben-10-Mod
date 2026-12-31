@@ -25,7 +25,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import io.github.realyusufismail.bentenmod.client.renderer.GlowLayer;
+import software.bernie.geckolib.core.object.Color;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.HumanoidArm;
@@ -44,7 +47,10 @@ import java.util.stream.Stream;
 public final class AlienPlayerReplacementRenderer
         extends GeoReplacedEntityRenderer<AbstractClientPlayer, AlienPlayerAnimatable> {
     private static AlienPlayerReplacementRenderer instance;
+    /** How much of a colour vanilla's hurt overlay leaves. */
+    private static final int HURT_REMAINDER = 178;
     private final AlienPlayerAnimatable animatable;
+    private final GlowLayer<AlienPlayerAnimatable> glow;
 
     private AlienPlayerReplacementRenderer(EntityRendererProvider.Context context) {
         this(new AlienPlayerAnimatable(), context);
@@ -54,6 +60,20 @@ public final class AlienPlayerReplacementRenderer
             EntityRendererProvider.Context context) {
         super(context, new AlienPlayerGeoModel(), animatable);
         this.animatable = animatable;
+        this.glow = new GlowLayer<>(this) {
+            @Override
+            public Color tint(AlienPlayerAnimatable shown, float partialTick, int packedOverlay) {
+                // an invisible player, also where a spectator or a team-mate sees through that
+                if (shown.player().isInvisible()) {
+                    return null;
+                }
+                // the red flash is on the darkened texture: dim the glow as the flash would
+                return packedOverlay >>> 16 == OverlayTexture.v(true)
+                        ? Color.ofRGB(HURT_REMAINDER, HURT_REMAINDER, HURT_REMAINDER)
+                        : Color.WHITE;
+            }
+        };
+        addRenderLayer(glow);
     }
 
     /** Gets the one renderer instance after Minecraft's client renderer context exists. */
@@ -142,6 +162,15 @@ public final class AlienPlayerReplacementRenderer
         }
         for (GeoBone bone : bones) {
             renderAtRest(poseStack, bone, renderType, bufferSource, buffer, packedLight);
+        }
+        if (!player.isInvisible()) {
+            glow.glowType(animatable, model).ifPresent(glowType -> {
+                VertexConsumer lit = bufferSource.getBuffer(glowType);
+                for (GeoBone bone : bones) {
+                    renderAtRest(poseStack, bone, glowType, bufferSource, lit,
+                            LightTexture.FULL_BRIGHT);
+                }
+            });
         }
         poseStack.popPose();
         return true;

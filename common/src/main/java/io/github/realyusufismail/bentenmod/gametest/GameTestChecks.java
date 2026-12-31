@@ -15,6 +15,7 @@
  */
 package io.github.realyusufismail.bentenmod.gametest;
 
+import io.github.realyusufismail.bentenmod.client.renderer.GlowMasks;
 import net.minecraft.gametest.framework.GameTestListener;
 import net.minecraft.gametest.framework.GameTestInfo;
 import java.lang.reflect.Field;
@@ -6221,9 +6222,10 @@ public final class GameTestChecks {
     }
 
     /**
-     * The textures of the renderers with a {@code GlowLayer} ship a mask of the same size. The mask
-     * is added to the screen whatever its alpha, so an unlit texel has to be black, and the texture
-     * under a lit one has to leave room for it: black under a fully lit texel.
+     * The textures of the renderers with a {@code GlowLayer}, every alien's among them, ship a mask of
+     * the same size. The mask is added to the screen whatever its alpha, so an unlit texel has to be
+     * black, and the texture under a lit one has to leave room for it: black under a fully lit
+     * texel.
      */
     public static void glowMasksMatchTheirTextures(GameTestHelper helper) {
         for (String name : new String[] {"alien/ditto_clone", "diagon_colossus", "diagon_serpent",
@@ -6231,24 +6233,50 @@ public final class GameTestChecks {
                 "mutant_bat", "mutant_frog", "null_guardian", "null_void_prisoner", "plumber",
                 "prison_warden", "rustbucket", "sixsix", "sixsix_missile", "techadon", "vilgax",
                 "zs_skayr"}) {
-            var texture = shippedEntityImage(helper, name);
-            var mask = shippedEntityImage(helper, name + "_glowmask");
-            helper.assertTrue(
-                    mask.getWidth() == texture.getWidth()
-                            && mask.getHeight() == texture.getHeight(),
-                    name + "'s glow mask is not the size of its texture");
-            int[] under = texture.getRGB(0, 0, texture.getWidth(), texture.getHeight(), null, 0,
-                    texture.getWidth());
-            int[] over =
-                    mask.getRGB(0, 0, mask.getWidth(), mask.getHeight(), null, 0, mask.getWidth());
-            for (int i = 0; i < over.length; i++) {
-                int alpha = over[i] >>> 24;
-                helper.assertTrue(brightest(over[i]) <= alpha,
-                        name + "'s glow mask has colour brighter than its alpha");
-                helper.assertTrue(under[i] >>> 24 == 0 || brightest(under[i]) <= 255 - alpha,
-                        name + "'s texture is not dark enough under its glow");
-            }
+            assertGlowMaskMatches(helper, name);
         }
+        var shipped = Aliens.DATA.all()
+            .keySet()
+            .stream()
+            .filter(id -> id.getNamespace().equals(BenTenMod.MOD_ID))
+            .toList();
+        helper.assertTrue(!shipped.isEmpty(), "no aliens are loaded");
+        shipped.forEach(id -> assertGlowMaskMatches(helper, "alien/" + id.getPath()));
+        helper.succeed();
+    }
+
+    private static void assertGlowMaskMatches(GameTestHelper helper, String name) {
+        var texture = shippedEntityImage(helper, name);
+        var mask = shippedEntityImage(helper, name + "_glowmask");
+        helper.assertTrue(
+                mask.getWidth() == texture.getWidth() && mask.getHeight() == texture.getHeight(),
+                name + "'s glow mask is not the size of its texture");
+        int[] under = texture.getRGB(0, 0, texture.getWidth(), texture.getHeight(), null, 0,
+                texture.getWidth());
+        int[] over = mask.getRGB(0, 0, mask.getWidth(), mask.getHeight(), null, 0, mask.getWidth());
+        for (int i = 0; i < over.length; i++) {
+            int alpha = over[i] >>> 24;
+            helper.assertTrue(brightest(over[i]) <= alpha,
+                    name + "'s glow mask has colour brighter than its alpha");
+            helper.assertTrue(under[i] >>> 24 == 0 || brightest(under[i]) <= 255 - alpha,
+                    name + "'s texture is not dark enough under its glow");
+        }
+    }
+
+    /** An alien from another mod or a data pack may ship no glow mask: then there is no layer. */
+    public static void aTextureWithoutAGlowMaskHasNoGlow(GameTestHelper helper) {
+        var texture = new ResourceLocation("otherpack", "textures/entity/alien/plain.png");
+        var mask = new ResourceLocation("otherpack", "textures/entity/alien/plain_glowmask.png");
+        helper.assertTrue(GlowMasks.find(asked -> java.util.Optional.empty(), texture).isEmpty(),
+                "a mask was found where no pack has one");
+        var found = GlowMasks.find(
+                asked -> asked.equals(mask)
+                        ? java.util.Optional.of(new net.minecraft.server.packs.resources.Resource(
+                                null, java.io.InputStream::nullInputStream))
+                        : java.util.Optional.empty(),
+                texture);
+        helper.assertTrue(found.equals(java.util.Optional.of(mask)),
+                "the mask beside the texture was not found: " + found);
         helper.succeed();
     }
 

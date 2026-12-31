@@ -43,15 +43,13 @@ def omnitrix_animations():
     }
 
 
-def write(m, geo_dir, tex_dir, anim):
+def write(m, geo_dir, tex_dir, anim, under_layer=False):
     geo_dir.mkdir(parents=True, exist_ok=True)
     tex_dir.mkdir(parents=True, exist_ok=True)
     (ASSETS / "animations").mkdir(exist_ok=True)
     m.save_geo(geo_dir / f"{m.name}.geo.json")
     tex_name = "omnitrix_device" if m.name == "omnitrix" else m.name
-    glowing = m.save_textures(tex_dir / f"{tex_name}.png", tex_dir / f"{tex_name}_glowmask.png")
-    if m.name == "ditto":  # his clones have a GlowLayer and the player's Ditto has none
-        m.save_textures(tex_dir / "ditto_clone.png", tex_dir / "ditto_clone_glowmask.png", under_layer=True)
+    glowing = m.save_textures(tex_dir / f"{tex_name}.png", tex_dir / f"{tex_name}_glowmask.png", under_layer)
     (ASSETS / "animations" / f"{m.name}.animation.json").write_text(anim)
     return glowing
 
@@ -90,7 +88,7 @@ def paste_icons(icons):
 def bake_alien(name):
     m = aliens.ALIENS[name]()
     m.bake()
-    g = write(m, ASSETS / "geo" / "alien", ASSETS / "textures" / "entity" / "alien", anim_text(name, alien_clips.specs(name)))
+    g = write(m, ASSETS / "geo" / "alien", ASSETS / "textures" / "entity" / "alien", anim_text(name, alien_clips.specs(name)), under_layer=True)
     size = f"{len(m.cubes):3d} cubes  {m.tex_w}x{m.tex_h}  glow={g}"
     return name, size, portrait(m)
 

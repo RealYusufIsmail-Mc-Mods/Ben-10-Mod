@@ -17,7 +17,9 @@ package io.github.realyusufismail.bentenmod.client.alien;
 
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import io.github.realyusufismail.bentenmod.client.renderer.GlowLayer;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -138,6 +140,27 @@ public final class AlienHologram implements GeoAnimatable {
     private static final class Renderer extends GeoObjectRenderer<AlienHologram> {
         Renderer() {
             super(new AlienGeoModel<>(AlienHologram::alienId));
+            addRenderLayer(new GlowLayer<>(this) {
+                @Override
+                public Color tint(AlienHologram shown, float partialTick, int packedOverlay) {
+                    Color green = getRenderColor(shown, partialTick, LightTexture.FULL_BRIGHT);
+                    float alpha = green.getAlphaFloat();
+                    return Color.ofRGB(green.getRedFloat() * alpha, green.getGreenFloat() * alpha,
+                            green.getBlueFloat() * alpha);
+                }
+            });
+        }
+
+        /** GeoObjectRenderer moves the model again on every pass, and a layer is a second one. */
+        @Override
+        public void preRender(PoseStack poseStack, AlienHologram animatable, BakedGeoModel model,
+                @Nullable MultiBufferSource bufferSource, @Nullable VertexConsumer buffer,
+                boolean isReRender, float partialTick, int packedLight, int packedOverlay,
+                float red, float green, float blue, float alpha) {
+            if (!isReRender) {
+                super.preRender(poseStack, animatable, model, bufferSource, buffer, false,
+                        partialTick, packedLight, packedOverlay, red, green, blue, alpha);
+            }
         }
 
         @Override
