@@ -20,7 +20,7 @@ Read this first when you start, resume, or come back from a context compaction. 
 - `client/renderer/GlowLayer` replaces `AutoGlowingGeoLayer` in all 18 renderers: `RenderType.eyes` with the mask as an ordinary texture, nothing edited. `save_textures` now multiplies the mask's colour by its alpha, and the 39 masks were regenerated (equal to the old ones premultiplied). `glowMasksMatchTheirTextures` checks the listed textures; add a new glowing mob to it.
 - `eyes` adds to what is under it, so the 19 textures under a `GlowLayer` are darkened by the mask's alpha (black where fully lit) and base plus glow is the designed colour, never above 255. A new glowing mob goes in `GLOW_LAYER` (`export_creatures.py`) and in the GameTest. Ditto clones use `alien/ditto_clone.png`, because the player's Ditto shares `ditto.png` and has no layer. Previews and page images render from the generator's memory and are unchanged.
 - With shaders off, the unlit parts of these mobs are now lit by the world (darker at night, red when hit). While hit, a glow gets up to 77 of 255 red added. An invisible mob draws neither body nor glow.
-- Not verified: Gradle has not been run and nothing has been seen in a client, with a shader pack or without.
+- Verified on GitHub: `build`, the data run, and both GameTest suites 24 times each (Forge 392, Fabric 381). Not verified: nothing has been seen in a client, with a shader pack or without. Look at Vilgax, a Forever Knight, Zs'Skayr, the Plumber, a Null Guardian and a Ditto clone beside a player Ditto, by day and night, shaders on and off.
 
 ### 2026-12-30: Rustbucket, build 3a of 6, driving on land (#124), branch `t3/124-driving` (on top of `t3/124-riding`)
 

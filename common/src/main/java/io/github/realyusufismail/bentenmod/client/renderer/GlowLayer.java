@@ -62,7 +62,9 @@ public class GlowLayer<T extends GeoAnimatable> extends GeoRenderLayer<T> {
     private static Optional<RenderType> glowType(ResourceLocation texture) {
         ResourceLocation mask = new ResourceLocation(texture.getNamespace(),
                 texture.getPath().replace(".png", "_glowmask.png"));
-        return Minecraft.getInstance().getResourceManager().getResource(mask)
+        return Minecraft.getInstance()
+            .getResourceManager()
+            .getResource(mask)
             .map(resource -> RenderType.eyes(mask));
     }
 }
