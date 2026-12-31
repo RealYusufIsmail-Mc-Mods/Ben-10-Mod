@@ -68,6 +68,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   - A "Road Trip" advancement, Field Guide pages and engine sounds.
 
 ### Fixed
+- Wildvine and Snare-oh now tell you when there is nothing to grab, instead of doing nothing without a word.
 - Your alien's glowing parts, such as Heatblast's flames, Upgrade's circuits and the Omnitrix badge, now glow in the
   dark, as Ditto's clones already did. This includes the arm you see in first person.
 - Aliens that fly can still fly, and potion effects still work, after travelling to or from the Null Void.
