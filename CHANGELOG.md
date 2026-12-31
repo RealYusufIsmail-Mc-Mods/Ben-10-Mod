@@ -3,6 +3,12 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres
 to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.20.1-2.3.1] - Unreleased
+
+### Fixed
+- Joining a server could fail because Omnitrix Crafter recipes were sent without their category (#232). Broken since
+  2.1.0. Only the server needs the update.
+
 ## [1.20.1-2.3.0] - 31/12/2026
 
 ### Added

@@ -4424,8 +4424,10 @@ public final class GameTestChecks {
         var received = new ClientboundUpdateRecipesPacket(buffer).getRecipes();
         helper.assertTrue(buffer.readableBytes() == 0, "bytes were left over after the recipes");
         helper.assertTrue(
-                received.stream().map(Recipe::getId).toList()
-                        .equals(recipes.stream().map(Recipe::getId).toList()),
+                received.stream()
+                    .map(Recipe::getId)
+                    .toList()
+                    .equals(recipes.stream().map(Recipe::getId).toList()),
                 "the recipes received are not the recipes sent");
         helper.succeed();
     }

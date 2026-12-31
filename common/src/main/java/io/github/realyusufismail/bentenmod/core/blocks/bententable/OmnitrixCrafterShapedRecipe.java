@@ -353,6 +353,7 @@ public class OmnitrixCrafterShapedRecipe implements IOmnitrixCraftingRecipe {
 
             pBuffer.writeItem(pRecipe.result);
             pBuffer.writeBoolean(pRecipe.showNotification);
+            pBuffer.writeEnum(pRecipe.craftingBookCategory);
         }
     }
 }
