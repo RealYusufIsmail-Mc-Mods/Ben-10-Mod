@@ -4,15 +4,23 @@ Read this first when you start, resume, or come back from a context compaction. 
 
 ## Current state (2026-12-31)
 
-- **Branches:** every 2.2.0 PR is merged into `1.20.1`. The release itself is `release/2.2.0` (#170).
-- **Release in progress: 2.3.0 "Diagon"**, next row.
-- **2.3.0 "Diagon":** Diagon (#122) and Plumber missions (#123) are built but not seen in a client. Second powers (#164) are built, also not seen in a client. Left, in order: the Field Guide redesign (#212, branch `t3/212-field-guide`), then the release. The alien polish pass (#128) moved to 3.0.0. The Rustbucket (#124) is finished with build 6 on `t3/124-release`, not merged and not seen in a client. It has to ship before 3.0.0 (Alien Force, from February 2027), because Alien X needs Diagon's DNA.
+- **Branches:** every 2.3.0 PR is merged into `1.20.1`. The release itself is `release/2.3.0` (#225).
+- **Next release: 3.0.0 "Alien Force"**, from February 2027. It includes the alien polish pass (#128). Alien X needs the Celestialsapien DNA that Diagon drops since 2.3.0.
 - **Routing (2026-12-08):** Opus plans and reviews; Sonnet writes the code; Haiku scouts and checks diffs; Gemini gives optional reviews. See skill `build-loop`. Exception: the user asked for Opus to do the #133 animation work itself.
-- **Latest release:** 2.2.0 "The Original Series" (2026-12-27; the user gave the go for CurseForge). `publishCurseForge` reads `CURSEFORGE_TOKEN` from `~/.zshenv` (run through `zsh -c`); uploads need the `Client`/`Server` game versions.
-- **Client check:** nothing in 2.2.0 has had an in-game pass, and neither have the 2.1.0 round-3 fixes. NeoForge: the Forge jar runs on a NeoForge 47.1.106 server (2026-12-27: loads, all 15 mobs spawn, Null Void, loot, clean stop). The NeoForge client is untested.
-- **GitHub:** `1.20.1` is the default branch since 2026-12-27, so `Closes #N` works again. `main` is old and only has two Dependabot bumps of its own. Open issues sit in milestones 2.2.0 and 2.3.0.
+- **Latest release:** 2.3.0 "Diagon" (2026-12-31; the user gave the go for CurseForge). `publishCurseForge` reads `CURSEFORGE_TOKEN` from `~/.zshenv` (run through `zsh -c`); uploads need the `Client`/`Server` game versions.
+- **Client check:** 2.3.0 and the open 2.2.0 checklists were played by a script in the dev client on both loaders (see the 2.3.0 release entry). No person has played 2.3.0. NeoForge: the Forge jar runs on a NeoForge 47.1.106 server (2026-12-27: loads, all 15 mobs spawn, Null Void, loot, clean stop). The NeoForge client is untested.
+- **GitHub:** `1.20.1` is the default branch since 2026-12-27, so `Closes #N` works again. `main` is old and only has two Dependabot bumps of its own.
 
 ## Done (newest first)
+
+### 2026-12-31: release 2.3.0 (#225), branch `release/2.3.0`
+
+- Version 2.3.0, changelog date, roadmap rows (2.3.0 released, 3.0.0 in progress).
+- Played by a script in the dev client on GitHub's machines, both loaders, no errors from the mod: Diagon's fight, the missions, both powers of all 18 aliens, every Field Guide page, the new advancements, and the 2.2.0 checklists of #121, #131-#134, #138, #140, #141 and #163 (closed, each with a note on what was seen).
+- Found and fixed there: the transformation flash came as many small bursts, and quick taps on the power keys were lost (#218); the Null Void portal could leave you facing the island's edge, and the alien panel cut its words in a small window (#222, #223).
+- Shader packs (#199): Complementary Reimagined r5.10.1 with Iris on Fabric, and with Oculus 1.8.0 and Embeddium 0.3.31 on Forge. On Forge 16 mobs, a heart shrine and the Rustbucket were filmed in front of red and white stripes: all solid by day and night, and the lit parts still glow with shaders off. Diagon himself and Ditto's clones were not filmed with shaders; they use the same `GlowLayer`. Oculus runs in the dev client with two `modRuntimeOnly` lines from the Modrinth maven, on GitHub's software renderer.
+- Not checked by anybody: sound, a second player's view, the NeoForge client.
+- On a server you have joined, the Field Guide lists the 18 aliens in the jar, not a data pack's.
 
 ### 2026-12-31: advancements that match the Field Guide (#213), branch `t3/213-advancements`
 
